@@ -1,0 +1,6 @@
+# Modular asset pipeline
+Keep third-party packs local until redistribution rights are verified. Import through Fab into the project or migrate from a compatible Unreal project. Use editor-assigned static mesh and material references rather than hard-coded vendor paths. Target UE 5.5 provisionally; confirm installed version before acquiring packs.
+
+Priority: wet Victorian masonry, gothic columns and arches, industrial walkways, rubble, cavern rock, organic tendrils and water effects. Start with free assets; no purchases authorized. Candidate reference: https://www.fab.com/listings/e60f3282-dcdd-4b8b-99c4-bc89f2120984 (UE5.5 demo, price not verified).
+
+Rotunda: round civic cathedral-like building tilted approximately 45 degrees, central landmark, multiple entrances from city tiers. Handcrafted traversal surfaces should remain walkable despite tilted architecture. Descent extends below the lowest city tier into flooded vaults, breach and organic core directly beneath the centre. No natural light. Use modular assets to dress a deliberate dungeon layout. Existing terrace generator is experimental and must be adapted to accommodate the landmark. No third-party assets acquired or integrated yet.
