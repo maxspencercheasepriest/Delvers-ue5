@@ -1,0 +1,2 @@
+# City blockout test
+Place DelversCityBlockout in an empty level at the origin and add a PlayerStart above Z=0. The actor generates collision-enabled cube instances approximating the circular city footprint (560 m radius). Optional decks use the seven documented heights. This is a temporary floor-only test fixture, not the original Godot city generator. No buildings, stairs, lifts, openings, streaming or navigation yet. Keep upper levels disabled for the first movement test. Compile in UE5 before use.
