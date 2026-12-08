@@ -1,10 +1,14 @@
 #include "DelverCharacter.h"
+#include "DelversAmmoComponent.h"
+#include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Net/UnrealNetwork.h"
 ADelverCharacter::ADelverCharacter(){
  PrimaryActorTick.bCanEverTick=true; bReplicates=true;
+ Ammo=CreateDefaultSubobject<UDelversAmmoComponent>(TEXT("Ammo"));
  Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
  Camera->SetupAttachment(GetRootComponent()); Camera->SetRelativeLocation(FVector(0,0,64)); Camera->bUsePawnControlRotation=true;
  bUseControllerRotationYaw=true;
@@ -12,6 +16,8 @@ ADelverCharacter::ADelverCharacter(){
 }
 void ADelverCharacter::SetupPlayerInputComponent(UInputComponent* I){
  Super::SetupPlayerInputComponent(I);
+ I->BindAction("Fire",IE_Pressed,this,&ADelverCharacter::Fire);
+ I->BindAction("Reload",IE_Pressed,this,&ADelverCharacter::Reload);
  I->BindAxis("Forward",this,&ADelverCharacter::Forward); I->BindAxis("Right",this,&ADelverCharacter::Right);
  I->BindAxis("Turn",this,&APawn::AddControllerYawInput); I->BindAxis("Look",this,&APawn::AddControllerPitchInput);
  I->BindAction("Jump",IE_Pressed,this,&ACharacter::Jump); I->BindAction("Jump",IE_Released,this,&ACharacter::StopJumping);
@@ -35,3 +41,16 @@ void ADelverCharacter::Tick(float Dt){
 void ADelverCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const {
  Super::GetLifetimeReplicatedProps(Out); DOREPLIFETIME(ADelverCharacter,Stamina); DOREPLIFETIME(ADelverCharacter,bSprinting);
 }
+void ADelverCharacter::Fire(){ServerFire();}
+void ADelverCharacter::Reload(){ServerReload();}
+void ADelverCharacter::ServerReload_Implementation(){if(Ammo)Ammo->BeginReload();}
+void ADelverCharacter::ServerFire_Implementation(){
+ if(!Controller||bSprinting||!Ammo||!Ammo->ConsumeRound())return;
+ const FVector Start=GetPawnViewLocation();
+ const FVector End=Start+GetControlRotation().Vector()*5000.f;
+ FHitResult Hit; FCollisionQueryParams Params; Params.AddIgnoredActor(this);
+ const bool bHit=GetWorld()->LineTraceSingleByChannel(Hit,Start,End,ECC_Visibility,Params);
+ if(bHit&&Hit.GetActor())UGameplayStatics::ApplyPointDamage(Hit.GetActor(),25.f,GetControlRotation().Vector(),Hit,Controller,this,nullptr);
+ MulticastShot(bHit?Hit.ImpactPoint:End);
+}
+void ADelverCharacter::MulticastShot_Implementation(FVector End){OnShot(End);}
