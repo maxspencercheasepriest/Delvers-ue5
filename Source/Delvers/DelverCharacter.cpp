@@ -1,4 +1,5 @@
 #include "DelverCharacter.h"
+#include "DelversHealthComponent.h"
 #include "DelversAmmoComponent.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -8,6 +9,7 @@
 #include "Net/UnrealNetwork.h"
 ADelverCharacter::ADelverCharacter(){
  PrimaryActorTick.bCanEverTick=true; bReplicates=true;
+ Health=CreateDefaultSubobject<UDelversHealthComponent>(TEXT("Health"));
  Ammo=CreateDefaultSubobject<UDelversAmmoComponent>(TEXT("Ammo"));
  Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
  Camera->SetupAttachment(GetRootComponent()); Camera->SetRelativeLocation(FVector(0,0,64)); Camera->bUsePawnControlRotation=true;
@@ -30,7 +32,7 @@ void ADelverCharacter::StartSprint(){ServerSprint(true);}
 void ADelverCharacter::StopSprint(){ServerSprint(false);}
 void ADelverCharacter::StartCrouch(){StopSprint(); Crouch();}
 void ADelverCharacter::StopCrouch(){UnCrouch();}
-void ADelverCharacter::ServerSprint_Implementation(bool bEnable){bSprinting=bEnable && Stamina>10 && !bIsCrouched; OnRep_Sprint();}
+void ADelverCharacter::ServerSprint_Implementation(bool bEnable){bSprinting=bEnable && !Health->IsDead() && Stamina>10 && !bIsCrouched; OnRep_Sprint();}
 void ADelverCharacter::OnRep_Sprint(){GetCharacterMovement()->MaxWalkSpeed=bSprinting?600:340;}
 void ADelverCharacter::Tick(float Dt){
  Super::Tick(Dt); if(!HasAuthority())return;
@@ -43,9 +45,9 @@ void ADelverCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 }
 void ADelverCharacter::Fire(){ServerFire();}
 void ADelverCharacter::Reload(){ServerReload();}
-void ADelverCharacter::ServerReload_Implementation(){if(Ammo)Ammo->BeginReload();}
+void ADelverCharacter::ServerReload_Implementation(){if(Ammo&&!Health->IsDead())Ammo->BeginReload();}
 void ADelverCharacter::ServerFire_Implementation(){
- if(!Controller||bSprinting||!Ammo||!Ammo->ConsumeRound())return;
+ if(Health->IsDead()||!Controller||bSprinting||!Ammo||!Ammo->ConsumeRound())return;
  const FVector Start=GetPawnViewLocation();
  const FVector End=Start+GetControlRotation().Vector()*5000.f;
  FHitResult Hit; FCollisionQueryParams Params; Params.AddIgnoredActor(this);
@@ -54,3 +56,6 @@ void ADelverCharacter::ServerFire_Implementation(){
  MulticastShot(bHit?Hit.ImpactPoint:End);
 }
 void ADelverCharacter::MulticastShot_Implementation(FVector End){OnShot(End);}
+
+void ADelverCharacter::BeginPlay(){Super::BeginPlay();Health->OnDeath.AddDynamic(this,&ADelverCharacter::Die);}
+void ADelverCharacter::Die(){GetCharacterMovement()->DisableMovement();if(HasAuthority()){bSprinting=false;OnRep_Sprint();}if(IsLocallyControlled()&&GetController()){GetController()->SetIgnoreMoveInput(true);GetController()->SetIgnoreLookInput(true);}}
