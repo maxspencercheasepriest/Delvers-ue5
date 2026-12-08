@@ -3,6 +3,7 @@
 #include "GameFramework/Character.h"
 #include "DelverCharacter.generated.h"
 class UCameraComponent;
+class UDelversHealthComponent;
 class UDelversAmmoComponent;
 UCLASS()
 class DELVERS_API ADelverCharacter : public ACharacter {
@@ -16,7 +17,10 @@ public:
  UPROPERTY(Replicated, BlueprintReadOnly) float Stamina = 100.f;
  UPROPERTY(ReplicatedUsing=OnRep_Sprint) bool bSprinting = false;
  UPROPERTY(VisibleAnywhere, BlueprintReadOnly) TObjectPtr<UDelversAmmoComponent> Ammo;
+ UPROPERTY(VisibleAnywhere, BlueprintReadOnly) TObjectPtr<UDelversHealthComponent> Health;
+ virtual void BeginPlay() override;
 protected:
+ UFUNCTION() void Die();
  void Fire(); void Reload();
  UFUNCTION(Server, Reliable) void ServerFire();
  UFUNCTION(Server, Reliable) void ServerReload();
