@@ -1,4 +1,5 @@
 #include "DelversCity.h"
+#include "DelversRoads.h"
 #include "DelversDistrict.h"
 #include "DelversLandmark.h"
 #include "DelversCityBlockout.h"
@@ -25,6 +26,9 @@ void ADelversCity::OnConstruction(const FTransform& T){
  for(auto* C:Old)if(C->CreationMethod==EComponentCreationMethod::UserConstructionScript)C->DestroyComponent();
  auto* Floor=NewObject<UChildActorComponent>(this);Floor->CreationMethod=EComponentCreationMethod::UserConstructionScript;
  Floor->SetupAttachment(CityRoot);Floor->SetChildActorClass(ADelversCityBlockout::StaticClass());Floor->RegisterComponent();
+ auto* Roads=NewObject<UChildActorComponent>(this);
+ Roads->CreationMethod=EComponentCreationMethod::UserConstructionScript;
+ Roads->SetupAttachment(CityRoot);Roads->SetChildActorClass(ADelversRoads::StaticClass());Roads->RegisterComponent();
  auto Polar=[](float Radius,float Angle){float A=FMath::DegreesToRadians(Angle);return FVector(Radius*FMath::Cos(A),Radius*FMath::Sin(A),0);};
  for(int32 I=0;I<6;++I){
  float A=I*60.f;
