@@ -8,7 +8,7 @@ ADelverCharacter::ADelverCharacter(){
  Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
  Camera->SetupAttachment(GetRootComponent()); Camera->SetRelativeLocation(FVector(0,0,64)); Camera->bUsePawnControlRotation=true;
  bUseControllerRotationYaw=true;
- GetCharacterMovement()->MaxWalkSpeed=280; GetCharacterMovement()->MaxWalkSpeedCrouched=140; GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch=true;
+ GetCharacterMovement()->MaxWalkSpeed=340; GetCharacterMovement()->MaxWalkSpeedCrouched=170; GetCharacterMovement()->JumpZVelocity=420; GetCharacterMovement()->GravityScale=1400.f/980.f; GetCharacterMovement()->MaxWalkSpeedCrouched=140; GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch=true;
 }
 void ADelverCharacter::SetupPlayerInputComponent(UInputComponent* I){
  Super::SetupPlayerInputComponent(I);
@@ -24,7 +24,7 @@ void ADelverCharacter::StopSprint(){ServerSprint(false);}
 void ADelverCharacter::StartCrouch(){StopSprint(); Crouch();}
 void ADelverCharacter::StopCrouch(){UnCrouch();}
 void ADelverCharacter::ServerSprint_Implementation(bool bEnable){bSprinting=bEnable && Stamina>10 && !bIsCrouched; OnRep_Sprint();}
-void ADelverCharacter::OnRep_Sprint(){GetCharacterMovement()->MaxWalkSpeed=bSprinting?460:280;}
+void ADelverCharacter::OnRep_Sprint(){GetCharacterMovement()->MaxWalkSpeed=bSprinting?600:340;}
 void ADelverCharacter::Tick(float Dt){
  Super::Tick(Dt); if(!HasAuthority())return;
  if(bSprinting && bIsCrouched){bSprinting=false; OnRep_Sprint();}
