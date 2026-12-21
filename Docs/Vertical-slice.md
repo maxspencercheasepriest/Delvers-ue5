@@ -18,3 +18,4 @@ Status: Lantern Row is built from the kit but has not been run in Unreal. The ca
 - `Art/check_routes.py`: walks a man-sized shape through the real geometry and fails if any room, bridge or stair can't be reached. Run it after changing the layout. Plan: `Docs/Preview/lantern_row_map.png`.
 - Light in the city is ichor: glass vessels fed by brass pipes (`Ichor_*` and `IchorLamp_*` pieces). Windows use see-through glass where there is a room behind them (`*_Clear` pieces).
 - `Art/ui_cut.py`: cuts the UI art sheet into `Art/UI`. Not used in game yet.
+- `Art/weapons.py`: weapon models. The B.R.Co Mk. II is in `Art/Weapons` as separate parts (body, lever, block, vial, cloth, cartridge) so the action can be animated. Not in the game yet.

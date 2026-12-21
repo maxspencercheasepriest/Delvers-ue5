@@ -6,3 +6,4 @@ DerivedDataCache/
 *.sln
 
 Sim/out/
+__pycache__/
