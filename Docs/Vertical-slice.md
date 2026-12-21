@@ -1,7 +1,7 @@
 # Vertical slice
 Direction: make one street, Lantern Row, look finished, then reuse its pieces as the architectural kit for the rest of the city. No new areas until that is done. The PS1 look is dropped; the target is wet stone, gaslight and red growth.
 
-Status: greybox layout and rules only. Nothing here is used by the Unreal game module yet, and none of it has been compiled in Unreal.
+Status: Lantern Row is built from the kit but has not been run in Unreal. The cathedral and choir are greybox data only.
 
 - `Source/Delvers/Core/DelveMap.h`: the level as data. Walls, stairs, lights, spawn points and `Slot` props, which are stand-ins for art to replace.
 - `Source/Delvers/Core/DelveRules.h`: weapons, noise, sight, lift and contract rules.
@@ -9,3 +9,9 @@ Status: greybox layout and rules only. Nothing here is used by the Unreal game m
 - `Scripts/check.sh shot out.ppm x y z yaw pitch`: renders a view, such as `4400 5700 1090 5 -10` for the nave.
 
 `Docs/Preview/greybox.jpg` comes from that small renderer, not from Unreal.
+
+## Lantern Row and the kit
+- `Art/kit.py`: every kit piece, built in Blender by script (`pip install bpy opencv-python OpenEXR`). `export` writes meshes, `render` and `sheet` make previews.
+- `Art/lantern_row.py`: where each piece and light goes. `Art/textures.py`: turns `Art/Source` into colour, normal and roughness maps.
+- `Scripts/Build-LanternRow.ps1`: compiles the project, imports the kit and builds `/Game/Maps/LanternRow`. Not yet run in Unreal.
+- Rebuilding replaces actors tagged `KitBuilt`. Anything you add is left alone. To keep a kit piece you changed, remove its tag; the rebuild will then add a fresh copy next to it, which you can delete.

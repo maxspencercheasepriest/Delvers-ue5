@@ -1,0 +1,205 @@
+"""Imports the kit and assembles Lantern Row in /Game/Maps/LanternRow. Safe to run again: it only replaces actors
+tagged KitBuilt. To keep a placed piece you have changed, remove that tag from it and delete nothing else."""
+import os
+import unreal
+
+ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+ART, KIT, MAP = os.path.join(ROOT, "Art"), "/Game/Kit", "/Game/Maps/LanternRow"
+EAL, MEL = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+#            metallic, glow
+TEXTURED = {"Brick": (0, 0), "Stone": (0, 0), "Slate": (0, 0), "Planks": (0, 0), "Panel": (0, 0), "Plate": (.6, 0), "Corrugated": (.6, 0), "Cobble": (0, 0), "Flesh": (0, 0), "Growth": (0, 0), "Earth": (0, 0),
+            "BoneWeb": (0, 0), "BrickFlesh": (0, 0), "IchorRock": (0, 0), "IchorFluid": (0, 0), "Iron": (.35, 0), "Cloth": (0, 0), "Window": (0, 10.8), "Glass": (0, 0)}
+FLAT = {"Lamp": ((1, .36, .085), .5, 0, 22), "Gilt": ((.50, .33, .12), .38, 1, 0), "Water": ((.006, .007, .007), .035, 0, 0), "Dark": ((.004, .004, .005), .9, 0, 0)}
+
+
+def import_file(path, folder, options=None):
+    t = unreal.AssetImportTask()
+    for k, v in dict(filename=path, destination_path=folder, automated=True, replace_existing=True, save=True).items():
+        t.set_editor_property(k, v)
+    if options:
+        t.set_editor_property("options", options)
+    tools.import_asset_tasks([t])
+
+
+def textures():
+    for f in sorted(os.listdir(os.path.join(ART, "Textures"))):
+        if not f.endswith(".png"):
+            continue
+        import_file(os.path.join(ART, "Textures", f), KIT + "/Textures")
+        tex = EAL.load_asset(f"{KIT}/Textures/{f[:-4]}")
+        if f.endswith("_N.png"):
+            tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+            tex.set_editor_property("srgb", False)
+        elif f.endswith("_R.png"):
+            tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+            tex.set_editor_property("srgb", False)
+        EAL.save_loaded_asset(tex)
+
+
+def new_material(name):
+    path = f"{KIT}/Materials/{name}"
+    if EAL.does_asset_exist(path):
+        EAL.delete_asset(path)
+    m = tools.create_asset(name, KIT + "/Materials", unreal.Material, unreal.MaterialFactoryNew())
+    m.set_editor_property("used_with_nanite", True)
+    return m
+
+
+def masters():
+    """One material for everything textured (texture x vertex colour), one for the flat colours."""
+    P, E = unreal.MaterialProperty, unreal
+    def param(m, cls, name, value, y):
+        e = MEL.create_material_expression(m, cls, -900, y)
+        e.set_editor_property("parameter_name", name)
+        e.set_editor_property("default_value", value)
+        return e
+    def mul(m, a, b, y):
+        e = MEL.create_material_expression(m, E.MaterialExpressionMultiply, -300, y)
+        MEL.connect_material_expressions(a, "", e, "A")
+        MEL.connect_material_expressions(b, "", e, "B")
+        return e
+    m = new_material("M_Kit")
+    S = unreal.MaterialSamplerType
+    tex = {}
+    for i, (k, samp) in enumerate((("B", S.SAMPLERTYPE_COLOR), ("N", S.SAMPLERTYPE_NORMAL), ("R", S.SAMPLERTYPE_MASKS))):
+        e = MEL.create_material_expression(m, E.MaterialExpressionTextureSampleParameter2D, -900, i * 260)
+        e.set_editor_property("parameter_name", k)
+        e.set_editor_property("texture", EAL.load_asset(f"{KIT}/Textures/T_Brick_{k}"))
+        e.set_editor_property("sampler_type", samp)
+        tex[k] = e
+    base = mul(m, mul(m, tex["B"], MEL.create_material_expression(m, E.MaterialExpressionVertexColor, -600, -150), 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
+    MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
+    MEL.connect_material_property(tex["N"], "RGB", P.MP_NORMAL)
+    MEL.connect_material_property(tex["R"], "R", P.MP_ROUGHNESS)
+    MEL.connect_material_property(param(m, E.MaterialExpressionScalarParameter, "Metallic", 0., 800), "", P.MP_METALLIC)
+    MEL.connect_material_property(mul(m, base, param(m, E.MaterialExpressionScalarParameter, "Glow", 0., 900), 900), "", P.MP_EMISSIVE_COLOR)
+    MEL.recompile_material(m)
+    f = new_material("M_KitFlat")
+    c = param(f, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), 0)
+    MEL.connect_material_property(c, "", P.MP_BASE_COLOR)
+    MEL.connect_material_property(param(f, E.MaterialExpressionScalarParameter, "Roughness", .5, 200), "", P.MP_ROUGHNESS)
+    MEL.connect_material_property(param(f, E.MaterialExpressionScalarParameter, "Metallic", 0., 300), "", P.MP_METALLIC)
+    MEL.connect_material_property(mul(f, c, param(f, E.MaterialExpressionScalarParameter, "Glow", 0., 400), 400), "", P.MP_EMISSIVE_COLOR)
+    MEL.recompile_material(f)
+    EAL.save_loaded_asset(m)
+    EAL.save_loaded_asset(f)
+    return m, f
+
+
+def instances(m, f):
+    def make(name, parent, scalars, tint=None):
+        path = f"{KIT}/Materials/{name}"
+        if EAL.does_asset_exist(path):
+            return EAL.load_asset(path)  # yours to tweak: never overwritten
+        i = tools.create_asset(name, KIT + "/Materials", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        MEL.set_material_instance_parent(i, parent)
+        for k, v in scalars.items():
+            MEL.set_material_instance_scalar_parameter_value(i, k, v)
+        if tint:
+            MEL.set_material_instance_vector_parameter_value(i, "Tint", unreal.LinearColor(*tint, 1))
+        return i
+    for n, (metal, glow) in TEXTURED.items():
+        i = make("MI_" + n, m, {"Metallic": metal, "Glow": glow})
+        for k in "BNR":
+            MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Textures/T_{n}_{k}"))
+        EAL.save_loaded_asset(i)
+    for n, (tint, rough, metal, glow) in FLAT.items():
+        EAL.save_loaded_asset(make("MI_" + n, f, {"Roughness": rough, "Metallic": metal, "Glow": glow}, tint))
+
+
+def meshes():
+    o = unreal.FbxImportUI()
+    for k, v in dict(import_mesh=True, import_as_skeletal=False, import_materials=False, import_textures=False, import_animations=False, mesh_type_to_import=unreal.FBXImportType.FBXIT_STATIC_MESH).items():
+        o.set_editor_property(k, v)
+    d = o.get_editor_property("static_mesh_import_data")
+    for k, v in dict(combine_meshes=True, build_nanite=True, auto_generate_collision=False, vertex_color_import_option=unreal.VertexColorImportOption.REPLACE).items():
+        d.set_editor_property(k, v)
+    for f in sorted(os.listdir(os.path.join(ART, "Meshes"))):
+        if not f.endswith(".fbx"):
+            continue
+        import_file(os.path.join(ART, "Meshes", f), KIT + "/Meshes", o)
+        mesh = EAL.load_asset(f"{KIT}/Meshes/{f[:-4]}")
+        if not mesh:
+            unreal.log_error("Kit: did not import " + f)
+            continue
+        for i, s in enumerate(mesh.get_editor_property("static_materials")):
+            slot = str(s.get_editor_property("material_slot_name")).split(".")[0]
+            mi = EAL.load_asset(f"{KIT}/Materials/MI_{slot[2:]}") if slot.startswith("M_") else None
+            if mi:
+                mesh.set_material(i, mi)
+            else:
+                unreal.log_warning(f"Kit: no material for slot {slot} on {f}")
+        # Collide with the real shape, so you can walk through arches and shoot through railings.
+        mesh.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+        EAL.save_loaded_asset(mesh)
+    b = EAL.load_asset(f"{KIT}/Meshes/SM_Balcony").get_bounds()
+    if b.origin.y < 0 or not 180 < b.box_extent.x < 210:
+        unreal.log_error(f"Kit: meshes came in with the wrong axis or scale (balcony centre {b.origin}, half size {b.box_extent}). The street will look scrambled.")
+
+
+def srgb(v):
+    return int(255 * float(v) ** (1 / 2.2))
+
+
+def level():
+    les, actors = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    les.load_level(MAP) if EAL.does_asset_exist(MAP) else les.new_level(MAP)
+    for a in actors.get_all_level_actors():
+        if a.actor_has_tag("KitBuilt"):
+            actors.destroy_actor(a)
+    def spawn(cls, at, rot=None, label="", folder="Kit"):
+        a = actors.spawn_actor_from_class(cls, at, rot or unreal.Rotator())
+        a.set_editor_property("tags", ["KitBuilt"])
+        a.set_actor_label(label)
+        a.set_folder_path(folder)
+        return a
+    plane = EAL.load_asset("/Engine/BasicShapes/Plane")
+    for line in open(os.path.join(ART, "lantern_row.tsv")):
+        q = line.rstrip("\n").split("\t")
+        at = unreal.Vector(float(q[2]), float(q[3]), float(q[4]))
+        if q[0] == "mesh":
+            a = spawn(unreal.StaticMeshActor, at, unreal.Rotator(yaw=float(q[5])), q[1], "Kit/" + q[1].split("_")[0])
+            c = a.static_mesh_component
+            if q[1] == "Water":
+                c.set_static_mesh(plane)
+                c.set_material(0, EAL.load_asset(f"{KIT}/Materials/MI_Water"))
+                c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+                a.set_actor_scale3d(unreal.Vector(80, 18, 1))
+            elif q[1] == "Cobble_Back":
+                c.set_static_mesh(plane)
+                c.set_material(0, EAL.load_asset(f"{KIT}/Materials/MI_Cobble"))
+                a.set_actor_scale3d(unreal.Vector(8, 5, 1))
+            else:
+                c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{q[1]}"))
+                a.set_actor_scale3d(unreal.Vector(*[float(q[6])] * 3))
+        else:
+            a = spawn(unreal.PointLight, at, None, "Light_" + q[1], "Lighting")
+            c, w = a.point_light_component, float(q[8])
+            c.set_mobility(unreal.ComponentMobility.MOVABLE)
+            c.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
+            c.set_editor_property("intensity", w * .29)
+            c.set_editor_property("light_color", unreal.Color(r=srgb(q[5]), g=srgb(q[6]), b=srgb(q[7]), a=255))
+            c.set_editor_property("source_radius", float(q[9]))
+            c.set_editor_property("attenuation_radius", 100 * max(6, min(90, (w * 12) ** .5)))
+            c.set_editor_property("cast_shadows", q[1] != "Ambient" and w >= 60)
+    fog = spawn(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), None, "Fog", "Lighting").component
+    fog.set_editor_property("fog_density", .035)
+    fog.set_editor_property("volumetric_fog", True) if hasattr(fog, "volumetric_fog") else fog.set_editor_property("enable_volumetric_fog", True)
+    pp = spawn(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), None, "Grade", "Lighting")
+    pp.set_editor_property("unbound", True)
+    s = pp.get_editor_property("settings")
+    for k, v in dict(auto_exposure_min_brightness=0., auto_exposure_max_brightness=0., bloom_intensity=.7, vignette_intensity=.5, film_grain_intensity=.15).items():
+        s.set_editor_property("override_" + k, True)
+        s.set_editor_property(k, v)
+    pp.set_editor_property("settings", s)
+    spawn(unreal.PlayerStart, unreal.Vector(-300, 40, 110), None, "Start", "Gameplay")
+    les.save_current_level()
+
+
+unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
+textures()
+instances(*masters())
+meshes()
+level()
+unreal.log("Kit: Lantern Row built at " + MAP)

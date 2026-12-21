@@ -11,5 +11,12 @@
       "Name": "EditorScriptingUtilities",
       "Enabled": true
     }
+  ],
+  "Modules": [
+    {
+      "Name": "Delvers",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
   ]
 }
