@@ -215,7 +215,14 @@ def level():
     for line in open(os.path.join(ART, "lantern_row.tsv")):
         q = line.rstrip("\n").split("\t")
         at = unreal.Vector(float(q[2]), float(q[3]), float(q[4]))
-        if q[0] == "mesh":
+        if q[0] == "block":  # solid but never drawn: keeps you inside the map
+            a = spawn(unreal.StaticMeshActor, at, None, "Edge", "Edges")
+            c = a.static_mesh_component
+            c.set_static_mesh(EAL.load_asset("/Engine/BasicShapes/Cube"))
+            c.set_editor_property("visible", False)
+            c.set_editor_property("cast_shadow", False)
+            a.set_actor_scale3d(unreal.Vector(float(q[5]), float(q[6]), float(q[7])))
+        elif q[0] == "mesh":
             a = spawn(unreal.StaticMeshActor, at, unreal.Rotator(yaw=float(q[5])), q[1], "Kit/" + q[1].split("_")[0])
             c = a.static_mesh_component
             if q[1] == "Water":

@@ -435,6 +435,21 @@ def Viaduct(p):
     for q in (-1, 1): p.box((q * 3.35, -.02, 1.75), (1.0, .5, 3.5), "Stone", bev=.04, shade=1); p.box((q * 3.35, -.05, 3.55), (1.2, .7, .26), "Stone", bev=.05); p.box((q * 3.35, -.05, .3), (1.2, .7, .6), "Stone", bev=.05); p.box((q * 3.6, .0, 5.8), (.5, .34, 4.2), "Stone", bev=.04, shade=1)
     p.box((0, -.05, 7.85), (8, .7, .3), "Stone", bev=.06, shade=1); p.face([(-4, 0, 8), (4, 0, 8), (4, 3, 8), (-4, 3, 8)], "Cobble"); [p.box((-3.75 + i * .5, -.22, 7.6), (.24, .3, .24), "Stone", bev=.03) for i in range(16)]
 @piece
+def Arch_Bricked(p):
+    """Fills one viaduct arch: bricked up in a hurry, with a small door nailed shut."""
+    p.box((0, 1.05, 3.2), (5.6, .4, 6.4), "Brick", bev=.004, shade=.8); p.box((.7, .84, 1.1), (1.1, .1, 2.2), "Panel"); p.box((.7, .8, 2.3), (1.5, .2, .24), "Stone", bev=.02)
+    for z, a in ((.7, 6), (1.25, -5), (1.8, 9)): p.box((.7, .76, z), (1.7, .04, .2), "Planks", (0, a, 0), .01)
+    for i in range(22): r = p.rnd; p.box((r.uniform(-2.5, -.2), r.uniform(.3, .75), r.uniform(.04, .3)), (.22, .11, .075), "Brick", [r.uniform(-30, 30), r.uniform(-30, 30), r.uniform(0, 180)], .008)
+@piece
+def Arch_Gate(p):
+    """Fills one viaduct arch: a chained iron gate with the tunnel running on into the dark behind it."""
+    top = lambda x: 3.6 + math.sqrt(max(0, 2.68 ** 2 - x * x))
+    for i in range(27): x = -2.6 + i * .2; p.tube([(x, .8, .06), (x, .8, top(x))], .03 if i % 13 else .06, "Iron", 6)
+    for z in (.25, 1.5, 2.9, 4.3): w = 2.68 if z < 3.6 else math.sqrt(2.68 ** 2 - (z - 3.6) ** 2); p.box((0, .8, z), (2 * w, .07, .1), "Iron", bev=.01)
+    for q in (-.18, .18): p.box((q, .74, 1.72), (.1, .06, 3.3), "Iron", bev=.01)
+    p.tube([(-.3, .72, 1.75), (-.1, .66, 1.55), (.1, .66, 1.6), (.3, .72, 1.8)], .035, "Iron", 7); p.box((0, .64, 1.45), (.2, .09, .26), "Plate", bev=.02)
+    p.box((0, 2.85, 3.2), (5.6, .1, 6.4), "Dark")
+@piece
 def Rubble(p):
     for i in range(70):
         r = p.rnd.random() ** .6 * 1.2; a = p.rnd.uniform(0, 2 * pi); s = p.rnd.uniform(.5, 1.3); p.box((cos(a) * r, sin(a) * r * .7, max(.03, .5 * (1 - r / 1.2) + p.rnd.uniform(-.1, .06))), (.22 * s, .11 * s, .075 * s), "Brick" if i % 4 else "Stone", [p.rnd.uniform(-40, 40), p.rnd.uniform(-40, 40), p.rnd.uniform(0, 180)], .008, wob=.01)
@@ -746,6 +761,7 @@ def export():
         bpy.ops.export_scene.fbx(filepath=f"{d}/SM_{n}.fbx", use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", colors_type="LINEAR", add_leaf_bones=False, bake_anim=False, path_mode="STRIP"); bpy.data.objects.remove(o)
     with open(HERE + "/lantern_row.tsv", "w") as f:
         for n, x, y, z, a, s in LR.P: f.write(f"mesh\t{n}\t{x*100:.1f}\t{-y*100:.1f}\t{z*100:.1f}\t{-a:.2f}\t{s:.3f}\n")
+        for (x, y, z), (a, b, c) in LR.BLOCK: f.write(f"block\t-\t{x*100:.1f}\t{-y*100:.1f}\t{z*100:.1f}\t{a:.2f}\t{b:.2f}\t{c:.2f}\n")
         for x, y, z, c, w, r, k in LR.L: f.write(f"light\t{k}\t{x*100:.1f}\t{-y*100:.1f}\t{z*100:.1f}\t{c[0]}\t{c[1]}\t{c[2]}\t{w}\t{r*100:.1f}\n")
 if __name__ == "__main__" and len(sys.argv) > 1:
     if sys.argv[1] == "render": render_street(sys.argv[2])

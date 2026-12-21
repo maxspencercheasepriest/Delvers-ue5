@@ -88,6 +88,8 @@ class Walker:
             return
         if pawn != self.pawn:
             self.setup(pawn)
+        if pawn.get_actor_location().z < -300.:  # fell through something: back to the start
+            pawn.set_actor_location(unreal.Vector(-300., 40., 110.), False, True)
         down = lambda *names: any(pc.is_input_key_down(KEYS[n]) for n in names)
         dx, dy = pc.get_input_mouse_delta()
         look = pc.get_control_rotation()

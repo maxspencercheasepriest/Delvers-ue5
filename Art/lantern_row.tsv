@@ -1,10 +1,12 @@
+mesh	Ground_Cobble	-1000.0	1000.0	0.0	-270.00	1.000
+mesh	Ground_Cobble	-1000.0	1400.0	0.0	-270.00	1.000
 mesh	Ground_Cobble	-1000.0	600.0	0.0	-90.00	1.000
 mesh	Ground_Cobble	-1000.0	200.0	0.0	-90.00	1.000
 mesh	Ground_Cobble	-1000.0	-200.0	0.0	-90.00	1.000
 mesh	Ground_Cobble	-1000.0	-600.0	0.0	-90.00	1.000
-mesh	Kerb	-1000.0	-445.0	0.0	0.00	1.000
-mesh	Kerb	-1000.0	445.0	0.0	-180.00	1.000
 mesh	Rail_Track	-1000.0	160.0	0.0	0.00	1.000
+mesh	Ground_Cobble	-600.0	1000.0	0.0	0.00	1.000
+mesh	Ground_Cobble	-600.0	1400.0	0.0	0.00	1.000
 mesh	Ground_Cobble	-600.0	600.0	0.0	0.00	1.000
 mesh	Ground_Cobble	-600.0	200.0	0.0	0.00	1.000
 mesh	Ground_Cobble	-600.0	-200.0	0.0	0.00	1.000
@@ -12,6 +14,8 @@ mesh	Ground_Cobble	-600.0	-600.0	0.0	0.00	1.000
 mesh	Kerb	-600.0	-445.0	0.0	0.00	1.000
 mesh	Kerb	-600.0	445.0	0.0	-180.00	1.000
 mesh	Rail_Track	-600.0	160.0	0.0	0.00	1.000
+mesh	Ground_Cobble	-200.0	1000.0	0.0	-90.00	1.000
+mesh	Ground_Cobble	-200.0	1400.0	0.0	-90.00	1.000
 mesh	Ground_Cobble	-200.0	600.0	0.0	-270.00	1.000
 mesh	Ground_Cobble	-200.0	200.0	0.0	-270.00	1.000
 mesh	Ground_Cobble	-200.0	-200.0	0.0	-270.00	1.000
@@ -19,6 +23,8 @@ mesh	Ground_Cobble	-200.0	-600.0	0.0	-270.00	1.000
 mesh	Kerb	-200.0	-445.0	0.0	0.00	1.000
 mesh	Kerb	-200.0	445.0	0.0	-180.00	1.000
 mesh	Rail_Track	-200.0	160.0	0.0	0.00	1.000
+mesh	Ground_Cobble	200.0	1000.0	0.0	-180.00	1.000
+mesh	Ground_Cobble	200.0	1400.0	0.0	-180.00	1.000
 mesh	Ground_Cobble	200.0	600.0	0.0	-180.00	1.000
 mesh	Ground_Cobble	200.0	200.0	0.0	-180.00	1.000
 mesh	Ground_Damaged	200.0	-200.0	0.0	-180.00	1.000
@@ -26,6 +32,8 @@ mesh	Ground_Cobble	200.0	-600.0	0.0	-180.00	1.000
 mesh	Kerb	200.0	-445.0	0.0	0.00	1.000
 mesh	Kerb	200.0	445.0	0.0	-180.00	1.000
 mesh	Rail_Track	200.0	160.0	0.0	0.00	1.000
+mesh	Ground_Damaged	600.0	1000.0	0.0	-270.00	1.000
+mesh	Ground_Cobble	600.0	1400.0	0.0	-270.00	1.000
 mesh	Ground_Puddle	600.0	600.0	0.0	-90.00	1.000
 mesh	Ground_Cobble	600.0	200.0	0.0	-90.00	1.000
 mesh	Ground_Cobble	600.0	-200.0	0.0	-90.00	1.000
@@ -33,6 +41,8 @@ mesh	Ground_Cobble	600.0	-600.0	0.0	-90.00	1.000
 mesh	Kerb_Broken	600.0	-445.0	0.0	0.00	1.000
 mesh	Kerb	600.0	445.0	0.0	-180.00	1.000
 mesh	Rail_Track	600.0	160.0	0.0	0.00	1.000
+mesh	Ground_Cobble	1000.0	1000.0	0.0	0.00	1.000
+mesh	Ground_Cobble	1000.0	1400.0	0.0	0.00	1.000
 mesh	Ground_Damaged	1000.0	600.0	0.0	0.00	1.000
 mesh	Ground_Cobble	1000.0	200.0	0.0	0.00	1.000
 mesh	Ground_Cobble	1000.0	-200.0	0.0	0.00	1.000
@@ -40,6 +50,8 @@ mesh	Ground_Cobble	1000.0	-600.0	0.0	0.00	1.000
 mesh	Kerb	1000.0	-445.0	0.0	0.00	1.000
 mesh	Kerb_Broken	1000.0	445.0	0.0	-180.00	1.000
 mesh	Rail_Track	1000.0	160.0	0.0	0.00	1.000
+mesh	Ground_Cobble	1400.0	1000.0	0.0	-90.00	1.000
+mesh	Ground_Cobble	1400.0	1400.0	0.0	-90.00	1.000
 mesh	Ground_Cobble	1400.0	600.0	0.0	-270.00	1.000
 mesh	Ground_Cobble	1400.0	200.0	0.0	-270.00	1.000
 mesh	Ground_Puddle	1400.0	-200.0	0.0	-270.00	1.000
@@ -47,6 +59,8 @@ mesh	Ground_Cobble	1400.0	-600.0	0.0	-270.00	1.000
 mesh	Kerb	1400.0	-445.0	0.0	0.00	1.000
 mesh	Kerb_Broken	1400.0	445.0	0.0	-180.00	1.000
 mesh	Rail_Track	1400.0	160.0	0.0	0.00	1.000
+mesh	Ground_Cobble	1800.0	1000.0	0.0	-180.00	1.000
+mesh	Ground_Cobble	1800.0	1400.0	0.0	-180.00	1.000
 mesh	Ground_Puddle	1800.0	600.0	0.0	-180.00	1.000
 mesh	Ground_Cobble	1800.0	200.0	0.0	-180.00	1.000
 mesh	Ground_Damaged	1800.0	-200.0	0.0	-180.00	1.000
@@ -54,6 +68,8 @@ mesh	Ground_Cobble	1800.0	-600.0	0.0	-180.00	1.000
 mesh	Kerb	1800.0	-445.0	0.0	0.00	1.000
 mesh	Kerb	1800.0	445.0	0.0	-180.00	1.000
 mesh	Rail_Track	1800.0	160.0	0.0	0.00	1.000
+mesh	Ground_Cobble	2200.0	1000.0	0.0	-270.00	1.000
+mesh	Ground_Cobble	2200.0	1400.0	0.0	-270.00	1.000
 mesh	Ground_Damaged	2200.0	600.0	0.0	-90.00	1.000
 mesh	Ground_Cobble	2200.0	200.0	0.0	-90.00	1.000
 mesh	Ground_Cobble	2200.0	-200.0	0.0	-90.00	1.000
@@ -61,6 +77,8 @@ mesh	Ground_Cobble	2200.0	-600.0	0.0	-90.00	1.000
 mesh	Kerb_Broken	2200.0	-445.0	0.0	0.00	1.000
 mesh	Kerb	2200.0	445.0	0.0	-180.00	1.000
 mesh	Rail_Track	2200.0	160.0	0.0	0.00	1.000
+mesh	Ground_Damaged	2600.0	1000.0	0.0	0.00	1.000
+mesh	Ground_Cobble	2600.0	1400.0	0.0	0.00	1.000
 mesh	Ground_Cobble	2600.0	600.0	0.0	0.00	1.000
 mesh	Ground_Cobble	2600.0	200.0	0.0	0.00	1.000
 mesh	Ground_Puddle	2600.0	-200.0	0.0	0.00	1.000
@@ -68,6 +86,8 @@ mesh	Ground_Cobble	2600.0	-600.0	0.0	0.00	1.000
 mesh	Kerb	2600.0	-445.0	0.0	0.00	1.000
 mesh	Kerb	2600.0	445.0	0.0	-180.00	1.000
 mesh	Rail_Track	2600.0	160.0	0.0	0.00	1.000
+mesh	Ground_Cobble	3000.0	1000.0	0.0	-90.00	1.000
+mesh	Ground_Cobble	3000.0	1400.0	0.0	-90.00	1.000
 mesh	Ground_Cobble	3000.0	600.0	0.0	-270.00	1.000
 mesh	Ground_Cobble	3000.0	200.0	0.0	-270.00	1.000
 mesh	Ground_Damaged	3000.0	-200.0	0.0	-270.00	1.000
@@ -75,6 +95,8 @@ mesh	Ground_Cobble	3000.0	-600.0	0.0	-270.00	1.000
 mesh	Kerb_Broken	3000.0	-445.0	0.0	0.00	1.000
 mesh	Kerb	3000.0	445.0	0.0	-180.00	1.000
 mesh	Rail_Track	3000.0	160.0	0.0	0.00	1.000
+mesh	Ground_Cobble	3400.0	1000.0	0.0	-180.00	1.000
+mesh	Ground_Cobble	3400.0	1400.0	0.0	-180.00	1.000
 mesh	Ground_Cobble	3400.0	600.0	0.0	-180.00	1.000
 mesh	Ground_Cobble	3400.0	200.0	0.0	-180.00	1.000
 mesh	Ground_Cobble	3400.0	-200.0	0.0	-180.00	1.000
@@ -82,6 +104,8 @@ mesh	Ground_Puddle	3400.0	-600.0	0.0	-180.00	1.000
 mesh	Kerb	3400.0	-445.0	0.0	0.00	1.000
 mesh	Kerb_Broken	3400.0	445.0	0.0	-180.00	1.000
 mesh	Rail_Track	3400.0	160.0	0.0	0.00	1.000
+mesh	Ground_Damaged	3800.0	1000.0	0.0	-270.00	1.000
+mesh	Ground_Cobble	3800.0	1400.0	0.0	-270.00	1.000
 mesh	Ground_Cobble	3800.0	600.0	0.0	-90.00	1.000
 mesh	Ground_Puddle	3800.0	200.0	0.0	-90.00	1.000
 mesh	Ground_Cobble	3800.0	-200.0	0.0	-90.00	1.000
@@ -89,6 +113,8 @@ mesh	Ground_Cobble	3800.0	-600.0	0.0	-90.00	1.000
 mesh	Kerb	3800.0	-445.0	0.0	0.00	1.000
 mesh	Kerb	3800.0	445.0	0.0	-180.00	1.000
 mesh	Rail_Track	3800.0	160.0	0.0	0.00	1.000
+mesh	Ground_Cobble	4200.0	1000.0	0.0	0.00	1.000
+mesh	Ground_Cobble	4200.0	1400.0	0.0	0.00	1.000
 mesh	Ground_Cobble	4200.0	600.0	0.0	0.00	1.000
 mesh	Ground_Cobble	4200.0	200.0	0.0	0.00	1.000
 mesh	Ground_Cobble	4200.0	-200.0	0.0	0.00	1.000
@@ -96,20 +122,13 @@ mesh	Ground_Cobble	4200.0	-600.0	0.0	0.00	1.000
 mesh	Kerb	4200.0	-445.0	0.0	0.00	1.000
 mesh	Kerb	4200.0	445.0	0.0	-180.00	1.000
 mesh	Rail_Track	4200.0	160.0	0.0	0.00	1.000
+mesh	Ground_Cobble	4600.0	1000.0	0.0	-90.00	1.000
+mesh	Ground_Cobble	4600.0	1400.0	0.0	-90.00	1.000
 mesh	Ground_Cobble	4600.0	600.0	0.0	-270.00	1.000
 mesh	Ground_Cobble	4600.0	200.0	0.0	-270.00	1.000
 mesh	Ground_Cobble	4600.0	-200.0	0.0	-270.00	1.000
 mesh	Ground_Cobble	4600.0	-600.0	0.0	-270.00	1.000
-mesh	Kerb	4600.0	-445.0	0.0	0.00	1.000
-mesh	Kerb	4600.0	445.0	0.0	-180.00	1.000
 mesh	Rail_Track	4600.0	160.0	0.0	0.00	1.000
-mesh	Ground_Cobble	5000.0	600.0	0.0	-180.00	1.000
-mesh	Ground_Cobble	5000.0	200.0	0.0	-180.00	1.000
-mesh	Ground_Cobble	5000.0	-200.0	0.0	-180.00	1.000
-mesh	Ground_Cobble	5000.0	-600.0	0.0	-180.00	1.000
-mesh	Kerb	5000.0	-445.0	0.0	0.00	1.000
-mesh	Kerb	5000.0	445.0	0.0	-180.00	1.000
-mesh	Rail_Track	5000.0	160.0	0.0	0.00	1.000
 mesh	Water	2000.0	0.0	-1.2	0.00	1.000
 mesh	Shopfront_Boarded_Clear	200.0	-600.0	0.0	0.00	1.000
 mesh	Wall_ArchSmashed	200.0	-600.0	400.0	0.00	1.000
@@ -139,6 +158,27 @@ mesh	Sign_CrowLantern	600.0	-588.0	312.0	0.00	1.000
 mesh	Awning	1000.0	-575.0	350.0	0.00	1.000
 mesh	Sign_Hanging	770.0	-595.0	520.0	0.00	1.000
 mesh	Balcony	200.0	-600.0	795.0	0.00	1.000
+mesh	Door_Boarded	-200.0	-600.0	0.0	0.00	1.000
+mesh	Blackout	-200.0	-600.0	0.0	0.00	1.000
+mesh	Wall_SashSmashed	-200.0	-600.0	400.0	0.00	1.000
+mesh	Blackout	-200.0	-600.0	400.0	0.00	1.000
+mesh	Wall_ArchBoarded	-200.0	-600.0	800.0	0.00	1.000
+mesh	Blackout	-200.0	-600.0	800.0	0.00	1.000
+mesh	Shopfront_Dark	-600.0	-600.0	0.0	0.00	1.000
+mesh	Blackout	-600.0	-600.0	0.0	0.00	1.000
+mesh	Wall_SashBoarded	-600.0	-600.0	400.0	0.00	1.000
+mesh	Blackout	-600.0	-600.0	400.0	0.00	1.000
+mesh	Wall_SashDark	-600.0	-600.0	800.0	0.00	1.000
+mesh	Blackout	-600.0	-600.0	800.0	0.00	1.000
+mesh	Cornice	-200.0	-600.0	1200.0	0.00	1.000
+mesh	StringCourse	-200.0	-600.0	400.0	0.00	1.000
+mesh	Roof_Dormer	-200.0	-600.0	1260.0	0.00	1.000
+mesh	Cornice	-600.0	-600.0	1200.0	0.00	1.000
+mesh	StringCourse	-600.0	-600.0	400.0	0.00	1.000
+mesh	Roof_Mansard	-600.0	-600.0	1260.0	0.00	1.000
+mesh	Downpipe_Shoe	-435.0	-595.0	0.0	0.00	1.000
+mesh	Downpipe	-435.0	-595.0	400.0	0.00	1.000
+mesh	Downpipe_Hopper	-435.0	-595.0	800.0	0.00	1.000
 mesh	Door_Boarded	1400.0	-600.0	0.0	0.00	1.000
 mesh	Blackout	1400.0	-600.0	0.0	0.00	1.000
 mesh	Wall_ArchBoarded	1400.0	-600.0	400.0	0.00	1.000
@@ -242,7 +282,6 @@ mesh	Railing	-700.0	885.0	800.0	0.00	1.000
 mesh	Railing	-500.0	885.0	800.0	0.00	1.000
 mesh	Railing	-300.0	885.0	800.0	0.00	1.000
 mesh	Railing	-100.0	885.0	800.0	0.00	1.000
-mesh	Cobble_Back	-400.0	1100.0	0.0	0.00	1.000
 mesh	Viaduct	400.0	600.0	0.0	-180.00	1.000
 mesh	Railing	100.0	615.0	800.0	-180.00	1.000
 mesh	Railing	300.0	615.0	800.0	-180.00	1.000
@@ -252,7 +291,6 @@ mesh	Railing	100.0	885.0	800.0	0.00	1.000
 mesh	Railing	300.0	885.0	800.0	0.00	1.000
 mesh	Railing	500.0	885.0	800.0	0.00	1.000
 mesh	Railing	700.0	885.0	800.0	0.00	1.000
-mesh	Cobble_Back	400.0	1100.0	0.0	0.00	1.000
 mesh	Viaduct	1200.0	600.0	0.0	-180.00	1.000
 mesh	Railing	900.0	615.0	800.0	-180.00	1.000
 mesh	Railing	1100.0	615.0	800.0	-180.00	1.000
@@ -262,7 +300,6 @@ mesh	Railing	900.0	885.0	800.0	0.00	1.000
 mesh	Railing	1100.0	885.0	800.0	0.00	1.000
 mesh	Railing	1300.0	885.0	800.0	0.00	1.000
 mesh	Railing	1500.0	885.0	800.0	0.00	1.000
-mesh	Cobble_Back	1200.0	1100.0	0.0	0.00	1.000
 mesh	Viaduct	2000.0	600.0	0.0	-180.00	1.000
 mesh	Railing	2100.0	615.0	800.0	-180.00	1.000
 mesh	Railing	2300.0	615.0	800.0	-180.00	1.000
@@ -270,7 +307,6 @@ mesh	Railing	1700.0	885.0	800.0	0.00	1.000
 mesh	Railing	1900.0	885.0	800.0	0.00	1.000
 mesh	Railing	2100.0	885.0	800.0	0.00	1.000
 mesh	Railing	2300.0	885.0	800.0	0.00	1.000
-mesh	Cobble_Back	2000.0	1100.0	0.0	0.00	1.000
 mesh	Viaduct	2800.0	600.0	0.0	-180.00	1.000
 mesh	Railing	2500.0	615.0	800.0	-180.00	1.000
 mesh	Railing	2700.0	615.0	800.0	-180.00	1.000
@@ -280,7 +316,6 @@ mesh	Railing	2500.0	885.0	800.0	0.00	1.000
 mesh	Railing	2700.0	885.0	800.0	0.00	1.000
 mesh	Railing	2900.0	885.0	800.0	0.00	1.000
 mesh	Railing	3100.0	885.0	800.0	0.00	1.000
-mesh	Cobble_Back	2800.0	1100.0	0.0	0.00	1.000
 mesh	Viaduct	3600.0	600.0	0.0	-180.00	1.000
 mesh	Railing	3500.0	615.0	800.0	-180.00	1.000
 mesh	Railing	3700.0	615.0	800.0	-180.00	1.000
@@ -289,7 +324,6 @@ mesh	Railing	3300.0	885.0	800.0	0.00	1.000
 mesh	Railing	3500.0	885.0	800.0	0.00	1.000
 mesh	Railing	3700.0	885.0	800.0	0.00	1.000
 mesh	Railing	3900.0	885.0	800.0	0.00	1.000
-mesh	Cobble_Back	3600.0	1100.0	0.0	0.00	1.000
 mesh	Viaduct	4400.0	600.0	0.0	-180.00	1.000
 mesh	Railing	4100.0	615.0	800.0	-180.00	1.000
 mesh	Railing	4300.0	615.0	800.0	-180.00	1.000
@@ -299,7 +333,6 @@ mesh	Railing	4100.0	885.0	800.0	0.00	1.000
 mesh	Railing	4300.0	885.0	800.0	0.00	1.000
 mesh	Railing	4500.0	885.0	800.0	0.00	1.000
 mesh	Railing	4700.0	885.0	800.0	0.00	1.000
-mesh	Cobble_Back	4400.0	1100.0	0.0	0.00	1.000
 mesh	Pipe_Straight	-600.0	545.0	675.0	0.00	1.000
 mesh	Pipe_Straight	-200.0	545.0	675.0	0.00	1.000
 mesh	Pipe_Straight	200.0	545.0	675.0	0.00	1.000
@@ -317,6 +350,120 @@ mesh	Banner	2400.0	525.0	600.0	-180.00	1.000
 mesh	Growth_Root	1320.0	545.0	0.0	-180.00	1.000
 mesh	Growth_Facade	1400.0	570.0	860.0	-180.00	1.000
 mesh	Sign_Lift	800.0	538.0	560.0	-180.00	1.000
+mesh	Wall_Plain	-600.0	1300.0	0.0	-180.00	1.000
+mesh	Wall_SashDark	-600.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	-600.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	-600.0	1300.0	800.0	-180.00	1.000
+mesh	Blackout	-600.0	1300.0	1200.0	-180.00	1.000
+mesh	Door_Boarded	-200.0	1300.0	0.0	-180.00	1.000
+mesh	Wall_SashLit	-200.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	-200.0	1300.0	0.0	-180.00	1.000
+mesh	Blackout	-200.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	-200.0	1300.0	800.0	-180.00	1.000
+mesh	Blackout	-200.0	1300.0	1200.0	-180.00	1.000
+mesh	Wall_SashBoarded	200.0	1300.0	0.0	-180.00	1.000
+mesh	Wall_ArchDark	200.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	200.0	1300.0	0.0	-180.00	1.000
+mesh	Blackout	200.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	200.0	1300.0	800.0	-180.00	1.000
+mesh	Blackout	200.0	1300.0	1200.0	-180.00	1.000
+mesh	Downpipe_Shoe	10.0	1295.0	0.0	-180.00	1.000
+mesh	Downpipe	10.0	1295.0	400.0	-180.00	1.000
+mesh	Downpipe_Hopper	10.0	1295.0	800.0	-180.00	1.000
+mesh	Shopdoor_Boarded	600.0	1300.0	0.0	-180.00	1.000
+mesh	Wall_ArchBoarded	600.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	600.0	1300.0	0.0	-180.00	1.000
+mesh	Blackout	600.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	600.0	1300.0	800.0	-180.00	1.000
+mesh	Blackout	600.0	1300.0	1200.0	-180.00	1.000
+mesh	Wall_Plain	1000.0	1300.0	0.0	-180.00	1.000
+mesh	Wall_SashSmashed	1000.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	1000.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	1000.0	1300.0	800.0	-180.00	1.000
+mesh	Blackout	1000.0	1300.0	1200.0	-180.00	1.000
+mesh	Ground_Arch	1400.0	1300.0	0.0	-180.00	1.000
+mesh	Wall_SashDark	1400.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	1400.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	1400.0	1300.0	800.0	-180.00	1.000
+mesh	Blackout	1400.0	1300.0	1200.0	-180.00	1.000
+mesh	Downpipe_Shoe	1210.0	1295.0	0.0	-180.00	1.000
+mesh	Downpipe	1210.0	1295.0	400.0	-180.00	1.000
+mesh	Downpipe_Hopper	1210.0	1295.0	800.0	-180.00	1.000
+mesh	Wall_Overgrown	1800.0	1300.0	0.0	-180.00	1.000
+mesh	Wall_SashBoarded	1800.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	1800.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	1800.0	1300.0	800.0	-180.00	1.000
+mesh	Blackout	1800.0	1300.0	1200.0	-180.00	1.000
+mesh	Wall_ArchBoarded	2200.0	1300.0	0.0	-180.00	1.000
+mesh	Wall_SashDark	2200.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	2200.0	1300.0	0.0	-180.00	1.000
+mesh	Blackout	2200.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	2200.0	1300.0	800.0	-180.00	1.000
+mesh	Blackout	2200.0	1300.0	1200.0	-180.00	1.000
+mesh	Door_Recessed	2600.0	1300.0	0.0	-180.00	1.000
+mesh	Wall_SashLit	2600.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	2600.0	1300.0	0.0	-180.00	1.000
+mesh	Blackout	2600.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	2600.0	1300.0	800.0	-180.00	1.000
+mesh	Blackout	2600.0	1300.0	1200.0	-180.00	1.000
+mesh	Downpipe_Shoe	2410.0	1295.0	0.0	-180.00	1.000
+mesh	Downpipe	2410.0	1295.0	400.0	-180.00	1.000
+mesh	Downpipe_Hopper	2410.0	1295.0	800.0	-180.00	1.000
+mesh	Wall_Plain	3000.0	1300.0	0.0	-180.00	1.000
+mesh	Wall_ArchDark	3000.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	3000.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	3000.0	1300.0	800.0	-180.00	1.000
+mesh	Blackout	3000.0	1300.0	1200.0	-180.00	1.000
+mesh	Shopfront_Boarded	3400.0	1300.0	0.0	-180.00	1.000
+mesh	Wall_ArchBoarded	3400.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	3400.0	1300.0	0.0	-180.00	1.000
+mesh	Blackout	3400.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	3400.0	1300.0	800.0	-180.00	1.000
+mesh	Blackout	3400.0	1300.0	1200.0	-180.00	1.000
+mesh	Wall_SashBoarded	3800.0	1300.0	0.0	-180.00	1.000
+mesh	Wall_SashSmashed	3800.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	3800.0	1300.0	0.0	-180.00	1.000
+mesh	Blackout	3800.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	3800.0	1300.0	800.0	-180.00	1.000
+mesh	Blackout	3800.0	1300.0	1200.0	-180.00	1.000
+mesh	Downpipe_Shoe	3610.0	1295.0	0.0	-180.00	1.000
+mesh	Downpipe	3610.0	1295.0	400.0	-180.00	1.000
+mesh	Downpipe_Hopper	3610.0	1295.0	800.0	-180.00	1.000
+mesh	Wall_Plain	4200.0	1300.0	0.0	-180.00	1.000
+mesh	Wall_SashDark	4200.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	4200.0	1300.0	400.0	-180.00	1.000
+mesh	Blackout	4200.0	1300.0	800.0	-180.00	1.000
+mesh	Blackout	4200.0	1300.0	1200.0	-180.00	1.000
+mesh	IchorLamp_Wall	580.0	1265.0	360.0	-180.00	1.000
+mesh	IchorLamp_WallDead	2000.0	1265.0	360.0	-180.00	1.000
+mesh	IchorLamp_Wall	3380.0	1265.0	360.0	-180.00	1.000
+mesh	Growth_Root	2620.0	1250.0	0.0	-180.00	0.900
+mesh	Crate	90.0	1195.0	0.0	-12.00	1.000
+mesh	Crate	100.0	1190.0	100.0	-30.00	0.700
+mesh	Barrel	230.0	1210.0	0.0	0.00	1.000
+mesh	Barrel	1560.0	1240.0	0.0	-50.00	1.000
+mesh	Wardrobe	1060.0	1250.0	0.0	-180.00	1.000
+mesh	Bed_Iron	1740.0	1040.0	0.0	-20.00	1.000
+mesh	Pram	3740.0	1060.0	0.0	-200.00	1.000
+mesh	Crate	3040.0	1230.0	0.0	-4.00	1.050
+mesh	Barrel	4160.0	980.0	0.0	0.00	1.000
+mesh	Rubble	-560.0	1160.0	0.0	0.00	1.200
+mesh	Rubble	900.0	1020.0	0.0	-70.00	0.800
+mesh	Rubble	2860.0	1140.0	0.0	-20.00	1.000
+mesh	Rubble	4240.0	1200.0	0.0	-90.00	1.300
+mesh	Planks_Fallen	1260.0	1040.0	2.0	-40.00	1.000
+mesh	Planks_Fallen	3560.0	1160.0	2.0	-100.00	1.000
+mesh	Suitcase_Open	1920.0	1160.0	2.0	-60.00	1.000
+mesh	Papers	2040.0	1120.0	2.0	0.00	1.000
+mesh	Tools_Dropped	3240.0	1060.0	2.0	-20.00	1.000
+mesh	Wall_Stone	-800.0	800.0	-5.0	-90.00	1.000
+mesh	Wall_Plain	-800.0	800.0	395.0	-90.00	1.000
+mesh	Wall_Plain	-800.0	1200.0	-5.0	-90.00	1.000
+mesh	Wall_Plain	-800.0	1200.0	395.0	-90.00	1.000
+mesh	Wall_Stone	4400.0	800.0	-5.0	90.00	1.000
+mesh	Wall_Plain	4400.0	800.0	395.0	90.00	1.000
+mesh	Wall_Overgrown	4400.0	1200.0	-5.0	90.00	1.000
+mesh	Wall_Plain	4400.0	1200.0	395.0	90.00	1.000
 mesh	Wall_ArchDark	-600.0	1300.0	800.0	-180.00	1.000
 mesh	Wall_SashDark	-600.0	1300.0	1200.0	-180.00	1.000
 mesh	Cornice	-600.0	1300.0	1600.0	-180.00	1.000
@@ -365,37 +512,102 @@ mesh	Wall_SashDark	3800.0	1300.0	800.0	-180.00	1.000
 mesh	Wall_ArchBoarded	3800.0	1300.0	1200.0	-180.00	1.000
 mesh	Cornice	3800.0	1300.0	1600.0	-180.00	1.000
 mesh	Roof_Mansard	3800.0	1300.0	1660.0	-180.00	1.000
+mesh	Wall_SashSmashed	4200.0	1300.0	800.0	-180.00	1.000
+mesh	Wall_SashBoarded	4200.0	1300.0	1200.0	-180.00	1.000
+mesh	Cornice	4200.0	1300.0	1600.0	-180.00	1.000
+mesh	Roof_Dormer	4200.0	1300.0	1660.0	-180.00	1.000
 mesh	Gantry	1800.0	0.0	686.0	-90.00	1.000
 mesh	Growth_Span	2600.0	0.0	860.0	-87.00	1.000
 mesh	Stair_Iron	3400.0	315.0	0.0	0.00	1.000
-mesh	Viaduct	4600.0	400.0	0.0	90.00	1.000
-mesh	Railing	4615.0	700.0	800.0	90.00	1.000
-mesh	Railing	4615.0	500.0	800.0	90.00	1.000
-mesh	Railing	4615.0	300.0	800.0	90.00	1.000
-mesh	Railing	4615.0	100.0	800.0	90.00	1.000
-mesh	Viaduct	4600.0	-400.0	0.0	90.00	1.000
-mesh	Railing	4615.0	-100.0	800.0	90.00	1.000
-mesh	Railing	4615.0	-300.0	800.0	90.00	1.000
-mesh	Railing	4615.0	-500.0	800.0	90.00	1.000
-mesh	Railing	4615.0	-700.0	800.0	90.00	1.000
-mesh	Viaduct	-900.0	400.0	0.0	-90.00	1.000
-mesh	Wall_SashDark	-940.0	600.0	800.0	-90.00	1.000
-mesh	Wall_ArchDark	-940.0	200.0	800.0	-90.00	1.000
-mesh	Cornice	-940.0	600.0	1200.0	-90.00	1.000
-mesh	Cornice	-940.0	200.0	1200.0	-90.00	1.000
-mesh	Roof_Mansard	-940.0	600.0	1260.0	-90.00	1.000
-mesh	Roof_Dormer	-940.0	200.0	1260.0	-90.00	1.000
-mesh	Viaduct	-900.0	-400.0	0.0	-90.00	1.000
-mesh	Wall_SashDark	-940.0	-200.0	800.0	-90.00	1.000
-mesh	Wall_ArchDark	-940.0	-600.0	800.0	-90.00	1.000
-mesh	Cornice	-940.0	-200.0	1200.0	-90.00	1.000
-mesh	Cornice	-940.0	-600.0	1200.0	-90.00	1.000
-mesh	Roof_Mansard	-940.0	-200.0	1260.0	-90.00	1.000
-mesh	Roof_Dormer	-940.0	-600.0	1260.0	-90.00	1.000
+mesh	Viaduct	-800.0	200.0	0.0	-90.00	1.000
+mesh	Arch_Gate	-800.0	200.0	0.0	-90.00	1.000
+mesh	Viaduct	-800.0	-600.0	0.0	-90.00	1.000
+mesh	Arch_Bricked	-800.0	-600.0	0.0	-90.00	1.000
+mesh	Viaduct	4400.0	200.0	0.0	90.00	1.000
+mesh	Arch_Gate	4400.0	200.0	0.0	90.00	1.000
+mesh	Viaduct	4400.0	-600.0	0.0	90.00	1.000
+mesh	Arch_Bricked	4400.0	-600.0	0.0	90.00	1.000
+mesh	Rubble	4290.0	-500.0	0.0	-90.00	1.200
+mesh	Rubble	-670.0	-530.0	0.0	-80.00	1.100
+mesh	Growth_Root	4340.0	460.0	0.0	90.00	0.800
+mesh	IchorLamp_Wall	-765.0	-200.0	360.0	-90.00	1.000
+mesh	Wall_ArchDark	-840.0	800.0	800.0	-90.00	1.000
+mesh	Blackout	-840.0	800.0	800.0	-90.00	1.000
+mesh	Cornice	-840.0	800.0	1200.0	-90.00	1.000
+mesh	Roof_Mansard	-840.0	800.0	1260.0	-90.00	1.000
+mesh	Wall_SashDark	-840.0	400.0	800.0	-90.00	1.000
+mesh	Blackout	-840.0	400.0	800.0	-90.00	1.000
+mesh	Cornice	-840.0	400.0	1200.0	-90.00	1.000
+mesh	Roof_Dormer	-840.0	400.0	1260.0	-90.00	1.000
+mesh	Wall_ArchDark	-840.0	0.0	800.0	-90.00	1.000
+mesh	Blackout	-840.0	0.0	800.0	-90.00	1.000
+mesh	Cornice	-840.0	0.0	1200.0	-90.00	1.000
+mesh	Roof_Mansard	-840.0	0.0	1260.0	-90.00	1.000
+mesh	Wall_SashDark	-840.0	-400.0	800.0	-90.00	1.000
+mesh	Blackout	-840.0	-400.0	800.0	-90.00	1.000
+mesh	Cornice	-840.0	-400.0	1200.0	-90.00	1.000
+mesh	Roof_Dormer	-840.0	-400.0	1260.0	-90.00	1.000
+mesh	Wall_ArchDark	-840.0	-800.0	800.0	-90.00	1.000
+mesh	Blackout	-840.0	-800.0	800.0	-90.00	1.000
+mesh	Cornice	-840.0	-800.0	1200.0	-90.00	1.000
+mesh	Roof_Mansard	-840.0	-800.0	1260.0	-90.00	1.000
+mesh	Wall_SashDark	-840.0	1200.0	800.0	-90.00	1.000
+mesh	Blackout	-840.0	1200.0	800.0	-90.00	1.000
+mesh	Cornice	-840.0	1200.0	1200.0	-90.00	1.000
+mesh	Roof_Dormer	-840.0	1200.0	1260.0	-90.00	1.000
+mesh	Railing	4415.0	500.0	800.0	90.00	1.000
+mesh	Railing	4415.0	300.0	800.0	90.00	1.000
+mesh	Railing	4415.0	100.0	800.0	90.00	1.000
+mesh	Railing	4415.0	-100.0	800.0	90.00	1.000
+mesh	Railing	4415.0	-300.0	800.0	90.00	1.000
+mesh	Railing	4415.0	-500.0	800.0	90.00	1.000
+mesh	Railing	4415.0	-700.0	800.0	90.00	1.000
+mesh	Railing	4415.0	-900.0	800.0	90.00	1.000
+mesh	Railing	4685.0	700.0	800.0	-90.00	1.000
+mesh	Railing	4685.0	500.0	800.0	-90.00	1.000
+mesh	Railing	4685.0	300.0	800.0	-90.00	1.000
+mesh	Railing	4685.0	100.0	800.0	-90.00	1.000
+mesh	Railing	4685.0	-100.0	800.0	-90.00	1.000
+mesh	Railing	4685.0	-300.0	800.0	-90.00	1.000
+mesh	Railing	4685.0	-500.0	800.0	-90.00	1.000
+mesh	Railing	4685.0	-700.0	800.0	-90.00	1.000
+mesh	Railing	4685.0	-900.0	800.0	-90.00	1.000
+mesh	Railing	4500.0	-980.0	800.0	0.00	1.000
+mesh	Railing	4640.0	-980.0	800.0	0.00	1.000
+mesh	Wall_SashDark	5600.0	1600.0	240.0	90.00	1.000
+mesh	Cornice	5600.0	1600.0	640.0	90.00	1.000
+mesh	Roof_Dormer	5600.0	1600.0	700.0	90.00	1.000
+mesh	Wall_SashDark	5600.0	1200.0	240.0	90.00	1.000
+mesh	Cornice	5600.0	1200.0	640.0	90.00	1.000
+mesh	Roof_Mansard	5600.0	1200.0	700.0	90.00	1.000
+mesh	Wall_SashDark	5600.0	800.0	240.0	90.00	1.000
+mesh	Cornice	5600.0	800.0	640.0	90.00	1.000
+mesh	Roof_Dormer	5600.0	800.0	700.0	90.00	1.000
+mesh	Wall_SashDark	5600.0	400.0	240.0	90.00	1.000
+mesh	Cornice	5600.0	400.0	640.0	90.00	1.000
+mesh	Roof_Dormer	5600.0	400.0	700.0	90.00	1.000
+mesh	Wall_SashDark	5600.0	0.0	240.0	90.00	1.000
+mesh	Cornice	5600.0	0.0	640.0	90.00	1.000
+mesh	Roof_Mansard	5600.0	0.0	700.0	90.00	1.000
+mesh	Wall_SashLit	5600.0	-400.0	240.0	90.00	1.000
+mesh	Cornice	5600.0	-400.0	640.0	90.00	1.000
+mesh	Roof_Dormer	5600.0	-400.0	700.0	90.00	1.000
+mesh	Wall_SashDark	5600.0	-800.0	240.0	90.00	1.000
+mesh	Cornice	5600.0	-800.0	640.0	90.00	1.000
+mesh	Roof_Dormer	5600.0	-800.0	700.0	90.00	1.000
+mesh	Wall_SashDark	5600.0	-1200.0	240.0	90.00	1.000
+mesh	Cornice	5600.0	-1200.0	640.0	90.00	1.000
+mesh	Roof_Mansard	5600.0	-1200.0	700.0	90.00	1.000
+mesh	Wall_SashDark	5600.0	-1600.0	240.0	90.00	1.000
+mesh	Cornice	5600.0	-1600.0	640.0	90.00	1.000
+mesh	Roof_Dormer	5600.0	-1600.0	700.0	90.00	1.000
+mesh	Wall_SashDark	5600.0	-2000.0	240.0	90.00	1.000
+mesh	Cornice	5600.0	-2000.0	640.0	90.00	1.000
+mesh	Roof_Dormer	5600.0	-2000.0	700.0	90.00	1.000
 mesh	Cathedral_Front	8400.0	-500.0	500.0	90.00	1.150
 mesh	Headframe	6600.0	1900.0	600.0	-20.00	1.100
-mesh	Pipe_Straight	4500.0	200.0	700.0	-90.00	1.000
-mesh	Pipe_Straight	4500.0	-200.0	700.0	-90.00	1.000
+mesh	Pipe_Straight	4300.0	200.0	700.0	-90.00	1.000
+mesh	Pipe_Straight	4300.0	-200.0	700.0	-90.00	1.000
 mesh	IchorLamp_PostDead	140.0	-405.0	0.0	0.00	1.000
 mesh	IchorLamp_Post	1360.0	-405.0	0.0	0.00	1.000
 mesh	IchorLamp_PostDead	2460.0	-405.0	0.0	0.00	1.000
@@ -421,9 +633,9 @@ mesh	Planks_Fallen	560.0	-390.0	2.0	-20.00	1.000
 mesh	Planks_Fallen	240.0	430.0	2.0	-75.00	1.000
 mesh	Planks_Fallen	2060.0	440.0	2.0	-10.00	1.000
 mesh	Planks_Fallen	3040.0	-160.0	2.0	-50.00	1.000
-mesh	Crate	1090.0	-490.0	13.0	-40.00	0.750
+mesh	Crate	1020.0	-470.0	13.0	-40.00	0.750
 mesh	Crate	1860.0	-450.0	13.0	-5.00	1.050
-mesh	Crate	1960.0	-430.0	13.0	-25.00	0.800
+mesh	Crate	1995.0	-430.0	13.0	-25.00	0.800
 mesh	Crate	900.0	470.0	13.0	-15.00	1.000
 mesh	Crate	2200.0	460.0	13.0	-60.00	0.900
 mesh	Crate	2210.0	470.0	103.0	-10.00	0.700
@@ -460,9 +672,6 @@ mesh	Int_FloorBroken	1000.0	-600.0	400.0	0.00	1.000
 mesh	Int_FloorStairL	200.0	-600.0	800.0	0.00	1.000
 mesh	Int_Floor	600.0	-600.0	800.0	0.00	1.000
 mesh	Int_Floor	1000.0	-600.0	800.0	0.00	1.000
-mesh	End_Pier	0.0	-600.0	0.0	0.00	1.000
-mesh	End_Pier	0.0	-600.0	400.0	0.00	1.000
-mesh	End_Pier	0.0	-600.0	800.0	0.00	1.000
 mesh	Int_StairL	200.0	-600.0	0.0	0.00	1.000
 mesh	Int_StairL	200.0	-600.0	400.0	0.00	1.000
 mesh	Int_Side	200.0	-600.0	0.0	0.00	1.000
@@ -495,15 +704,15 @@ mesh	Int_StairR	2200.0	-600.0	0.0	0.00	1.000
 mesh	Int_Back	2200.0	-600.0	0.0	0.00	1.000
 mesh	Int_Back	2200.0	-600.0	400.0	0.00	1.000
 mesh	Bar	990.0	-980.0	14.0	0.00	1.000
-mesh	Table	540.0	-810.0	14.0	-12.00	1.000
-mesh	Table	520.0	-1090.0	14.0	-80.00	1.000
-mesh	Chair	460.0	-770.0	14.0	-70.00	1.000
+mesh	Table	360.0	-800.0	14.0	-12.00	1.000
+mesh	Table	520.0	-1020.0	14.0	-80.00	1.000
+mesh	Chair	460.0	-825.0	14.0	76.00	1.000
 mesh	Chair_Fallen	640.0	-830.0	14.0	-250.00	1.000
-mesh	Chair	500.0	-1160.0	14.0	-10.00	1.000
+mesh	Chair	510.0	-1125.0	14.0	-6.00	1.000
 mesh	Chair_Fallen	300.0	-970.0	14.0	-130.00	1.000
 mesh	Chair_Fallen	800.0	-890.0	14.0	-40.00	1.000
-mesh	Chair_Fallen	740.0	-1110.0	400.0	-20.00	1.000
-mesh	Chair	1340.0	-790.0	800.0	-200.00	1.000
+mesh	Chair_Fallen	900.0	-1070.0	400.0	-20.00	1.000
+mesh	Chair	1410.0	-780.0	800.0	-188.00	1.000
 mesh	Chair_Fallen	1440.0	-1120.0	800.0	-60.00	1.000
 mesh	Chair_Fallen	1790.0	-1110.0	400.0	-110.00	1.000
 mesh	Bed_Iron	670.0	-1120.0	400.0	-90.00	1.000
@@ -525,15 +734,15 @@ mesh	Crate	1300.0	-1150.0	400.0	-10.00	0.900
 mesh	Barrel	1860.0	-1170.0	400.0	0.00	1.000
 mesh	Rubble	1920.0	-940.0	400.0	-90.00	0.500
 mesh	Ichor_Portable	1840.0	-810.0	400.0	0.00	1.000
-mesh	Bed_Iron	2100.0	-1150.0	400.0	-90.00	1.000
+mesh	Bed_Iron	2122.0	-1155.0	400.0	-90.00	1.000
 mesh	Suitcase_Open	2140.0	-740.0	400.0	-110.00	1.000
 mesh	Chair_Fallen	2100.0	-1010.0	14.0	-30.00	1.000
 mesh	Table	2140.0	-1130.0	14.0	-90.00	1.000
-mesh	Ichor_Portable	2150.0	-1110.0	92.0	0.00	1.000
+mesh	Ichor_Portable	2155.0	-1170.0	92.0	0.00	1.000
 mesh	Ichor_Ceiling	1000.0	-870.0	374.0	0.00	1.000
 mesh	Ichor_Ceiling	600.0	-870.0	374.0	0.00	1.000
 mesh	Ichor_CeilingDead	200.0	-870.0	374.0	0.00	1.000
-mesh	Ichor_Tank	1140.0	-1170.0	14.0	0.00	1.000
+mesh	Ichor_Tank	740.0	-1180.0	14.0	0.00	1.000
 mesh	Ichor_Sconce	560.0	-1234.0	570.0	0.00	1.000
 mesh	Ichor_SconceDead	940.0	-1234.0	570.0	0.00	1.000
 mesh	Ichor_Ceiling	600.0	-850.0	774.0	0.00	1.000
@@ -551,19 +760,30 @@ mesh	Ichor_Sconce	2140.0	-1234.0	570.0	0.00	1.000
 mesh	Pram	500.0	-240.0	2.0	-30.00	1.000
 mesh	Suitcase_Open	420.0	-340.0	2.0	-200.00	1.000
 mesh	Chair_Fallen	1460.0	-360.0	2.0	-60.00	1.000
-mesh	Wardrobe	1170.0	-510.0	13.0	-8.00	1.000
+mesh	Wardrobe	1175.0	-475.0	13.0	-8.00	1.000
 mesh	Bed_Iron	2360.0	-320.0	2.0	-70.00	1.000
 mesh	Suitcase_Open	2160.0	-360.0	2.0	-20.00	1.000
 mesh	Papers	680.0	-360.0	2.0	0.00	1.000
 mesh	Papers	2000.0	-160.0	2.0	0.00	1.000
 mesh	Chair	4200.0	-430.0	13.0	-150.00	1.000
 mesh	Papers	4100.0	-340.0	2.0	0.00	1.000
+block	-	-920.0	0.0	1400.0	1.00	34.00	36.00
+block	-	4750.0	0.0	2200.0	1.00	34.00	28.00
+block	-	4510.0	0.0	350.0	1.00	34.00	7.00
+block	-	1900.0	1390.0	1400.0	60.00	1.00	36.00
+block	-	1900.0	-1340.0	1400.0	60.00	1.00	36.00
+block	-	4550.0	-1040.0	2200.0	4.40	1.00	28.00
 light	Window	1800.0	-510.0	1420.0	1	0.38	0.11	8	45.0
 light	Growth	2740.0	-410.0	340.0	1	0.09	0.05	26	50.0
 light	Window	3800.0	-510.0	620.0	1	0.38	0.11	12	45.0
 light	Lamp	2000.0	880.0	120.0	1	0.38	0.11	90	30.0
 light	Growth	1240.0	900.0	140.0	1	0.09	0.05	20	50.0
-light	Lamp	5100.0	-300.0	300.0	1	0.38	0.11	90	30.0
+light	Lamp	580.0	1187.0	370.0	1	0.47	0.17	190	9.0
+light	Lamp	3380.0	1187.0	370.0	1	0.47	0.17	190	9.0
+light	Growth	2560.0	1160.0	160.0	1	0.09	0.05	18	50.0
+light	Lamp	-687.0	-200.0	370.0	1	0.47	0.17	210	9.0
+light	Growth	4620.0	200.0	220.0	1	0.09	0.05	40	40.0
+light	Window	-1020.0	200.0	160.0	1	0.38	0.11	22	30.0
 light	Ambient	7400.0	-800.0	900.0	1	0.47	0.17	1700	250.0
 light	Ambient	6800.0	800.0	2800.0	0.42	0.58	0.72	5200	400.0
 light	Lamp	6000.0	1400.0	1400.0	1	0.47	0.17	300	50.0
@@ -574,10 +794,10 @@ light	Lamp	2400.0	487.0	370.0	1	0.47	0.17	210	9.0
 light	Lamp	3100.0	487.0	370.0	1	0.47	0.17	210	9.0
 light	Ambient	2000.0	200.0	2600.0	0.42	0.58	0.72	4200	600.0
 light	Inside	1840.0	-796.0	450.0	1	0.47	0.17	26	6.0
-light	Inside	2150.0	-1096.0	142.0	1	0.47	0.17	34	6.0
+light	Inside	2155.0	-1156.0	142.0	1	0.47	0.17	34	6.0
 light	Inside	1000.0	-870.0	282.0	1	0.47	0.17	150	8.0
 light	Inside	600.0	-870.0	282.0	1	0.47	0.17	120	8.0
-light	Inside	1140.0	-1110.0	120.0	1	0.47	0.17	10	10.0
+light	Inside	740.0	-1120.0	120.0	1	0.47	0.17	10	10.0
 light	Inside	560.0	-1202.0	592.0	1	0.47	0.17	70	6.0
 light	Inside	600.0	-850.0	682.0	1	0.47	0.17	80	8.0
 light	Inside	860.0	-1202.0	992.0	1	0.47	0.17	60	6.0
