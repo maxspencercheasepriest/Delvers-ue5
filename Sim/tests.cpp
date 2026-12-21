@@ -1,5 +1,5 @@
-#include "../Source/Delvers/Core/DelveMap.h"
-#include "../Source/Delvers/Core/DelveRules.h"
+#include "../Prototype/Source/Delvers/Core/DelveMap.h"
+#include "../Prototype/Source/Delvers/Core/DelveRules.h"
 #include <cstdio>
 #include <memory>
 #include <string>

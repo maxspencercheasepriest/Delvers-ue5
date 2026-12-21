@@ -1,5 +1,5 @@
 // Renders the level from the command line: preview out.ppm x y z yaw pitch [width]
-#include "../Source/Delvers/Core/DelveMap.h"
+#include "../Prototype/Source/Delvers/Core/DelveMap.h"
 #include <atomic>
 #include <cstdio>
 #include <memory>

@@ -1,5 +1,5 @@
 // Writes the level as tab-separated text for Content/Python/build_level.py.
-#include "../Source/Delvers/Core/DelveMap.h"
+#include "../Prototype/Source/Delvers/Core/DelveMap.h"
 #include <cstdio>
 #include <memory>
 using namespace Delve;

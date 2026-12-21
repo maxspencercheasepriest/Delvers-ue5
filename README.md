@@ -10,4 +10,4 @@ You only need Unreal. No Visual Studio, nothing to compile.
 If it goes wrong, the message says what to send. More detail is in `Docs/Vertical-slice.md`.
 
 ## The C++ code
-`Source` holds an early player, enemy and weapon prototype. It is switched off, because it needs Visual Studio to compile.
+`Prototype/Source` holds an early player, enemy and weapon prototype. It is kept out of the way on purpose: if a `Source` folder sits next to `Delvers.uproject`, Unreal tries to compile it, which needs Visual Studio. To use it one day, move it back and list the `Delvers` module in the project file.
