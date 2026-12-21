@@ -1,6 +1,7 @@
 #include "DelversCityBlockout.h"
 #include "DelversRing.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "UObject/ConstructorHelpers.h"
 ADelversCityBlockout::ADelversCityBlockout(){
  Floors=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Floors"));
