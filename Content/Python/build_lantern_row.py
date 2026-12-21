@@ -1,5 +1,6 @@
 """Imports the kit and assembles Lantern Row in /Game/Maps/LanternRow. Safe to run again: it only replaces actors
-tagged KitBuilt. To keep a placed piece you have changed, remove that tag from it and delete nothing else."""
+tagged KitBuilt. Runs by itself the first time the project opens (see init_unreal.py). No C++ or Visual Studio needed.
+To run it by hand: Tools > Execute Python Script, and pick this file."""
 import os
 import unreal
 
@@ -11,6 +12,9 @@ tools = unreal.AssetToolsHelpers.get_asset_tools()
 TEXTURED = {"Brick": (0, 0), "Stone": (0, 0), "Slate": (0, 0), "Planks": (0, 0), "Panel": (0, 0), "Plate": (.6, 0), "Corrugated": (.6, 0), "Cobble": (0, 0), "Flesh": (0, 0), "Growth": (0, 0), "Earth": (0, 0),
             "BoneWeb": (0, 0), "BrickFlesh": (0, 0), "IchorRock": (0, 0), "IchorFluid": (0, 0), "Iron": (.35, 0), "Cloth": (0, 0), "Window": (0, 10.8), "Glass": (0, 0)}
 FLAT = {"Lamp": ((1, .36, .085), .5, 0, 22), "Gilt": ((.50, .33, .12), .38, 1, 0), "Water": ((.006, .007, .007), .035, 0, 0), "Paper": ((.20, .165, .11), .85, 0, 0), "Dark": ((.004, .004, .005), .9, 0, 0)}
+
+
+SCALE = 1.  # corrected in meshes() if the FBX import came in at the wrong size
 
 
 def import_file(path, folder, options=None):
@@ -26,6 +30,7 @@ def textures():
     for f in sorted(os.listdir(os.path.join(ART, "Textures"))):
         if not f.endswith(".png"):
             continue
+        yield "Textures: " + f
         import_file(os.path.join(ART, "Textures", f), KIT + "/Textures")
         tex = EAL.load_asset(f"{KIT}/Textures/{f[:-4]}")
         if f.endswith("_N.png"):
@@ -129,6 +134,8 @@ def instances(m, f, g):
 
 
 def meshes():
+    global SCALE
+    failed = []
     o = unreal.FbxImportUI()
     for k, v in dict(import_mesh=True, import_as_skeletal=False, import_materials=False, import_textures=False, import_animations=False, mesh_type_to_import=unreal.FBXImportType.FBXIT_STATIC_MESH).items():
         o.set_editor_property(k, v)
@@ -138,10 +145,11 @@ def meshes():
     for f in sorted(os.listdir(os.path.join(ART, "Meshes"))):
         if not f.endswith(".fbx"):
             continue
+        yield "Models: " + f[3:-4]
         import_file(os.path.join(ART, "Meshes", f), KIT + "/Meshes", o)
         mesh = EAL.load_asset(f"{KIT}/Meshes/{f[:-4]}")
         if not mesh:
-            unreal.log_error("Kit: did not import " + f)
+            failed.append(f)
             continue
         see_through = False
         for i, s in enumerate(mesh.get_editor_property("static_materials")):
@@ -159,13 +167,31 @@ def meshes():
         # Collide with the real shape, so you can walk through arches and shoot through railings.
         mesh.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         EAL.save_loaded_asset(mesh)
-    b = EAL.load_asset(f"{KIT}/Meshes/SM_Balcony").get_bounds()
-    if b.origin.y < 0 or not 180 < b.box_extent.x < 210:
-        unreal.log_error(f"Kit: meshes came in with the wrong axis or scale (balcony centre {b.origin}, half size {b.box_extent}). The street will look scrambled.")
+    if failed:
+        raise RuntimeError(f"{len(failed)} models did not import: " + ", ".join(failed[:8]))
+    b = EAL.load_asset(f"{KIT}/Meshes/SM_Balcony").get_bounds()  # 3.9 m wide, and sticks out to +Y
+    SCALE = 195. / max(b.box_extent.x, .01)
+    if .95 < SCALE < 1.05:
+        SCALE = 1.
+    if b.origin.y < 0:
+        raise RuntimeError(f"The models came in facing the wrong way (balcony centre {b.origin}, half size {b.box_extent}).")
 
 
 def srgb(v):
     return int(255 * float(v) ** (1 / 2.2))
+
+
+def walk_mode():
+    """A game mode whose player is Unreal's plain walking Character. init_unreal.py feeds it the keyboard and mouse."""
+    path = "/Game/Walk/BP_WalkMode"
+    if not EAL.does_asset_exist(path):
+        f = unreal.BlueprintFactory()
+        f.set_editor_property("parent_class", unreal.GameModeBase)
+        bp = tools.create_asset("BP_WalkMode", "/Game/Walk", unreal.Blueprint, f)
+        unreal.BlueprintEditorLibrary.compile_blueprint(bp)
+        unreal.get_default_object(EAL.load_blueprint_class(path)).set_editor_property("default_pawn_class", unreal.Character)
+        EAL.save_loaded_asset(bp)
+    return EAL.load_blueprint_class(path)
 
 
 def level():
@@ -198,7 +224,7 @@ def level():
                 a.set_actor_scale3d(unreal.Vector(8, 5, 1))
             else:
                 c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{q[1]}"))
-                a.set_actor_scale3d(unreal.Vector(*[float(q[6])] * 3))
+                a.set_actor_scale3d(unreal.Vector(*[float(q[6]) * SCALE] * 3))
         else:
             a = spawn(unreal.PointLight, at, None, "Light_" + q[1], "Lighting")
             c, w = a.point_light_component, float(q[8])
@@ -211,7 +237,7 @@ def level():
             c.set_editor_property("cast_shadows", q[1] != "Ambient" and w >= 60)
     fog = spawn(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), None, "Fog", "Lighting").component
     fog.set_editor_property("fog_density", .035)
-    fog.set_editor_property("volumetric_fog", True) if hasattr(fog, "volumetric_fog") else fog.set_editor_property("enable_volumetric_fog", True)
+    fog.set_editor_property("enable_volumetric_fog", True)
     pp = spawn(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), None, "Grade", "Lighting")
     pp.set_editor_property("unbound", True)
     s = pp.get_editor_property("settings")
@@ -220,12 +246,28 @@ def level():
         s.set_editor_property(k, v)
     pp.set_editor_property("settings", s)
     spawn(unreal.PlayerStart, unreal.Vector(-300, 40, 110), None, "Start", "Gameplay")
-    les.save_current_level()
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    world.get_world_settings().set_editor_property("default_game_mode", walk_mode())
+    if not les.save_current_level():
+        raise RuntimeError("The level could not be saved.")
 
 
-unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
-textures()
-instances(*masters())
-meshes()
-level()
-unreal.log("Kit: Lantern Row built at " + MAP)
+def build():
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    unreal.SystemLibrary.execute_console_command(world, "Interchange.FeatureFlags.Import.FBX 0")
+    total = sum(len([f for f in os.listdir(os.path.join(ART, d)) if f.endswith(e)]) for d, e in (("Textures", ".png"), ("Meshes", ".fbx"))) + 2
+    with unreal.ScopedSlowTask(total, "Building Lantern Row. This is only slow the first time.") as task:
+        task.make_dialog(False)
+        for step in textures():
+            task.enter_progress_frame(1, step)
+        task.enter_progress_frame(1, "Materials")
+        instances(*masters())
+        for step in meshes():
+            task.enter_progress_frame(1, step)
+        task.enter_progress_frame(1, "Placing the street")
+        level()
+    unreal.log("Kit: Lantern Row built at " + MAP)
+
+
+if __name__ == "__main__":
+    build()

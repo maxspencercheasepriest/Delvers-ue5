@@ -1,0 +1,142 @@
+"""Unreal runs this whenever the project opens. It builds Lantern Row if it isn't there yet, and lets you walk it:
+while you are playing in the editor it turns the keyboard and mouse into movement. This stands in for the C++ player,
+so it only works in the editor, not in a packaged game."""
+import hashlib
+import os
+import traceback
+
+import unreal
+
+MAP = "/Game/Maps/LanternRow"
+ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
+ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
+WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
+
+
+def key(name):
+    k = unreal.Key()
+    k.import_text(name)
+    return k
+
+
+KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar")}
+
+
+def fingerprint():
+    h = hashlib.md5()
+    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py")):
+        with open(f, "rb") as g:
+            h.update(g.read())
+    for d in ("Meshes", "Textures"):
+        for f in sorted(os.listdir(os.path.join(ROOT, "Art", d))):
+            h.update(f"{f} {os.path.getsize(os.path.join(ROOT, 'Art', d, f))}".encode())
+    return h.hexdigest()
+
+
+def tell(text):
+    unreal.EditorDialog.show_message("Delvers", text, unreal.AppMsgType.OK)
+
+
+def first_open():
+    exists, now = unreal.EditorAssetLibrary.does_asset_exist(MAP), fingerprint()
+    old = open(STAMP).read() if os.path.exists(STAMP) else ""
+    build = not exists
+    if exists and old != now:
+        build = unreal.EditorDialog.show_message("Delvers", "The street has been updated. Rebuild it now?\n\nAnything you have added yourself is left alone.", unreal.AppMsgType.YES_NO) == unreal.AppReturnType.YES
+    if not build:
+        if exists:
+            unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(MAP)
+        return
+    try:
+        import build_lantern_row
+        build_lantern_row.build()
+        os.makedirs(os.path.dirname(STAMP), exist_ok=True)
+        with open(STAMP, "w") as f:
+            f.write(now)
+        tell("Lantern Row is ready.\n\nPress Play at the top, then click in the view.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
+    except Exception:
+        text = traceback.format_exc()
+        os.makedirs(os.path.dirname(ERRORS), exist_ok=True)
+        with open(ERRORS, "w") as f:
+            f.write(text)
+        unreal.log_error(text)
+        tell("The street didn't finish building. Send Claude this:\n\n" + text[-900:] + "\n\nIt is also saved in Saved/LanternRow-error.txt.")
+
+
+class Walker:
+    def __init__(self):
+        self.pawn, self.jumping, self.crouching = None, False, False
+
+    def setup(self, pawn):
+        move = pawn.get_editor_property("character_movement")
+        props = move.get_editor_property("nav_agent_props")
+        props.set_editor_property("can_crouch", True)
+        move.set_editor_property("nav_agent_props", props)
+        move.set_editor_property("max_walk_speed_crouched", CROUCH)
+        move.set_editor_property("jump_z_velocity", 420.)
+        move.set_editor_property("gravity_scale", 1.4)
+        move.set_editor_property("air_control", .25)
+        pawn.set_editor_property("base_eye_height", 74.)
+        self.pawn, self.jumping, self.crouching = pawn, False, False
+
+    def tick(self, world):
+        pc = unreal.GameplayStatics.get_player_controller(world, 0)
+        pawn = pc.get_controlled_pawn() if pc else None
+        if not isinstance(pawn, unreal.Character):
+            return
+        if pawn != self.pawn:
+            self.setup(pawn)
+        down = lambda *names: any(pc.is_input_key_down(KEYS[n]) for n in names)
+        dx, dy = pc.get_input_mouse_delta()
+        look = pc.get_control_rotation()
+        pitch = (look.pitch + 180.) % 360. - 180.
+        look = unreal.Rotator(roll=0., pitch=max(-85., min(85., pitch + dy * 2.5)), yaw=look.yaw + dx * 2.5)
+        pc.set_control_rotation(look)
+        flat = unreal.Rotator(roll=0., pitch=0., yaw=look.yaw)
+        ahead, side = down("W", "Up") - down("S", "Down"), down("D", "Right") - down("A", "Left")
+        if ahead:
+            pawn.add_movement_input(unreal.MathLibrary.get_forward_vector(flat), float(ahead))
+        if side:
+            pawn.add_movement_input(unreal.MathLibrary.get_right_vector(flat), float(side))
+        crouch = down("LeftControl", "C")
+        if crouch != self.crouching:
+            pawn.crouch() if crouch else pawn.un_crouch()
+            self.crouching = crouch
+        pawn.get_editor_property("character_movement").set_editor_property("max_walk_speed", SPRINT if down("LeftShift") and ahead > 0 and not crouch else WALK)
+        jump = down("SpaceBar")
+        if jump != self.jumping:
+            pawn.jump() if jump else pawn.stop_jumping()
+            self.jumping = jump
+
+
+walker, state = Walker(), {"opened": False, "busy": False, "broken": False}
+
+
+def tick(_dt):
+    if state["busy"]:
+        return  # a progress bar or message box is up
+    if not state["opened"]:
+        if unreal.AssetRegistryHelpers.get_asset_registry().is_loading_assets():
+            return
+        state["opened"] = state["busy"] = True
+        try:
+            first_open()
+        finally:
+            state["busy"] = False
+        return
+    if state["broken"]:
+        return
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world()
+    if not world:
+        walker.pawn = None
+        return
+    try:
+        walker.tick(world)
+    except Exception:
+        state["broken"] = True  # say it once, not sixty times a second
+        unreal.log_error("Walking stopped working. Send Claude this:\n" + traceback.format_exc())
+
+
+if unreal.is_editor() and "-run=" not in unreal.SystemLibrary.get_command_line().lower():
+    unreal.register_slate_post_tick_callback(tick)

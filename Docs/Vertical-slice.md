@@ -13,7 +13,7 @@ Status: Lantern Row is built from the kit but has not been run in Unreal. The ca
 ## Lantern Row and the kit
 - `Art/kit.py`: every kit piece, built in Blender by script (`pip install bpy opencv-python OpenEXR`). `export` writes meshes, `render` and `sheet` make previews.
 - `Art/lantern_row.py`: where each piece and light goes. `Art/textures.py`: turns `Art/Source` into colour, normal and roughness maps.
-- `Scripts/Build-LanternRow.ps1`: compiles the project, imports the kit and builds `/Game/Maps/LanternRow`. Not yet run in Unreal.
+- `Content/Python/init_unreal.py`: runs when the project opens. Builds `/Game/Maps/LanternRow` the first time through `build_lantern_row.py`, offers a rebuild when the street changes, and drives walking while you play in the editor. Checked against Unreal's 5.5 and 5.6 Python definitions, but not yet run in Unreal.
 - Rebuilding replaces actors tagged `KitBuilt`. Anything you add is left alone. To keep a kit piece you changed, remove its tag; the rebuild will then add a fresh copy next to it, which you can delete.
 - `Art/check_routes.py`: walks a man-sized shape through the real geometry and fails if any room, bridge or stair can't be reached. Run it after changing the layout. Plan: `Docs/Preview/lantern_row_map.png`.
 - Light in the city is ichor: glass vessels fed by brass pipes (`Ichor_*` and `IchorLamp_*` pieces). Windows use see-through glass where there is a room behind them (`*_Clear` pieces).

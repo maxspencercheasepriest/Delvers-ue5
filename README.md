@@ -1,5 +1,13 @@
 # Delvers
-UE5 C++ extraction shooter prototype. Target UE 5.5 (provisional). No Godot source required.
-Install Unreal Engine and Visual Studio 2022 with Game Development with C++. Generate project files from Delvers.uproject and build DelversEditor Development Editor. Open the project, create a basic level with floor and PlayerStart, then Play. WASD, mouse, Shift sprint, Ctrl crouch.
-Use two-player PIE to test replicated stamina and sprint. Sprint prediction is not implemented yet. No map or art assets included. Source is not compiled or playtested.
-Next: server-authoritative interaction, inventory, weapons, extraction, noise-driven melee AI.
+Extraction shooter in a sealed Victorian city under the ground, in Unreal Engine 5.5 or later.
+
+## Walk Lantern Row
+You only need Unreal. No Visual Studio, nothing to compile.
+1. Open `Delvers.uproject`. If Unreal asks which version to use, or to convert the project, choose your version.
+2. The street builds itself the first time, which takes a while. Wait for "Lantern Row is ready".
+3. Press Play and click in the view. Mouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.
+
+If it goes wrong, the message says what to send. More detail is in `Docs/Vertical-slice.md`.
+
+## The C++ code
+`Source` holds an early player, enemy and weapon prototype. It is switched off, because it needs Visual Studio to compile.
