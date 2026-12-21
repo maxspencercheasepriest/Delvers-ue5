@@ -10,7 +10,7 @@ tools = unreal.AssetToolsHelpers.get_asset_tools()
 #            metallic, glow
 TEXTURED = {"Brick": (0, 0), "Stone": (0, 0), "Slate": (0, 0), "Planks": (0, 0), "Panel": (0, 0), "Plate": (.6, 0), "Corrugated": (.6, 0), "Cobble": (0, 0), "Flesh": (0, 0), "Growth": (0, 0), "Earth": (0, 0),
             "BoneWeb": (0, 0), "BrickFlesh": (0, 0), "IchorRock": (0, 0), "IchorFluid": (0, 0), "Iron": (.35, 0), "Cloth": (0, 0), "Window": (0, 10.8), "Glass": (0, 0)}
-FLAT = {"Lamp": ((1, .36, .085), .5, 0, 22), "Gilt": ((.50, .33, .12), .38, 1, 0), "Water": ((.006, .007, .007), .035, 0, 0), "Dark": ((.004, .004, .005), .9, 0, 0)}
+FLAT = {"Lamp": ((1, .36, .085), .5, 0, 22), "Gilt": ((.50, .33, .12), .38, 1, 0), "Water": ((.006, .007, .007), .035, 0, 0), "Paper": ((.20, .165, .11), .85, 0, 0), "Dark": ((.004, .004, .005), .9, 0, 0)}
 
 
 def import_file(path, folder, options=None):
@@ -82,12 +82,30 @@ def masters():
     MEL.connect_material_property(param(f, E.MaterialExpressionScalarParameter, "Metallic", 0., 300), "", P.MP_METALLIC)
     MEL.connect_material_property(mul(f, c, param(f, E.MaterialExpressionScalarParameter, "Glow", 0., 400), 400), "", P.MP_EMISSIVE_COLOR)
     MEL.recompile_material(f)
+    g = new_material("M_KitGlass")  # see-through panes, dirtier where the grime texture is lighter
+    g.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    g.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    g.set_editor_property("two_sided", True)
+    t = MEL.create_material_expression(g, E.MaterialExpressionTextureSample, -900, 0)
+    t.set_editor_property("texture", EAL.load_asset(f"{KIT}/Textures/T_Glass_B"))
+    MEL.connect_material_property(t, "RGB", P.MP_BASE_COLOR)
+    MEL.connect_material_property(param(g, E.MaterialExpressionScalarParameter, "Roughness", .15, 300), "", P.MP_ROUGHNESS)
+    dirt = MEL.create_material_expression(g, E.MaterialExpressionMultiply, -500, 450)
+    MEL.connect_material_expressions(t, "G", dirt, "A")
+    MEL.connect_material_expressions(param(g, E.MaterialExpressionScalarParameter, "Dirt", 6., 500), "", dirt, "B")
+    op = MEL.create_material_expression(g, E.MaterialExpressionClamp, -300, 450)
+    op.set_editor_property("min_default", .1)
+    op.set_editor_property("max_default", .65)
+    MEL.connect_material_expressions(dirt, "", op, "")
+    MEL.connect_material_property(op, "", P.MP_OPACITY)
+    MEL.recompile_material(g)
+    EAL.save_loaded_asset(g)
     EAL.save_loaded_asset(m)
     EAL.save_loaded_asset(f)
-    return m, f
+    return m, f, g
 
 
-def instances(m, f):
+def instances(m, f, g):
     def make(name, parent, scalars, tint=None):
         path = f"{KIT}/Materials/{name}"
         if EAL.does_asset_exist(path):
@@ -107,6 +125,8 @@ def instances(m, f):
     for n, (tint, rough, metal, glow) in FLAT.items():
         EAL.save_loaded_asset(make("MI_" + n, f, {"Roughness": rough, "Metallic": metal, "Glow": glow}, tint))
 
+    EAL.save_loaded_asset(make("MI_Pane", g, {}))
+
 
 def meshes():
     o = unreal.FbxImportUI()
@@ -123,13 +143,19 @@ def meshes():
         if not mesh:
             unreal.log_error("Kit: did not import " + f)
             continue
+        see_through = False
         for i, s in enumerate(mesh.get_editor_property("static_materials")):
             slot = str(s.get_editor_property("material_slot_name")).split(".")[0]
             mi = EAL.load_asset(f"{KIT}/Materials/MI_{slot[2:]}") if slot.startswith("M_") else None
+            see_through |= slot == "M_Pane"
             if mi:
                 mesh.set_material(i, mi)
             else:
                 unreal.log_warning(f"Kit: no material for slot {slot} on {f}")
+        if see_through:  # Nanite can't draw glass
+            n = mesh.get_editor_property("nanite_settings")
+            n.set_editor_property("enabled", False)
+            mesh.set_editor_property("nanite_settings", n)
         # Collide with the real shape, so you can walk through arches and shoot through railings.
         mesh.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         EAL.save_loaded_asset(mesh)

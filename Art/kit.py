@@ -10,32 +10,35 @@ pi, sin, cos = math.pi, math.sin, math.cos
 #        metres per tile, metal, glow, tint
 MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
         "Cobble": (2, 0, 0), "Flesh": (2, 0, 0), "Growth": (2, 0, 0), "Earth": (2, 0, 0), "BoneWeb": (2, 0, 0), "BrickFlesh": (2, 0, 0), "IchorRock": (2, 0, 0), "Iron": (1, .35, 0), "Cloth": (2, 0, 0),
-        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0)}
+        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0)}
 
 def material(n):
     m = bpy.data.materials.get("M_" + n)
     if m: return m
     m = bpy.data.materials.new("M_" + n); m.use_nodes = True; t = m.node_tree; b = next(x for x in t.nodes if x.type == "BSDF_PRINCIPLED"); L = t.links.new
     _, metal, glow = MATS[n]; b.inputs["Metallic"].default_value = metal
-    flat = {"Lamp": ((1, .36, .085), .5), "Gilt": ((.50, .33, .12), .38), "Water": ((.006, .007, .007), .035), "Dark": ((.004, .004, .005), .9)}
+    flat = {"Lamp": ((1, .36, .085), .5), "Gilt": ((.50, .33, .12), .38), "Water": ((.006, .007, .007), .035), "Paper": ((.20, .165, .11), .85), "Dark": ((.004, .004, .005), .9)}
     if n in flat:
         c, r = flat[n]; b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = r
         if glow: b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = glow
         return m
     def img(k, cs):
         i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TEX}T_{n}_{k}.png", check_existing=True); i.image.colorspace_settings.name = cs; return i
+    src = n; n = "Glass" if n == "Pane" else n
     B, N, R = img("B", "sRGB"), img("N", "Non-Color"), img("R", "Non-Color")
     vc = t.nodes.new("ShaderNodeVertexColor"); vc.layer_name = "Col"; mx = t.nodes.new("ShaderNodeVectorMath"); mx.operation = "MULTIPLY"
     L(B.outputs[0], mx.inputs[0]); L(vc.outputs[0], mx.inputs[1]); L(mx.outputs[0], b.inputs["Base Color"]); L(R.outputs[0], b.inputs["Roughness"])
     s = t.nodes.new("ShaderNodeSeparateColor"); inv = t.nodes.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1; c = t.nodes.new("ShaderNodeCombineColor"); nm = t.nodes.new("ShaderNodeNormalMap")
     L(N.outputs[0], s.inputs[0]); L(s.outputs[0], c.inputs[0]); L(s.outputs[1], inv.inputs[1]); L(inv.outputs[0], c.inputs[1]); L(s.outputs[2], c.inputs[2]); L(c.outputs[0], nm.inputs["Color"]); L(nm.outputs[0], b.inputs["Normal"])
+    if src == "Pane":  # dirty glass you can see through: thicker grime where the texture is lighter
+        bw = t.nodes.new("ShaderNodeRGBToBW"); mr = t.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value = .008; mr.inputs[2].default_value = .09; mr.inputs[3].default_value = .10; mr.inputs[4].default_value = .62; L(B.outputs[0], bw.inputs[0]); L(bw.outputs[0], mr.inputs[0]); L(mr.outputs[0], b.inputs["Alpha"])
     if n == "Growth": b.inputs["Coat Weight"].default_value = .6; b.inputs["Coat Roughness"].default_value = .12
     if glow: L(mx.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = glow
     return m
 
 class P:
     """Collects faces for one piece."""
-    def __init__(s, name): s.name, s.v, s.f, s.m, s.c, s.sm, s.uv, s.rnd = name, [], [], [], [], [], [], random.Random(name)
+    def __init__(s, name): s.clear = name.endswith("_Clear"); s.name, s.v, s.f, s.m, s.c, s.sm, s.uv, s.rnd = name, [], [], [], [], [], [], random.Random(name)
     def face(s, pts, mat, shade=1., smooth=False, uv=None):
         i = len(s.v); s.v += [V(p) for p in pts]; s.f.append(tuple(range(i, i + len(pts)))); s.m.append(mat); s.c.append(shade); s.sm.append(smooth); s.uv.append(uv)
     def box(s, c, d, mat, rot=(0, 0, 0), bev=.012, shade=None, wob=0.):
@@ -77,6 +80,7 @@ class P:
         L, R = x - w / 2, x + w / 2
         def q(x0, x1, a0, a1, b0, b1):
             if max(a1 - a0, b1 - b0) < 1e-4: return
+            s.face([(x0, depth, z + a0), (x0, depth, z + a1), (x1, depth, z + b1), (x1, depth, z + b0)], mat, .8)
             g = lambda zz: .62 + .38 * min(1, (zz) / 1.1) if z == 0 else 1.
             n = max(1, int((b1 - b0) / 1.0))
             for i in range(n): u0, u1 = i / n, (i + 1) / n; s.face([(x0, 0, z + a0 + (a1 - a0) * u0), (x1, 0, z + b0 + (b1 - b0) * u0), (x1, 0, z + b0 + (b1 - b0) * u1), (x0, 0, z + a0 + (a1 - a0) * u1)], mat, g(a0 + (a1 - a0) * (u0 + u1) / 2))
@@ -97,13 +101,12 @@ class P:
         r = w / 2; N = 12; R = s.rnd; pts = [(c - r, z0)] + ([(c - r * cos(pi * i / N), zs + r * sin(pi * i / N)) for i in range(N + 1)] if arch else [(c - r, zs), (c + r, zs)]) + [(c + r, z0)]
         g = R.uniform(.45, 1.0); poly = [(x, back, z + y) for x, y in pts][::-1]; f = back - .03; H = zs - z0 + arch * r; top = lambda x: zs + (math.sqrt(max(0, r * r - (x - c) ** 2)) if arch else 0)
         if lit == "smashed":
-            s.face([(x, back + .35, y) for x, _, y in poly], "Dark")
             for (xa, za), (xb, zb) in zip(pts, pts[1:] + pts[:1]):  # shards still held in the frame
                 n = max(1, round(math.hypot(xb - xa, zb - za) / .22)); m = (c, z0 + H * .5)
                 for i in range(n):
                     if R.random() < .3: continue
                     A = (xa + (xb - xa) * i / n, za + (zb - za) * i / n); B = (xa + (xb - xa) * (i + 1) / n, za + (zb - za) * (i + 1) / n); k = R.uniform(.12, .6); q = (A[0] + (m[0] - A[0]) * k + R.uniform(-.05, .05), A[1] + (m[1] - A[1]) * k); s.face([(A[0], back, z + A[1]), (B[0], back, z + B[1]), (q[0], back + R.uniform(-.03, .03), z + q[1])], "Glass")
-        else: s.face(poly, "Window" if lit is True else "Glass", [g * (1.15 - .85 * (q[2] - z - z0) / H) for q in poly])
+        else: s.face(poly, "Pane" if s.clear and lit in (True, False) else "Window" if lit is True else "Glass", [g * (1.15 - .85 * (q[2] - z - z0) / H) for q in poly])
         gone = lambda: lit == "smashed" and R.random() < .45
         for (xa, za), (xb, zb) in zip(pts, pts[1:] + pts[:1]): s.beam((xa, f, z + za), (xb, f, z + zb), .07, "Iron", .06, bev=.005)
         for i in range(1, cols):
@@ -177,11 +180,27 @@ def Wall_SashSmashed(p): sash(p, "smashed", False)
 @piece
 def Wall_SashBoarded(p): sash(p, "boarded", "smashed")
 @piece
-def Door_Recessed(p):
+def Shopdoor(p): shopdoor(p, "closed")
+@piece
+def Shopdoor_Open(p): shopdoor(p, "open")
+@piece
+def Shopdoor_Boarded(p): shopdoor(p, "boarded")
+def planks(p, w, z0, z1, y):
+    z = z0
+    while z < z1: p.box((p.rnd.uniform(-.08, .08), y - p.rnd.uniform(0, .04), z), (w + p.rnd.uniform(0, .35), .04, p.rnd.uniform(.18, .24)), "Planks", (0, p.rnd.uniform(-13, 13), 0), .008); z += p.rnd.uniform(.3, .5)
+@piece
+def Door_Recessed(p): door(p, "closed")
+@piece
+def Door_Boarded(p): door(p, "boarded")
+@piece
+def Door_Open(p): door(p, "open")
+def door(p, state):
     """Doorway set 1.1 m back into the wall, two worn steps up."""
     p.wall(4, 4, (0, 1.5, 0, 2.5, True), reveal="Stone", depth=1.15); p.arch(0, .75, 2.5, .3, .08, .4, 13)
     for i, (d, z) in enumerate(((1.1, .09), (.8, .27))): p.box((0, .6 + i * .18, z), (1.5, d, .18), "Stone", bev=.03, wob=.01)
-    p.box((0, 1.1, 1.4), (1.36, .09, 2.1), "Panel"); p.box((0, 1.06, 2.5), (1.5, .14, .1), "Planks"); p.window(0, 1.44, 2.55, 2.56, True, back=1.12, cols=2, lit=False, sill=False); p.lathe((.5, 1.0, 1.35), [(.035, 0), (.05, .05), (.02, .09)], "Gilt", 8)
+    p.box(*(((-.66, 1.75, 1.35), (1.3, .08, 2.05), "Panel", (0, 6, 74)) if state == "open" else ((0, 1.1, 1.4), (1.36, .09, 2.1), "Panel")))
+    if state == "boarded": planks(p, 1.75, .55, 2.6, -.02)
+    p.box((0, 1.06, 2.5), (1.5, .14, .1), "Planks"); p.window(0, 1.44, 2.55, 2.56, True, back=1.12, cols=2, lit=False, sill=False); 
     p.box((-1.15, -.03, 1.9), (.34, .05, .24), "Gilt", bev=.01); [p.box((q * 1.02, .06, 1.15), (.3, .3, 2.3), "Stone", bev=.03) for q in (-1, 1)]; [p.box((q * 1.02, .03, 2.4), (.42, .4, .2), "Stone", bev=.03) for q in (-1, 1)]
 @piece
 def Ground_Arch(p):
@@ -190,7 +209,6 @@ def Ground_Arch(p):
     p.wall(4, 4, (0, 2.5, 0, 2.2, True), mat="Stone", depth=1.2); p.arch(0, 1.25, 2.2, .38, .1, .5, 15);
     for q in (-1, 1): p.box((q * 1.52, .05, 1.0), (.5, .36, 2.0), "Stone", bev=.03); p.box((q * 1.52, .02, 2.12), (.62, .46, .2), "Stone", bev=.03); p.box((q * 1.52, .02, .16), (.62, .46, .32), "Stone", bev=.03)
 def shop(p, lit):
-    p.box((0, .75, 1.75), (4, .05, 3.5), "Dark")
     p.wall(4, .55, z=3.45); p.box((0, .28, .4), (3.4, .16, .8), "Panel"); p.box((0, .16, .06), (4, .5, .12), "Stone"); p.box((0, .15, .83), (3.4, .3, .08), "Planks")
     for i in range(3): p.window(-1.13 + i * 1.13, 1.06, .9, 2.55, True, back=.34, cols=3, sill=False, lit=lit[i])
     for i in range(4): x = -1.69 + i * 1.13; p.tube([(x, .24, .85), (x, .24, 2.62)], .045, "Iron", 8); p.box((x, .24, 2.62), (.13, .13, .1), "Gilt")
@@ -202,12 +220,12 @@ def Shopfront(p): shop(p, (True, True, False))
 def Shopfront_Dark(p): shop(p, (False, "smashed", False))
 @piece
 def Shopfront_Boarded(p): shop(p, ("boarded", "boarded", "smashed"))
-@piece
-def Shopdoor(p):
-    p.box((0, .75, 1.75), (4, .05, 3.5), "Dark")
+def shopdoor(p, state):
     p.wall(4, .55, z=3.45)
     for q in (-1, 1): p.box((q * 1.85, .1, 1.45), (.3, .34, 2.9), "Panel", bev=.02); p.box((q * 1.85, .02, .2), (.38, .5, .4), "Stone", bev=.02); p.box((q * 1.35, .3, .4), (.7, .14, .8), "Panel"); p.window(q * 1.35, .66, .85, 2.75, False, back=.34, cols=2, sill=False, lit=q > 0); p.box((q * .93, .22, 1.4), (.14, .3, 2.8), "Planks", bev=.02)
-    p.box((0, .5, 1.12), (1.7, .07, 2.24), "Panel"); p.window(0, 1.72, 2.3, 2.8, False, back=.45, cols=4, sill=False, lit=False); p.box((0, .02, .08), (1.9, .7, .16), "Stone", bev=.03); p.lathe((.6, .42, 1.05), [(.04, 0), (.05, .05), (.02, .09)], "Gilt", 8)
+    p.box(*(((-.74, 1.32, 1.18), (1.62, .07, 2.2), "Panel", (0, 0, 81)) if state == "open" else ((0, .5, 1.12), (1.7, .07, 2.24), "Panel")))
+    if state == "boarded": planks(p, 1.9, .5, 2.2, .3)
+    p.window(0, 1.72, 2.3, 2.8, False, back=.45, cols=4, sill=False, lit=False); p.box((0, .02, .08), (1.9, .7, .16), "Stone", bev=.03); 
     p.box((0, .06, 3.12), (3.4, .2, .62), "Panel", (-6, 0, 0)); p.box((0, -.02, 3.53), (4.1, .62, .12), "Planks", bev=.03); p.box((0, .04, 3.43), (4.0, .4, .1), "Planks", bev=.03)
 @piece
 def Cornice(p):
@@ -247,24 +265,28 @@ def Balcony(p):
     for i in range(24): x = -1.85 + i * 3.7 / 23; p.tube([(x, -1.15, .08), (x, -1.15, 1.02)], .012, "Iron", 5)
     for q in (-1, 1): [p.tube([(q * 1.87, -.1 - i * .15, .08), (q * 1.87, -.1 - i * .15, 1.02)], .012, "Iron", 5) for i in range(7)]; p.lathe((q * 1.87, -1.15, .05), [(.05, 0), (.03, .1), (.03, .9), (.06, 1), (.05, 1.08), (.01, 1.15)], "Iron", 8)
     p.tube([(-1.87, 0, 1.03), (-1.87, -1.15, 1.03), (1.87, -1.15, 1.03), (1.87, 0, 1.03)], .03, "Iron", 6)
+def vessel(p, c, r, h, lit=True):
+    """Glass bulb of ichor in a brass collar. Everything that gives light in the city is one of these."""
+    p.lathe(c, [(r * .75, 0), (r * 1.15, .015), (r * 1.15, .035), (r * .8, .05)], "Gilt", 10); p.lathe((c[0], c[1], c[2] + .045), [(r * .5, 0), (r, h * .22), (r * 1.05, h * .5), (r * .7, h * .85), (r * .25, h)], "Lamp" if lit else "Glass", 12); p.lathe((c[0], c[1], c[2] + .04 + h), [(r * .4, 0), (r * .4, .03), (r * .1, .05)], "Gilt", 8)
 def lantern(p, c, lit=True):
     x, y, z = c  # z is the bottom of the glass
     for i in range(6):
         a, b = i * pi / 3, (i + 1) * pi / 3; q = lambda t, r, h: (x + cos(t) * r, y + sin(t) * r, z + h)
-        p.face([q(a, .10, 0), q(b, .10, 0), q(b, .17, .36), q(a, .17, .36)], "Lamp" if lit else "Glass") if lit or i % 3 else None; p.beam(q(a, .102, 0), q(a, .175, .36), .018, "Iron", bev=.003); p.face([q(a, .22, .36), q(b, .22, .36), q(b, .07, .52), q(a, .07, .52)], "Iron"); p.beam(q(a, .2, .36), q(b, .2, .36), .03, "Iron", bev=.004)
-    p.lathe((x, y, z - .1), [(.01, 0), (.05, .05), (.11, .08), (.11, .11)], "Iron", 8); p.lathe((x, y, z + .5), [(.08, 0), (.08, .06), (.04, .08), (.05, .13), (.01, .2)], "Iron", 8)
+        p.face([q(a, .10, 0), q(b, .10, 0), q(b, .17, .36), q(a, .17, .36)], "Pane") if lit or i % 3 else None; p.beam(q(a, .102, 0), q(a, .175, .36), .018, "Iron", bev=.003); p.face([q(a, .22, .36), q(b, .22, .36), q(b, .07, .52), q(a, .07, .52)], "Iron"); p.beam(q(a, .2, .36), q(b, .2, .36), .03, "Iron", bev=.004)
+    vessel(p, (x, y, z + .02), .055, .27, lit); p.lathe((x, y, z - .1), [(.01, 0), (.05, .05), (.11, .08), (.11, .11)], "Iron", 8); p.lathe((x, y, z + .5), [(.08, 0), (.08, .06), (.04, .08), (.05, .13), (.01, .2)], "Iron", 8)
 def post(p, lit):
     p.lathe((0, 0, 0), [(.2, 0), (.2, .12), (.15, .16), (.15, .5), (.18, .54), (.10, .62), (.075, .8), (.06, 2.2), (.09, 2.24), (.055, 2.3), (.045, 3.35), (.08, 3.4), (.03, 3.5), (.01, 3.62)], "Iron", 12)
+    p.tube([(.1, 0, .02), (.1, 0, 2.9), (.05, -.12, 3.2)], .017, "Gilt", 7); p.lathe((.1, 0, .95), [(.02, 0), (.055, .03), (.055, .2), (.02, .23)], "Lamp" if lit else "Glass", 10); [p.box((.07, 0, zz), (.12, .05, .03), "Iron") for zz in (.7, 1.6, 2.4)]
     p.tube([(0, 0, 3.25), (0, -.2, 3.52), (0, -.5, 3.66), (0, -.8, 3.58), (0, -.92, 3.36), (0, -.92, 3.2)], .026, "Iron", 8); p.tube([(0, 0, 2.95), (0, -.25, 3.12), (0, -.45, 3.4), (0, -.4, 3.6)], .016, "Iron", 6); lantern(p, (0, -.92, 2.62), lit)
 @piece
-def GasLamp_Post(p): post(p, True)
+def IchorLamp_Post(p): post(p, True)
 @piece
-def GasLamp_PostDead(p): post(p, False)
+def IchorLamp_PostDead(p): post(p, False)
 def wall_lamp(p, lit): p.box((0, -.02, .5), (.16, .06, .7), "Iron"); p.tube([(0, 0, .35), (0, -.35, .55), (0, -.7, .72), (0, -.78, .62), (0, -.78, .5)], .026, "Iron", 8); p.tube([(0, 0, .75), (0, -.3, .68), (0, -.6, .7)], .016, "Iron", 6); lantern(p, (0, -.78, -.12), lit)
 @piece
-def GasLamp_Wall(p): wall_lamp(p, True)
+def IchorLamp_Wall(p): wall_lamp(p, True)
 @piece
-def GasLamp_WallDead(p): wall_lamp(p, False)
+def IchorLamp_WallDead(p): wall_lamp(p, False)
 @piece
 def Pipe_Straight(p):
     """4 m of 0.6 m main."""
@@ -362,10 +384,11 @@ def Minecart(p):
 @piece
 def Gantry(p):
     """12 m lattice girder across the street, centred."""
-    for y in (-.45, .45):
-        for z in (0, 1.1): p.box((0, y, z), (12, .12, .12), "Iron", bev=.01, shade=1)
-        for i in range(12): x = -6 + i; p.beam((x, y, 0 if i % 2 else 1.1), (x + 1, y, 1.1 if i % 2 else 0), .06, "Iron", .03); p.box((x, y, .55), (.07, .05, 1.1), "Iron")
-    [p.box((-6 + i * .5, 0, 1.12), (.42, .8, .05), "Planks", wob=.01) for i in range(25)]; [p.box((-6 + i, 0, 0), (.06, .9, .06), "Iron") for i in range(13)]
+    for y in (-.62, .62):
+        for z in (0, 1.05): p.box((0, y, z), (12, .12, .12), "Iron", bev=.01, shade=1)
+        for i in range(12): x = -6 + i; p.beam((x, y, 0 if i % 2 else 1.05), (x + 1, y, 1.05 if i % 2 else 0), .06, "Iron", .03); p.box((x, y, .55), (.07, .05, 1.1), "Iron"); p.box((x + .5, y, 1.65), (.04, .04, 1.1), "Iron")
+        for z in (1.65, 2.2): p.tube([(-6, y, z), (6, y, z)], .022, "Iron", 6)
+    [p.box((-6 + i * .5, 0, 1.12), (.44, 1.24, .05), "Planks", wob=.008) for i in range(25)]; [p.box((-6 + i, 0, 0), (.06, 1.2, .06), "Iron") for i in range(13)]
     for x, L in ((-1.8, 2.2), (2.4, 3.1)):
         for k in range(int(L / .13)): p.box((x, 0, -.1 - k * .13), (.07 if k % 2 else .02, .02 if k % 2 else .07, .16), "Iron", bev=.008)
         p.tube([(x + .16 * sin(a), 0, -L - .25 + .16 * cos(a)) for a in [i * pi / 8 for i in range(-1, 12)]], .03, "Iron", 7)
@@ -402,6 +425,129 @@ def Sign_Lift(p): board(p, 1.7, (("TO THE LIFT", .22),), "Plate")
 def Sign_Hanging(p):
     p.tube([(0, 0, 0), (0, -1.1, 0)], .025, "Iron", 8); p.tube([(0, 0, -.5), (0, -.4, -.35), (0, -.75, -.02)], .018, "Iron", 6); p.box((0, -.72, -.62), (.06, .75, .95), "Panel", bev=.02); [p.tube([(0, y, 0), (0, y, -.16)], .012, "Iron", 5) for y in (-.45, -1.0)]
     for q in (-1, 1): lz = -.62; p.lathe((q * .04, -.72, lz - .18), [(.1, 0), (.15, .28), (.05, .36)], "Gilt", 6)
+@piece
+def Wall_Doorway(p):
+    """Upper-floor way out: frame split, door gone."""
+    p.wall(4, 4, (0, 1.5, 0, 2.45, False), reveal="Stone", depth=.5); p.box((0, .25, -.03), (1.5, .5, .06), "Stone"); p.box((0, .06, 2.62), (1.95, .3, .3), "Stone", bev=.03)
+    for q in (-1, 1): p.box((q * .72, .25, 1.22), (.1, .16, 2.44), "Planks", (0, q * 1.5, 0), .015)
+    p.box((.2, .22, 2.3), (1.5, .04, .2), "Planks", (0, 16, 0)); p.box((-.62, .3, 1.5), (.3, .05, .2), "Planks", (0, 25, 0))
+@piece
+def Blackout(p): p.face([(-2, .95, 0), (2, .95, 0), (2, .95, 4), (-2, .95, 4)], "Dark")
+# --- interiors: 4 m bays, 6 m deep, behind any wall piece. Floor top is at the origin's height.
+def floor(p, hole=None, ragged=0.):
+    """hole = (x0, x1, y0, y1)"""
+    def segs(y):
+        if not hole or not hole[2] < y < hole[3]: return [(-2, 2)]
+        r = lambda: p.rnd.uniform(-ragged, ragged * .4); return [(a, b) for a, b in ((-2, hole[0] - r()), (hole[1] + r(), 2)) if b - a > .05]
+    for i in range(24):
+        y = .545 + i * .25
+        for a, b in segs(y): p.box(((a + b) / 2, y, -.03), (b - a, .243, .06), "Planks", (p.rnd.uniform(-.6, .6), 0, 0), .006); p.box(((a + b) / 2, y, -.26), (b - a, .25, .03), "Planks", bev=.004, shade=.55)
+        if i % 3 == 1: [p.box(((a + b) / 2, y, -.15), (b - a, .07, .19), "Planks", bev=.008, shade=.6) for a, b in segs(y)]
+@piece
+def Int_Floor(p): floor(p)
+@piece
+def Int_FloorBroken(p):
+    floor(p, (-.7, 1.3, 1.7, 4.3), .45); [p.box((p.rnd.uniform(-.5, 1), p.rnd.uniform(2, 4), -p.rnd.uniform(.3, .7)), (p.rnd.uniform(.5, 1.1), .2, .04), "Planks", (p.rnd.uniform(-30, 30), p.rnd.uniform(35, 75), p.rnd.uniform(0, 90))) for _ in range(5)]
+def stairhole(p, q):
+    floor(p, (-2, -.8, 2.2, 5.4) if q < 0 else (.8, 2, 2.2, 5.4)); x = q * .74
+    for y in (2.2, 3.2, 4.2, 5.2): p.lathe((x, y, 0), [(.04, 0), (.03, .5), (.045, .55), (.03, .6), (.05, 1.02)], "Planks", 8)
+    p.box((x, 3.7, 1.0), (.07, 3.1, .06), "Planks"); p.box((q * 1.4, 2.16, 1.0), (1.3, .07, .06), "Planks"); [p.box((x, 2.4 + i * .2, .5), (.025, .025, 1), "Planks") for i in range(15) if p.rnd.random() < .8]
+@piece
+def Int_FloorStairL(p): stairhole(p, -1)
+@piece
+def Int_FloorStairR(p): stairhole(p, 1)
+def stair(p, q):
+    x = q * 1.37; n = 20; t = 4.45 / n
+    for i in range(n): p.box((x, .95 + t * (i + .5), .2 * (i + 1) - .025), (1.08, t + .03, .05), "Planks", (0, p.rnd.uniform(-1, 1), 0), .01); p.box((x, .95 + t * i + .01, .2 * i + .1), (1.06, .02, .2), "Planks", shade=.6)
+    for e in (-1, 1): p.beam((x + e * .55, .95, .02), (x + e * .55, 5.4, 3.95), .05, "Planks", .26)
+    e = -q; p.beam((x + e * .55, 1.0, 1.0), (x + e * .55, 3.4, 3.15), .06, "Planks"); [p.box((x + e * .55, .95 + t * i, .2 * i + .55), (.03, .03, 1), "Planks") for i in range(1, 11) if i % 5]; p.box((x + e * .55, .92, .55), (.1, .1, 1.1), "Planks")
+@piece
+def Int_StairL(p): stair(p, -1)
+@piece
+def Int_StairR(p): stair(p, 1)
+@piece
+def Int_Back(p):
+    p.box((0, 6.5, 1.98), (4, .16, 3.96), "Brick", bev=0.001, shade=.8); p.box((0, 6.39, .55), (4, .05, 1.1), "Panel", shade=.9); p.box((0, 6.36, 1.13), (4, .09, .07), "Planks"); p.box((0, 6.37, .09), (4, .07, .18), "Planks")
+def side(p, gap):
+    h = .264
+    for r in range(15):
+        z = r * h; cut = None
+        if gap == "door" and z < 2.2: cut = (3.3, 4.5)
+        if gap == "hole" and z < 2.6: m = 3.4 + p.rnd.uniform(-.1, .1); w = 1.15 - .28 * max(0, z - 1.2) + p.rnd.uniform(-.1, .18); cut = (m - w, m + w)
+        for a, b in ([(.5, cut[0]), (cut[1], 6.42)] if cut else [(.5, 6.42)]): p.box((-2, (a + b) / 2, z + h / 2), (.24, b - a, h), "Brick", bev=.012 if cut and gap == "hole" else .001, shade=.85)
+    if gap == "door": [p.box((-2, y, 1.12), (.3, .1, 2.24), "Planks") for y in (3.3, 4.5)]; p.box((-2, 3.9, 2.28), (.3, 1.4, .12), "Planks")
+    if gap == "hole": [p.box((-2 + p.rnd.uniform(-1, 1), 3.4 + p.rnd.uniform(-1.1, 1.1), .05), (.22, .11, .075), "Brick", [p.rnd.uniform(0, 90) for _ in range(3)]) for _ in range(34)]
+@piece
+def Int_Side(p): side(p, None)
+@piece
+def Int_SideDoor(p): side(p, "door")
+@piece
+def Int_SideHole(p): side(p, "hole")
+@piece
+def Int_Beam(p): p.box((2, 3.4, 3.6), (.22, 6, .26), "Planks", bev=.02); p.box((2, 3.6, 1.75), (.2, .2, 3.5), "Planks", bev=.02)
+@piece
+def Stair_Iron(p):
+    """8 m of outside stair in two flights, folding back on itself. Starts at the origin going +X, ends over the wall at y=-2.9."""
+    def flight(x0, x1, y, z):
+        d = (x1 - x0) / 20
+        for i in range(20): p.box((x0 + d * (i + .5), y, z + .2 * (i + 1) - .02), (abs(d) + .02, 1.1, .04), "Plate")
+        for e in (-.57, .57):
+            p.beam((x0, y + e, z), (x1, y + e, z + 4), .05, "Iron", .22); p.beam((x0, y + e, z + 1.1), (x1, y + e, z + 5.1), .04, "Iron"); [p.box((x0 + d * i, y + e, z + .2 * i + .55), (.03, .03, 1.1), "Iron") for i in range(0, 21, 4)]
+    flight(0, 5.2, 0, 0); flight(5.2, 0, -1.3, 4); p.box((5.85, -.65, 3.97), (1.3, 2.4, .06), "Plate"); p.box((-.65, -1.95, 7.97), (1.3, 2.3, .06), "Plate")
+    for a, b in (((6.5, .55, 5.05), (6.5, -1.85, 5.05)), ((-1.3, -.75, 9.05), (-1.3, -2.8, 9.05)), ((-1.3, -.75, 9.05), (0, -.75, 9.05)), ((5.2, .57, 5.05), (6.5, .57, 5.05)), ((5.2, -1.87, 5.05), (6.5, -1.87, 5.05))): p.beam(a, b, .04, "Iron"); [p.box((*q[:2], q[2] - .53), (.04, .04, 1.06), "Iron") for q in (a, b)]
+    for x, y, z in ((6.45, .5, 3.95), (6.45, -1.8, 3.95), (5.25, .5, 3.95), (-1.25, -.8, 7.95)): p.box((x, y, z / 2), (.12, .12, z), "Iron")
+# --- what people left behind
+@piece
+def Chair(p):
+    [p.box((x, y, .22 if y < 0 else .46), (.045, .045, .44 if y < 0 else .92), "Planks") for x in (-.19, .19) for y in (-.18, .18)]; p.box((0, 0, .45), (.44, .43, .04), "Planks"); [p.box((0, .18, z), (.38, .025, .07), "Planks") for z in (.62, .74, .88)]
+@piece
+def Chair_Fallen(p):
+    [p.box((x, .22 if z < .3 else .0, z), (.045, .44 if z < .3 else .92, .045), "Planks") for x in (-.19, .19) for z in (.05, .41)]; p.box((0, .02, .23), (.44, .04, .43), "Planks"); [p.box((0, -.16 - i * .13, .05), (.38, .07, .03), "Planks") for i in range(3)]
+@piece
+def Table(p): p.box((0, 0, .74), (1.3, .8, .05), "Planks"); [p.box((x, y, .36), (.08, .08, .72), "Planks") for x in (-.55, .55) for y in (-.32, .32)]; [p.lathe((p.rnd.uniform(-.5, .5), p.rnd.uniform(-.3, .3), .765), [(.04, 0), (.04, .16), (.015, .21), (.015, .28)], "Glass", 8) for _ in range(3)]; p.box((.1, .05, .775), (.3, .21, .01), "Paper", (0, 0, 20))
+@piece
+def Bed_Iron(p):
+    for y, h in ((-.98, .8), (.98, 1.15)): [p.tube([(x, y, 0), (x, y, h)], .02, "Iron", 7) for x in (-.45, -.22, 0, .22, .45)]; p.tube([(-.45, y, h), (.45, y, h)], .022, "Iron", 7)
+    p.box((0, 0, .32), (.92, 1.95, .04), "Iron"); p.box((.04, .05, .43), (.88, 1.8, .16), "Paper", (0, 2, 3), .05, wob=.03); p.box((-.15, -.3, .53), (.75, .95, .07), "Cloth", (3, 6, 14), .03, wob=.05)
+@piece
+def Suitcase_Open(p):
+    p.box((0, 0, .08), (.7, .45, .15), "Planks", bev=.03); p.box((0, .0, .16), (.62, .38, .02), "Cloth"); p.box((0, .33, .24), (.7, .06, .45), "Planks", (-24, 0, 0), .025); p.box((.3, -.5, .03), (.42, .3, .04), "Cloth", (0, 4, 35), .02, wob=.05); p.box((-.4, -.45, .03), (.35, .22, .04), "Paper", (3, 0, -20), .02, wob=.04)
+@piece
+def Papers(p): [p.box((p.rnd.gauss(0, .55), p.rnd.gauss(0, .45), .006 + i * .0008), (.21, .297, .002), "Paper", (p.rnd.uniform(-3, 3), p.rnd.uniform(-3, 3), p.rnd.uniform(0, 180)), .0005) for i in range(26)]
+@piece
+def Wardrobe(p): p.box((0, 0, 1), (1.2, .55, 2), "Panel", bev=.02); p.box((0, 0, 2.04), (1.32, .64, .1), "Planks", bev=.03); p.box((0, 0, .06), (1.28, .6, .14), "Planks", bev=.02)
+@piece
+def Pram(p):
+    p.tube([(x, 0, .62 - .28 * math.sqrt(max(0, 1 - (x / .5) ** 2))) for x in [-.5 + i / 8 for i in range(9)]], [.02 + .24 * math.sqrt(max(0, 1 - (x / .52) ** 2)) for x in [-.5 + i / 8 for i in range(9)]], "Cloth", 12)
+    for a in range(5): t = a * pi / 8; p.tube([(.12 + .42 * cos(t), .27 * cos(k * pi / 8), .62 + .42 * sin(t) * sin(k * pi / 8)) for k in range(9)], .012, "Iron", 5)
+    for x in (-.32, .32): [p.tube([(x + r * cos(k * pi / 10), y, .2 + r * sin(k * pi / 10)) for k in range(21)], .012, "Iron", 5) for y in (-.27, .27) for r in (.19,)]; p.beam((x, 0, .2), (-x * .4, 0, .5), .025, "Iron"); p.tube([(x, -.27, .2), (x, .27, .2)], .01, "Iron", 5)
+    p.tube([(-.45, -.2, .7), (-.85, -.2, .95), (-.85, .2, .95), (-.45, .2, .7)], .014, "Iron", 6)
+@piece
+def Ichor_Portable(p): p.lathe((0, 0, 0), [(.09, 0), (.1, .03), (.1, .1), (.06, .13)], "Iron", 12); vessel(p, (0, 0, .12), .055, .17); [p.tube([(.085 * cos(a), .085 * sin(a), .1), (.095 * cos(a), .095 * sin(a), .24), (.02 * cos(a), .02 * sin(a), .40)], .006, "Iron", 5) for a in (0, pi / 2, pi, 3 * pi / 2)]; p.tube([(-.05, 0, .40), (-.03, 0, .47), (.03, 0, .47), (.05, 0, .40)], .006, "Iron", 5)
+def ceiling(p, lit):
+    """Hangs from the origin. The feed pipe runs 4 m along X at the ceiling."""
+    p.tube([(-2, 0, -.05), (2, 0, -.05)], .022, "Gilt", 7); [p.box((x, 0, -.03), (.03, .07, .07), "Iron") for x in (-1.5, -.5, .5, 1.5)]; p.tube([(0, 0, -.05), (0, 0, -.42)], .014, "Gilt", 7); p.tube([(-.06, 0, -.2), (.06, 0, -.2)], .02, "Iron", 8)
+    p.lathe((0, 0, -.62), [(.30, 0), (.29, .03), (.10, .16), (.03, .22)], "Iron", 18); p.lathe((0, 0, -.8), [(.02, 0), (.085, .06), (.10, .13), (.07, .22), (.05, .25)], "Lamp" if lit else "Glass", 14); [p.tube([(.09 * cos(a), .09 * sin(a), -.58), (.115 * cos(a), .115 * sin(a), -.7), (.02 * cos(a), .02 * sin(a), -.83)], .005, "Iron", 5) for a in [i * pi / 3 for i in range(6)]]
+@piece
+def Ichor_Ceiling(p): ceiling(p, True)
+@piece
+def Ichor_CeilingDead(p): ceiling(p, False)
+def sconce(p, lit): p.tube([(0, -.04, -1.6), (0, -.04, 0)], .018, "Gilt", 7); p.tube([(0, -.04, -.75), (0, -.12, -.75)], .012, "Iron", 6); p.tube([(-.05, -.12, -.75), (.05, -.12, -.75)], .012, "Iron", 6); p.box((0, -.03, 0), (.14, .05, .26), "Iron", bev=.015); p.tube([(0, -.04, 0), (0, -.17, -.02), (0, -.17, .05)], .015, "Gilt", 7); vessel(p, (0, -.17, .05), .06, .24, lit); p.lathe((0, -.17, .4), [(.12, 0), (.03, .07)], "Iron", 12)
+@piece
+def Ichor_Sconce(p): sconce(p, True)
+@piece
+def Ichor_SconceDead(p): sconce(p, False)
+@piece
+def Ichor_Tank(p):
+    """Supply tank with a sight glass and gauge; one per building."""
+    p.tube([(0, 0, .25), (0, 0, 1.75)], .38, "Plate", 20); p.lathe((0, 0, 1.75), [(.38, 0), (.33, .13), (.18, .21), (.05, .24)], "Iron", 20); [p.tube([(0, 0, z), (0, 0, z + .06)], .40, "Iron", 20) for z in (.3, 1.0, 1.65)]; [p.box((.27 * cos(a), .27 * sin(a), .13), (.07, .07, .28), "Iron") for a in (.8, 2.4, 3.9, 5.5)]
+    p.box((0, -.40, 1.0), (.14, .05, 1.0), "Gilt", bev=.01); p.tube([(0, -.43, .58), (0, -.43, 1.42)], .035, "Lamp", 10); p.tube([(.2, -.35, 1.5), (.2, -.42, 1.5)], .09, "Gilt", 14); p.tube([(0, 0, 1.95), (0, 0, 2.6), (0, .2, 2.8)], .03, "Gilt", 8); p.tube([(-.3, -.32, .5), (-.3, -.5, .5)], .02, "Iron", 7); p.tube([(-.3 + .09 * cos(a * pi / 6), -.5, .5 + .09 * sin(a * pi / 6)) for a in range(13)], .012, "Iron", 6)
+@piece
+def Bar(p):
+    """3.4 m counter with a bottle shelf 1.4 m behind it."""
+    p.box((0, 0, .5), (3.4, .5, 1.0), "Panel"); p.box((0, -.03, 1.05), (3.6, .68, .08), "Planks", bev=.02); p.tube([(-1.7, -.36, .18), (1.7, -.36, .18)], .025, "Gilt", 8)
+    for z in (.9, 1.35, 1.8): p.box((0, 1.5, z), (3.4, .24, .04), "Planks"); [p.lathe((-1.6 + i * .16, 1.5, z + .02), [(.04, 0), (.04, .17), (.014, .23), (.014, .3)], "Glass", 7) for i in range(21) if p.rnd.random() < .62]
+    [p.box((x, 1.52, 1.1), (.06, .28, 2.2), "Planks") for x in (-1.7, 0, 1.7)]; [p.lathe((p.rnd.uniform(-1.5, 1.5), p.rnd.uniform(-.2, .2), 1.09), [(.035, 0), (.04, .1)], "Glass", 8) for _ in range(6)]
 def strand(p, a, b, r0, r1, sag, rnd, twist=.5, rad=.3, kids=3):
     a, b = V(a), V(b); L = (b - a).length; n = max(8, int(L / .22)); d = (b - a).normalized(); u = d.cross(V((0, 0, 1)) if abs(d.z) < .9 else V((1, 0, 0))).normalized(); w = d.cross(u); ph = rnd.uniform(0, 6)
     pts = [a + (b - a) * (i / n) + (u * cos(ph + i * twist) + w * sin(ph + i * twist * .8)) * rad * sin(pi * i / n) - V((0, 0, sag * sin(pi * i / n))) for i in range(n + 1)]; rr = [(r0 + (r1 - r0) * i / n) * (1 + .3 * sin(i * 1.7 + ph)) for i in range(n + 1)]
@@ -473,6 +619,7 @@ def Headframe(p):
         for k in range(6): t, u = k / 6, (k + 1) / 6; p.beam(q(t, *a), q(u, *b), .16, "Iron"); p.beam(q(t, *b), q(u, *a), .16, "Iron"); p.beam(q(u, *a), q(u, *b), .22, "Iron")
     for z in (12, 24): p.box((0, 0, z), (5.4, 5.4, .2), "Iron"); [p.box((x * 2.6, -2.6, z + .8), (.14, .14, .24), "Lamp") for x in (-1, 0, 1)]
     for s in (-1, 1): [p.beam((s * .5, cos(k * pi / 14) * 2.3, 26.6 + sin(k * pi / 14) * 2.3), (s * .5, cos((k + 1) * pi / 14) * 2.3, 26.6 + sin((k + 1) * pi / 14) * 2.3), .22, "Iron") for k in range(28)]; [p.beam((s * .5, 0, 26.6), (s * .5, cos(k * pi / 4) * 2.3, 26.6 + sin(k * pi / 4) * 2.3), .1, "Iron") for k in range(8)]
+for _n in ("Shopfront", "Shopdoor_Open", "Shopfront_Boarded", "Wall_ArchWindow", "Wall_ArchDark", "Wall_SashDark", "Wall_SashSmashed", "Wall_SashBoarded", "Wall_SashLit", "Door_Open"): K[_n + "_Clear"] = K[_n]
 MELT = {"Growth_Facade": (.07, .5), "Growth_Root": (.06, .5), "Growth_Span": (.055, .5)}
 _cache = {}
 def get(n):
@@ -491,7 +638,7 @@ def place(n, x, y, z, yaw, s, col):
     o = bpy.data.objects.new(n, me); col.objects.link(o); o.location = (x, y, z); o.rotation_euler = (0, 0, math.radians(yaw)); o.scale = (s,) * 3; return o
 def scene(): bpy.ops.wm.read_factory_settings(use_empty=True); _cache.clear(); return bpy.context.scene
 def setup(sc, w, h, spp):
-    sc.render.engine = "CYCLES"; c = sc.cycles; c.samples = spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False
+    sc.render.engine = "CYCLES"; c = sc.cycles; c.samples = spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 6; c.transparent_max_bounces = 12; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False
     sc.render.resolution_x, sc.render.resolution_y = w, h; sc.view_settings.view_transform = "Raw"; sc.render.use_persistent_data = True
     wd = bpy.data.worlds.new("w"); sc.world = wd; wd.use_nodes = True; bg = next(n for n in wd.node_tree.nodes if n.type == "BACKGROUND"); bg.inputs[0].default_value = (.005, .007, .0085, 1); bg.inputs[1].default_value = 1
     sc.render.image_settings.media_type = "MULTI_LAYER_IMAGE"; sc.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"; bpy.context.view_layer.use_pass_z = True
