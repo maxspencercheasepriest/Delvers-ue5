@@ -34,7 +34,7 @@ def from_art(name, col, wetness, depth, rough=.62, unshine=0.):
     if unshine:
         l = col.mean(2); base = blur(col, 14); k = np.clip((l - blur(l, 14) * 1.9) / (l + 1e-4), 0, 1)[..., None] * unshine; col = col * (1 - k) + base * k
     l = np.sqrt(col.mean(2)); h = .55 * (blur(l, 1.2)) + .9 * (blur(l, 5) - blur(l, 45)); h = (h - h.min()) / (np.ptp(h) + 1e-6)
-    save(name, np.clip(col, 0, 1), h, rough - wetness * (.45 + .55 * wet) + .35 * (.5 - h), depth)
+    save(name, np.clip(col, 0, 1), h, np.clip(rough + .10 - wetness * (.25 + .75 * wet) + .25 * (.5 - h), .16, 1), depth * .5)
 SRC = os.path.join(os.path.dirname(OUT), "Source") + "/"
 from_art("Stone", lin(SRC + "Stone.png") * 1.15, .30, 11)
 from_art("Slate", lin(SRC + "Slate.png"), .28, 11, .55)
@@ -49,10 +49,17 @@ from_art("Growth", g * 1.1 + red * np.array([3.2, .08, .06]), .1, 11, .24, .5)
 from_art("Earth", lin(SRC + "Earth.png") * 1.1, .32, 11, .62, .4)
 # Brick and mortar are close in tone, so the joints are found by position and by their flatter, greyer colour, then sunk
 b = lin(SRC + "Brick.png"); y = np.arange(S)[:, None] * 1254 / S; tops = [4, 67, 129, 193, 256, 319, 383, 448, 513, 578, 643, 709, 775, 840, 903, 968, 1034, 1099, 1164, 1230]
-wob = 3 * (blur(np.tile(noise(2, 20, 1.0), 1), 6) - .5); bed = sum(np.exp(-((y + wob * 4 - t) / 5.5) ** 2) for t in tops); l = np.sqrt(b.mean(2))
-perp = np.clip((blur(l, 1.5) - blur(cv2.blur(l, (61, 1)), 1)) * 14, -1, 1); perp = np.clip(-perp - .25, 0, 1) * np.clip(np.abs(cv2.Sobel(blur(l, 2), cv2.CV_64F, 1, 0)) * 22, 0, 1)
-joint = np.clip(bed + .6 * perp, 0, 1); hb = .9 * (1 - joint) + .28 * blur(l, 1) + .10 * fine
-save("Brick", b * 2.3 * (1 - .62 * joint[..., None]) * (.8 + .4 * big[..., None]), hb, .64 - .28 * wet * drips * 1.6 + .15 * joint, 5.5)
+wob = 5 * (blur(np.tile(noise(2, 14, 1.0), 1), 8) - .5); bed = sum(np.exp(-((y + wob - t) / 4.6) ** 2) for t in tops); l = np.sqrt(b.mean(2))
+# upright joints: tall, thin, slightly lighter lines inside a course
+v = blur(cv2.blur(l, (1, 21)), .8); ridge = np.clip((v - np.maximum(np.roll(v, 7, 1), np.roll(v, -7, 1))) * 26, 0, 1); perp = blur(ridge, 1.2) * (1 - bed)
+# the art has almost no upright joints, so lay a proper bond over it: six bricks to the tile, every other course shifted half a brick
+X = np.arange(S)[None, :] * 1254 / S; L = 1254 / 6; bond = np.zeros((S, S)); wx = 6 * (blur(np.tile(noise(2, 14, 1.0), 1), 8) - .5)
+for i, t in enumerate(tops):
+    row = ((y + wob - t) % 1254) < ((tops[(i + 1) % len(tops)] - t) % 1254); d = np.full((S, S), 1e3)
+    for k in range(6): c = (k + .5 * (i % 2)) * L + rng.uniform(-9, 9); q = (X + wx - c + 627) % 1254 - 627; d = np.minimum(d, np.abs(q))
+    bond = np.where(row, np.exp(-(d / 4.2) ** 2), bond)
+joint = np.clip(np.maximum(bed, bond) + .25 * perp, 0, 1); hb = .8 * (1 - blur(joint, 1.0)) + .35 * blur(l, 1.2)
+save("Brick", b * 2.1 * (1 - .5 * joint[..., None]) * (.85 + .3 * big[..., None]), hb, np.clip(.74 - .30 * wet * drips * 1.5 + .25 * joint, .2, 1), 2.6)
 from_art("Iron", lin(SRC + "Iron.png") * .8, .22, 6, .56)
 from_art("Glass", lin(SRC + "Glass.png") * .45, .06, 3, .20)
 from_art("Window", lin(SRC + "Window.png") ** 1.25 * np.array([1.9, 1.15, .75]), .05, 3, .30)

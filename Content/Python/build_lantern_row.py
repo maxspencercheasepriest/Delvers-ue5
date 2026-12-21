@@ -10,9 +10,10 @@ EAL, MEL = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 #            metallic, glow
 TEXTURED = {"Brick": (0, 0), "Stone": (0, 0), "Slate": (0, 0), "Planks": (0, 0), "Panel": (0, 0), "Plate": (.6, 0), "Corrugated": (.6, 0), "Cobble": (0, 0), "Flesh": (0, 0), "Growth": (0, 0), "Earth": (0, 0),
-            "BoneWeb": (0, 0), "BrickFlesh": (0, 0), "IchorRock": (0, 0), "IchorFluid": (0, 0), "Iron": (.35, 0), "Cloth": (0, 0), "Window": (0, 10.8), "Glass": (0, 0)}
-FLAT = {"Lamp": ((1, .36, .085), .5, 0, 22), "Gilt": ((.50, .33, .12), .38, 1, 0), "Water": ((.006, .007, .007), .035, 0, 0), "Paper": ((.20, .165, .11), .85, 0, 0), "Dark": ((.004, .004, .005), .9, 0, 0)}
+            "BoneWeb": (0, 0), "BrickFlesh": (0, 0), "IchorRock": (0, 0), "IchorFluid": (0, 0), "Iron": (.35, 0), "Cloth": (0, 0), "Window": (0, 4), "Glass": (0, 0)}
+FLAT = {"Lamp": ((1, .36, .085), .5, 0, 6), "Gilt": ((.50, .33, .12), .38, 1, 0), "Water": ((.006, .007, .007), .035, 0, 0), "Paper": ((.20, .165, .11), .85, 0, 0), "Dark": ((.004, .004, .005), .9, 0, 0)}
 
+OLD_GLOW = {"MI_Lamp": 22, "MI_Window": 10.8}
 
 SCALE = 1.  # corrected in meshes() if the FBX import came in at the wrong size
 
@@ -114,7 +115,11 @@ def instances(m, f, g):
     def make(name, parent, scalars, tint=None):
         path = f"{KIT}/Materials/{name}"
         if EAL.does_asset_exist(path):
-            return EAL.load_asset(path)  # yours to tweak: never overwritten
+            i = EAL.load_asset(path)  # yours to tweak: never overwritten, unless it still has a brightness we shipped and have since corrected
+            old = OLD_GLOW.get(name)
+            if old and abs(MEL.get_material_instance_scalar_parameter_value(i, "Glow") - old) < .01:
+                MEL.set_material_instance_scalar_parameter_value(i, "Glow", scalars["Glow"])
+            return i
         i = tools.create_asset(name, KIT + "/Materials", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(i, parent)
         for k, v in scalars.items():
@@ -235,13 +240,19 @@ def level():
             c.set_editor_property("source_radius", float(q[9]))
             c.set_editor_property("attenuation_radius", 100 * max(6, min(90, (w * 12) ** .5)))
             c.set_editor_property("cast_shadows", q[1] != "Ambient" and w >= 60)
+            if q[1] == "Ambient":  # stands in for bounced light, so it must not light the fog or leave highlights
+                c.set_editor_property("intensity", w * .29 * .45)
+                c.set_editor_property("volumetric_scattering_intensity", 0.)
+                c.set_editor_property("source_radius", 600.)
     fog = spawn(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), None, "Fog", "Lighting").component
-    fog.set_editor_property("fog_density", .035)
-    fog.set_editor_property("enable_volumetric_fog", True)
+    # Unreal's fog glows pale blue by default. Ours has no light of its own: it only shows where a lamp catches it.
+    for k, v in dict(fog_density=.02, fog_height_falloff=.12, fog_inscattering_luminance=unreal.LinearColor(.0012, .0015, .0022, 1), directional_inscattering_luminance=unreal.LinearColor(0, 0, 0, 1),
+                     sky_atmosphere_ambient_contribution_color_scale=unreal.LinearColor(0, 0, 0, 1), enable_volumetric_fog=True, volumetric_fog_extinction_scale=.6, volumetric_fog_scattering_distribution=.35).items():
+        fog.set_editor_property(k, v)
     pp = spawn(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), None, "Grade", "Lighting")
     pp.set_editor_property("unbound", True)
     s = pp.get_editor_property("settings")
-    for k, v in dict(auto_exposure_min_brightness=0., auto_exposure_max_brightness=0., bloom_intensity=.7, vignette_intensity=.5, film_grain_intensity=.15).items():
+    for k, v in dict(auto_exposure_min_brightness=0., auto_exposure_max_brightness=0., auto_exposure_bias=-1., bloom_intensity=.35, vignette_intensity=.5, film_grain_intensity=.15).items():
         s.set_editor_property("override_" + k, True)
         s.set_editor_property(k, v)
     pp.set_editor_property("settings", s)

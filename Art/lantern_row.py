@@ -79,7 +79,7 @@ for b in (0, 1, 2):
     left("Int_Floor", b, .14); left("Int_Floor", b, 12)
     for f in range(3): left("Int_Back", b, f * 4); (left("Int_Beam", b, f * 4) if b < 2 else None)
 left("Int_FloorStairL", 0, 4); left("Int_Floor", 1, 4); left("Int_FloorBroken", 2, 4); left("Int_FloorStairL", 0, 8); left("Int_Floor", 1, 8); left("Int_Floor", 2, 8)
-left("Int_StairL", 0, 0); left("Int_StairL", 0, 4); [left("Int_Side", 0, z) for z in (0, 4, 8)]; left("Int_Side", 3, 0); left("Int_Side", 3, 4); left("Int_SideDoor", 3, 8)
+[put("End_Pier", 0, W, z) for z in (0, 4, 8)]; left("Int_StairL", 0, 0); left("Int_StairL", 0, 4); [left("Int_Side", 0, z) for z in (0, 4, 8)]; left("Int_Side", 3, 0); left("Int_Side", 3, 4); left("Int_SideDoor", 3, 8)
 # Merrick & Holloway: first and second floors. Lodging house: ground and first
 for b in (3, 4): left("Int_Floor", b, 12); [left("Int_Back", b, z) for z in (4, 8)]
 left("Int_Floor", 3, 4); left("Int_Floor", 4, 4); left("Int_Floor", 3, 8); left("Int_FloorStairL", 4, 8); left("Int_StairL", 4, 4); [left("Int_Beam", 3, z) for z in (4,)]
@@ -108,5 +108,5 @@ hang(14, D + 2.4, 11.74, 95); hang(18, D + 2.0, 11.74, 60); hang(14, D + 2.4, 7.
 hang(22, D + 2.0, 3.74, 0); sconce(21.4, BACK, 5.7, 40)
 # belongings dumped in the street
 put("Pram", 5.0, 2.4, .02, 30); put("Suitcase_Open", 4.2, 3.4, .02, 200); put("Chair_Fallen", 14.6, 3.6, .02, 60); put("Wardrobe", 11.7, 5.1, .13, 8); put("Bed_Iron", 23.6, 3.2, .02, 70); put("Suitcase_Open", 21.6, 3.6, .02, 20); put("Papers", 6.8, 3.6, .02); put("Papers", 20.0, 1.6, .02); put("Chair", 42, 4.3, .13, 150); put("Papers", 41, 3.4, .02)
-CAMS = {"in_pub": ((11.3, 7.0, 1.75), (3.6, 10.4, 1.35), 17), "in_first": ((9.6, 11.9, 5.65), (3.2, 7.6, 4.9), 17), "in_second": ((5.2, 8.6, 9.65), (13.6, 10.1, 9.2), 18), "in_hole": ((17.0, 7.3, 5.65), (21.6, 10.2, 4.9), 18), "gantry": ((18.0, 7.1, 9.7), (20.5, -6, 7.6), 17), "deck": ((31.5, -7.6, 9.7), (13, 4.5, 5.6), 20),
+CAMS = {"fix_end": ((-4.2, 2.6, 1.7), (1.5, 6.2, 2.6), 22), "fix_barrel": ((9.6, 3.0, 1.5), (8.5, 5.1, .6), 26), "fix_chair": ((9.3, 8.0, 1.5), (7.2, 9.6, .5), 24), "in_pub": ((11.3, 7.0, 1.75), (3.6, 10.4, 1.35), 17), "in_first": ((9.6, 11.9, 5.65), (3.2, 7.6, 4.9), 17), "in_second": ((5.2, 8.6, 9.65), (13.6, 10.1, 9.2), 18), "in_hole": ((17.0, 7.3, 5.65), (21.6, 10.2, 4.9), 18), "gantry": ((18.0, 7.1, 9.7), (20.5, -6, 7.6), 17), "deck": ((31.5, -7.6, 9.7), (13, 4.5, 5.6), 20),
         "street": ((-3.4, -.4, 1.7), (24, .5, 5.0), 24), "back": ((41, -1.2, 1.8), (12, 1.0, 4.6), 26), "pub": ((1.0, -4.4, 1.9), (11, 5.4, 4.6), 24)}

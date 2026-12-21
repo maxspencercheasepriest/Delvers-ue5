@@ -460,6 +460,9 @@ mesh	Int_FloorBroken	1000.0	-600.0	400.0	0.00	1.000
 mesh	Int_FloorStairL	200.0	-600.0	800.0	0.00	1.000
 mesh	Int_Floor	600.0	-600.0	800.0	0.00	1.000
 mesh	Int_Floor	1000.0	-600.0	800.0	0.00	1.000
+mesh	End_Pier	0.0	-600.0	0.0	0.00	1.000
+mesh	End_Pier	0.0	-600.0	400.0	0.00	1.000
+mesh	End_Pier	0.0	-600.0	800.0	0.00	1.000
 mesh	Int_StairL	200.0	-600.0	0.0	0.00	1.000
 mesh	Int_StairL	200.0	-600.0	400.0	0.00	1.000
 mesh	Int_Side	200.0	-600.0	0.0	0.00	1.000

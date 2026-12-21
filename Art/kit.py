@@ -12,7 +12,14 @@ MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Slate": (2, 0, 0), "Planks"
         "Cobble": (2, 0, 0), "Flesh": (2, 0, 0), "Growth": (2, 0, 0), "Earth": (2, 0, 0), "BoneWeb": (2, 0, 0), "BrickFlesh": (2, 0, 0), "IchorRock": (2, 0, 0), "Iron": (1, .35, 0), "Cloth": (2, 0, 0),
         "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0)}
 
+def cull(m):
+    t = m.node_tree; o = next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL"); l = o.inputs["Surface"].links
+    if not l: return m
+    src = l[0].from_socket; g, tr, mx = t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeBsdfTransparent"), t.nodes.new("ShaderNodeMixShader"); t.links.new(g.outputs["Backfacing"], mx.inputs[0]); t.links.new(src, mx.inputs[1]); t.links.new(tr.outputs[0], mx.inputs[2]); t.links.new(mx.outputs[0], o.inputs["Surface"]); return m
 def material(n):
+    m = bpy.data.materials.get("M_" + n)
+    return m or (_material(n) if n in ("Pane", "Water") else cull(_material(n)))
+def _material(n):
     m = bpy.data.materials.get("M_" + n)
     if m: return m
     m = bpy.data.materials.new("M_" + n); m.use_nodes = True; t = m.node_tree; b = next(x for x in t.nodes if x.type == "BSDF_PRINCIPLED"); L = t.links.new
@@ -38,8 +45,24 @@ def material(n):
 
 class P:
     """Collects faces for one piece."""
+    sheet = .001
     def __init__(s, name): s.clear = name.endswith("_Clear"); s.name, s.v, s.f, s.m, s.c, s.sm, s.uv, s.rnd = name, [], [], [], [], [], [], random.Random(name)
-    def face(s, pts, mat, shade=1., smooth=False, uv=None):
+    def face(s, pts, mat, shade=1., smooth=False, uv=None, out=None, both=None):
+        """Unreal only draws the front of a face. Solid shapes pass `out`, a point the face must look away from. Anything
+        else is a thin sheet and gets a second face on its back, a millimetre behind."""
+        pts = [V(q) for q in pts]; n = V((0, 0, 0)); c = sum(pts, V((0, 0, 0))) / len(pts)
+        for a, b in zip(pts, pts[1:] + pts[:1]): n += (a - c).cross(b - c)
+        if out is not None and n.dot(c - V(out)) < 0: s._add(pts[::-1], mat, shade[::-1] if isinstance(shade, list) else shade, smooth, uv[::-1] if uv else uv)
+        elif not (len(pts) == 4 and both is not False and out is None): s._add(pts, mat, shade, smooth, uv)
+        if len(pts) == 4 and both is not False and out is None and n.length > 1e-12 and abs((pts[3] - pts[0]).dot(n.normalized()) - (pts[1] - pts[0]).dot(n.normalized()) - (pts[2] - pts[1]).dot(n.normalized()) + 0) > 1e-5:  # bent sheet: same crease front and back
+            for t in ((0, 1, 2), (0, 2, 3)): s._sheet([pts[i] for i in t], mat, shade, smooth, [uv[i] for i in t] if uv else None)
+            return
+        if len(pts) == 4 and both is not False and out is None: s._add(pts, mat, shade, smooth, uv)
+        if (both is None and out is None and mat != "Pane") or both:
+            d = n.normalized() * -s.sheet if n.length > 1e-12 else V((0, 0, 0)); s._add([q + d for q in pts][::-1], mat, shade[::-1] if isinstance(shade, list) else shade, smooth, uv[::-1] if uv else uv)
+    def _sheet(s, pts, mat, shade, smooth, uv):
+        d = (pts[1] - pts[0]).cross(pts[2] - pts[0]); d = d.normalized() * -s.sheet if d.length > 1e-12 else d; s._add(pts, mat, shade, smooth, uv); s._add([q + d for q in pts][::-1], mat, shade, smooth, uv[::-1] if uv else uv)
+    def _add(s, pts, mat, shade, smooth, uv):
         i = len(s.v); s.v += [V(p) for p in pts]; s.f.append(tuple(range(i, i + len(pts)))); s.m.append(mat); s.c.append(shade); s.sm.append(smooth); s.uv.append(uv)
     def box(s, c, d, mat, rot=(0, 0, 0), bev=.012, shade=None, wob=0.):
         """Bevelled box. c centre, d full size, rot degrees."""
@@ -53,14 +76,14 @@ class P:
             for sg in S:
                 q = []
                 for su, sw in ((-1, -1), (1, -1), (1, 1), (-1, 1)): k = [0, 0, 0]; k[a] = sg; k[u] = su; k[w] = sw; q.append(p(*k, a))
-                s.face(q if sg > 0 else q[::-1], mat, shade)
+                s.face(q, mat, shade, out=c)
             for su in S:
                 for sw in S:
                     A, B = [0, 0, 0], [0, 0, 0]; A[a] = -1; B[a] = 1; A[u] = B[u] = su; A[w] = B[w] = sw
-                    q = [p(*A, u), p(*B, u), p(*B, w), p(*A, w)]; s.face(q if su * sw < 0 else q[::-1], mat, shade * 1.25)
+                    q = [p(*A, u), p(*B, u), p(*B, w), p(*A, w)]; s.face(q, mat, shade * 1.25, out=c)
         for x in S:
             for y in S:
-                for z in S: q = [p(x, y, z, 0), p(x, y, z, 1), p(x, y, z, 2)]; s.face(q if x * y * z > 0 else q[::-1], mat, shade * 1.25)
+                for z in S: q = [p(x, y, z, 0), p(x, y, z, 1), p(x, y, z, 2)]; s.face(q, mat, shade * 1.25, out=c)
     def beam(s, a, b, w, mat, h=None, **k):
         a, b = V(a), V(b); d = b - a; L = d.length; e = d.to_track_quat("X", "Z").to_euler(); s.box((a + b) / 2, (L, w, h or w), mat, [math.degrees(x) for x in e], **k)
     def tube(s, pts, rad, mat, n=12, shade=1., cap=True, smooth=True):
@@ -71,27 +94,40 @@ class P:
             u = t.cross(ref).normalized(); w = u.cross(t).normalized(); ref = w; run += (p - pts[i - 1]).length if i else 0
             rings.append(([p + (u * cos(2 * pi * k / n) + w * sin(2 * pi * k / n)) * rad[i] for k in range(n)], run))
         T = MATS[mat][0] or 1; around = max(1, round(2 * pi * max(rad) / T * 2)) / 2
-        for (A, ra), (B, rb) in zip(rings, rings[1:]):
-            for k in range(n): j = (k + 1) % n; s.face([A[k], B[k], B[j], A[j]][::-1], mat, shade, smooth, [(ra / T, k / n * around), (rb / T, k / n * around), (rb / T, (k + 1) / n * around), (ra / T, (k + 1) / n * around)][::-1])
-        if cap: s.face(rings[0][0], mat, shade); s.face(rings[-1][0][::-1], mat, shade)
-    def lathe(s, at, prof, mat, n=12, shade=1.): s.tube([V(at) + V((0, 0, z)) for r, z in prof], [max(r, .001) for r, z in prof], mat, n, shade)
+        for i, ((A, ra), (B, rb)) in enumerate(zip(rings, rings[1:])):
+            for k in range(n): j = (k + 1) % n; s.face([A[k], B[k], B[j], A[j]], mat, shade, smooth, [(ra / T, k / n * around), (rb / T, k / n * around), (rb / T, (k + 1) / n * around), (ra / T, (k + 1) / n * around)], out=(pts[i] + pts[i + 1]) / 2)
+        if cap and (pts[0] - pts[-1]).length > 1e-6: s.face(rings[0][0], mat, shade, out=pts[1]); s.face(rings[-1][0], mat, shade, out=pts[-2])
+        elif not cap:
+            for i, ((A, ra), (B, rb)) in enumerate(zip(rings, rings[1:])):  # open-ended pipe: you can see inside
+                for k in range(n): j = (k + 1) % n; m = (pts[i] + pts[i + 1]) / 2; q = [m + (x - m) * .97 for x in (A[k], B[k], B[j], A[j])]; s.face(q, mat, shade * .5, smooth, both=False, out=m + (sum(q, V((0, 0, 0))) / 4 - m) * 3)
+    def lathe(s, at, prof, mat, n=12, shade=1.):
+        """Turned shape. prof = [(radius, height)] starting at the bottom and running up the outside; it may fold inwards at the top."""
+        at = V(at); T = MATS[mat][0] or 1; around = max(1, round(2 * pi * max(r for r, z in prof) / T * 2)) / 2; run = 0.; R = [[at + V((max(r, .0005) * cos(2 * pi * k / n), max(r, .0005) * sin(2 * pi * k / n), z)) for k in range(n)] for r, z in prof]
+        for i in range(len(prof) - 1):
+            nx = run + math.hypot(prof[i + 1][0] - prof[i][0], prof[i + 1][1] - prof[i][1])
+            for k in range(n): j = (k + 1) % n; s.face([R[i][k], R[i][j], R[i + 1][j], R[i + 1][k]], mat, shade, True, [(run / T, k / n * around), (run / T, (k + 1) / n * around), (nx / T, (k + 1) / n * around), (nx / T, k / n * around)], both=False)
+            run = nx
+        if prof[0][0] > .002: s.face(R[0][::-1], mat, shade, both=False)
+        if prof[-1][0] > .002: s.face(R[-1], mat, shade, both=False)
     def wall(s, w, h, hole=None, mat="Brick", depth=.42, z=0., reveal=None, x=0.):
         """Flat wall with one opening: hole = (centre, width, sill, springing, arched)."""
         L, R = x - w / 2, x + w / 2
         def q(x0, x1, a0, a1, b0, b1):
             if max(a1 - a0, b1 - b0) < 1e-4: return
-            s.face([(x0, depth, z + a0), (x0, depth, z + a1), (x1, depth, z + b1), (x1, depth, z + b0)], mat, .8)
+            s.face([(x0, depth, z + a0), (x0, depth, z + a1), (x1, depth, z + b1), (x1, depth, z + b0)], mat, .8, both=False)
             g = lambda zz: .62 + .38 * min(1, (zz) / 1.1) if z == 0 else 1.
             n = max(1, int((b1 - b0) / 1.0))
-            for i in range(n): u0, u1 = i / n, (i + 1) / n; s.face([(x0, 0, z + a0 + (a1 - a0) * u0), (x1, 0, z + b0 + (b1 - b0) * u0), (x1, 0, z + b0 + (b1 - b0) * u1), (x0, 0, z + a0 + (a1 - a0) * u1)], mat, g(a0 + (a1 - a0) * (u0 + u1) / 2))
+            for i in range(n): u0, u1 = i / n, (i + 1) / n; s.face([(x0, 0, z + a0 + (a1 - a0) * u0), (x1, 0, z + b0 + (b1 - b0) * u0), (x1, 0, z + b0 + (b1 - b0) * u1), (x0, 0, z + a0 + (a1 - a0) * u1)], mat, g(a0 + (a1 - a0) * (u0 + u1) / 2), both=False)
+        for X in (L, R): s.face([(X, 0, z), (X, depth, z), (X, depth, z + h), (X, 0, z + h)], mat, .7, both=False, out=(x, depth / 2, z + h / 2))
+        s.face([(L, 0, z + h), (R, 0, z + h), (R, depth, z + h), (L, depth, z + h)], mat, .7, both=False, out=(x, depth / 2, z)); s.face([(L, 0, z), (R, 0, z), (R, depth, z), (L, depth, z)], mat, .5, both=False, out=(x, depth / 2, z + h)) if not hole or hole[2] > 0 else None
         if not hole: q(L, R, 0, h, 0, h); return
         c, ow, z0, zs, arch = hole; c += x; r = ow / 2; N = 14; pts = [(c - r * cos(pi * i / N), zs + (r * sin(pi * i / N) if arch else 0)) for i in range(N + 1)]
         q(L, c - r, 0, h, 0, h); q(c + r, R, 0, h, 0, h)
         if z0 > 0: q(c - r, c + r, 0, z0, 0, z0)
         for (xa, za), (xb, zb) in zip(pts, pts[1:]): q(xa, xb, za, h, zb, h)
-        loop = [(c - r, z0)] + pts + [(c + r, z0)]; rm = reveal or mat
-        for (xa, za), (xb, zb) in zip(loop, loop[1:]): s.face([(xa, 0, z + za), (xb, 0, z + zb), (xb, depth, z + zb), (xa, depth, z + za)], rm, .7)
-        if z0 > 0: s.face([(c - r, 0, z + z0), (c - r, depth, z + z0), (c + r, depth, z + z0), (c + r, 0, z + z0)][::-1], rm, .8)
+        loop = [(c - r, z0)] + pts + [(c + r, z0)]; rm = reveal or mat; mid = z + (z0 + zs) / 2
+        for (xa, za), (xb, zb) in zip(loop, loop[1:]): s.face([(xa, 0, z + za), (xb, 0, z + zb), (xb, depth, z + zb), (xa, depth, z + za)], rm, .7, both=False, out=V((2 * xa - c + 2 * xb - c, 0, 2 * z + 2 * za - mid + 2 * zb - mid)) / 2 + V((0, depth / 2, 0)))
+        if z0 > 0: s.face([(c - r, 0, z + z0), (c - r, depth, z + z0), (c + r, depth, z + z0), (c + r, 0, z + z0)], rm, .8, both=False, out=(c, depth / 2, z + z0 - 1))
     def arch(s, c, r, zs, wide=.26, out=.07, deep=.3, n=13, mat="Stone", z=0.):
         for i in range(n):
             a = pi * (i + .5) / n; k = i == n // 2; R = r + wide / 2 + (.05 if k else 0); L = pi * (r + wide / 2) / n - .008
@@ -130,7 +166,7 @@ class P:
     def text(s, body, c, size, mat="Gilt", font="/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", squash=.82):
         cu = bpy.data.curves.new("t", "FONT"); cu.body = body; cu.size = size; cu.align_x = "CENTER"; cu.align_y = "CENTER"; cu.extrude = .012; cu.space_character = 1.08; cu.font = bpy.data.fonts.load(font, check_existing=True); cu.resolution_u = 3
         o = bpy.data.objects.new("t", cu); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
-        for f in me.polygons: s.face([(c[0] + me.vertices[i].co.x * squash, c[1] - me.vertices[i].co.z, c[2] + me.vertices[i].co.y) for i in f.vertices], mat)
+        for f in me.polygons: s.face([(c[0] + me.vertices[i].co.x * squash, c[1] - me.vertices[i].co.z, c[2] + me.vertices[i].co.y) for i in f.vertices], mat, both=False)
         bpy.data.objects.remove(o); bpy.data.curves.remove(cu)
     def mesh(s):
         me = bpy.data.meshes.new("SM_" + s.name); me.from_pydata(s.v, [], s.f); names = list(dict.fromkeys(s.m)); [me.materials.append(material(n)) for n in names]; ix = {n: i for i, n in enumerate(names)}
@@ -321,7 +357,7 @@ def ground(p, kind):
     for i in range(n):
         for j in range(n):
             x, y, d = -2 + i * 4 / n, -2 + j * 4 / n, 4 / n; m = dip(x + d / 2, y + d / 2)
-            p.face([(x, y, h(x, y)), (x + d, y, h(x + d, y)), (x + d, y + d, h(x + d, y + d)), (x, y + d, h(x, y + d))], "Earth" if kind == 2 and m > .16 else "Cobble", 1 - .35 * m, True)
+            p.face([(x, y, h(x, y)), (x + d, y, h(x + d, y)), (x + d, y + d, h(x + d, y + d)), (x, y + d, h(x, y + d))], "Earth" if kind == 2 and m > .16 else "Cobble", 1 - .35 * m, True, out=(x, y, -9))
     if kind == 2:
         for _ in range(46):
             x, y = r.uniform(-1.8, 1.8), r.uniform(-1.8, 1.8); m = dip(x, y)
@@ -484,6 +520,11 @@ def Int_SideDoor(p): side(p, "door")
 @piece
 def Int_SideHole(p): side(p, "hole")
 @piece
+def End_Pier(p):
+    """Stone-quoined pier that closes the open end of a terrace, between the front wall and the side wall. Origin on the bay line."""
+    p.box((-.17, .42, 2), (.36, 1.0, 4), "Brick", bev=.004)
+    for i in range(6): p.box((-.17, .42 - .02 * (i % 2), .34 + i * .665), (.42 - .03 * (i % 2), 1.06 - .05 * (i % 2), .33), "Stone", bev=.02, wob=.006)
+@piece
 def Int_Beam(p): p.box((2, 3.4, 3.6), (.22, 6, .26), "Planks", bev=.02); p.box((2, 3.6, 1.75), (.2, .2, 3.5), "Planks", bev=.02)
 @piece
 def Stair_Iron(p):
@@ -497,12 +538,17 @@ def Stair_Iron(p):
     for a, b in (((6.5, .55, 5.05), (6.5, -1.85, 5.05)), ((-1.3, -.75, 9.05), (-1.3, -2.8, 9.05)), ((-1.3, -.75, 9.05), (0, -.75, 9.05)), ((5.2, .57, 5.05), (6.5, .57, 5.05)), ((5.2, -1.87, 5.05), (6.5, -1.87, 5.05))): p.beam(a, b, .04, "Iron"); [p.box((*q[:2], q[2] - .53), (.04, .04, 1.06), "Iron") for q in (a, b)]
     for x, y, z in ((6.45, .5, 3.95), (6.45, -1.8, 3.95), (5.25, .5, 3.95), (-1.25, -.8, 7.95)): p.box((x, y, z / 2), (.12, .12, z), "Iron")
 # --- what people left behind
+def chair(p, M):
+    """Seat, two short front legs, two long back legs with three slats between them. M places the finished chair."""
+    k = len(p.v)
+    for x in (-.19, .19): p.box((x, -.18, .215), (.045, .045, .43), "Planks"); p.beam((x, .18, 0), (x, .26, .92), .045, "Planks"); p.box((x, 0, .18), (.025, .34, .03), "Planks")
+    p.box((0, -.01, .45), (.45, .44, .04), "Planks"); p.box((0, -.18, .22), (.36, .025, .03), "Planks")
+    for z in (.60, .73, .86): p.box((0, .18 + .08 * z / .92, z), (.35, .022, .075), "Planks", (5, 0, 0))
+    for i in range(k, len(p.v)): p.v[i] = M @ p.v[i]
 @piece
-def Chair(p):
-    [p.box((x, y, .22 if y < 0 else .46), (.045, .045, .44 if y < 0 else .92), "Planks") for x in (-.19, .19) for y in (-.18, .18)]; p.box((0, 0, .45), (.44, .43, .04), "Planks"); [p.box((0, .18, z), (.38, .025, .07), "Planks") for z in (.62, .74, .88)]
+def Chair(p): chair(p, Matrix.Identity(4))
 @piece
-def Chair_Fallen(p):
-    [p.box((x, .22 if z < .3 else .0, z), (.045, .44 if z < .3 else .92, .045), "Planks") for x in (-.19, .19) for z in (.05, .41)]; p.box((0, .02, .23), (.44, .04, .43), "Planks"); [p.box((0, -.16 - i * .13, .05), (.38, .07, .03), "Planks") for i in range(3)]
+def Chair_Fallen(p): chair(p, Matrix.Translation((0, -.45, .203)) @ Matrix.Rotation(math.radians(-85), 4, "X"))
 @piece
 def Table(p): p.box((0, 0, .74), (1.3, .8, .05), "Planks"); [p.box((x, y, .36), (.08, .08, .72), "Planks") for x in (-.55, .55) for y in (-.32, .32)]; [p.lathe((p.rnd.uniform(-.5, .5), p.rnd.uniform(-.3, .3), .765), [(.04, 0), (.04, .16), (.015, .21), (.015, .28)], "Glass", 8) for _ in range(3)]; p.box((.1, .05, .775), (.3, .21, .01), "Paper", (0, 0, 20))
 @piece
@@ -511,7 +557,7 @@ def Bed_Iron(p):
     p.box((0, 0, .32), (.92, 1.95, .04), "Iron"); p.box((.04, .05, .43), (.88, 1.8, .16), "Paper", (0, 2, 3), .05, wob=.03); p.box((-.15, -.3, .53), (.75, .95, .07), "Cloth", (3, 6, 14), .03, wob=.05)
 @piece
 def Suitcase_Open(p):
-    p.box((0, 0, .08), (.7, .45, .15), "Planks", bev=.03); p.box((0, .0, .16), (.62, .38, .02), "Cloth"); p.box((0, .33, .24), (.7, .06, .45), "Planks", (-24, 0, 0), .025); p.box((.3, -.5, .03), (.42, .3, .04), "Cloth", (0, 4, 35), .02, wob=.05); p.box((-.4, -.45, .03), (.35, .22, .04), "Paper", (3, 0, -20), .02, wob=.04)
+    p.box((0, 0, .08), (.7, .45, .15), "Planks", bev=.03); p.box((0, .0, .16), (.62, .38, .02), "Cloth"); p.box((0, .33, .24), (.7, .06, .45), "Planks", (-24, 0, 0), .025); p.box((.3, -.5, .03), (.42, .3, .05), "Cloth", (0, 4, 35), .02, wob=.012); p.box((-.4, -.45, .03), (.35, .22, .05), "Paper", (3, 0, -20), .02, wob=.012)
 @piece
 def Papers(p): [p.box((p.rnd.gauss(0, .55), p.rnd.gauss(0, .45), .006 + i * .0008), (.21, .297, .002), "Paper", (p.rnd.uniform(-3, 3), p.rnd.uniform(-3, 3), p.rnd.uniform(0, 180)), .0005) for i in range(26)]
 @piece

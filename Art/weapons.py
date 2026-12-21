@@ -24,31 +24,32 @@ def material(n):
     t.links.new(i.outputs[0], b.inputs["Base Color"]); t.links.new(i.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.1; b.inputs["Roughness"].default_value = .08; return m
 kit.material = material
 uv = lambda p: ((p[0] / K + 600 - X0) / CW, 1 - (245 - p[2] / K - Y0) / CH)
-def skin(p, pts, mat, shade=1., art=True, smooth=True, force=None):
+def skin(p, pts, mat, shade=1., art=True, smooth=True, force=None, out=None):
     """One face: concept art if it looks sideways, plain material if it looks up, down or along."""
     a, b, c = V(pts[0]), V(pts[1]), V(pts[2]); n = (b - a).cross(c - a)
     if n.length < 1e-14: n = (V(pts[2]) - a).cross(V(pts[-1]) - a)
     side = n.length > 0 and abs(n.normalized().y) > .52
-    if force: p.face(pts, force, shade, smooth, [uv(q) for q in pts])
-    elif art and side: p.face(pts, "RifleArt", shade, smooth, [uv(q) for q in pts])
-    else: p.face(pts, mat, shade, smooth)
+    if force: p.face(pts, force, shade, smooth, [uv(q) for q in pts], out=out)
+    elif art and side: p.face(pts, "RifleArt", shade, smooth, [uv(q) for q in pts], out=out)
+    else: p.face(pts, mat, shade, smooth, out=out)
 def loft(p, st, mat, n=20, e=2.6, art=True, force=None):
     """st = [(px, top, bottom, half width m)]. Rounded cross-sections joined up; e is how square they are."""
     R = []
     for x, t, b, w in st:
         X, zt = W(x, t); _, zb = W(x, b); c, h = (zt + zb) / 2, (zt - zb) / 2; f = lambda v: math.copysign(abs(v) ** (2 / e), v); R.append([(X, w * f(cos(2 * pi * i / n + pi / n)), c + h * f(sin(2 * pi * i / n + pi / n))) for i in range(n)])
-    for A, B in zip(R, R[1:]):
-        for i in range(n): j = (i + 1) % n; skin(p, [A[i], A[j], B[j], B[i]][::-1], mat, 1, art, True, force)
-    skin(p, R[0], mat, .8, False); skin(p, R[-1][::-1], mat, .8, False)
+    C = [sum((V(q) for q in r), V((0, 0, 0))) / n for r in R]
+    for k, (A, B) in enumerate(zip(R, R[1:])):
+        for i in range(n): j = (i + 1) % n; skin(p, [A[i], A[j], B[j], B[i]], mat, 1, art, True, force, (C[k] + C[k + 1]) / 2)
+    skin(p, R[0], mat, .8, False, out=C[1]); skin(p, R[-1], mat, .8, False, out=C[-2])
 def rod(p, x0, x1, y, r, mat, n=18, art=True, r1=None, force=None): r1 = r1 or r; loft(p, [(x0, y - r / K, y + r / K, r), (x1, y - r1 / K, y + r1 / K, r1)], mat, n, 2, art, force)
 def plate(p, poly, hw, mat, bev=.0018, art=True):
     """Flat-sided part cut from a side-view outline (pixels, clockwise)."""
-    q = [W(*a) for a in poly]; n = len(q); cx, cz = sum(a[0] for a in q) / n, sum(a[1] for a in q) / n; inn = [(x + (cx - x) * bev / max(.004, math.hypot(cx - x, cz - z)), z + (cz - z) * bev / max(.004, math.hypot(cx - x, cz - z))) for x, z in q]
-    skin(p, [(x, -hw, z) for x, z in inn][::-1], mat, 1, art, False); skin(p, [(x, hw, z) for x, z in inn], mat, 1, art, False)
+    q = [W(*a) for a in poly]; n = len(q); sg = 1 if sum(q[i][0] * q[(i + 1) % n][1] - q[(i + 1) % n][0] * q[i][1] for i in range(n)) > 0 else -1; cx, cz = sum(a[0] for a in q) / n, sum(a[1] for a in q) / n; inn = [(x + (cx - x) * bev / max(.004, math.hypot(cx - x, cz - z)), z + (cz - z) * bev / max(.004, math.hypot(cx - x, cz - z))) for x, z in q]
+    skin(p, [(x, -hw, z) for x, z in inn], mat, 1, art, False, None, (cx, 0, cz)); skin(p, [(x, hw, z) for x, z in inn], mat, 1, art, False, None, (cx, 0, cz))
     for i in range(n):
         j = (i + 1) % n
-        for s in (-1, 1): f = [(q[i][0], s * (hw - bev), q[i][1]), (q[j][0], s * (hw - bev), q[j][1]), (inn[j][0], s * hw, inn[j][1]), (inn[i][0], s * hw, inn[i][1])]; p.face(f if s > 0 else f[::-1], mat, 1.25)
-        p.face([(q[i][0], -hw + bev, q[i][1]), (q[j][0], -hw + bev, q[j][1]), (q[j][0], hw - bev, q[j][1]), (q[i][0], hw - bev, q[i][1])], mat, 1)
+        for s in (-1, 1): f = [(q[i][0], s * (hw - bev), q[i][1]), (q[j][0], s * (hw - bev), q[j][1]), (inn[j][0], s * hw, inn[j][1]), (inn[i][0], s * hw, inn[i][1])]; p.face(f, mat, 1.25, out=((q[i][0] + q[j][0]) / 2 - (q[j][1] - q[i][1]) * sg, 0, (q[i][1] + q[j][1]) / 2 + (q[j][0] - q[i][0]) * sg))
+        p.face([(q[i][0], -hw + bev, q[i][1]), (q[j][0], -hw + bev, q[j][1]), (q[j][0], hw - bev, q[j][1]), (q[i][0], hw - bev, q[i][1])], mat, 1, out=((q[i][0] + q[j][0]) / 2 - (q[j][1] - q[i][1]) * sg, 0, (q[i][1] + q[j][1]) / 2 + (q[j][0] - q[i][0]) * sg))
 def wire(p, pts, r, mat): p.tube([(W(x, y)[0], 0, W(x, y)[1]) for x, y in pts], r, mat, 10)
 def body(p):
     loft(p, [(46, 236, 447, .0205), (60, 231, 451, .0225), (100, 226, 438, .0225), (180, 218, 402, .0220), (260, 211, 366, .0210), (340, 207, 330, .0195), (400, 206, 304, .0182), (425, 210, 295, .0176), (450, 211, 284, .0172), (490, 200, 268, .0168), (530, 183, 256, .0168), (572, 164, 246, .0172)], "Walnut", 24, 2.5)
@@ -57,7 +58,7 @@ def body(p):
     loft(p, [(786, 154, 226, .0182), (900, 154, 222, .0186), (1040, 154, 217, .0182), (1200, 154, 211, .0176), (1400, 154, 204, .0168), (1600, 155, 198, .0160), (1800, 156, 192, .0152), (1944, 157, 185, .0142)], "Walnut", 22, 3.0)
     loft(p, [(1942, 156, 187, .0146), (1965, 158, 184, .0142), (1978, 162, 180, .0120)], "Gunmetal", 20, 3)                          # nose cap
     for a, b, r, r1 in ((786, 905, .0122, .0118), (905, 1300, .0100, .0094), (1300, 2136, .0094, .0084)): rod(p, a, b, 151, r, "Gunmetal", 20, True, r1)
-    rod(p, 2131, 2138, 151, .0092, "Gunmetal", 20, False); xm = W(2138.6, 151); p.face([(xm[0], .0056 * cos(a * pi / 8), xm[1] + .0056 * sin(a * pi / 8)) for a in range(16)], "Dark")
+    rod(p, 2131, 2138, 151, .0092, "Gunmetal", 20, False); xm = W(2138.6, 151); p.face([(xm[0], .0056 * cos(a * pi / 8), xm[1] + .0056 * sin(a * pi / 8)) for a in range(16)], "Dark", out=(0, 0, xm[1]))
     for x, w, t, b, hw in ((1216, 30, 134, 212, .0192), (1888, 34, 135, 206, .0166)): loft(p, [(x - w / 2, t, b, hw), (x + w / 2, t, b, hw)], "Brass", 22, 2.6)
     plate(p, [(2076, 140), (2078, 122), (2086, 114), (2100, 114), (2107, 122), (2108, 140)], .0028, "Gunmetal", .0006); plate(p, [(722, 140), (728, 124), (742, 120), (750, 128), (752, 140)], .006, "Gunmetal", .001)
     rod(p, 1850, 2100, 190, .0026, "Gunmetal", 10); rod(p, 2094, 2118, 190, .0044, "Gunmetal", 12)                                   # cleaning rod
@@ -83,7 +84,7 @@ def block(p): plate(p, [(676, 139), (752, 131), (770, 135), (770, 168), (676, 16
 def cartridge(p):
     p.lathe((0, 0, 0), [(.0096, 0), (.0096, .0016), (.0083, .002), (.0083, .034), (.0077, .037), (.0076, .044)], "Brass", 18); p.lathe((0, 0, .044), [(.0073, 0), (.0072, .010), (.0058, .018), (.003, .0225), (.0004, .024)], "Gunmetal", 18)
 PARTS = {"Rifle_Body": body, "Rifle_Vial": vial, "Rifle_Cloth": cloth, "Rifle_Lever": lever, "Rifle_Block": block, "Round_577": cartridge}
-def build(n): p = P(n); PARTS[n](p); return p.mesh()
+def build(n): p = P(n); p.sheet = .0002; PARTS[n](p); return p.mesh()
 def lights(sc, L):
     for at, to, e, c, s in L: d = bpy.data.lights.new("l", "AREA"); d.energy = e; d.color = c; d.size = s; o = bpy.data.objects.new("l", d); o.location = at; o.rotation_euler = (V(to) - V(at)).to_track_quat("-Z", "Y").to_euler(); sc.collection.objects.link(o)
 def render(out):

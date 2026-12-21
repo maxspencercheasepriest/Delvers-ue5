@@ -30,7 +30,8 @@ def fingerprint():
             h.update(g.read())
     for d in ("Meshes", "Textures"):
         for f in sorted(os.listdir(os.path.join(ROOT, "Art", d))):
-            h.update(f"{f} {os.path.getsize(os.path.join(ROOT, 'Art', d, f))}".encode())
+            with open(os.path.join(ROOT, "Art", d, f), "rb") as g:  # contents, not size: a flipped face doesn't change the size
+                h.update(f.encode() + hashlib.md5(g.read()).digest())
     return h.hexdigest()
 
 
