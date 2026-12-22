@@ -3,7 +3,7 @@ front face, facing -Y in Blender. Shading is textures times vertex colour only, 
   python3 Art/kit.py export            write Art/Meshes/SM_*.fbx and placements for Unreal
   python3 Art/kit.py render out.png    render Lantern Row      (options: --cam NAME --w 1280 --spp 48)
   python3 Art/kit.py sheet out.png     render every piece on one sheet"""
-import bpy, math, os, random, sys
+import bpy, bmesh, math, os, random, sys
 from mathutils import Vector as V, Matrix, Euler
 HERE = os.path.dirname(os.path.abspath(__file__)); TEX = HERE + "/Textures/"
 pi, sin, cos = math.pi, math.sin, math.cos
@@ -181,7 +181,10 @@ class P:
                     if n in ("Planks", "Iron") and (ex[2] if ax < 2 else ex[1]) > (ex[1] if ax == 0 else ex[0]) * 1.5: q = q[::-1]  # grain runs along the length
                     q = (q[0] / T, q[1] / T)
                 uv[li].uv = q; v = min(1, (sh[k] if isinstance(sh, list) else sh) * .8); col[li].color = (v, v, v, 1)
-        me.validate(); me.update(); return me
+        me.validate(); me.update()
+        if any(s.sm):  # join the faces up so curves shade smoothly, but keep real corners crisp
+            b = bmesh.new(); b.from_mesh(me); bmesh.ops.remove_doubles(b, verts=b.verts, dist=min(2e-4, s.sheet * .2)); b.to_mesh(me); b.free(); me.set_sharp_from_angle(angle=math.radians(38)); me.update()
+        return me
 
 # ---------------------------------------------------------------- pieces
 K = {}

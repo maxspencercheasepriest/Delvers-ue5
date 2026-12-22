@@ -2,7 +2,7 @@
   python3 Art/check_faces.py"""
 import sys, math, random
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
-import kit, weapons
+import kit, weapons, weapons_more as MORE
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
 OPEN = {"SM_Door_Open", "SM_Door_Open_Clear", "SM_Door_Recessed", "SM_Door_Boarded", "SM_Viaduct", "SM_Ground_Arch", "SM_Wall_Doorway"}  # nobody sees these from underneath
@@ -18,8 +18,8 @@ def score(me, rays=2600):
     return bad / max(1, hit), where
 if __name__ == "__main__":
     kit.scene(); worst = []
-    for n in [k for k in kit.K if k not in ('Tunnel', 'Shaft')] + list(weapons.PARTS):
-        me = weapons.build(n) if n in weapons.PARTS else kit.get(n); f, w = score(me); worst.append((f, n, w))
+    for n in [k for k in kit.K if k not in ('Tunnel', 'Shaft')] + list(weapons.PARTS) + list(MORE.PARTS):
+        me = weapons.build(n) if n in weapons.PARTS else MORE.build(n) if n in MORE.PARTS else kit.get(n); f, w = score(me); worst.append((f, n, w))
     worst.sort(key=lambda q: -q[0]); fail = [q for q in worst if q[0] > .01]
     for f, n, w in worst[:14]: print(f"{f:6.1%}  {n}  {w}")
     print(len(worst), "pieces,", len(fail), "with faces the wrong way round"); sys.exit(bool(fail))
