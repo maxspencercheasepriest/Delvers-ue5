@@ -2,13 +2,13 @@
   python3 Art/check_routes.py [plan.npz]"""
 import sys, collections
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
-import kit, lantern_row as LR
+import kit; LR = kit.district(kit.opt("--map", "lantern_row"))
 from mathutils import Matrix, Vector as V
 from mathutils.bvhtree import BVHTree
 import math
-kit.scene(); vs, fs = [], []
+SURFACE = hasattr(LR, "inside"); kit.scene(); vs, fs = [], []
 for n, x, y, z, a, s in LR.P:
-    if n in ("Water", "Works_Water", "Works_Roof", "Cathedral_Front") or n.startswith(("Growth_Span", "Growth_Shaft", "Papers", "Roof", "Chimney")) or x > 50: continue
+    if n in ("Water", "Water_Tile", "Works_Water", "Works_Roof", "Cathedral_Front") or n.startswith(("Growth_Span", "Growth_Shaft", "Papers", "Roof", "Chimney")) or n == "Sky_Dome" or x > 50 and not SURFACE: continue
     me = kit.get(n); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(a), 4, "Z") @ Matrix.Scale(s, 4); b = len(vs); vs += [M @ v.co for v in me.vertices]; fs += [tuple(b + i for i in f.vertices) for f in me.polygons]
 for (x, y, z), (a, c, d) in LR.BLOCK:  # the unseen edges
     b = len(vs); vs += [V((x + i * a / 2, y + j * c / 2, z + k * d / 2)) for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)]; fs += [tuple(b + i for i in f) for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))]
@@ -32,13 +32,13 @@ def walk(start):
             if n in seen or (nx, ny, n[2] + 1) in seen or (nx, ny, n[2] - 1) in seen or T.ray_cast(V((c[0] * G, c[1] * G, max(z, f) + .5)), d, G)[0]: continue
             seen[n] = (f, c); q.append(n)
     return seen
-PLACES = {"pub, bar": (6.5, 9.5, .14), "pub, first floor": (4, 8, 4), "pub, second floor": (8.5, 8, 8), "Merrick, second floor": (13, 8, 8), "Merrick, first floor": (15.6, 8.2, 4), "lodging house, ground": (21, 8.2, .14), "lodging house, first floor": (22, 7.8, 4),
+PLACES = LR.PLACES if SURFACE else {"pub, bar": (6.5, 9.5, .14), "pub, first floor": (4, 8, 4), "pub, second floor": (8.5, 8, 8), "Merrick, second floor": (13, 8, 8), "Merrick, first floor": (15.6, 8.2, 4), "lodging house, ground": (21, 8.2, .14), "lodging house, first floor": (22, 7.8, 4),
           "footbridge": (18, 0, 8), "viaduct deck, near end": (2, -7.5, 8), "viaduct deck, far end": (40, -7.5, 8), "iron stair, half way": (39.8, -3.6, 4), "lodging balcony": (22, 5.4, 4), "pub balcony": (2, 5.4, 8), "street, far end": (41, 1, 0), "street, near end": (-6, 0, 0), "back alley, near end": (-5, -10.5, 0), "back alley, far end": (39, -10.5, 0), "lookout": (45.5, 4, 8), **LR.TW.PLACES}
 def reached(seen, p): return any(abs(k[0] * G - p[0]) < .8 and abs(k[1] * G - p[1]) < .8 and abs(v[0] - p[2]) < .5 for k, v in seen.items())
 if __name__ == "__main__":
-    seen = walk((0, 1, .1)); bad = [n for n, p in PLACES.items() if not reached(seen, p)]
+    seen = walk((*LR.START[:3],) if SURFACE else (0, 1, .1)); bad = [n for n, p in PLACES.items() if not reached(seen, p)]
     for n in PLACES: print(("  reached  " if n not in bad else "  BLOCKED  ") + n)
-    out = [(round(k[0] * G, 1), round(k[1] * G, 1), round(v[0], 1)) for k, v in seen.items() if any(abs(k[0] * G - c[0]) < s[0] / 2 and abs(k[1] * G - c[1]) < s[1] / 2 and abs(v[0] - c[2]) < s[2] / 2 for c, s in LR.BLOCK) or not (-9 < k[0] * G < 47.2 and -13.6 < k[1] * G < 13 or -90.4 < k[0] * G <= -9 and -17.4 < k[1] * G < 13.4)]
+    out = [(round(k[0] * G, 1), round(k[1] * G, 1), round(v[0], 1)) for k, v in seen.items() if any(abs(k[0] * G - c[0]) < s[0] / 2 and abs(k[1] * G - c[1]) < s[1] / 2 and abs(v[0] - c[2]) < s[2] / 2 for c, s in LR.BLOCK) or (not LR.inside(k[0] * G, k[1] * G, v[0]) if SURFACE else not (-9 < k[0] * G < 47.2 and -13.6 < k[1] * G < 13 or -90.4 < k[0] * G <= -9 and -17.4 < k[1] * G < 13.4))]
     print(len(seen), "standing spots;", len(out), "outside the map", out[:6]); bad += ["ESCAPE"] if out else []
-    if len(sys.argv) > 1: import numpy as np; np.savez(sys.argv[1], p=np.array([(k[0] * G, k[1] * G, v[0]) for k, v in seen.items()]))
+    if len(sys.argv) > 1 and sys.argv[1].endswith("npz"): import numpy as np; np.savez(sys.argv[1], p=np.array([(k[0] * G, k[1] * G, v[0]) for k, v in seen.items()]))
     sys.exit(bool(bad))

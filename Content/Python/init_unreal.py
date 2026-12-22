@@ -7,7 +7,9 @@ import traceback
 
 import unreal
 
-MAP = "/Game/Maps/LanternRow"
+MAP = "/Game/Maps/Surface"  # opened first; the lift at the foot of The Delve goes down to LanternRow
+#       in this map, standing here (cm), takes you there
+LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow": ((-8200., 800., -800.), "/Game/Maps/Surface")}
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
@@ -25,7 +27,7 @@ KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "
 
 def fingerprint():
     h = hashlib.md5()
-    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py")):
+    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py")):
         with open(f, "rb") as g:
             h.update(g.read())
     for d in ("Meshes", "Textures"):
@@ -55,7 +57,7 @@ def first_open():
         os.makedirs(os.path.dirname(STAMP), exist_ok=True)
         with open(STAMP, "w") as f:
             f.write(now)
-        tell("Lantern Row and The Works are ready.\n\nThe Works is behind you when you start, through the open iron gate.\n\nPress Play at the top, then click in the view.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
+        tell("Delvers is ready.\n\nYou start on the surface. Go down the stairs into The Delve and stand in the lift: it takes you to Lantern Row and The Works. The lift at the bottom of the pit brings you back up.\n\nPress Play at the top, then click in the view.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
     except Exception:
         text = traceback.format_exc()
         os.makedirs(os.path.dirname(ERRORS), exist_ok=True)
@@ -80,6 +82,7 @@ class Walker:
         move.set_editor_property("air_control", .25)
         pawn.set_editor_property("base_eye_height", 74.)
         self.pawn, self.jumping, self.crouching = pawn, False, False
+        self.start, self.riding = pawn.get_actor_location(), 0
 
     def tick(self, world):
         pc = unreal.GameplayStatics.get_player_controller(world, 0)
@@ -89,7 +92,16 @@ class Walker:
         if pawn != self.pawn:
             self.setup(pawn)
         if pawn.get_actor_location().z < -1650.:  # fell through something: back to the start
-            pawn.set_actor_location(unreal.Vector(-300., 40., 110.), False, True)
+            pawn.set_actor_location(self.start, False, True)
+        name = str(unreal.GameplayStatics.get_current_level_name(world, True))
+        if name in LIFTS:
+            (x, y, z), there = LIFTS[name]
+            at = pawn.get_actor_location()
+            inside = abs(at.x - x) < 115. and abs(at.y - y) < 115. and abs(at.z - z) < 220.
+            self.riding = self.riding + 1 if inside else 0
+            if self.riding == 40:  # stand in the cage for a moment and it takes you
+                unreal.GameplayStatics.open_level(world, there)
+                return
         down = lambda *names: any(pc.is_input_key_down(KEYS[n]) for n in names)
         dx, dy = pc.get_input_mouse_delta()
         look = pc.get_control_rotation()

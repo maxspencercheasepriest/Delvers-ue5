@@ -5,12 +5,15 @@ import os
 import unreal
 
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
-ART, KIT, MAP = os.path.join(ROOT, "Art"), "/Game/Kit", "/Game/Maps/LanternRow"
+ART, KIT = os.path.join(ROOT, "Art"), "/Game/Kit"
+#        layout file, map, start (cm), which way you face, daylight
+MAPS = [("lantern_row", "/Game/Maps/LanternRow", (-300, 40, 110), 0, False), ("surface", "/Game/Maps/Surface", (-800, -200, 110), 0, True)]
 EAL, MEL = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 #            metallic, glow
 TEXTURED = {"Brick": (0, 0), "Stone": (0, 0), "Slate": (0, 0), "Planks": (0, 0), "Panel": (0, 0), "Plate": (.6, 0), "Corrugated": (.6, 0), "Cobble": (0, 0), "Flesh": (0, 0), "Growth": (0, 0), "Earth": (0, 0),
-            "BoneWeb": (0, 0), "BrickFlesh": (0, 0), "IchorRock": (0, 0), "IchorFluid": (0, 0), "Iron": (.35, 0), "Cloth": (0, 0), "Window": (0, 4), "Glass": (0, 0)}
+            "BoneWeb": (0, 0), "BrickFlesh": (0, 0), "IchorRock": (0, 0), "IchorFluid": (0, 0), "Iron": (.35, 0), "Cloth": (0, 0), "Window": (0, 4), "Glass": (0, 0),
+            "Canvas": (0, 0), "Sky": (0, .3), "Blued": (.9, 0), "Bright": (.95, 0), "OldBrass": (.9, 0), "GunWood": (0, 0), "RifleArt": (.35, 0), "Vial": (0, 1.5), "Walnut": (0, 0), "Gunmetal": (.85, 0), "Brass": (.85, 0)}
 FLAT = {"Lamp": ((1, .36, .085), .5, 0, 6), "Gilt": ((.50, .33, .12), .38, 1, 0), "Water": ((.006, .007, .007), .035, 0, 0), "Paper": ((.20, .165, .11), .85, 0, 0), "Dark": ((.004, .004, .005), .9, 0, 0)}
 
 OLD_GLOW = {"MI_Lamp": 22, "MI_Window": 10.8}
@@ -199,7 +202,7 @@ def walk_mode():
     return EAL.load_blueprint_class(path)
 
 
-def level():
+def level(layout, MAP, start, facing, daylight):
     les, actors = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     les.load_level(MAP) if EAL.does_asset_exist(MAP) else les.new_level(MAP)
     for a in actors.get_all_level_actors():
@@ -212,7 +215,7 @@ def level():
         a.set_folder_path(folder)
         return a
     plane = EAL.load_asset("/Engine/BasicShapes/Plane")
-    for line in open(os.path.join(ART, "lantern_row.tsv")):
+    for line in open(os.path.join(ART, layout + ".tsv")):
         q = line.rstrip("\n").split("\t")
         at = unreal.Vector(float(q[2]), float(q[3]), float(q[4]))
         if q[0] == "block":  # solid but never drawn: keeps you inside the map
@@ -236,6 +239,9 @@ def level():
                 a.set_actor_scale3d(unreal.Vector(8, 5, 1))
             else:
                 c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{q[1]}"))
+                if q[1] == "Sky_Dome":
+                    c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+                    c.set_editor_property("cast_shadow", False)
                 a.set_actor_scale3d(unreal.Vector(*[float(q[6]) * SCALE] * 3))
         else:
             a = spawn(unreal.PointLight, at, None, "Light_" + q[1], "Lighting")
@@ -256,6 +262,18 @@ def level():
     for k, v in dict(fog_density=.02, fog_height_falloff=.12, fog_inscattering_luminance=unreal.LinearColor(.0012, .0015, .0022, 1), directional_inscattering_luminance=unreal.LinearColor(0, 0, 0, 1),
                      sky_atmosphere_ambient_contribution_color_scale=unreal.LinearColor(0, 0, 0, 1), enable_volumetric_fog=True, volumetric_fog_extinction_scale=.6, volumetric_fog_scattering_distribution=.35).items():
         fog.set_editor_property(k, v)
+    if daylight:  # overcast dusk: grey haze, soft light from the painted sky, a weak low sun behind the cloud
+        fog.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(.030, .034, .040, 1))
+        fog.set_editor_property("fog_max_opacity", .75)
+        sky = spawn(unreal.SkyLight, unreal.Vector(0, 0, 3000), None, "Sky light", "Lighting").light_component
+        sky.set_mobility(unreal.ComponentMobility.MOVABLE)
+        sky.set_editor_property("sky_distance_threshold", 9000.)
+        sky.set_editor_property("intensity", 1.)
+        d = spawn(unreal.DirectionalLight, unreal.Vector(0, 0, 3000), unreal.Rotator(roll=0., pitch=-50., yaw=35.), "Sun behind cloud", "Lighting")
+        sun = d.get_editor_property("directional_light_component") or d.light_component
+        sun.set_mobility(unreal.ComponentMobility.MOVABLE)
+        for k, v in dict(intensity=.12, light_color=unreal.Color(r=190, g=210, b=235, a=255), light_source_angle=25.).items():
+            sun.set_editor_property(k, v)
     pp = spawn(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), None, "Grade", "Lighting")
     pp.set_editor_property("unbound", True)
     s = pp.get_editor_property("settings")
@@ -263,7 +281,7 @@ def level():
         s.set_editor_property("override_" + k, True)
         s.set_editor_property(k, v)
     pp.set_editor_property("settings", s)
-    spawn(unreal.PlayerStart, unreal.Vector(-300, 40, 110), None, "Start", "Gameplay")
+    spawn(unreal.PlayerStart, unreal.Vector(*start), unreal.Rotator(roll=0., pitch=0., yaw=float(facing)), "Start", "Gameplay")
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     world.get_world_settings().set_editor_property("default_game_mode", walk_mode())
     if not les.save_current_level():
@@ -273,8 +291,8 @@ def level():
 def build():
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     unreal.SystemLibrary.execute_console_command(world, "Interchange.FeatureFlags.Import.FBX 0")
-    total = sum(len([f for f in os.listdir(os.path.join(ART, d)) if f.endswith(e)]) for d, e in (("Textures", ".png"), ("Meshes", ".fbx"))) + 2
-    with unreal.ScopedSlowTask(total, "Building Lantern Row. This is only slow the first time.") as task:
+    total = sum(len([f for f in os.listdir(os.path.join(ART, d)) if f.endswith(e)]) for d, e in (("Textures", ".png"), ("Meshes", ".fbx"))) + 1 + len(MAPS)
+    with unreal.ScopedSlowTask(total, "Building Delvers. This is only slow the first time.") as task:
         task.make_dialog(False)
         for step in textures():
             task.enter_progress_frame(1, step)
@@ -282,9 +300,10 @@ def build():
         instances(*masters())
         for step in meshes():
             task.enter_progress_frame(1, step)
-        task.enter_progress_frame(1, "Placing the street")
-        level()
-    unreal.log("Kit: Lantern Row built at " + MAP)
+        for m in MAPS:
+            task.enter_progress_frame(1, "Placing " + m[0].replace("_", " "))
+            level(*m)
+    unreal.log("Kit: built " + ", ".join(m[1] for m in MAPS))
 
 
 if __name__ == "__main__":

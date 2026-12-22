@@ -69,3 +69,8 @@ from_art("IchorRock", lin(SRC + "IchorRock.png"), .15, 10, .6)
 from_art("IchorFluid", lin(SRC + "IchorFluid.png"), .1, 5, .15, .9)
 # The only surface the art set doesn't have yet
 save("Cloth", ramp(.5 * big + .5 * drips, (.03, .004, .004), (.10, .010, .010), (.17, .022, .018)), .5 * mid + .3 * fine, .85 - .2 * wet, 1.6)
+if __name__ == "__main__":  # canvas for the market, cloud for the surface
+    weave = .5 + .5 * np.sin(np.arange(S) * 2 * np.pi / 6)[None, :] * np.sin(np.arange(S) * 2 * np.pi / 6)[:, None]; st = .6 * big + .4 * mid
+    save("Canvas", ramp(st, (.10, .075, .045), (.27, .215, .145), (.42, .36, .26)) * (.85 + .15 * weave[..., None]), .3 * weave + .2 * mid, .82 + .1 * (mid - .5), .5)
+    cl = noise(1, 40, 1.7, 1, 2.2); save("Sky", ramp(np.clip((cl - .2) * 1.5, 0, 1), (.075, .085, .10), (.19, .205, .225), (.36, .375, .39)), cl * 0, cl * 0 + 1, 0)
+    for k in "BNR": cv2.imwrite(f"{OUT}/T_Vial_{k}.png", cv2.imread(f"{OUT}/T_RifleArt_{k}.png")) if os.path.exists(f"{OUT}/T_RifleArt_{k}.png") else None
