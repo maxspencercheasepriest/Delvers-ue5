@@ -56,7 +56,9 @@ struct FMind
 			if (bHide) I.Speed = S.PreyDist < Back ? -1.6f : 0; else if (S.bPreyMoving) I.Speed = S.PreyDist > Back ? 2.2f : S.PreyDist < Back * .6f ? -.8f : .6f; else I.Speed = 0;
 			if (S.bPreyFacingMe && S.bPreyMoving && S.PreyDist < Back * .8f) I.Speed = -3.4f; // you are walking at it: it slips off and lets you pass
 			if (S.LightOnMe > .3f && !S.bPreyFacingMe && R() < Dt * .10f) I.bDouseLamp = true; // it would rather you had no lamp
-			float Nudge = .003f + .022f * Nerve.Boldness; if (!S.bPreyFacingMe) Nudge *= 2.2f; if (S.bPreyHurt) Nudge *= 1.8f; if (!S.bPreyAlone) Nudge *= .35f; if (S.bPreyLantern && S.bPreyFacingMe) Nudge *= .2f; if (S.PreyDist < 2.5f) Nudge = S.bPreyFacingMe ? .5f + Nerve.Boldness : 1.5f; else if (StalkTime < 2) Nudge = 0; else if (S.PreyDist > 14) Nudge *= .2f;
+			float Nudge = .002f + .013f * Nerve.Boldness; if (!S.bPreyFacingMe) Nudge *= 2.2f; if (S.bPreyHurt) Nudge *= 1.8f; if (!S.bPreyAlone) Nudge *= .35f; if (S.bPreyLantern && S.bPreyFacingMe) Nudge *= .2f; const bool bStartled = StalkTime < 3 && Nerve.Boldness < .75f; // bumped into you in the dark: most of them flinch first
+			if (bStartled && S.PreyDist < Back * .6f) I.Speed = -3.8f;
+			if (S.PreyDist < 2.5f && !bStartled) Nudge = S.bPreyFacingMe ? .5f + Nerve.Boldness : 1.5f; else if (StalkTime < 6) Nudge = 0; else if (S.PreyDist > 14) Nudge *= .2f;
 			if (R() < Nudge * Dt) { Go(EMood::Rush, 4 + 4 * R()); I.bCallOut = R() < .4f; }
 			else if (Timer <= 0) { if (R() < .45f) Go(EMood::Retreat, 5 + 6 * R()); else Timer = 6 + 12 * R(); } // thinks better of it, and may be back
 		} break;
