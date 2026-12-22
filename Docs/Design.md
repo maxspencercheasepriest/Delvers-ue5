@@ -22,6 +22,14 @@ A run is one trip: prepare, go down, find what you came for, get out alive.
 - **Surviving** builds experience, traits and sometimes scars.
 - The difference is looks and story. A bought Delver is never better in a fight than any other.
 
+## Menus
+Pictures in `Docs/Preview/menu_screens.jpg`, layout source in `Docs/Menus`. Not in the game yet: they need the C++ project, because they have to save characters, money and requests.
+- **Main menu:** who is going down, the requests taken, the kit, and Deploy.
+- **Choose your first Delver:** Baker, Marine or Explorer.
+- **Delvers:** who you can send, with experience, traits and scars, plus who is still locked and the free Scrapper.
+- **Requests:** a noticeboard of the week's four, with where to look, what it pays, how much room it takes and how much noise it makes.
+- Traits, scars, prices and unlock terms on these are examples. Requests, givers and reasons come from `Core/DelveLoot.h`.
+
 ## Sound
 Rules in `Core/DelveSound.h`, checked on the real map by `Sim/stalk.cpp`.
 - A noise reaches you two ways. **Through open air** it goes round corners and down stairwells, and points at the opening it came through.
