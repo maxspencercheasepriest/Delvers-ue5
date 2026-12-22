@@ -4,6 +4,7 @@ import sys, os, math, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit, bpy, cv2, numpy as np, weapons as G
 from kit import P, V, pi, sin, cos
+CZ = 25
 M, B, W_ = "Blued", "OldBrass", "GunWood"
 kit.MATS.update(Blued=(.25, .9, 0), Bright=(.25, .95, 0), OldBrass=(.25, .9, 0), GunWood=(.35, 0, 0))
 def scale(k, x0, y0): G.K = k; G.W = lambda x, y: ((x - x0) * k, (y0 - y) * k)
@@ -66,7 +67,8 @@ def bh(): scale(.308 / 757, 172, 300)
 def bh_body(p):
     plate(p, [(138, 214), (143, 190), (152, 179), (168, 172), (372, 172), (372, 236), (360, 236), (340, 226), (318, 222), (294, 225), (276, 238), (264, 262), (262, 270), (216, 268), (152, 264), (145, 240)], .0106)
     for q in ([(166, 184), (366, 184)], [(368, 184), (368, 238)], [(166, 248), (262, 248)], [(164, 184), (160, 216), (165, 248)], [(262, 248), (280, 226), (318, 216), (346, 222), (368, 240)]): strip(p, q, 6, .0118)
-    plate(p, [(364, 172), (497, 172), (497, 300), (492, 318), (362, 318), (362, 262), (368, 236)], .0128, bev=.002)
+    for q in (-1, 1): side(p, q * .0117, lambda: plate(p, [(364, 172), (497, 172), (497, 300), (492, 318), (362, 318), (362, 262), (368, 236)], .0011, bev=.0007))  # the magazine well is hollow
+    plate(p, [(488, 173), (497, 173), (497, 300), (492, 318), (487, 318)], .0112); plate(p, [(364, 173), (371, 173), (371, 318), (362, 318), (362, 262)], .0112); plate(p, [(370, 173), (489, 173), (489, 188), (370, 188)], .0112, "Dark")
     for q in ([(380, 180), (484, 180)], [(484, 180), (484, 308)], [(490, 176), (490, 296)]): strip(p, q, 4, .0134)
     strip(p, ell(317, 270, 49, 47, 196, -8, 26), 8, .0052)                          # trigger guard
     limb(p, [(186, 262, 31, .0112), (180, 292, 32, .0124), (171, 325, 35, .0138), (160, 360, 39, .0150), (149, 395, 44, .0160), (140, 425, 48, .0163), (135, 446, 45, .0155), (131, 461, 33, .0128), (129, 469, 16, .0075)], W_, 28, 2.3)
@@ -76,30 +78,61 @@ def bh_body(p):
 def bh_upper(p):
     """Barrel and extension: slides back a little when it fires."""
     plate(p, [(194, 172), (194, 151), (264, 151), (264, 128), (398, 128), (404, 126), (420, 133), (446, 133), (480, 125), (508, 119), (510, 108), (549, 108), (549, 160), (518, 162), (518, 172)], .0086)
+    plate(p, [(400, 134), (474, 134), (474, 127), (468, 125.4), (404, 125.4)], .0060, "Dark", .0002)  # the open breech, seen when the bolt is back
     for s in (-1, 1): side(p, s * .0072, lambda: plate(p, [(264, 130), (264, 106), (298, 105), (312, 99), (354, 100), (358, 109), (394, 109), (404, 126), (404, 130)], .0016, bev=.0005))
     plate(p, [(264, 124), (264, 106), (298, 105), (312, 99), (354, 100), (358, 110), (358, 124)], .0086)
     strip(p, [(196, 156), (518, 156)], 6, .0104); strip(p, [(196, 168), (518, 168)], 6, .0104); strip(p, [(330, 162), (346, 162)], 12, .0104)
     rod(p, 547, 558, 132, .0098); rod(p, 556, 600, 132, .0086, r1=.0078); rod(p, 600, 838, 132, .0078, r1=.0068); rod(p, 838, 842, 132, .0068, r1=.0060); X, Z = at(842.4, 132); bore(p, X, Z, .0039)
     plate(p, [(806, 118), (809, 98), (828, 95), (835, 100), (838, 118)], .0017, bev=.0005); plate(p, [(192, 152), (195, 90), (200, 87), (206, 90), (210, 152)], .0058); plate(p, [(206, 108), (262, 100), (262, 107), (206, 114)], .0050, bev=.0006)
 def bh_bolt(p):
-    plate(p, [(206, 116), (400, 112), (400, 127), (206, 140)], .0052, "Bright"); plate(p, [(208, 122), (218, 116), (250, 116), (258, 122), (258, 136), (250, 140), (216, 140), (208, 134)], .0118, "Bright", .002)
+    plate(p, [(206, 116), (400, 112), (400, 121), (474, 121), (474, 131), (400, 131), (206, 140)], .0052, "Bright"); plate(p, [(208, 122), (218, 116), (250, 116), (258, 122), (258, 136), (250, 140), (216, 140), (208, 134)], .0118, "Bright", .002)
     for i in range(5): strip(p, [(222 + i * 7, 120), (222 + i * 7, 137)], 2.4, .0123, "Bright", .0003)
 def bh_hammer(p):
     plate(p, [(122, 106), (122, 95), (142, 94), (149, 106), (166, 113), (174, 122), (174, 172), (158, 172), (156, 150), (146, 128), (134, 112)], .0040, "Bright"); plate(p, [(172, 110), (192, 108), (192, 152), (186, 168), (172, 172)], .0052, "Bright")
     for i in range(7): strip(p, [(176, 113 + i * 6), (190, 113 + i * 6)], 2, .0057, "Bright", .0003)
 def bh_trigger(p): strip(p, [(288, 236), (284, 256), (288, 276), (300, 290), (320, 297)], [13, 12, 9, 7, 4], .0034, "Bright")
 def bh_mag(p):
-    plate(p, [(371, 300), (486, 300), (486, 468), (370, 468)], .0114, bev=.0018); plate(p, [(368, 465), (488, 465), (488, 474), (368, 474)], .0126); strip(p, [(414, 321), (436, 321)], 9, .0120, "Bright")
-    for x in (384, 474): strip(p, [(x, 326), (x, 460)], 3, .0117, bev=.0003)
+    plate(p, [(374, 216), (485, 216), (485, 468), (373, 468)], .0102, bev=.0012); plate(p, [(370, 465), (488, 465), (488, 474), (370, 474)], .0122); plate(p, [(414, 317), (436, 317), (436, 326), (414, 326)], .0106, "Bright", .0004)
+    for q in (-1, 1): side(p, q * .0094, lambda: plate(p, [(374, 197), (470, 194), (485, 204), (485, 217), (374, 217)], .0008, bev=.0003))  # feed lips, with rounds between them
+    for k, y in enumerate((203, 212)):
+        X, Z = at(378, y); Y = (.0028, -.0034)[k]; q = lambda x: (X + x, Y, Z); p.tube([q(0), q(.0012)], .0050, B, 14); p.tube([q(.0012), q(.022), q(.0245)], [.0046, .0046, .0041], B, 16); p.tube([q(.0245), q(.029), q(.033), q(.0342)], [.0038, .0034, .0018, .0005], B, 14, .6)
+    for x in (386, 474): strip(p, [(x, 326), (x, 460)], 3, .0105, bev=.0003)
 def bh_round(p): p.lathe((0, 0, 0), [(.0050, 0), (.0050, .0012), (.0042, .0018), (.0042, .0026), (.0050, .0032), (.0048, .019), (.0042, .0215), (.0042, .025)], B, 16); p.lathe((0, 0, .025), [(.0039, 0), (.0036, .005), (.0022, .0088), (.0004, .0098)], B, 16, .6)
-
-GUNS = {"Broomhandle": (bh, {"Broomhandle_Body": bh_body, "Broomhandle_Upper": bh_upper, "Broomhandle_Bolt": bh_bolt, "Broomhandle_Hammer": bh_hammer, "Broomhandle_Trigger": bh_trigger, "Broomhandle_Magazine": bh_mag, "Round_763": bh_round})}
+def bh_case(p): p.lathe((0, 0, 0), [(.0050, 0), (.0050, .0012), (.0042, .0018), (.0042, .0026), (.0050, .0032), (.0048, .019), (.0042, .0215), (.0042, .025), (.0038, .025), (.0038, .008), (.0002, .008)], B, 16)
+GUNS = {"Broomhandle": (bh, {"Broomhandle_Body": bh_body, "Broomhandle_Upper": bh_upper, "Broomhandle_Bolt": bh_bolt, "Broomhandle_Hammer": bh_hammer, "Broomhandle_Trigger": bh_trigger, "Broomhandle_Magazine": bh_mag, "Round_763": bh_round, "Case_763": bh_case})}
 #            what moves when it fires: part -> (axis or slide, pivot pixel, amount)
 FIRE = {"Broomhandle_Bolt": ("slide", (-70, 0)), "Broomhandle_Upper": ("slide", (-8, 0)), "Broomhandle_Hammer": ("turn", (180, 178), -48), "Broomhandle_Trigger": ("turn", (290, 232), 14), "Broomhandle_Magazine": ("slide", (0, 0))}
 VIEW = {"Broomhandle": (((.105, -.9, .02), (.105, 0, .02), 86), ((-.24, -.34, .20), (.09, 0, .02), 50), ((.40, -.26, .10), (.12, 0, .02), 50))}
 PARTS = {n: f for _, d in GUNS.values() for n, f in d.items()}
 def build(n):
     k, w = G.K, G.W; g = next(q for q in GUNS.values() if n in q[1]); g[0](); p = P(n); p.sheet = .0001; g[1][n](p); G.K, G.W = k, w; return p.mesh()
+COPIES = {"Crank_Cylinder": ((0, CZ), [45 * i for i in range(8)])}  # one model used several times round an axis
+CYCLE = {  # what each step looks like: part -> move
+ "Broomhandle": [("Ready", {"Broomhandle_Hammer": -48}), ("Fires: bolt back, case out", {"Broomhandle_Bolt": (-66, 0), "Broomhandle_Upper": (-8, 0), "Broomhandle_Hammer": -56, "Broomhandle_Trigger": 14, "case": (430, 60)}), ("Empty: magazine out", {"Broomhandle_Bolt": (-66, 0), "Broomhandle_Hammer": -56, "Broomhandle_Magazine": (0, 190)}), ("Loaded: bolt home", {"Broomhandle_Hammer": -48})],
+ "Crank": [("Ready", {}), ("Cocked: cylinder turns to the next chamber", {"Crank_Hammer": -35, "top": 30}), ("Empty: crank turns the wheel", {"Crank_Wheel": 24, "Crank_Arm": 62}), ("Next cylinder in line", {})],
+ "Volley": [("Cocked", {"Volley_Cock": -34}), ("Fires: flint strikes, frizzen opens", {"Volley_Cock": 24, "Volley_Frizzen": 62, "Volley_Trigger": 12}), ("Reloading with the ramrod", {"Volley_Cock": -14, "Volley_Ramrod": (330, -34)})]}
+def move(o, f, amt):
+    if f[0] == "slide": return kit.Matrix.Translation((amt[0] * G.K, 0, -amt[1] * G.K))
+    x, z = at(*f[1]); pv = V((x, 0, z)); return kit.Matrix.Translation(pv) @ kit.Matrix.Rotation(math.radians(amt), 4, "Y" if f[0] == "turn" else "X") @ kit.Matrix.Translation(-pv)
+def cycle(out, gun):
+    """A picture of each step of firing and reloading."""
+    k, w = G.K, G.W; GUNS[gun][0](); shots = []; a, b, lens = {"Broomhandle": ((-.16, -.42, .22), (.10, 0, 0), 46), "Crank": ((.46, -.52, .16), (.12, 0, -.01), 50), "Volley": ((-.30, -.62, .30), (.20, 0, .0), 34)}[gun]
+    for i, (say, mv) in enumerate(CYCLE[gun]):
+        sc = kit.scene(); kit.setup(sc, 1000, 620, 32)
+        for n in GUNS[gun][1]:
+            if n.startswith("Round") or n.startswith("Case") and "case" not in mv: continue
+            me = build(n); M0 = move(None, FIRE[n], mv[n]) if n in mv and n in FIRE else kit.Matrix.Identity(4)
+            if n in COPIES:
+                for d in COPIES[n][1]: o = bpy.data.objects.new(n, me); sc.collection.objects.link(o); o.matrix_world = move(None, ("spin", COPIES[n][0]), d + mv.get("Crank_Wheel", 0)) @ (move(None, FIRE[n], mv["top"]) if d == 0 and "top" in mv else kit.Matrix.Identity(4))
+                continue
+            o = bpy.data.objects.new(n, me); sc.collection.objects.link(o); o.matrix_world = M0
+            if n.startswith("Case"): x, z = at(*mv["case"]); o.matrix_world = kit.Matrix.Translation((x, -.03, z)) @ kit.Matrix.Rotation(1.1, 4, "Y") @ kit.Matrix.Rotation(.5, 4, "X")
+        light_up(sc, b); cam = kit.camera(sc, a, b, lens); cam.data.clip_start = .01; f = f"/tmp/c{i}"; sc.render.filepath = f + ".exr"; bpy.ops.render.render(write_still=True); kit.grade(f + ".exr", f + ".jpg", cam, [], False, 2.2)
+        im = cv2.imread(f + ".jpg"); cv2.putText(im, f"{i + 1}. {say}", (26, 48), cv2.FONT_HERSHEY_DUPLEX, .95, (150, 205, 235), 2, cv2.LINE_AA); shots.append(im)
+    if len(shots) % 2: shots.append(np.full_like(shots[0], 34))
+    G.K, G.W = k, w; cv2.imwrite(out, np.vstack([np.hstack(shots[i:i + 2]) for i in range(0, len(shots), 2)]), [cv2.IMWRITE_JPEG_QUALITY, 92])
+def light_up(sc, b):
+    c = V(b); G.lights(sc, [(c + V((-.3, -1.0, 1.1)), c, 14, (1, .86, .72), .9), (c + V((.9, .7, .6)), c, 9, (.6, .76, 1), .8), (c + V((.1, -1.1, -.5)), c, 5, (1, .78, .6), 1.2), (c + V((.7, -1.0, .25)), c, 4, (1, .9, .8), .15)]); w = bpy.data.worlds[-1].node_tree.nodes; w["Background"].inputs[0].default_value = (.018, .019, .021, 1)
 def pose(n, o, gun):
     k, w = G.K, G.W; GUNS[gun][0](); f = FIRE.get(n)
     if f and f[0] == "slide": o.location = (f[1][0] * G.K, 0, -f[1][1] * G.K)
@@ -111,7 +144,7 @@ def render(out, gun, fire):
     for i, (a, b, lens) in enumerate(VIEW[gun]):
         sc = kit.scene(); kit.setup(sc, 1200, 640 if i == 0 else 700, 40)
         for n in GUNS[gun][1]:
-            if n.startswith("Round"): continue
+            if n.startswith(("Round", "Case")): continue
             o = bpy.data.objects.new(n, build(n)); sc.collection.objects.link(o)
             if fire and i: pose(n, o, gun)
         c = V(b); L = [(c + V((-.3, -1.0, 1.1)), c, 14, (1, .86, .72), .9), (c + V((.9, .7, .6)), c, 9, (.6, .76, 1), .8), (c + V((.1, -1.1, -.5)), c, 5, (1, .78, .6), 1.2), (c + V((.7, -1.0, .25)), c, 4, (1, .9, .8), .15)]
@@ -120,7 +153,7 @@ def render(out, gun, fire):
     cv2.imwrite(out, np.vstack(shots), [cv2.IMWRITE_JPEG_QUALITY, 92])
 def crank():
     scale(.001, 0, 0)  # laid out straight in millimetres, y down
-CZ = 25; CR, NC = 76, 8  # wheel axis below the grip line, distance out to the cylinders, how many
+CR, NC = 76, 8  # wheel axis below the grip line, distance out to the cylinders, how many
 def cr_body(p):
     X, Z = at(105, -51); z = -51
     p.tube([(.096, 0, .051), (.352, 0, .051), (.358, 0, .051)], [.0135, .0128, .0118], M, 8, smooth=False); bore(p, .3584, .051, .0062); p.tube([(.340, 0, .062), (.340, 0, .0665)], .0016, "Bright", 10)
@@ -147,12 +180,16 @@ def cr_wheel(p):
                 for h in range(5): t = h / 5; g = 1 - 1.0 * t * (1 - t) * 2; star.append(f(r0 + (u[1] + (w[1] - u[1]) * t) * g * s, (u[0] + (w[0] - u[0]) * t) * g * s, k))
             p.face(star, "Dark", 1, out=c); C = f(r0, 0, k); p.tube([C, C + V((.0005, 0, 0))], .0022 * s, B, 4, smooth=False)
         C = f(.0560, 0, m); p.tube([C - V((.001, 0, 0)), C + V((.0012, 0, 0))], .0022, "Bright", 12); C = f(.0615, .0, a); [p.tube([C + V((.0001, cos(j * pi / 8) * .0042, sin(j * pi / 8) * .0042)) for j in range(17)], .0003, "Dark", 5, cap=False)]
-        # cylinder: fluted, five chambers showing at the front
-        P0, P1 = R(a, CR / 1000, .0462), R(a, CR / 1000, .0935); p.tube([P0, P0 + V((.0015, 0, 0)), P1 - V((.0015, 0, 0)), P1], [.0195, .0208, .0208, .0195], M, 30)
-        p.tube([P0 + V((.004, 0, 0)), P0 + V((.0055, 0, 0))], .0211, "Bright", 30, .6)
-        for j in range(6): b = j * pi / 3 + .3; C = P1 + V((.0002, cos(b) * .0125, sin(b) * .0125)); p.face([C + V((0, cos(t * pi / 8) * .0050, sin(t * pi / 8) * .0050)) for t in range(16)], "Dark", 1, out=C - V((1, 0, 0))); C = P0 + V((0, cos(b) * .0125, sin(b) * .0125)); p.tube([C, C - V((.0018, 0, 0))], .0020, B, 10)
         p.beam(R(a, .012, .0905), R(a, .056, .0905), .006, B, .003, bev=.0005)
     p.tube([R(0, 0, .050), R(0, 0, .0958)], .0085, "Bright", 20); p.tube([R(0, 0, .054), R(0, 0, .057)], .060, B, 48)
+def cr_cylinder(p):
+    """One loaded cylinder, drawn in the firing place at the top. Eight of them ride on the wheel."""
+    c = V((0, 0, -CZ / 1000)); R = lambda a, r, x: V((x, sin(a) * r, cos(a) * r)) + c; a = 0.
+    # cylinder: fluted, five chambers showing at the front
+    P0, P1 = R(a, CR / 1000, .0462), R(a, CR / 1000, .0935); p.tube([P0, P0 + V((.0015, 0, 0)), P1 - V((.0015, 0, 0)), P1], [.0195, .0208, .0208, .0195], M, 30)
+    p.tube([P0 + V((.004, 0, 0)), P0 + V((.0055, 0, 0))], .0211, "Bright", 30, .6)
+    for j in range(6): b = j * pi / 3 + .3; C = P1 + V((.0002, cos(b) * .0125, sin(b) * .0125)); p.face([C + V((0, cos(t * pi / 8) * .0050, sin(t * pi / 8) * .0050)) for t in range(16)], "Dark", 1, out=C - V((1, 0, 0))); C = P0 + V((0, cos(b) * .0125, sin(b) * .0125)); p.tube([C, C - V((.0018, 0, 0))], .0020, B, 10)
+
 def cr_arm(p):
     X, Z = .148, -CZ / 1000; p.tube([(X - .004, 0, Z), (X + .012, 0, Z), (X + .016, 0, Z)], [.0115, .0115, .0085], B, 24); p.tube([(X + .0155, 0, Z), (X + .0175, 0, Z)], .0050, "Bright", 6, smooth=False)
     strip(p, [(156, CZ), (164, CZ - 14), (176, CZ - 26), (194, CZ - 36), (216, CZ - 43), (240, CZ - 45), (262, CZ - 45), (276, CZ - 44)], [13, 11, 9, 8, 7, 7, 8, 9], .0058, B)
@@ -169,7 +206,6 @@ def vo_body(p):
         x0 = at(40, 0)[0]; x1 = at(612, 0)[0]; Y, Z = y * K_, -z * K_; p.tube([(x0, Y, Z), (x0 + .09, Y, Z), (x1 - .001, Y, Z), (x1, Y, Z)], [.0079, .0077, .0076, .0070], M, 20); bore(p, x1 + .0002, Z, .0050, Y)
     for u, w in ((44, 14), (330, 7), (604, 5)): p.tube([(at(u - w / 2, 0)[0], 0, 0), (at(u + w / 2, 0)[0], 0, 0)], .0238 if u < 100 else .0236, "Bright" if u < 100 else M, 6 if u > 100 else 30, .7, smooth=u < 100) if u < 100 else None
     plate(p, [(596, -27), (600, -34), (606, -34), (608, -27)], .0014, "Bright", .0004)
-    rod(p, 60, 596, 34, .0030, W_, 12); rod(p, 588, 606, 34, .0042, B, 14)
     for u in (120, 300, 480): rod(p, u, u + 26, 33, .0048, B, 14); rod(p, u - 3, u + 1, 33, .0056, B, 14); plate(p, [(u + 4, 18), (u + 22, 18), (u + 22, 30), (u + 4, 30)], .003, B)
     side(p, -.0215, lambda: plate(p, [(-96, 2), (-82, -13), (-50, -20), (0, -22), (44, -18), (48, 0), (30, 14), (-20, 20), (-60, 18), (-86, 12)], .0032))                       # lock plate
     for x, y in ((-84, 0), (36, 2)): side(p, -.0245, lambda: screw(p, x, y, .0008, .0030, "Bright"))
@@ -179,6 +215,7 @@ def vo_body(p):
         for i in range(15):
             for j in range(8):
                 u = -222 + i * 8; f = (u + 250) / 125; c = 37 + (5 - 37) * f; z = (j - 3.5) * 5.6; hw = .0181 if u < -160 else .0188; X, Z = at(u, c + z); y = hw * (1 - abs(z / 33) ** 2.4) ** (1 / 2.4); p.box((X, s * y, Z), (.0042, .0012, .0042), W_, (0, 45, 0), .0005, shade=.8)
+def vo_ramrod(p): rod(p, 60, 596, 34, .0030, W_, 12); rod(p, 588, 606, 34, .0042, B, 14)
 def vo_cock(p):
     def f():
         limb(p, [(-66, 0, 12, .0040), (-80, -14, 10, .0042), (-84, -30, 8, .0042), (-74, -44, 8, .0042), (-58, -50, 9, .0044), (-46, -51, 8, .0044)], "Bright", 16, 2.6); X, Z = at(-68, -2); p.tube([(X, -.0052, Z), (X, .003, Z)], .0085, "Bright", 20); p.tube([(X, -.0068, Z), (X, -.005, Z)], .0050, M, 16); p.box((X, -.0068, Z), (.008, .0004, .0010), "Dark", (0, 30, 0), .0001)
@@ -187,10 +224,10 @@ def vo_cock(p):
     side(p, -.0300, f)
 def vo_frizzen(p): side(p, -.0280, lambda: (strip(p, [(-6, -22), (-4, -38), (2, -54), (10, -70), (22, -86)], [6, 6, 5, 5, 3], .0075, "Bright"), strip(p, [(-8, -24), (10, -25), (26, -22), (34, -14)], [5, 5, 7, 5], .0070, "Bright")))
 def vo_trigger(p): strip(p, [(-92, 38), (-94, 54), (-90, 68), (-80, 78)], [9, 7, 5, 4], .0034, "Bright")
-GUNS["Crank"] = (crank, {"Crank_Body": cr_body, "Crank_Wheel": cr_wheel, "Crank_Arm": cr_arm, "Crank_Hammer": cr_hammer, "Crank_Trigger": cr_trigger})
-GUNS["Volley"] = (volley, {"Volley_Body": vo_body, "Volley_Cock": vo_cock, "Volley_Frizzen": vo_frizzen, "Volley_Trigger": vo_trigger})
+GUNS["Crank"] = (crank, {"Crank_Body": cr_body, "Crank_Wheel": cr_wheel, "Crank_Cylinder": cr_cylinder, "Crank_Arm": cr_arm, "Crank_Hammer": cr_hammer, "Crank_Trigger": cr_trigger})
+GUNS["Volley"] = (volley, {"Volley_Body": vo_body, "Volley_Cock": vo_cock, "Volley_Frizzen": vo_frizzen, "Volley_Trigger": vo_trigger, "Volley_Ramrod": vo_ramrod})
 PARTS.update({n: f for _, d in GUNS.values() for n, f in d.items()})
-FIRE.update({"Crank_Wheel": ("spin", (0, CZ), 22.5), "Crank_Arm": ("spin", (0, CZ), 70), "Crank_Hammer": ("turn", (20, -62), -35), "Volley_Cock": ("turn", (-68, -2), -42), "Volley_Frizzen": ("turn", (30, -16), 0), "Volley_Trigger": ("turn", (-92, 40), 12)})
+FIRE.update({"Crank_Wheel": ("spin", (0, CZ), 22.5), "Crank_Arm": ("spin", (0, CZ), 70), "Crank_Hammer": ("turn", (20, -62), -35), "Volley_Cock": ("turn", (-68, -2), -42), "Volley_Frizzen": ("turn", (30, -16), 62), "Volley_Trigger": ("turn", (-92, 40), 12), "Volley_Ramrod": ("slide", (560, 0)), "Crank_Trigger": ("turn", (12, -24), 14), "Crank_Cylinder": ("spin", (0, -51), 60)})
 VIEW["Crank"] = (((.14, -1.05, .0), (.14, 0, -.008), 80), ((.62, -.50, .16), (.12, 0, -.01), 62), ((-.26, -.42, .22), (.09, 0, -.01), 50))
 VIEW["Volley"] = (((.13, -1.9, -.02), (.13, 0, -.03), 66), ((-.42, -.60, .26), (.10, 0, -.01), 42), ((.34, -.30, .14), (.05, -.01, .01), 60))
 def export():
@@ -198,9 +235,10 @@ def export():
     for n in PARTS:
         o = bpy.data.objects.new("SM_" + n, build(n)); sc.collection.objects.link(o); bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.ops.export_scene.fbx(filepath=f"{kit.HERE}/Weapons/SM_{n}.fbx", use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", colors_type="LINEAR", bake_anim=False, path_mode="STRIP"); print(n, len(o.data.polygons)); bpy.data.objects.remove(o)
         if n in FIRE:
-            k, w = G.K, G.W; next(q for q in GUNS.values() if n in q[1])[0](); f = FIRE[n]; piv[n] = {"moves": f[0], "by_cm": [round(f[1][0] * G.K * 100, 2), round(-f[1][1] * G.K * 100, 2)]} if f[0] == "slide" else {"moves": f[0], "pivot_cm": [round(q * 100, 2) for q in at(*f[1])], "degrees": f[2]}; G.K, G.W = k, w
+            k, w = G.K, G.W; next(q for q in GUNS.values() if n in q[1])[0](); f = FIRE[n]; piv[n] = {"moves": f[0], "by_cm": [round(f[1][0] * G.K * 100, 2), round(-f[1][1] * G.K * 100, 2)]} if f[0] == "slide" else {"moves": f[0], "pivot_cm": [round(q * 100, 2) for q in at(*f[1])], "degrees": f[2]}; piv[n].update({"copies_round_pivot_cm": [round(q * 100, 2) for q in at(*COPIES[n][0])], "at_degrees": COPIES[n][1]} if n in COPIES else {}); G.K, G.W = k, w
     json.dump(piv, open(kit.HERE + "/Weapons/moving_parts.json", "w"), indent=1)
 if __name__ == "__main__":
     if "textures" in sys.argv or not os.path.exists(kit.TEX + "T_Blued_B.png"): textures()
     if sys.argv[1] == "render": render(sys.argv[2], kit.opt("--gun", "Broomhandle"), "--fire" in sys.argv)
+    if sys.argv[1] == "cycle": cycle(sys.argv[2], kit.opt("--gun", "Broomhandle"))
     if sys.argv[1] == "export": export()

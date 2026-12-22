@@ -63,9 +63,10 @@ def body(p):
     plate(p, [(2076, 140), (2078, 122), (2086, 114), (2100, 114), (2107, 122), (2108, 140)], .0028, "Gunmetal", .0006); plate(p, [(722, 140), (728, 124), (742, 120), (750, 128), (752, 140)], .006, "Gunmetal", .001)
     rod(p, 1850, 2100, 190, .0026, "Gunmetal", 10); rod(p, 2094, 2118, 190, .0044, "Gunmetal", 12)                                   # cleaning rod
     p.tube([(W(1884, 0)[0], .0105 * sin(a * pi / 10), W(0, 236)[1] - .0105 * cos(a * pi / 10)) for a in range(21)], .0019, "Brass", 8); plate(p, [(1874, 204), (1894, 204), (1892, 228), (1876, 228)], .004, "Gunmetal", .0008)
-    wire(p, [(655, 240), (658, 262), (668, 282), (690, 292), (720, 294), (748, 288), (764, 272), (770, 250), (772, 230)], .0030, "Gunmetal"); wire(p, [(692, 236), (684, 252), (682, 266), (688, 279)], .0024, "Gunmetal")
+    wire(p, [(655, 240), (658, 262), (668, 282), (690, 292), (720, 294), (748, 288), (764, 272), (770, 250), (772, 230)], .0030, "Gunmetal")
     for s in (-1, 1): p.tube([(W(638, 0)[0], s * .0185, W(0, 184)[1]), (W(646, 0)[0], s * .0215, W(0, 200)[1]), (W(657, 0)[0], s * .0225, W(0, 216)[1]), (W(661, 0)[0], s * .021, W(0, 223)[1])], [.0012, .0034, .0044, .002], "Brass", 10)
     for x, y in ((622, 143), (768, 210)): [p.tube([(W(x, 0)[0], s * .0172, W(0, y)[1]), (W(x, 0)[0], s * .0190, W(0, y)[1])], .0050, "Brass", 14) for s in (-1, 1)]
+def trigger(p): wire(p, [(692, 236), (684, 252), (682, 266), (688, 279)], .0024, "Gunmetal")
 def vial(p):
     rod(p, 1034, 1142, 127, .0066, "Brass", 18, True, None, "Vial")
     for a, b, r in ((1016, 1036, .0076), (1140, 1158, .0076), (990, 1016, .0036), (1158, 1178, .0030), (905, 990, .0030)): rod(p, a, b, 127, r, "Brass", 16)
@@ -83,7 +84,7 @@ def lever(p): wire(p, [(660, 243), (620, 249), (585, 255), (552, 266), (530, 280
 def block(p): plate(p, [(676, 139), (752, 131), (770, 135), (770, 168), (676, 168)], .0095, "Gunmetal", .001)
 def cartridge(p):
     p.lathe((0, 0, 0), [(.0096, 0), (.0096, .0016), (.0083, .002), (.0083, .034), (.0077, .037), (.0076, .044)], "Brass", 18); p.lathe((0, 0, .044), [(.0073, 0), (.0072, .010), (.0058, .018), (.003, .0225), (.0004, .024)], "Gunmetal", 18)
-PARTS = {"Rifle_Body": body, "Rifle_Vial": vial, "Rifle_Cloth": cloth, "Rifle_Lever": lever, "Rifle_Block": block, "Round_577": cartridge}
+PARTS = {"Rifle_Body": body, "Rifle_Vial": vial, "Rifle_Cloth": cloth, "Rifle_Lever": lever, "Rifle_Block": block, "Rifle_Trigger": trigger, "Round_577": cartridge}
 def build(n): p = P(n); p.sheet = .0002; PARTS[n](p); return p.mesh()
 def lights(sc, L):
     for at, to, e, c, s in L: d = bpy.data.lights.new("l", "AREA"); d.energy = e; d.color = c; d.size = s; o = bpy.data.objects.new("l", d); o.location = at; o.rotation_euler = (V(to) - V(at)).to_track_quat("-Z", "Y").to_euler(); sc.collection.objects.link(o)

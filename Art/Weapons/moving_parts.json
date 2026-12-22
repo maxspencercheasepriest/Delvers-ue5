@@ -44,6 +44,28 @@
   ],
   "degrees": 22.5
  },
+ "Crank_Cylinder": {
+  "moves": "spin",
+  "pivot_cm": [
+   0.0,
+   5.1
+  ],
+  "degrees": 60,
+  "copies_round_pivot_cm": [
+   0.0,
+   -2.5
+  ],
+  "at_degrees": [
+   0,
+   45,
+   90,
+   135,
+   180,
+   225,
+   270,
+   315
+  ]
+ },
  "Crank_Arm": {
   "moves": "spin",
   "pivot_cm": [
@@ -60,6 +82,14 @@
   ],
   "degrees": -35
  },
+ "Crank_Trigger": {
+  "moves": "turn",
+  "pivot_cm": [
+   1.2,
+   2.4
+  ],
+  "degrees": 14
+ },
  "Volley_Cock": {
   "moves": "turn",
   "pivot_cm": [
@@ -74,7 +104,7 @@
    12.45,
    1.33
   ],
-  "degrees": 0
+  "degrees": 62
  },
  "Volley_Trigger": {
   "moves": "turn",
@@ -83,5 +113,12 @@
    -3.32
   ],
   "degrees": 12
+ },
+ "Volley_Ramrod": {
+  "moves": "slide",
+  "by_cm": [
+   46.48,
+   0.0
+  ]
  }
 }
