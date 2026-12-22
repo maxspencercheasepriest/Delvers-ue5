@@ -680,8 +680,198 @@ def Headframe(p):
         for k in range(6): t, u = k / 6, (k + 1) / 6; p.beam(q(t, *a), q(u, *b), .16, "Iron"); p.beam(q(t, *b), q(u, *a), .16, "Iron"); p.beam(q(u, *a), q(u, *b), .22, "Iron")
     for z in (12, 24): p.box((0, 0, z), (5.4, 5.4, .2), "Iron"); [p.box((x * 2.6, -2.6, z + .8), (.14, .14, .24), "Lamp") for x in (-1, 0, 1)]
     for s in (-1, 1): [p.beam((s * .5, cos(k * pi / 14) * 2.3, 26.6 + sin(k * pi / 14) * 2.3), (s * .5, cos((k + 1) * pi / 14) * 2.3, 26.6 + sin((k + 1) * pi / 14) * 2.3), .22, "Iron") for k in range(28)]; [p.beam((s * .5, 0, 26.6), (s * .5, cos(k * pi / 4) * 2.3, 26.6 + sin(k * pi / 4) * 2.3), .1, "Iron") for k in range(8)]
+# ---------------------------------------------------------------- The Works: 8 m bays, 12 m tall
+@piece
+def Works_Wall(p): workswall(p, False)
+@piece
+def Works_WallLit(p): workswall(p, True)
+@piece
+def Works_WallSmashed(p): workswall(p, "smashed")
+def workswall(p, lit):
+    """Outer wall of the big halls: one tall arched window between brick piers."""
+    p.wall(8, 12, (0, 3.2, 5, 8.6, True), depth=.6, reveal="Stone"); p.arch(0, 1.6, 8.6, .36, .1, .4, 15); p.window(0, 3.2, 5, 8.6, True, back=.42, cols=5, lit=lit); p.box((0, .8, 7.6), (4.4, .06, 6), "Dark"); p.box((0, -.2, -.02), (8, .9, .12), "Stone", bev=.02)
+    for q in (-1, 1): p.box((q * 3.68, -.12, 6), (.64, .5, 12), "Brick", bev=.01, shade=.95); p.box((q * 3.68, -.14, .4), (.76, .66, .8), "Stone", bev=.04); p.box((q * 3.68, -.14, 9.4), (.76, .66, .3), "Stone", bev=.04)
+    p.box((0, -.06, 4.2), (6.7, .24, .22), "Stone", bev=.03); p.box((0, -.12, 11.75), (8, .7, .5), "Stone", bev=.05); [p.box((-3.75 + i * .5, -.2, 11.4), (.24, .3, .24), "Brick") for i in range(16)]
+def pier(p, zs, d):
+    for q in (-1, 1): p.box((q * 3.6, d / 2, .35), (.88, d + .24, .7), "Stone", bev=.05); p.box((q * 3.6, d / 2, zs), (.92, d + .24, .28), "Stone", bev=.05)
+    for y in (-.1, d + .1): p.box((0, y, 9.7), (8, .2, .24), "Stone", bev=.03); p.box((0, y, 11.8), (8, .3, .4), "Stone", bev=.04)
+@piece
+def Works_Arcade(p): p.wall(8, 12, (0, 6.4, 0, 4.6, True), depth=.8); p.arch(0, 3.2, 4.6, .5, .1, 1.0, 21, mat="Brick"); pier(p, 4.6, .8)
+@piece
+def Works_SignBay(p):
+    """The first bay: a low workshop arch with the company's board above it."""
+    p.wall(8, 12, (0, 5, 0, 1.4, True), depth=.8); p.arch(0, 2.5, 1.4, .44, .1, 1.0, 17, mat="Brick"); pier(p, 9.7, .8)
+    p.box((0, -.1, 7.1), (3.7, .1, 4.9), "Planks", bev=.02, shade=.5); p.box((0, -.17, 7.1), (3.4, .05, 4.6), "Slate", bev=.01, shade=.35)
+    for i in range(20): a, b = i * pi / 10, (i + 1) * pi / 10; p.beam((cos(a) * .36, -.21, 8.75 + sin(a) * .36), (cos(b) * .36, -.21, 8.75 + sin(b) * .36), .05, "Gilt", bev=.004); (p.box((cos(a) * .47, -.21, 8.75 + sin(a) * .47), (.12, .04, .1), "Gilt", (0, -math.degrees(a), 0), .004) if i % 2 else p.beam((0, -.21, 8.75), (cos(a) * .36, -.21, 8.75 + sin(a) * .36), .03, "Gilt", bev=.004) if i % 4 == 0 else None)
+    p.text("THE", (0, -.2, 7.95), .42); p.text("WORKS", (0, -.2, 7.35), .86); p.text("MERRICK", (0, -.2, 6.35), .34); p.text("INDUSTRIAL", (0, -.2, 5.95), .34); p.text("CONCERN", (0, -.2, 5.55), .34); p.box((0, -.2, 6.75), (2.2, .02, .04), "Gilt")
+@piece
+def Tunnel(p):
+    """3.5 m of brick tunnel along X, 5.4 m wide, with a stone rib. Only the inside is drawn."""
+    n = 16; A = [(-2.7, 0), (-2.7, 1.8)] + [(-2.7 * cos(pi * i / n), 3.6 + 2.7 * sin(pi * i / n)) for i in range(n + 1)] + [(2.7, 1.8), (2.7, 0)]; L = 0
+    for (a, b), (c, d) in zip(A, A[1:]):
+        w = math.hypot(c - a, d - b); m = V((0, (a + c) / 2, (b + d) / 2)); o = V((0, m.y * 9, 1.5 + (m.z - 1.5) * 9)); p.face([(-1.75, a, b), (1.75, a, b), (1.75, c, d), (-1.75, c, d)], "Brick", .75, False, [(-1.75 * .75, L * .75), (1.75 * .75, L * .75), (1.75 * .75, (L + w) * .75), (-1.75 * .75, (L + w) * .75)], out=o); L += w
+    for i in range(n): a = pi * (i + .5) / n; p.box((-1.5, cos(a) * 2.62, 3.6 + sin(a) * 2.62), (.4, .52, .3), "Stone", (90 - math.degrees(a) if 0 else math.degrees(a) - 90, 0, 0), .02)
+    for q in (-1, 1): [p.box((-1.5, q * 2.6, .45 + i * .9), (.4, .3, .88), "Stone", bev=.02) for i in range(4)]; p.box((0, q * 2.35, .06), (3.5, .7, .2), "Stone", bev=.03)
+    for y, z, r in ((-2.36, 3.3, .13), (-2.4, 2.95, .07)): p.tube([(-1.75, y, z), (1.75, y, z)], r, "Plate", 10); p.box((.4, y, z), (.1, r * 2.6, r * 2.6), "Iron")
+@piece
+def Arch_GateOpen(p):
+    """The chained gate with one leaf dragged open."""
+    top = lambda x: 3.6 + math.sqrt(max(0, 2.68 ** 2 - x * x))
+    for i in range(14): x = i * .2 + .02; p.tube([(x, .8, .06), (x, .8, top(x))], .03 if i % 13 else .06, "Iron", 6)
+    for z in (.25, 1.5, 2.9, 4.3): w = 2.68 if z < 3.6 else math.sqrt(2.68 ** 2 - (z - 3.6) ** 2); p.box((w / 2, .8, z), (w, .07, .1), "Iron", bev=.01)
+    d = V((-.18, .98, 0)).normalized()
+    for i in range(12): r = i * .2; c = V((-2.45, .85, 0)) + d * r; p.tube([c + V((0, 0, .06)), c + V((0, 0, 3.7))], .03 if i % 11 else .05, "Iron", 6)
+    for z in (.25, 1.5, 2.9, 3.6): p.beam(V((-2.45, .85, z)), V((-2.45, .85, z)) + d * 2.2, .07, "Iron", .1)
+    p.tube([(-.05, .74, 1.8), (.05, .7, 1.2), (-.02, .7, .7)], .035, "Iron", 7)
+@piece
+def Arch_Alcove(p):
+    """Closes the back of an arch but leaves it deep enough to hide in."""
+    p.box((0, 2.85, 3.2), (5.6, .24, 6.4), "Brick", bev=.004, shade=.6)
+    for z in (.9, 1.7): p.box((-1.2, 2.5, z), (2.2, .45, .05), "Planks"); [p.box((-1.2 + q * 1.05, 2.5, z / 2 + .1), (.07, .4, z), "Planks") for q in (-1, 1)]
+    for i in range(9): r = p.rnd; p.box((-2.1 + i * .22, 2.5, (.93, 1.73)[i % 2] + .1), (r.uniform(.1, .2), r.uniform(.1, .25), .2), ("Iron", "Plate", "Planks")[i % 3])
+@piece
+def Works_Truss(p):
+    """24 m roof truss along X."""
+    for y in (-.12, .12):
+        p.box((0, y, .1), (24, .08, .2), "Iron", bev=.01, shade=1)
+        for q in (-1, 1): p.beam((q * 12, y, .2), (0, y, 3.4), .09, "Iron", .2)
+    for i in range(1, 6):
+        for q in (-1, 1): x = q * i * 2; h = .2 + 3.2 * (1 - i / 6); p.box((x, 0, h / 2), (.12, .14, h), "Iron", bev=.01); p.beam((x, 0, h), (q * (i - 1) * 2 or 0, 0, .15), .1, "Iron")
+    p.box((0, 0, 1.7), (.14, .16, 3.4), "Iron", bev=.01)
+@piece
+def Works_Roof(p):
+    """8 x 24 m of iron roof along Y. Origin at the middle, wall-top height."""
+    for q in (-1, 1): p.face([(-4, 0, 3.55), (4, 0, 3.55), (4, q * 12.4, .25), (-4, q * 12.4, .25)], "Corrugated", .7); [p.beam((-4, q * y, 3.4 - y * .266), (4, q * y, 3.4 - y * .266), .12, "Iron") for y in (3, 6, 9)]
+@piece
+def Works_Gable(p): p.face([(-12.4, 0, 0), (12.4, 0, 0), (0, 0, 3.6)], "Brick", .8, uv=[(-9.3, 0), (9.3, 0), (0, 2.7)])
+@piece
+def Works_Water(p): p.face([(-16, -12, 0), (16, -12, 0), (16, 12, 0), (-16, 12, 0)], "Water", 1, both=False)
+@piece
+def Works_Corner(p):
+    """3 m brick tower that closes a corner of the pit hall, 12 m."""
+    p.box((0, 0, 6), (3.2, 3.2, 12), "Brick", bev=.02, shade=.85)
+    for z, h in ((.4, .8), (4.2, .24), (9.7, .28), (11.75, .5)): p.box((0, 0, z), (3.5, 3.5, h), "Stone", bev=.05)
+@piece
+def Works_Deck3(p): p.box((0, 0, -.15), (3, 3, .3), "Stone", bev=.01, shade=.9)
+@piece
+def Works_Fill(p): p.box((0, -.2, -.02), (3.0, .9, .12), "Stone", bev=.02); p.box((0, .3, 6), (3.0, .6, 12), "Brick", bev=.005, shade=.85); p.box((0, .2, 11.75), (3.0, .7, .5), "Stone", bev=.05); p.box((0, .2, .4), (3.0, .6, .8), "Stone", bev=.04)
+@piece
+def Platform(p):
+    """2 x 2 m of iron walkway. Walk on z = 0."""
+    p.box((0, 0, -.03), (2, 2, .06), "Plate", bev=.004, shade=1); [p.box((0, y, -.14), (2, .08, .18), "Iron", bev=.01) for y in (-.95, .95)]; [p.box((x, 0, -.12), (.07, 1.9, .12), "Iron") for x in (-.6, .6)]
+@piece
+def Bracket(p):
+    """Holds a walkway off the wall behind it. Wall at y = 0."""
+    p.box((0, -.95, -.27), (.12, 1.9, .1), "Iron", bev=.01); p.beam((0, -1.75, -.3), (0, -.02, -1.7), .1, "Iron"); p.box((0, -.04, -1), (.22, .08, 1.7), "Iron", bev=.01)
+@piece
+def Column_Iron(p): p.lathe((0, 0, 0), [(.3, 0), (.3, .12), (.18, .22), (.14, .5), (.13, 3.3), (.2, 3.5), (.28, 3.6), (.28, 3.7)], "Iron", 14); [p.beam((q * .1, 0, 3.0), (q * .8, 0, 3.68), .08, "Iron") for q in (-1, 1)]
+@piece
+def Works_Stair(p):
+    """Rises 4 m along +X over 5.2 m. Origin at the foot, 1.3 m wide."""
+    for i in range(20): p.box((.26 * (i + .5), 0, .2 * (i + 1) - .02), (.3, 1.2, .04), "Plate"); p.box((.26 * i + .02, 0, .2 * i + .09), (.02, 1.2, .18), "Iron")
+    for e in (-.63, .63): p.beam((0, e, 0), (5.2, e, 4), .05, "Iron", .26); p.beam((0, e, 1.1), (5.2, e, 5.1), .045, "Iron"); p.beam((0, e, .6), (5.2, e, 4.6), .025, "Iron"); [p.box((.26 * i, e, .2 * i + .55), (.035, .035, 1.1), "Iron") for i in range(0, 21, 4)]
+@piece
+def Bridge(p):
+    """8.6 m of lattice footbridge along X, 1.8 m wide. Walk on z = 0."""
+    p.box((0, 0, -.03), (8.6, 1.7, .06), "Plate", bev=.004, shade=1)
+    for y in (-.88, .88):
+        for z in (-.8, .02, 1.1): p.box((0, y, z), (8.6, .09, .1), "Iron", bev=.01)
+        for i in range(8): x = -4.3 + i * 1.075; a, b = (-.8, 0) if i % 2 else (0, -.8); p.beam((x, y, a), (x + 1.075, y, b), .06, "Iron", .03); p.box((x + .03, y, .15), (.06, .06, 1.9), "Iron"); p.beam((x, y, .1), (x + 1.075, y, 1.05), .03, "Iron")
+    [p.box((-4.2 + i * 1.2, 0, -.75), (.08, 1.7, .1), "Iron") for i in range(8)]
+def gauge(p, x, y, z, r=.16): p.tube([(x, y, z), (x, y - .08, z)], r, "Gilt", 16); p.tube([(x, y - .07, z), (x, y - .085, z)], r * .85, "Paper", 16); p.beam((x, y - .09, z), (x + r * .5, y - .09, z + r * .45), .02, "Dark", .01)
+def valve(p, c, r, face="y"):
+    c = V(c); q = lambda a: c + (V((cos(a), 0, sin(a))) if face == "y" else V((0, cos(a), sin(a)))) * r
+    p.tube([q(i * pi / 12) for i in range(25)], .035, "Iron", 8, cap=False); [p.beam(c, q(i * pi / 3), .035, "Iron") for i in range(6)]; d = V((0, .3, 0)) if face == "y" else V((-.3, 0, 0)); p.tube([c - d * .2, c + d], .05, "Iron", 8)
+@piece
+def Boiler(p):
+    """Lancashire boiler, 5 m deep, furnace door to the front. Riveted plate on a brick setting."""
+    c, R = 2.75, 1.75; p.box((0, 2.6, .55), (4.2, 5.2, 1.1), "Brick", bev=.03); p.box((0, 2.6, 1.12), (4.3, 5.3, .14), "Stone", bev=.03)
+    p.tube([(0, .1, c), (0, 5.1, c)], R, "Plate", 32, cap=False); p.tube([(0, .16, c), (0, .3, c)], R - .02, "Plate", 32); p.tube([(0, 5.0, c), (0, 5.08, c)], R - .02, "Plate", 32)
+    for y in (.1, 1.4, 2.7, 4.0, 5.0): p.tube([(0, y - .07, c), (0, y + .07, c)], R + .045, "Iron", 32, cap=False); [p.box((cos(a * pi / 14) * (R + .05), y, c + sin(a * pi / 14) * (R + .05)), (.06, .06, .06), "Iron", (0, -a * 180 / 14, 0), .015) for a in range(28)]
+    for i in range(20): a = i * pi / 10; p.box((cos(a) * 1.55, .13, c + sin(a) * 1.55), (.07, .07, .07), "Iron", (0, -math.degrees(a), 0), .015)
+    pts = [(-.55, 1.75), (-.55, 2.45)] + [(-.55 * cos(pi * i / 10), 2.45 + .55 * sin(pi * i / 10)) for i in range(11)] + [(.55, 2.45), (.55, 1.75)]  # the fire
+    p.face([(x, .12, z) for x, z in pts][::-1], "Window", 1.2, out=(0, 1, 2.3)); [p.beam((*a[:1], .05, a[1]), (*b[:1], .05, b[1]), .16, "Iron", .16) for a, b in zip(pts, pts[1:] + pts[:1])]
+    for i in range(-3, 4): p.box((i * .14, .06, 2.33), (.035, .04, 1.2 - abs(i) * .05), "Iron", bev=.004)
+    for z in (2.0, 2.4): p.box((0, .05, z), (1.1, .04, .04), "Iron")
+    p.box((0, -.2, 1.55), (1.5, .6, .08), "Plate", bev=.01); gauge(p, -.62, .08, 3.75, .2); gauge(p, .0, .08, 3.95, .15); p.box((.7, .1, 3.7), (.6, .06, .5), "Iron", bev=.02); p.text("No.2", (.7, .05, 3.7), .2)
+    p.lathe((0, 2.2, c + R - .1), [(.5, 0), (.5, .7), (.56, .7), (.56, .8), (.4, .95), (.0, 1.0)], "Plate", 18); p.tube([(0, 2.2, 5.2), (0, 2.2, 6.3), (0, 2.5, 6.9), (0, 3.2, 7.2), (0, 5.6, 7.2)], .24, "Plate", 14)
+    for q in (-1, 1): p.tube([(q * 1.5, .45, 1.2), (q * 1.98, .45, 1.6), (q * 2.02, .45, 3.6), (q * 1.8, .7, 4.6), (q * 1.2, 1.4, 5.0), (q * .4, 2.1, 5.1)], .15, "Plate", 12); [p.tube([(q * 2.02, .45, z - .06), (q * 2.02, .45, z + .06)], .21, "Iron", 12) for z in (1.8, 2.7, 3.5)]
+    valve(p, (1.98, .1, 2.3), .33)
+@piece
+def Coal_Bin(p):
+    for q in (-1, 1): [p.box((0, q * .7, .2 + i * .27), (2.2, .06, .25), "Planks") for i in range(4)]; [p.box((q * 1.1, 0, .2 + i * .27), (.06, 1.4, .25), "Planks") for i in range(4)]; [p.box((q * 1.08, y * .7, .58), (.12, .12, 1.16), "Planks") for y in (-1, 1)]
+    p.box((0, 0, .5), (2.1, 1.3, .9), "Dark")
+    for i in range(90): x, y = p.rnd.uniform(-.95, .95), p.rnd.uniform(-.58, .58); p.box((x, y, .95 + .35 * max(0, 1 - abs(x)) * p.rnd.uniform(.6, 1)), [p.rnd.uniform(.1, .26) for _ in range(3)], "IchorRock", [p.rnd.uniform(0, 180) for _ in range(3)], .02, shade=.45, wob=.02)
+@piece
+def Flywheel(p):
+    """Beam engine: 6.4 m flywheel facing the front, engine behind it."""
+    h, R = 3.5, 3.15; q = lambda a, r, y=0: V((cos(a) * r, y, h + sin(a) * r)); n = 40
+    for i in range(n): a, b = i * 2 * pi / n, (i + 1) * 2 * pi / n; p.beam(q(a, R), q(b, R), .5, "Iron", .34, bev=.02, shade=.95); p.beam(q(a, R - .24, -.2), q(b, R - .24, -.2), .06, "Gilt" if 0 else "Plate", .1)
+    for i in range(8): a = i * pi / 4 + .2; p.beam(q(a, .3), q(a, R - .1), .2, "Iron", .26, bev=.03)
+    p.tube([(0, -.5, h), (0, 3.6, h)], .2, "Iron", 16); p.tube([(0, -.32, h), (0, .32, h)], .5, "Iron", 20)
+    for y in (-.8, 1.0, 3.4): [p.beam((s * 1.3, y, 0), (s * .2, y, h - .2), .22, "Iron") for s in (-1, 1)]; p.box((0, y, h - .05), (.8, .3, .6), "Iron", bev=.05); p.box((0, y, .12), (3.2, .5, .24), "Stone", bev=.03)
+    p.box((0, 2.2, 1.0), (2.6, 1.8, 2.0), "Plate", bev=.06); p.lathe((0, 2.2, 2), [(.75, 0), (.75, .1), (.62, .14), (.62, 1.0), (.0, 1.0)], "Plate", 20); p.tube([(-1.5, 2.2, 1.2), (-2.4, 2.2, 1.2), (-2.6, 2.2, 1.5), (-2.6, 2.2, 5.2)], .2, "Plate", 12); gauge(p, .7, 1.28, 1.5); gauge(p, .2, 1.28, 1.5)
+@piece
+def Workbench(p):
+    p.box((0, 0, .9), (2.4, .85, .1), "Planks", bev=.01); [p.box((x, y, .43), (.12, .12, .86), "Planks") for x in (-1.1, 1.1) for y in (-.34, .34)]; p.box((0, 0, .3), (2.2, .7, .05), "Planks"); p.box((0, .4, 1.4), (2.4, .05, .9), "Planks", shade=.7)
+    p.box((.8, -.3, 1.05), (.2, .3, .2), "Iron", bev=.03); p.tube([(.8, -.42, 1.05), (.8, -.7, 1.05)], .03, "Iron", 8); p.beam((.68, -.68, 1.05), (.92, -.68, 1.05), .025, "Iron")
+    for i in range(7): x = -1 + i * .3; r = p.rnd; p.box((x, .36, 1.45 + r.uniform(-.05, .1)), (.05, .03, r.uniform(.25, .45)), "Iron", (0, r.uniform(-9, 9), 0)); p.box((r.uniform(-1, .5), r.uniform(-.25, .2), .99), (r.uniform(.1, .3), .06, .06), ("Iron", "Plate")[i % 2], (0, 0, r.uniform(0, 180)))
+    for x in (-.7, 0): p.box((x, 0, .45), (.5, .4, .26), "Planks", bev=.01)
+@piece
+def Machine_Lathe(p):
+    """Belt-driven lathe, 2.6 m."""
+    p.box((0, 0, .8), (2.6, .5, .22), "Iron", bev=.03); [p.box((x, 0, .35), (.4, .6, .7), "Iron", bev=.05) for x in (-1, .95)]; p.box((-.95, 0, 1.15), (.6, .5, .55), "Plate", bev=.05); p.box((1.0, 0, 1.08), (.35, .34, .4), "Iron", bev=.04)
+    p.tube([(-.65, 0, 1.15), (.82, 0, 1.15)], .07, "Gilt", 12); p.tube([(-.62, 0, 1.15), (-.5, 0, 1.15)], .2, "Iron", 16); p.box((.1, -.05, 1.0), (.4, .6, .16), "Iron", bev=.02); valve(p, (.1, -.45, .95), .14)
+    for i, r in enumerate((.3, .24, .18)): p.tube([(-1.27 - i * .1, 0, 1.15), (-1.36 - i * .1, 0, 1.15)], r, "Iron", 18)
+    for y in (-.22, .22): p.beam((-1.32, y, 1.3), (-1.32, y * .8, 3.6), .08, "Cloth", .015)
+@piece
+def Crane_Hook(p): hook(p, False)
+@piece
+def Crane_Bucket(p): hook(p, True)
+def hook(p, bucket):
+    """Hangs 6 m down from the origin."""
+    for x in (-.1, .1): [p.box((x, 0, -.09 - i * .16), (.035 if i % 2 else .1, .1 if i % 2 else .035, .19), "Iron", bev=.008) for i in range(32)]
+    p.box((0, 0, -5.3), (.42, .26, .5), "Iron", bev=.05); p.tube([(0, 0, -5.5), (0, 0, -5.75), (.2, 0, -5.95), (.16, 0, -6.2), (-.06, 0, -6.28), (-.22, 0, -6.12), (-.2, 0, -6.0)], [.05, .06, .07, .075, .065, .05, .02], "Iron", 10)
+    if bucket: p.lathe((0, 0, -8.1), [(.5, 0), (.72, 1.2), (.78, 1.2), (.78, 1.3), (.66, 1.3), (.62, 1.0), (0, 1.0)], "Plate", 20); [p.beam((s * .7, 0, -6.85), (0, 0, -6.2), .05, "Iron") for s in (-1, 1)]
+@piece
+def Shaft(p):
+    """The old pit shaft: 8 m stone collar round a 5 m square hole, 11 m of lining."""
+    for i in range(4):
+        R = Matrix.Rotation(i * pi / 2, 3, "Z")
+        for k in range(8): c = R @ V((-3.5 + k, -3.25 if 0 < k < 7 else -3.25, 0)); (p.box((c.x, c.y, -.04), (.98, 1.48, .24) if i % 2 == 0 else (1.48, .98, .24), "Stone", bev=.03, wob=.01) if (k < 7) else None)
+        a, b = R @ V((-2.5, -2.5, 0)), R @ V((2.5, -2.5, 0)); p.face([a + V((0, 0, .06)), b + V((0, 0, .06)), b + V((0, 0, -11)), a + V((0, 0, -11))], "Brick", [.7, .7, .1, .1], out=(a + b) * 3)
+        for z in (-1.5, -4, -6.5): p.box(R @ V((0, -2.4, z)), (5, .24, .24) if i % 2 == 0 else (.24, 5, .24), "Planks", bev=.02)
+    p.face([(-2.5, -2.5, -11), (2.5, -2.5, -11), (2.5, 2.5, -11), (-2.5, 2.5, -11)], "Dark", 1, both=False)
+@piece
+def Growth_Shaft(p):
+    """What came up the shaft."""
+    r = p.rnd
+    for i in range(16): a = i * pi / 8 + r.uniform(-.2, .2); e = V((cos(a), sin(a), 0)); strand(p, e * 1.2 + V((0, 0, -4)), e * 2.5 + V((0, 0, .15)), .3, .26, -.2, r, .5, .3, 2); strand(p, e * 2.5 + V((0, 0, .15)), e * r.uniform(4.2, 6.5) + V((0, 0, .03)), .24, .05, -.15, r, .7, .1, 3)
+    for i in range(22): a, d = r.uniform(0, 2 * pi), r.uniform(0, 2.2); blob(p, (cos(a) * d, sin(a) * d, -2.6 + r.uniform(-.6, .9)), r.uniform(.4, .8))
+    for q in ((3, 3), (-3, 3), (3, -3)): strand(p, (*q, .1), (q[0] * .62, q[1] * .62, r.uniform(9, 14)), .26, .07, 0, r, .6, .35, 5)
+@piece
+def Lift_Cage(p):
+    """The way out: a 3 m winding cage, open at the front, on guide rails."""
+    p.box((0, 0, .08), (3, 3, .16), "Plate", bev=.02); p.box((0, 0, 3.1), (3.1, 3.1, .14), "Iron", bev=.03)
+    for x in (-1.45, 1.45):
+        for y in (-1.45, 1.45): p.box((x, y, 1.6), (.12, .12, 3), "Iron", bev=.01)
+        p.box((x * 1.12, 0, 9), (.16, .2, 18), "Iron", bev=.01); [p.beam((x * 1.12, 0, k * 3), (x * 1.12, 0, k * 3 + .1), .3, "Plate") for k in range(1, 6)]
+    def lattice(a, b):
+        a, b = V(a), V(b)
+        for i in range(8):
+            for s in (0, 1): t, u = i / 8, (i + 1) / 8; z = (.2, 3.0) if s else (3.0, .2); p.beam(a.lerp(b, t) + V((0, 0, z[0])), a.lerp(b, min(1, u + .22)) + V((0, 0, z[1])), .025, "Iron")
+        for z in (.3, 1.1, 2.9): p.beam(a + V((0, 0, z)), b + V((0, 0, z)), .05, "Iron")
+    lattice((-1.45, 1.45, 0), (1.45, 1.45, 0)); lattice((-1.45, -1.45, 0), (-1.45, 1.45, 0)); lattice((1.45, -1.45, 0), (1.45, 1.45, 0)); lattice((1.05, -1.45, 0), (1.45, -1.45, 0)); lattice((-1.45, -1.45, 0), (-1.05, -1.45, 0))
+    p.box((0, -1.5, 2.75), (2.0, .08, .5), "Slate", shade=.35, bev=.01); p.text("LIFT", (0, -1.56, 2.75), .4); p.box((0, 0, 2.95), (.3, .3, .16), "Lamp", bev=.03); [p.tube([(x, 0, 3.1), (x * .3, 0, 18)], .03, "Iron", 6) for x in (-.5, .5)]
+    p.box((1.2, 1.2, .8), (.3, .3, 1.3), "Iron", bev=.03); p.beam((1.2, 1.05, 1.4), (1.0, .8, 1.8), .05, "Gilt")
+@piece
+def Tank_Large(p):
+    """Riveted vessel, 7 m."""
+    p.lathe((0, 0, 0), [(1.5, 0), (1.5, .3), (1.35, .35), (1.35, 5.4), (1.2, 5.9), (.7, 6.3), (.3, 6.4), (.3, 7.0), (.0, 7.0)], "Plate", 28)
+    for z in (.4, 1.8, 3.2, 4.6, 5.4): p.tube([(0, 0, z - .06), (0, 0, z + .06)], 1.4, "Iron", 28); [p.box((cos(a * pi / 12) * 1.41, sin(a * pi / 12) * 1.41, z), (.06, .06, .06), "Iron", (0, 0, a * 15), .015) for a in range(24)]
+    p.tube([(0, 0, 6.9), (0, 0, 7.6), (.4, 0, 8.1), (1.2, 0, 8.2), (4, 0, 8.2)], .22, "Plate", 12); gauge(p, 0, -1.4, 1.5, .2); valve(p, (.6, -1.55, 1.1), .3)
 for _n in ("Shopfront", "Shopdoor_Open", "Shopfront_Boarded", "Wall_ArchWindow", "Wall_ArchDark", "Wall_SashDark", "Wall_SashSmashed", "Wall_SashBoarded", "Wall_SashLit", "Door_Open"): K[_n + "_Clear"] = K[_n]
-MELT = {"Growth_Facade": (.07, .5), "Growth_Root": (.06, .5), "Growth_Span": (.055, .5)}
+MELT = {"Growth_Facade": (.07, .5), "Growth_Root": (.06, .5), "Growth_Span": (.055, .5), "Growth_Shaft": (.07, .5)}
 _cache = {}
 def get(n):
     if n not in _cache: p = P(n); K[n](p); me = p.mesh(); _cache[n] = melt(me, *MELT[n]) if n in MELT else me
@@ -739,8 +929,9 @@ def render_street(out):
         d = bpy.data.lights.new("l", "POINT"); d.color = c; d.energy = pw * 1.5; d.shadow_soft_size = r; o = bpy.data.objects.new("l", d); o.location = (x, y, z); sc.collection.objects.link(o)
     cam = camera(sc, *LR.CAMS[opt("--cam", "street")]); sc.render.filepath = "/tmp/delvers.exr"; bpy.ops.render.render(write_still=True); grade("/tmp/delvers.exr", out, cam, LR.L, exposure=opt("--ev", 2.0))
 def render_sheet(out):
+    ONLY = set(opt("--only", "").split(",")) - {""}
     sc = scene(); w = opt("--w", 1800); setup(sc, w, w * 9 // 16, opt("--spp", 32)); skip = {"Cathedral_Front", "Headframe"}; x = y = 0.; row = 0.; xs = []
-    names = [n for n in K if n not in skip]; rows, cur, wid = [], [], 0
+    names = [n for n in K if n not in skip and (not ONLY or n in ONLY)]; rows, cur, wid = [], [], 0
     for n in names:
         b = [V(v) for v in get(n).vertices and [v.co for v in get(n).vertices]]; lo = [min(q[i] for q in b) for i in range(3)]; hi = [max(q[i] for q in b) for i in range(3)]
         if wid + hi[0] - lo[0] > 50: rows.append(cur); cur, wid = [], 0

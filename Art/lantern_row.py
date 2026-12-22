@@ -76,10 +76,10 @@ for b in range(-2, 11): put(cyc[(b * 3) % 7], b * 4 + 2, -W - 7, 8, 180); put(cy
 put("Gantry", 18, 0, 6.86, 90); put("Growth_Span", 26, 0, 8.6, 87); put("Stair_Iron", 34, -W + 2.85, 0)
 # --- the two ends. Viaducts close both: the tramway goes out through a chained gate, the other arch is bricked up
 for x, yaw in ((-8, 90), (44, -90)):
-    for y, n in ((-2, "Arch_Gate"), (6, "Arch_Bricked")): put("Viaduct", x, y, 0, yaw); put(n, x, y, 0, yaw)
+    for y, n in ((-2, "Arch_GateOpen" if x < 0 else "Arch_Gate"), (6, "Arch_Bricked")): put("Viaduct", x, y, 0, yaw); put(n, x, y, 0, yaw)
 put("Rubble", 42.9, 5.0, 0, 90, 1.2); put("Rubble", -6.7, 5.3, 0, 80, 1.1); put("Growth_Root", 43.4, -4.6, 0, -90, .8)
 put("IchorLamp_Wall", -7.65, 2, 3.6, 90); light(-6.87, 2, 3.7, WARM, 210, .09)
-light(46.2, -2, 2.2, RED, 40, .4, "Growth"); light(-10.2, -2, 1.6, FIRE, 22, .3, "Window")
+light(46.2, -2, 2.2, RED, 40, .4, "Growth")
 for y in (-8, -4, 0, 4, 8, -12): put("Wall_SashDark" if y % 8 else "Wall_ArchDark", -8.4, y, 8, 90); put("Blackout", -8.4, y, 8, 90); put("Cornice", -8.4, y, 12, 90); put("Roof_Dormer" if y % 8 else "Roof_Mansard", -8.4, y, 12.6, 90)
 for k in range(8): put("Railing", 44.15, -5 + k * 2, 8, -90)  # lookout over the city
 for k in range(9): put("Railing", 46.85, -7 + k * 2, 8, 90)
@@ -87,7 +87,7 @@ put("Railing", 45, 9.8, 8, 0); put("Railing", 46.4, 9.8, 8, 0)
 for y in range(-16, 24, 4): put("Wall_SashLit" if y == 4 else "Wall_SashDark", 56, y, 2.4, -90); put("Cornice", 56, y, 6.4, -90); put("Roof_Dormer" if y % 3 else "Roof_Mansard", 56, y, 7, -90)
 put("Cathedral_Front", 84, 5, 5, -90, 1.15); put("Headframe", 66, -19, 6, 20, 1.1); put("Pipe_Straight", 43, -2, 7, 90); put("Pipe_Straight", 43, 2, 7, 90)
 # unseen walls, so nobody can jump out: (centre, size)
-BLOCK = [((-9.2, 0, 14), (1, 34, 36)), ((47.5, 0, 22), (1, 34, 28)), ((45.1, 0, 3.5), (1, 34, 7)), ((19, -13.9, 14), (60, 1, 36)), ((19, 13.4, 14), (60, 1, 36)), ((45.5, 10.4, 22), (4.4, 1, 28))]
+BLOCK = [((-9.2, 8.85, 14), (1, 16.3, 36)), ((-9.2, -10.85, 14), (1, 12.3, 36)), ((-9.2, -2, 19.3), (1, 5.4, 25.4)), ((47.5, 0, 22), (1, 34, 28)), ((45.1, 0, 3.5), (1, 34, 7)), ((19, -13.9, 14), (60, 1, 36)), ((19, 13.4, 14), (60, 1, 36)), ((45.5, 10.4, 22), (4.4, 1, 28))]
 light(74, 8, 9, WARM, 1700, 2.5, "Ambient"); light(68, -8, 28, COLD, 5200, 4, "Ambient"); light(60, -14, 14, WARM, 300, .5)
 # --- lamps: five alight, three dead
 for x, on in ((1.4, 0), (13.6, 1), (24.6, 0), (37.0, 1)):
@@ -140,3 +140,6 @@ hang(22, D + 2.0, 3.74, 0); sconce(21.4, BACK, 5.7, 40)
 put("Pram", 5.0, 2.4, .02, 30); put("Suitcase_Open", 4.2, 3.4, .02, 200); put("Chair_Fallen", 14.6, 3.6, .02, 60); put("Wardrobe", 11.75, 4.75, .13, 8); put("Bed_Iron", 23.6, 3.2, .02, 70); put("Suitcase_Open", 21.6, 3.6, .02, 20); put("Papers", 6.8, 3.6, .02); put("Papers", 20.0, 1.6, .02); put("Chair", 42, 4.3, .13, 150); put("Papers", 41, 3.4, .02)
 CAMS = {"alley": ((-5.5, -10.6, 1.7), (30, -11.2, 3.0), 22), "near_end": ((12, 1.0, 1.7), (-8, .5, 4.2), 22), "far_end": ((26, -1.5, 1.7), (44, 0, 4.0), 22), "lookout": ((45.4, -5, 9.7), (70, 4, 12), 22), "pub_door": ((9.5, 10.6, 1.75), (4.4, 7.6, .9), 18), "fix_end": ((-4.2, 2.6, 1.7), (1.5, 6.2, 2.6), 22), "fix_barrel": ((9.6, 3.0, 1.5), (8.5, 5.1, .6), 26), "fix_chair": ((9.3, 8.0, 1.5), (7.2, 9.6, .5), 24), "in_pub": ((11.3, 7.0, 1.75), (3.6, 10.4, 1.35), 17), "in_first": ((9.6, 11.9, 5.65), (3.2, 7.6, 4.9), 17), "in_second": ((5.2, 8.6, 9.65), (13.6, 10.1, 9.2), 18), "in_hole": ((17.0, 7.3, 5.65), (21.6, 10.2, 4.9), 18), "gantry": ((18.0, 7.1, 9.7), (20.5, -6, 7.6), 17), "deck": ((31.5, -7.6, 9.7), (13, 4.5, 5.6), 20),
         "street": ((-3.4, -.4, 1.7), (24, .5, 5.0), 24), "back": ((41, -1.2, 1.8), (12, 1.0, 4.6), 26), "pub": ((1.0, -4.4, 1.9), (11, 5.4, 4.6), 24)}
+
+import the_works as TW  # the next district, through the open gate by the start
+P += TW.P; L += TW.L; CAMS.update(TW.CAMS)

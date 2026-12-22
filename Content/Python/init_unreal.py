@@ -44,7 +44,7 @@ def first_open():
     old = open(STAMP).read() if os.path.exists(STAMP) else ""
     build = not exists
     if exists and old != now:
-        build = unreal.EditorDialog.show_message("Delvers", "The street has been updated. Rebuild it now?\n\nAnything you have added yourself is left alone.", unreal.AppMsgType.YES_NO) == unreal.AppReturnType.YES
+        build = unreal.EditorDialog.show_message("Delvers", "The map has been updated. Rebuild it now?\n\nAnything you have added yourself is left alone.", unreal.AppMsgType.YES_NO) == unreal.AppReturnType.YES
     if not build:
         if exists:
             unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(MAP)
@@ -55,7 +55,7 @@ def first_open():
         os.makedirs(os.path.dirname(STAMP), exist_ok=True)
         with open(STAMP, "w") as f:
             f.write(now)
-        tell("Lantern Row is ready.\n\nPress Play at the top, then click in the view.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
+        tell("Lantern Row and The Works are ready.\n\nThe Works is behind you when you start, through the open iron gate.\n\nPress Play at the top, then click in the view.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
     except Exception:
         text = traceback.format_exc()
         os.makedirs(os.path.dirname(ERRORS), exist_ok=True)
@@ -88,7 +88,7 @@ class Walker:
             return
         if pawn != self.pawn:
             self.setup(pawn)
-        if pawn.get_actor_location().z < -300.:  # fell through something: back to the start
+        if pawn.get_actor_location().z < -1650.:  # fell through something: back to the start
             pawn.set_actor_location(unreal.Vector(-300., 40., 110.), False, True)
         down = lambda *names: any(pc.is_input_key_down(KEYS[n]) for n in names)
         dx, dy = pc.get_input_mouse_delta()

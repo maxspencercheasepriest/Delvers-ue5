@@ -5,8 +5,8 @@ sys.path.insert(0, __file__.rsplit("/", 1)[0])
 import kit, lantern_row as LR
 from mathutils import Matrix, Vector as V
 from mathutils.bvhtree import BVHTree
-PROP = ("Table", "Chair", "Bed", "Wardrobe", "Bar", "Crate", "Suitcase", "Pram", "Ichor_Portable", "Ichor_Tank", "Minecart", "IchorLamp_Post")
-SKIP = ("Ground", "Water", "Kerb", "Papers", "Rubble", "Planks_Fallen", "Tools", "Rail", "Int_Floor", "Blackout", "Growth")
+PROP = ("Table", "Chair", "Bed", "Wardrobe", "Bar", "Crate", "Suitcase", "Pram", "Ichor_Portable", "Ichor_Tank", "Minecart", "IchorLamp_Post", "Boiler", "Flywheel", "Coal_Bin", "Workbench", "Machine_Lathe", "Lift_Cage", "Tank_Large", "Barrel")
+SKIP = ("Ground", "Water", "Kerb", "Papers", "Rubble", "Planks_Fallen", "Tools", "Rail", "Int_Floor", "Blackout", "Growth", "Works_Water")
 kit.scene(); A = []
 for n, x, y, z, a, s in LR.P:
     if n.startswith(SKIP) and not n.startswith("Railing"): continue
