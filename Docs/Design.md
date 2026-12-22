@@ -1,0 +1,51 @@
+# Delvers: design
+
+A sealed Victorian city was abandoned underground. The people who got out live above it and pay others to go back down.
+A run is one trip: prepare, go down, find what you came for, get out alive.
+
+**What makes it ours: you hear people before you see them, and you are not sure whether they are above you or below you.**
+
+## The loop
+1. **Surface hub** (Company Square). Buy equipment, take contracts and requests, recruit delvers, choose a loadout.
+2. **Descent.** Down the stairs into The Delve, into the lift.
+3. **Exploration.** Search homes, shops, The Works and the cathedral. Follow up disturbances. Collect ichor.
+4. **PvE.** The Hollowed listen, investigate, stalk and lose their nerve. They do not simply charge.
+5. **PvP.** Other delvers want the same things and use the same few ways out.
+6. **Extraction.** Working lifts, railway stations, mine shafts. Calling one is loud.
+7. **Progression.** Hand over requests, sell the rest, improve equipment, build reputation. A dead delver stays dead; their tag can be recovered.
+
+## Sound
+Rules in `Core/DelveSound.h`, checked on the real map by `Sim/stalk.cpp`.
+- A noise reaches you two ways. **Through open air** it goes round corners and down stairwells, and points at the opening it came through.
+  **Through floors and walls** it is dull: you know roughly where on the plan, but not which storey.
+- Surfaces: iron rings furthest after wading in ichor; then rubble, boards, stone. The cathedral and the halls echo.
+- Machinery drowns out movement near it. It can be stopped and started, by anyone.
+- A full pack rattles. Glass and silver are the worst.
+- **Binaural audio on headphones.** The rules decide what is heard, where it seems to come from and how dull it is; Unreal plays it there in 3D.
+  Clear sounds get full binaural direction, including height. Dull ones are filtered and deliberately lose height. Plan: Steam Audio's Unreal plugin,
+  with Unreal's own binaural option as the fallback. Everyone hears through the same rules, so nobody gains by turning effects off.
+
+## Darkness
+- Lamps can be put out and relit. The Hollowed put them out too, when you are not looking.
+- Being seen depends on the light on you, your pace and your lantern. A lantern lets you see and makes a stalking Hollowed keep back while you face it, but shows you to everyone.
+
+## The Hollowed
+Rules in `Core/DelveMind.h`. Each one has its own curiosity, patience and boldness.
+- A noise makes it stop and listen. It then goes to look, quietly, where it *thinks* the noise was, which may be the wrong floor.
+- Once it has seen you it stalks: moves when you move, freezes when you stop or turn round, slips away if you walk at it.
+- It strikes sooner when your back is turned, you are hurt or alone. Sometimes it thinks better of it and comes back later.
+
+## Loot and requests
+Table and generator in `Core/DelveLoot.h`: 34 things, from tins of beef to relics, each with where it is found, what it is worth, how much room it takes,
+how much it rattles and who on the surface wants it. Four requests a week, harder ones as your reputation grows. Requests always beat the market price.
+Family things are worth almost nothing to anyone else, and earn the most goodwill.
+
+## First playable (single player, needs Visual Studio's C++ tools)
+One gun in the hands, one Hollowed, lamps to put out, six kinds of loot, one request, the lift out. Players and Hollowed use Unreal's mannequin until
+the Godot models are in. Multiplayer follows once this is fun, but the code is written for a server from the start.
+
+## Still to decide
+- Players per team and teams per run (the current map suits up to two teams of two or three).
+- How long a run lasts, and what happens at the end of it.
+- What a dead delver loses: everything carried, or more?
+- Where the second way out goes: a mine shaft or a railway platform at the cathedral end.

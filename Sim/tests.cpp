@@ -1,5 +1,6 @@
 #include "../Prototype/Source/Delvers/Core/DelveMap.h"
 #include "../Prototype/Source/Delvers/Core/DelveRules.h"
+#include "../Prototype/Source/Delvers/Core/DelveLoot.h"
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -36,5 +37,18 @@ int main()
 	EXPECT(!CanSee(15, 1, true, false, false) && CanSee(15, 1, false, true, false) && !CanSee(15, -1, false, true, false) && CanSee(1, -1, true, false, false), "sight");
 	{ FLift L; EXPECT(L.Call() && !L.Call(), "one call"); L.Tick(26); EXPECT(L.State == FLift::EState::Open, "opens"); L.Tick(41); EXPECT(L.State == FLift::EState::Idle && L.Call(), "leaves, can be called again"); }
 	EXPECT(Judge(1, 1, true) == EOutcome::Running && Judge(0, 0, false) == EOutcome::Lost && Judge(0, 1, false) == EOutcome::Escaped && Judge(0, 1, true) == EOutcome::Fulfilled, "outcome");
+	{ // loot and requests: always possible, never the same week twice, and paying better than the open market
+		int Seen[NumLoot] = {}; float Pay = 0, Market = 0; std::minstd_rand Q(1);
+		for (int i = 0; i < 4000; ++i) { const int Place = i % int(EPlace::Count); const int K = PickLoot(EPlace(Place), Q); EXPECT(K >= 0 && FoundIn(Loot(K), EPlace(Place)), "loot %d in %d", K, Place); ++Seen[K]; }
+		for (int i = 0; i < NumLoot; ++i) EXPECT(Seen[i] > 5, "never found: %s", Loot(i).Name);
+		for (unsigned Week = 1; Week < 200; ++Week)
+		{
+			auto A = Requests(Week, 0), B = Requests(Week, 100); EXPECT(A.size() == 4 && B.size() == 4, "four on the board"); EXPECT(Text(A[0]) != Text(Requests(Week + 1, 0)[0]) || Text(A[1]) != Text(Requests(Week + 1, 0)[1]), "week %u repeats", Week);
+			for (auto& R : A) { EXPECT(R.HowMany >= 1 && R.HowMany * Loot(R.Item).Weight <= 12, "too heavy to carry: %s", Text(R).c_str()); EXPECT(R.Pay > R.HowMany * Loot(R.Item).Worth, "should beat the market"); EXPECT(Loot(R.Item).Renown == 0, "strangers get simple jobs: %s", Text(R).c_str()); Pay += R.Pay; Market += R.HowMany * Loot(R.Item).Worth; }
+			for (size_t i = 0; i < 4; ++i) for (size_t j = 0; j < i; ++j) EXPECT(A[i].Item != A[j].Item, "same thing twice");
+		}
+		FPack P; EXPECT(P.Add(0, 3) && !P.Add(0, 99), "pack has a limit"); FPack H; while (H.Add(1, 1)) {} EXPECT(H.Rattle() > P.Rattle(), "a full pack makes more noise");
+		if (N[0]) for (auto& R : Requests(3, 40)) std::printf("  e.g. %s\n", Text(R).c_str()); std::printf("  requests pay %.0f%% of market price\n", Pay / Market * 100);
+	}
 	std::printf("%d checks, %d failed\n", Count, Fails); return Fails != 0;
 }

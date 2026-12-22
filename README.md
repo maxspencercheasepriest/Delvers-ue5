@@ -11,3 +11,5 @@ If it goes wrong, the message says what to send. More detail is in `Docs/Vertica
 
 ## The C++ code
 `Prototype/Source` holds an early player, enemy and weapon prototype. It is kept out of the way on purpose: if a `Source` folder sits next to `Delvers.uproject`, Unreal tries to compile it, which needs Visual Studio. To use it one day, move it back and list the `Delvers` module in the project file.
+
+The game design is in [Docs/Design.md](Docs/Design.md).
