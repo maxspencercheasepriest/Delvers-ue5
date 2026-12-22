@@ -22,15 +22,15 @@ def key(name):
     return k
 
 
-KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar")}
+KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton")}
 
 
 def fingerprint():
     h = hashlib.md5()
-    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py")):
+    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py"), os.path.join(ROOT, "Content", "Python", "hud_layout.py")):
         with open(f, "rb") as g:
             h.update(g.read())
-    for d in ("Meshes", "Textures"):
+    for d in ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds"):
         for f in sorted(os.listdir(os.path.join(ROOT, "Art", d))):
             with open(os.path.join(ROOT, "Art", d, f), "rb") as g:  # contents, not size: a flipped face doesn't change the size
                 h.update(f.encode() + hashlib.md5(g.read()).digest())
@@ -57,7 +57,7 @@ def first_open():
         os.makedirs(os.path.dirname(STAMP), exist_ok=True)
         with open(STAMP, "w") as f:
             f.write(now)
-        tell("Delvers is ready.\n\nYou start on the surface. Go down the stairs into The Delve and stand in the lift: it takes you to Lantern Row. The Works is through the iron gate behind you there, and the cathedral is through the gate at the far end. The lift at the bottom of the pit brings you back up.\n\nPress Play at the top, then click in the view.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
+        tell("Delvers is ready.\n\nYou start on the surface. Go down the stairs into The Delve and stand in the lift: it takes you to Lantern Row. The Works is through the iron gate behind you there, and the cathedral is through the gate at the far end. The lift at the bottom of the pit brings you back up.\n\nPress Play at the top, then click in the view.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nLeft mouse to fire, right mouse to aim, R to load the next round, F for your lantern, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
     except Exception:
         text = traceback.format_exc()
         os.makedirs(os.path.dirname(ERRORS), exist_ok=True)
@@ -69,7 +69,7 @@ def first_open():
 
 class Walker:
     def __init__(self):
-        self.pawn, self.jumping, self.crouching = None, False, False
+        self.pawn, self.jumping, self.crouching, self.held = None, False, False, None
 
     def setup(self, pawn):
         move = pawn.get_editor_property("character_movement")
@@ -83,8 +83,26 @@ class Walker:
         pawn.set_editor_property("base_eye_height", 74.)
         self.pawn, self.jumping, self.crouching = pawn, False, False
         self.start, self.riding = pawn.get_actor_location(), 0
+        self.held = None
 
-    def tick(self, world):
+    def hold(self, world, pc, pawn, name):
+        """Picks up the rifle. If anything about it fails you can still walk."""
+        try:
+            import held
+            h = held.Held(world, pc, pawn)
+            if name in LIFTS:
+                h.exit = LIFTS[name][0]
+            self.held = h if h.ok else False
+            if not h.ok:
+                unreal.log_warning("No rifle in this map yet: rebuild it to get one.")
+        except Exception:
+            self.drop()
+
+    def drop(self):
+        self.held = False
+        unreal.log_error("The rifle and the display stopped working. Send Claude this:\n" + traceback.format_exc())
+
+    def tick(self, world, dt):
         pc = unreal.GameplayStatics.get_player_controller(world, 0)
         pawn = pc.get_controlled_pawn() if pc else None
         if not isinstance(pawn, unreal.Character):
@@ -106,19 +124,30 @@ class Walker:
         dx, dy = pc.get_input_mouse_delta()
         look = pc.get_control_rotation()
         pitch = (look.pitch + 180.) % 360. - 180.
-        look = unreal.Rotator(roll=0., pitch=max(-85., min(85., pitch + dy * 2.5)), yaw=look.yaw + dx * 2.5)
+        slow, tilt = 1., 0.
+        ahead, side = down("W", "Up") - down("S", "Down"), down("D", "Right") - down("A", "Left")
+        crouch = down("LeftControl", "C")
+        if self.held is None:
+            self.hold(world, pc, pawn, name)
+        aiming = bool(self.held) and self.held.aim > .5
+        sprint = down("LeftShift") and ahead > 0 and not crouch and not (self.held and (aiming or self.held.load is not None))
+        if self.held:
+            slow = 1. - .5 * self.held.aim
+            try:
+                tilt = self.held.tick(pc, dt, down, dx, dy, bool(ahead or side), sprint, crouch)
+            except Exception:
+                self.drop()
+        look = unreal.Rotator(roll=0., pitch=max(-85., min(85., pitch + dy * 2.5 * slow + tilt)), yaw=look.yaw + dx * 2.5 * slow)
         pc.set_control_rotation(look)
         flat = unreal.Rotator(roll=0., pitch=0., yaw=look.yaw)
-        ahead, side = down("W", "Up") - down("S", "Down"), down("D", "Right") - down("A", "Left")
         if ahead:
             pawn.add_movement_input(unreal.MathLibrary.get_forward_vector(flat), float(ahead))
         if side:
             pawn.add_movement_input(unreal.MathLibrary.get_right_vector(flat), float(side))
-        crouch = down("LeftControl", "C")
         if crouch != self.crouching:
             pawn.crouch() if crouch else pawn.un_crouch()
             self.crouching = crouch
-        pawn.get_editor_property("character_movement").set_editor_property("max_walk_speed", SPRINT if down("LeftShift") and ahead > 0 and not crouch else WALK)
+        pawn.get_editor_property("character_movement").set_editor_property("max_walk_speed", SPRINT if sprint else WALK * (.55 if aiming else 1.))
         jump = down("SpaceBar")
         if jump != self.jumping:
             pawn.jump() if jump else pawn.stop_jumping()
@@ -128,7 +157,7 @@ class Walker:
 walker, state = Walker(), {"opened": False, "busy": False, "broken": False}
 
 
-def tick(_dt):
+def tick(dt):
     if state["busy"]:
         return  # a progress bar or message box is up
     if not state["opened"]:
@@ -147,7 +176,7 @@ def tick(_dt):
         walker.pawn = None
         return
     try:
-        walker.tick(world)
+        walker.tick(world, dt)
     except Exception:
         state["broken"] = True  # say it once, not sixty times a second
         unreal.log_error("Walking stopped working. Send Claude this:\n" + traceback.format_exc())

@@ -2,7 +2,11 @@
 tagged KitBuilt. Runs by itself the first time the project opens (see init_unreal.py). No C++ or Visual Studio needed.
 To run it by hand: Tools > Execute Python Script, and pick this file."""
 import os
+import sys
 import unreal
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hud_layout as HL
 
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 ART, KIT = os.path.join(ROOT, "Art"), "/Game/Kit"
@@ -13,7 +17,7 @@ tools = unreal.AssetToolsHelpers.get_asset_tools()
 #            metallic, glow
 TEXTURED = {"Brick": (0, 0), "Stone": (0, 0), "Slate": (0, 0), "Planks": (0, 0), "Panel": (0, 0), "Plate": (.6, 0), "Corrugated": (.6, 0), "Cobble": (0, 0), "Flesh": (0, 0), "Growth": (0, 0), "Earth": (0, 0),
             "BoneWeb": (0, 0), "BrickFlesh": (0, 0), "IchorRock": (0, 0), "IchorFluid": (0, 0), "Iron": (.35, 0), "Cloth": (0, 0), "Window": (0, 4), "Glass": (0, 0),
-            "Canvas": (0, 0), "Sky": (0, .3), "Blued": (.9, 0), "Bright": (.95, 0), "OldBrass": (.9, 0), "GunWood": (0, 0), "RifleArt": (.35, 0), "Vial": (0, 1.5), "Walnut": (0, 0), "Gunmetal": (.85, 0), "Brass": (.85, 0)}
+            "Canvas": (0, 0), "Sky": (0, .3), "Blued": (.9, 0), "Bright": (.95, 0), "OldBrass": (.9, 0), "GunWood": (0, 0), "RifleArt": (.35, 0), "Vial": (0, 1.5), "Walnut": (0, 0), "Gunmetal": (.85, 0), "Brass": (.85, 0), "Leather": (0, 0), "Wool": (0, 0), "Skin": (0, 0), "Strap": (.15, 0)}
 FLAT = {"Lamp": ((1, .36, .085), .5, 0, 6), "Gilt": ((.50, .33, .12), .38, 1, 0), "Water": ((.006, .007, .007), .035, 0, 0), "Paper": ((.20, .165, .11), .85, 0, 0), "Dark": ((.004, .004, .005), .9, 0, 0)}
 
 OLD_GLOW = {"MI_Lamp": 22, "MI_Window": 10.8}
@@ -44,6 +48,23 @@ def textures():
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
             tex.set_editor_property("srgb", False)
         EAL.save_loaded_asset(tex)
+
+
+def small_things():
+    """The screen display's pictures, and the sounds."""
+    for f in sorted(os.listdir(os.path.join(ART, "Hud"))):
+        if f.endswith(".png"):
+            yield "Display: " + f
+            import_file(os.path.join(ART, "Hud", f), KIT + "/Hud")
+            tex = EAL.load_asset(f"{KIT}/Hud/{f[:-4]}")
+            tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+            tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+            tex.set_editor_property("srgb", True)
+            EAL.save_loaded_asset(tex)
+    for f in sorted(os.listdir(os.path.join(ART, "Sounds"))):
+        if f.endswith(".wav"):
+            yield "Sounds: " + f
+            import_file(os.path.join(ART, "Sounds", f), KIT + "/Sounds")
 
 
 def new_material(name):
@@ -114,6 +135,116 @@ def masters():
     return m, f, g
 
 
+def join(a, out, b, into):
+    if not MEL.connect_material_expressions(a, out, b, into):
+        unreal.log_warning(f"Kit: could not join {out or 'output'} to {into or 'input'} on {b.get_class().get_name()}")
+
+
+def screen_materials():
+    """M_Hud: a picture drawn flat on the screen, over everything. M_Fx: smoke and flash. M_Mark: bullet marks."""
+    P, E = unreal.MaterialProperty, unreal
+    def add(m, cls, x, y, **props):
+        e = MEL.create_material_expression(m, cls, x, y)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+    number = lambda m, name, value, y: add(m, E.MaterialExpressionScalarParameter, -1300, y, parameter_name=name, default_value=value)
+    picture = lambda m, name, asset, y: add(m, E.MaterialExpressionTextureSampleParameter2D, -600, y, parameter_name=name, texture=EAL.load_asset(f"{KIT}/Hud/{asset}"), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    def pair(m, cls, a, oa, b, ob, x, y):
+        e = add(m, cls, x, y)
+        join(a, oa, e, "A")
+        join(b, ob, e, "B")
+        return e
+    MUL = E.MaterialExpressionMultiply
+
+    h = new_material("M_Hud")
+    for k, v in dict(blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True, disable_depth_test=True, use_translucency_vertex_fog=False,
+                     translucency_pass=unreal.MaterialTranslucencyPass.MTP_AFTER_MOTION_BLUR).items():
+        h.set_editor_property(k, v)
+    corner = pair(h, E.MaterialExpressionAppendVector, number(h, "Left", 0., 0), "", number(h, "Top", 0., 100), "", -1100, 50)
+    size = pair(h, E.MaterialExpressionAppendVector, number(h, "Wide", 1., 200), "", number(h, "High", 1., 300), "", -1100, 250)
+    uv = add(h, E.MaterialExpressionTextureCoordinate, -1300, -120)
+    slice_ = pair(h, E.MaterialExpressionAdd, pair(h, MUL, uv, "", size, "", -950, 100), "", corner, "", -800, 50)
+    pic, mask = picture(h, "Picture", "T_Hud_Dot", 0), picture(h, "Mask", "T_Hud_White", 300)
+    join(slice_, "", pic, "")
+    # Divided by the exposure, so the display is equally bright in the dark and in daylight.
+    MEL.connect_material_property(pair(h, E.MaterialExpressionDivide, pic, "RGB", add(h, E.MaterialExpressionEyeAdaptation, -600, 600), "", -250, 0), "", P.MP_EMISSIVE_COLOR)
+    MEL.connect_material_property(pair(h, MUL, pic, "A", mask, "R", -250, 250), "", P.MP_OPACITY)
+    MEL.recompile_material(h)
+
+    x = new_material("M_Fx")
+    for k, v in dict(blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True).items():
+        x.set_editor_property(k, v)
+    pic = picture(x, "Picture", "T_Fx_Smoke", 0)
+    MEL.connect_material_property(pair(x, MUL, pic, "RGB", number(x, "Glow", .04, 300), "", -250, 0), "", P.MP_EMISSIVE_COLOR)
+    MEL.connect_material_property(pair(x, MUL, pic, "A", number(x, "Strength", 1., 400), "", -250, 250), "", P.MP_OPACITY)
+    MEL.recompile_material(x)
+
+    d = new_material("M_Mark")
+    d.set_editor_property("material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
+    d.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    pic = picture(d, "Picture", "T_Fx_Hole", 0)
+    MEL.connect_material_property(pic, "RGB", P.MP_BASE_COLOR)
+    MEL.connect_material_property(pic, "A", P.MP_OPACITY)
+    MEL.connect_material_property(number(d, "Roughness", .9, 200), "", P.MP_ROUGHNESS)
+    MEL.recompile_material(d)
+    for q in (h, x, d):
+        EAL.save_loaded_asset(q)
+
+    def make(name, parent, pictures, scalars=()):
+        path = f"{KIT}/Hud/{name}"
+        i = EAL.load_asset(path) if EAL.does_asset_exist(path) else tools.create_asset(name, KIT + "/Hud", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        MEL.set_material_instance_parent(i, parent)
+        for k, t in pictures.items():
+            MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Hud/{t}"))
+        for k, v in dict(scalars).items():
+            MEL.set_material_instance_scalar_parameter_value(i, k, v)
+        EAL.save_loaded_asset(i)
+    for n in sorted({c[1] for c in HL.CARDS}):
+        make("MI_Hud_" + n, h, {"Picture": "T_Hud_" + n, "Mask": "T_Hud_Fade" if n == "Compass" else "T_Hud_White"})
+    make("MI_Smoke", x, {"Picture": "T_Fx_Smoke"}, {"Glow": .035})
+    make("MI_Flash", x, {"Picture": "T_Fx_Flash"}, {"Glow": 40.})
+
+
+def held(spawn):
+    """Everything you hold or see on the screen, parked out of sight under the map until you press Play (see held.py)."""
+    def tag(a, name):
+        a.set_editor_property("tags", ["KitBuilt", name, "Held"])  # held.py reads the name from the middle one
+        a.set_editor_property("hidden", True)
+        return a
+    away = unreal.Vector(0, 0, -3000)
+    def model(name, mesh, material=None, order=0, shadow=True):
+        a = tag(spawn(unreal.StaticMeshActor, away, None, "Held_" + name, "Held"), name)
+        c = a.static_mesh_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{mesh}"))
+        c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        c.set_editor_property("cast_shadow", shadow)
+        a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
+        if material:
+            c.set_material(0, EAL.load_asset(f"{KIT}/Hud/{material}"))
+            c.set_editor_property("translucency_sort_priority", order)
+        return a
+    for n in ("Rifle_Body", "Rifle_Vial", "Rifle_Cloth", "Rifle_Lever", "Rifle_Block", "Rifle_Trigger", "Round_577", "Case_577", "Hand_L", "Hand_R"):
+        model(n, n)
+    for c in HL.CARDS:
+        model("Hud_" + c[0], "Hud_Card", "MI_Hud_" + c[1], 100 + c[5], False)
+    model("Smoke", "Hud_Card", "MI_Smoke", 1, False)
+    model("Flash", "Hud_Card", "MI_Flash", 2, False).set_actor_scale3d(unreal.Vector(SCALE, .42 * SCALE, .42 * SCALE))
+    for name, candela, colour, reach, shadows in (("Lamp", 7., (255, 168, 92), 1700., True), ("FlashLight", 220., (255, 176, 104), 2600., False)):
+        c = tag(spawn(unreal.PointLight, away, None, "Held_" + name, "Held"), name).point_light_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=candela, light_color=unreal.Color(r=colour[0], g=colour[1], b=colour[2], a=255), attenuation_radius=reach, source_radius=5., cast_shadows=shadows).items():
+            c.set_editor_property(k, v)
+    for i in range(4):
+        model("Dust%d" % i, "Hud_Card", "MI_Smoke", 1, False)
+    for i in range(24):
+        d = tag(spawn(unreal.DecalActor, away, None, "Held_Hole%d" % i, "Held"), "Hole%d" % i).decal
+        d.set_editor_property("decal_size", unreal.Vector(6, 5, 5))
+        d.set_decal_material(EAL.load_asset(f"{KIT}/Materials/M_Mark"))
+        d.set_mobility(unreal.ComponentMobility.MOVABLE)
+
+
 def instances(m, f, g):
     def make(name, parent, scalars, tint=None):
         path = f"{KIT}/Materials/{name}"
@@ -141,6 +272,12 @@ def instances(m, f, g):
     EAL.save_loaded_asset(make("MI_Pane", g, {}))
 
 
+def models():
+    """The kit, the rifle's parts, and your hands."""
+    every = [(d, f) for d in ("Meshes", "Weapons", "Held") for f in sorted(os.listdir(os.path.join(ART, d))) if f.endswith(".fbx")]
+    return [q for q in every if q[0] != "Weapons" or q[1].startswith(("SM_Rifle_", "SM_Round_577"))]
+
+
 def meshes():
     global SCALE
     failed = []
@@ -150,11 +287,9 @@ def meshes():
     d = o.get_editor_property("static_mesh_import_data")
     for k, v in dict(combine_meshes=True, build_nanite=True, auto_generate_collision=False, vertex_color_import_option=unreal.VertexColorImportOption.REPLACE).items():
         d.set_editor_property(k, v)
-    for f in sorted(os.listdir(os.path.join(ART, "Meshes"))):
-        if not f.endswith(".fbx"):
-            continue
+    for folder, f in models():
         yield "Models: " + f[3:-4]
-        import_file(os.path.join(ART, "Meshes", f), KIT + "/Meshes", o)
+        import_file(os.path.join(ART, folder, f), KIT + "/Meshes", o)
         mesh = EAL.load_asset(f"{KIT}/Meshes/{f[:-4]}")
         if not mesh:
             failed.append(f)
@@ -163,8 +298,10 @@ def meshes():
         for i, s in enumerate(mesh.get_editor_property("static_materials")):
             slot = str(s.get_editor_property("material_slot_name")).split(".")[0]
             mi = EAL.load_asset(f"{KIT}/Materials/MI_{slot[2:]}") if slot.startswith("M_") else None
-            see_through |= slot == "M_Pane"
-            if mi:
+            see_through |= slot in ("M_Pane", "M_Hud")
+            if slot == "M_Hud":  # each card gets its own picture when it is placed
+                mesh.set_material(i, EAL.load_asset(f"{KIT}/Materials/M_Hud"))
+            elif mi:
                 mesh.set_material(i, mi)
             else:
                 unreal.log_warning(f"Kit: no material for slot {slot} on {f}")
@@ -287,6 +424,7 @@ def level(layout, MAP, start, facing, daylight):
         s.set_editor_property(k, v)
     pp.set_editor_property("settings", s)
     spawn(unreal.PlayerStart, unreal.Vector(*start), unreal.Rotator(roll=0., pitch=0., yaw=float(facing)), "Start", "Gameplay")
+    held(spawn)
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     world.get_world_settings().set_editor_property("default_game_mode", walk_mode())
     if not les.save_current_level():
@@ -296,13 +434,16 @@ def level(layout, MAP, start, facing, daylight):
 def build():
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     unreal.SystemLibrary.execute_console_command(world, "Interchange.FeatureFlags.Import.FBX 0")
-    total = sum(len([f for f in os.listdir(os.path.join(ART, d)) if f.endswith(e)]) for d, e in (("Textures", ".png"), ("Meshes", ".fbx"))) + 1 + len(MAPS)
+    total = sum(len([f for f in os.listdir(os.path.join(ART, d)) if f.endswith(e)]) for d, e in (("Textures", ".png"), ("Hud", ".png"), ("Sounds", ".wav"))) + len(models()) + 1 + len(MAPS)
     with unreal.ScopedSlowTask(total, "Building Delvers. This is only slow the first time.") as task:
         task.make_dialog(False)
         for step in textures():
             task.enter_progress_frame(1, step)
+        for step in small_things():
+            task.enter_progress_frame(1, step)
         task.enter_progress_frame(1, "Materials")
         instances(*masters())
+        screen_materials()
         for step in meshes():
             task.enter_progress_frame(1, step)
         for m in MAPS:

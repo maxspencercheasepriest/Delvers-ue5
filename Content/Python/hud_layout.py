@@ -1,0 +1,143 @@
+"""Where everything in your hands and on the screen goes. Plain numbers, no Unreal, so the previews and the tests use exactly the same ones.
+Screen places are (anchor x, anchor y) from -1 to 1, then an offset and a size measured in screen heights.
+Rifle places are (forward, right, up, pitch, yaw, roll) from your eye, in cm and degrees."""
+import math
+
+
+def smooth(t):
+    t = max(0., min(1., t))
+    return t * t * (3 - 2 * t)
+
+
+K = 125. / 2092                                                        # rifle drawing pixels to cm (Art/weapons.py)
+W = lambda x, y: ((x - 600) * K, (245 - y) * K)
+FOV = 90.
+AIM_FOV = 52.
+EYE = (-21., 9.15)                                                     # where your eye sits behind the rifle when aiming
+TIP = (W(2091, 0)[0], 9.15)                                                     # top of the front sight
+MUZZLE = (W(2145, 0)[0], 0., W(0, 151)[1])
+LAMP = (8., -48., -38.)                                                 # lantern on your left hip, from the eye
+
+_a = math.degrees(math.atan2(EYE[1] - TIP[1], TIP[0] - EYE[0]))        # tips the rifle up so the sight sits dead centre
+_c, _s = math.cos(math.radians(_a)), math.sin(math.radians(_a))
+AIM = (-(EYE[0] * _c - EYE[1] * _s), 0., -(EYE[0] * _s + EYE[1] * _c), _a, 0., 0.)
+DROP = .25                                                             # how far below the middle the crosshair sits, in screen heights (Hunt does this; 0 = centred)
+TALL = 9 / 16.                                                         # half the screen height over its distance, at 90 degrees on a 16:9 screen
+
+
+def droop(aim=0., tall=TALL):
+    """Degrees between the middle of the screen and the crosshair. Aiming brings the two together."""
+    return math.degrees(math.atan(2 * DROP * (1 - smooth(aim)) * tall))
+
+
+def lowered(x, y, z, pitch, yaw, roll):
+    """A stance swung down about your eye, so the rifle points at the lowered crosshair."""
+    a = math.radians(droop())
+    return (x * math.cos(a) + z * math.sin(a), y, z * math.cos(a) - x * math.sin(a), pitch - math.degrees(a), yaw, roll)
+
+
+HIP = lowered(36., 12.5, -10.5, 1.5, -3., 0.)
+RUN = lowered(32., 9., -17., 2., -52., -14.)
+WALL = (18., 13., -26., 44., -6., 0.)                                  # muzzle up, when there is something right in front of you
+LOAD = lowered(37., 9., -11., 10., -14., -20.)                        # turned so you can see into the breech
+LOAD_TIME = 2.3
+
+
+def mix(a, b, t):
+    return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def track(keys, t):
+    """keys = [(time, (values))]: eased from each to the next."""
+    if t <= keys[0][0]:
+        return keys[0][1]
+    for (a, p), (b, q) in zip(keys, keys[1:]):
+        if t < b:
+            return mix(p, q, smooth((t - a) / (b - a)))
+    return keys[-1][1]
+
+
+def about(px, pz, pitch):
+    """A part that turns about a pin at px, pz (cm), as a place and turn from the rifle's origin."""
+    c, s = math.cos(math.radians(pitch)), math.sin(math.radians(pitch))
+    return (px - (px * c - pz * s), 0., pz - (px * s + pz * c), pitch, 0., 0.)
+
+
+#          time: seconds since you started loading
+LEVER = [(.20, (0.,)), (.48, (38.,)), (1.62, (38.,)), (1.90, (0.,))]
+SEAT = (W(772, 0)[0] - 5.5, W(0, 118)[1] + .2)                         # a round lying in the open breech
+ROUND = [(.95, (SEAT[0] - 9., 8., SEAT[1] - 9., -40., 0., 0.)), (1.25, (SEAT[0] - 1.5, 0., SEAT[1] + 1.2, -84., 0., 0.)), (1.45, (SEAT[0] + 5.6, 0., SEAT[1] - 2.0, -88., 0., 0.))]
+CASE = [(.44, (SEAT[0], 0., SEAT[1] - .8, -84., 0., 0.)), (.62, (SEAT[0] - 9., 7., SEAT[1] + 6., -150., 30., 0.)), (.85, (SEAT[0] - 17., 16., SEAT[1] - 22., -330., 60., 0.))]
+#          the right hand: works the lever, fetches a round, thumbs it in, closes the lever
+HAND = [(.12, (0., 0., 0., 0., 0., 0.)), (.22, (-2., 1., -2., 0., 0., 0.)), (.48, (4., 1., -11., 18., 0., 0.)), (.72, (-14., 10., -24., 10., 0., 0.)), (.95, (-6., 8., -9., 0., 0., 0.)), (1.25, (4., 2.5, 4.5, -8., 0., 0.)),
+        (1.45, (10., 2.5, 3.5, -10., 0., 0.)), (1.62, (4., 1., -11., 18., 0., 0.)), (1.90, (-2., 1., -2., 0., 0., 0.)), (2.05, (0., 0., 0., 0., 0., 0.))]
+CUES = [(.22, "lever_open"), (.62, "case_drop"), (1.30, "round_in"), (1.70, "lever_shut")]
+
+
+def pose(w, load=None, trigger=0.):
+    """w = how far into each stance you are (aim, run, wall), 0 to 1. load = seconds into loading, or None."""
+    gun = mix(HIP, RUN, smooth(w["run"]))
+    gun = mix(gun, AIM, smooth(w["aim"]))
+    gun = mix(gun, WALL, smooth(w["wall"]))
+    lever, hand, case, rnd = 0., (0.,) * 6, None, None
+    if load is not None:
+        gun = mix(gun, LOAD, smooth(load / .25) * smooth((LOAD_TIME - load) / .35))
+        lever, hand = track(LEVER, load)[0], track(HAND, load)
+        if CASE[0][0] <= load < CASE[-1][0]:
+            case = track(CASE, load)
+        if ROUND[0][0] <= load < 1.62:
+            rnd = track(ROUND, load)
+    still = (0.,) * 6
+    px, pz = W(660, 243)
+    bx, bz = W(676, 140)
+    return {"gun": gun, "fov": FOV + (AIM_FOV - FOV) * smooth(w["aim"]),
+            "parts": {"Rifle_Body": still, "Rifle_Vial": still, "Rifle_Cloth": still, "Rifle_Trigger": about(*W(692, 236), pitch=8. * trigger), "Rifle_Lever": about(px, pz, lever), "Rifle_Block": about(bx, bz, -13. * lever / 38.),
+                      "Hand_L": still, "Hand_R": hand, "Case_577": case, "Round_577": rnd}}
+
+
+# ---- screen -------------------------------------------------------------------------------------------------------------
+GLYPHS = "0123456789"
+SPAN = 130.                                                            # degrees of the compass you see at once
+PLACES = ["The Delve, above ground", "Lantern Row", "The Works", "The Minster"]
+#        name            picture     anchor       offset          size          draw order
+CARDS = [("Vitals",      "Vitals",   (-1, -1), (.262, .098), (.460, .150), 0),
+         ("Blood",       "Blood",    (-1, -1), (.302, .101), (.312, .024), 1),
+         ("Ammo",        "AmmoPanel", (1, -1), (-.182, .098), (.310, .124), 0),
+         ("Loaded",      "Digits",   (1, -1),  (-.196, .083), (.034, .054), 2),
+         ("Spare1",      "Digits",   (1, -1),  (-.134, .079), (.021, .034), 2),
+         ("Spare0",      "Digits",   (1, -1),  (-.114, .079), (.021, .034), 2),
+         ("Compass",     "Compass",  (0, 1),   (0., -.052),  (.600, .044), 0),
+         ("Exit",        "Diamond",  (0, 1),   (0., -.084),  (.024, .024), 1),
+         ("Place",       "Places",   (1, 1),   (-.212, -.052), (.360, .045), 0),
+         ("Dot",         "Dot",      (0, 0),   (0., -DROP),  (.022, .022), 0),
+         ("Slots",       "Slots",    (-1, -1), (.602, .098),  (.196, .092), 0),
+         ("LampLit",     "LampLit",  (-1, -1), (.652, .098), (.096, .092), 1),
+         ("Hint",        "Hint",     (0, 0),   (0., -.33),   (.300, .034), 0)]
+
+
+def digit(n):
+    """Which slice of the Digits picture shows n, as left, top, width, height."""
+    return (n % 10 / 10., 0., .1, 1.)
+
+
+def compass(yaw):
+    """The slice of the strip to show. North is Unreal's -Y, so facing +X (yaw 0) is east."""
+    return (((yaw + 90. - SPAN / 2) % 360.) / 360., 0., SPAN / 360., 1.)
+
+
+def exit_mark(yaw, dx, dy):
+    """How far left or right of centre the way out is on the compass, in screen heights; stops at the ends of the strip."""
+    off = (math.degrees(math.atan2(dy, dx)) - yaw + 180.) % 360. - 180.
+    return max(-.29, min(.29, off / SPAN * .600))
+
+
+def place(level, x, z=0.):
+    if level == "Surface":
+        return 0
+    return 2 if x < -900. else 3 if x > 6100. else 1
+
+
+def on_screen(card, size=None, shift=(0., 0.), aspect=16 / 9.):
+    """Centre and size of a card in screen heights from the middle, x right, y up."""
+    _, _, (ax, ay), (ox, oy), s, _ = card
+    return ax * aspect / 2 + ox + shift[0], ay / 2 + oy + shift[1], *(size or s)

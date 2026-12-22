@@ -12,7 +12,15 @@ A run is one trip: prepare, go down, find what you came for, get out alive.
 4. **PvE.** The Hollowed listen, investigate, stalk and lose their nerve. They do not simply charge.
 5. **PvP.** Other delvers want the same things and use the same few ways out.
 6. **Extraction.** Working lifts, railway stations, mine shafts. Calling one is loud.
-7. **Progression.** Hand over requests, sell the rest, improve equipment, build reputation. A dead delver stays dead; their tag can be recovered.
+7. **Progression.** Hand over requests, sell the rest, improve equipment, build reputation. Dying costs what you were carrying, not the character (see Who you play).
+
+## Who you play
+- **Your first Delver is free.** On joining you pick one named character from a distinctive few: the Baker, the Marine, the Explorer and so on.
+- **Delvers** are yours for good once unlocked, but you buy their equipment. More can be earned or bought.
+- **Scrappers** are free and unlimited: a random face and basic kit. They keep the game open to you when you are completely broke.
+- **Dying** loses everything carried into the expedition. You keep the Delver.
+- **Surviving** builds experience, traits and sometimes scars.
+- The difference is looks and story. A bought Delver is never better in a fight than any other.
 
 ## Sound
 Rules in `Core/DelveSound.h`, checked on the real map by `Sim/stalk.cpp`.
@@ -24,6 +32,14 @@ Rules in `Core/DelveSound.h`, checked on the real map by `Sim/stalk.cpp`.
 - **Binaural audio on headphones.** The rules decide what is heard, where it seems to come from and how dull it is; Unreal plays it there in 3D.
   Clear sounds get full binaural direction, including height. Dull ones are filtered and deliberately lose height. Plan: Steam Audio's Unreal plugin,
   with Unreal's own binaural option as the fallback. Everyone hears through the same rules, so nobody gains by turning effects off.
+
+## Guns
+Rules in `Content/Python/ballistics.py`, checked by `Scripts/test_shots.py`. To move into C++ with the rest of the game.
+- Bullets are real objects in the air, not instant lines. The .577 leaves at 410 m/s, slows down and drops: sights are dead on at 50 m, 17 cm low at 100 m.
+- Timber, glass and cloth let a bullet through, slower; thick timber, stone and iron stop it. Shallow hits skip off stone and iron.
+- You hear a distant hit after it lands, because sound has to come back.
+- **One bullet can hit another.** Every shot moves on the same clock and each step checks whether two came within a bullet's width. In multiplayer this runs on the server.
+- The crosshair sits in the lower quarter of the screen, with the rifle under it. Aiming brings the raised sights to the middle without moving your aim.
 
 ## Darkness
 - Lamps can be put out and relit. The Hollowed put them out too, when you are not looking.
@@ -47,5 +63,6 @@ the Godot models are in. Multiplayer follows once this is fun, but the code is w
 ## Still to decide
 - Players per team and teams per run (the current map suits up to two teams of two or three).
 - How long a run lasts, and what happens at the end of it.
-- What a dead delver loses: everything carried, or more?
+- Whether a Delver who dies keeps the experience and traits they had built up.
+- Whether a recovered tag is still worth something, now that Delvers come back.
 - Where the second way out goes: a mine shaft or a railway platform at the cathedral end.
