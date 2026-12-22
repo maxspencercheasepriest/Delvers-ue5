@@ -1,0 +1,55 @@
+<!-- the menu screens as the game uses them. Art/menu_art.py turns them into pictures; edit here, then run it again -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Choose your first Delver</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:none}
+a{color:#e2d6be;text-decoration:none}a:hover{color:#fff3d6}
+a:focus-visible,button:focus-visible{outline:2px solid #d6a24a;outline-offset:3px}
+.scene{background:none}
+.iron{background:#1a1512 url(img/iron2.jpg);background-blend-mode:multiply;border:2px solid #57402b;box-shadow:inset 0 0 0 4px #0b0908,inset 0 0 0 5px #3a2c1f,inset 0 0 60px #000c,0 14px 40px #000b}
+.cloth{background:url(img/Cloth.png) center top/100% 100% no-repeat}
+.red{background:linear-gradient(#7d1c18,#4c0f0d);box-shadow:inset 0 0 0 1px #a8392c,inset 0 0 26px #1d0403}
+.red:hover{background:linear-gradient(#96241d,#5e1411)}
+.row:hover{background:#ffffff0d}
+button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;cursor:pointer;text-align:left}
+</style>
+</helmet>
+<div class="scene" style="position: relative; width: 1600px; height: 900px; overflow: hidden; font-family: 'Crimson Text', Georgia, serif; color: #e2d6be; font-size: 20px; line-height: 1.3">
+<div data-seg="shade" style="position: absolute; inset: 0; background: linear-gradient(rgba(8,6,5,.8), rgba(8,6,5,.05) 27%, rgba(8,6,5,.05) 52%, rgba(8,6,5,.93) 76%, rgba(8,6,5,.97))"></div>
+<div data-seg="title" style="position: absolute; left: 0; right: 0; top: 34px; text-align: center">
+<h1 style="margin: 0; font-weight: 400; font-size: 50px; letter-spacing: .04em">Who goes down first?</h1>
+<p style="margin: 4px 0 0; font-size: 22px; color: #d3c5a9">One is yours, free and for good. None of them is better in a fight.</p>
+</div>
+<div style="position: absolute; left: 0; right: 0; top: 136px; display: flex; justify-content: center; gap: 48px"><button type="button" data-act="pick:baker" data-seg="baker" aria-pressed="{{ baker.on }}" style="position: relative; width: 420px; height: 690px; padding: 0; text-align: center">
+<span style="position: absolute; left: 24px; right: 24px; top: 536px; display: block"><span style="display: block; font-size: 38px; letter-spacing: .06em; text-transform: uppercase; color: {{ baker.ink }}">The Baker</span><span style="display: block; margin-top: 6px; font-size: 21px; color: #d3c5a9">Fed half of Lantern Row. Went down once for his ovens and never stopped.</span></span>
+</button><button type="button" data-act="pick:marine" data-seg="marine" aria-pressed="{{ marine.on }}" style="position: relative; width: 420px; height: 690px; padding: 0; text-align: center">
+<span style="position: absolute; left: 24px; right: 24px; top: 536px; display: block"><span style="display: block; font-size: 38px; letter-spacing: .06em; text-transform: uppercase; color: {{ marine.ink }}">The Marine</span><span style="display: block; margin-top: 6px; font-size: 21px; color: #d3c5a9">Knows black water. The canals down there do not frighten him. They should.</span></span>
+</button><button type="button" data-act="pick:explorer" data-seg="explorer" aria-pressed="{{ explorer.on }}" style="position: relative; width: 420px; height: 690px; padding: 0; text-align: center">
+<span style="position: absolute; left: 24px; right: 24px; top: 536px; display: block"><span style="display: block; font-size: 38px; letter-spacing: .06em; text-transform: uppercase; color: {{ explorer.ink }}">The Explorer</span><span style="display: block; margin-top: 6px; font-size: 21px; color: #d3c5a9">Has mapped every street twice. The two maps do not agree.</span></span>
+</button></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 28px; display: flex; justify-content: center; align-items: center">
+<a data-act="choose" data-seg="ok" class="red" style="min-width: 420px; height: 72px; box-sizing: border-box; padding: 0 40px; display: flex; align-items: center; justify-content: center; font-size: 32px; letter-spacing: .08em; border: 2px solid #57402b; text-transform: uppercase">{{ label }}</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":900}}'>
+class Component extends DCLogic {
+state = { who: 'baker' };
+renderVals() {
+const names = { baker: 'the Baker', marine: 'the Marine', explorer: 'the Explorer' };
+const v = { label: 'Choose ' + names[this.state.who] };
+for (const k of Object.keys(names)) { const on = this.state.who === k; v[k] = { on, look: on ? 'brightness(1.1)' : 'brightness(.62) saturate(.7)', ink: on ? '#f0c878' : '#e2d6be', pick: () => this.setState({ who: k }) }; }
+return v;
+}
+}
+</script>
+</body>
+</html>

@@ -23,7 +23,10 @@ A run is one trip: prepare, go down, find what you came for, get out alive.
 - The difference is looks and story. A bought Delver is never better in a fight than any other.
 
 ## Menus
-Pictures in `Docs/Preview/menu_screens.jpg`, layout source in `Docs/Menus`. Not in the game yet: they need the C++ project, because they have to save characters, money and requests.
+First version is in the game: `Content/Python/menu.py`, with Unreal's mannequins standing in the real square until our own models exist. It opens when you
+press Play, and on M. Panels are drawn from `Art/Menu/src` by `Art/menu_art.py`. Your choices are kept in `Saved/Menu.json`. It moves to C++ with the rest.
+Works: choosing a Delver, switching to a Scrapper, taking and putting back requests, Deploy, Exit. Does nothing yet: Loadout, Stash, Traders, Factions, Settings, buying a Delver.
+Requests are not tracked in the field yet. `Menu_Music.wav` in `Art/Sounds` will play and loop here.
 - **Main menu:** who is going down, the requests taken, the kit, and Deploy.
 - **Choose your first Delver:** Baker, Marine or Explorer.
 - **Delvers:** who you can send, with experience, traits and scars, plus who is still locked and the free Scrapper.

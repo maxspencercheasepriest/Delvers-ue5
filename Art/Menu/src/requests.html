@@ -1,0 +1,94 @@
+<!-- the menu screens as the game uses them. Art/menu_art.py turns them into pictures; edit here, then run it again -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Requests</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:none}
+a{color:#e2d6be;text-decoration:none}a:hover{color:#fff3d6}
+a:focus-visible,button:focus-visible{outline:2px solid #d6a24a;outline-offset:3px}
+.scene{background:none}
+.iron{background:#1a1512 url(img/iron2.jpg);background-blend-mode:multiply;border:2px solid #57402b;box-shadow:inset 0 0 0 4px #0b0908,inset 0 0 0 5px #3a2c1f,inset 0 0 60px #000c,0 14px 40px #000b}
+.cloth{background:url(img/Cloth.png) center top/100% 100% no-repeat}
+.red{background:linear-gradient(#7d1c18,#4c0f0d);box-shadow:inset 0 0 0 1px #a8392c,inset 0 0 26px #1d0403}
+.red:hover{background:linear-gradient(#96241d,#5e1411)}
+.row:hover{background:#ffffff0d}
+button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;cursor:pointer;text-align:left}
+.note{background:#cdb892 url(img/paper.jpg);box-shadow:0 10px 22px #000c,inset 0 0 50px #6b4a2466}
+</style>
+</helmet>
+<div  style="position: relative;  width: 1600px; height: 900px; overflow: hidden; font-family: 'Crimson Text', Georgia, serif; color: #e2d6be; font-size: 20px; line-height: 1.3">
+<img data-seg="shade" src="img/planks.jpg" alt="" style="position: absolute; left: 0; top: 80px; width: 1600px; height: 820px; object-fit: cover; filter: brightness(1.25)">
+<div data-seg="shade" style="position: absolute; inset: 0; background: radial-gradient(ellipse at 36% 45%, rgba(8,6,5,.05), rgba(8,6,5,.82) 78%)"></div>
+<nav data-seg="top" aria-label="Main" class="iron" style="position: absolute; left: 0; right: 0; top: 0; height: 80px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 0 32px 0 392px; border-width: 0 0 2px; letter-spacing: .08em">
+<div style="display: flex; gap: 36px; align-items: center">
+<a data-act="go:main">PLAY</a>
+<a data-act="go:delvers">DELVERS</a>
+<button type="button" style="padding: 0">LOADOUT</button>
+<button type="button" style="padding: 0">STASH</button>
+<button type="button" style="padding: 0">TRADERS</button>
+<a data-act="go:requests" class="red" style="padding: 11px 22px" aria-current="page">REQUESTS</a>
+<button type="button" style="padding: 0">FACTIONS</button>
+</div>
+<div style="display: flex; gap: 24px; align-items: center; letter-spacing: 0">
+<span style="display: flex; gap: 9px; align-items: center"><img src="img/Coins.png" alt="Shillings" style="height: 34px">212s</span>
+<span style="display: flex; gap: 9px; align-items: center"><img src="img/Ichor.png" alt="Ichor" style="height: 38px">3</span>
+</div>
+</nav>
+<div data-seg="top" class="cloth" style="position: absolute; left: 22px; top: -14px; width: 346px; height: 178px"></div>
+<img data-seg="top" src="img/Logo.png" alt="Delvers" style="position: absolute; left: 44px; top: 18px; width: 302px; filter: brightness(1.45) drop-shadow(0 3px 6px #000)">
+
+
+<h1 data-seg="shade" style="position: absolute; left: 400px; top: 104px; margin: 0; font-weight: 400; font-size: 42px; letter-spacing: .04em; text-shadow: 0 2px 8px #000">Wanted up here this week</h1>
+<div style="position: absolute; left: 56px; top: 196px; width: 900px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px 38px">
+<sc-for list="{{ list }}" as="r" hint-placeholder-count="4">
+<button type="button" data-seg="note{{ r.i }}" data-act="note:{{ r.i }}" aria-pressed="{{ r.on }}" class="note" style="position: relative; height: 306px; box-sizing: border-box; padding: 34px 28px 20px; color: #24170d; transform: rotate({{ r.tilt }}); outline: {{ r.ring }}; outline-offset: 5px; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch">
+<span aria-hidden="true" style="position: absolute; left: 50%; top: 11px; width: 14px; height: 14px; border-radius: 50%; background: #4d3420; box-shadow: inset -2px -3px 3px #1d120a, 0 3px 4px #0008"></span>
+<span><span style="display: block; font-size: 19px; color: #5c3b1e">{{ r.who }}</span><span style="display: block; font-size: 33px; line-height: 1.1; font-weight: 600; margin-top: 4px">{{ r.what }}</span><span style="display: block; font-style: italic; font-size: 22px; margin-top: 10px; max-width: 250px">{{ r.why }}</span></span>
+<span style="display: flex; justify-content: space-between; align-items: flex-end"><span style="font-size: 27px; font-weight: 600">Pays {{ r.pay }}</span><img src="{{ r.img }}" alt="" style="height: 96px; margin: -20px 0 0; filter: drop-shadow(0 4px 5px #0009)"></span>
+<sc-if value="{{ r.taken }}" hint-placeholder-val="{{ true }}"><span style="position: absolute; right: 18px; top: 20px; padding: 2px 12px; border: 3px solid #8c1f18; color: #8c1f18; font-size: 22px; font-weight: 600; letter-spacing: .08em; transform: rotate(7deg)">TAKEN</span></sc-if>
+</button>
+</sc-for>
+</div>
+<section data-seg="about" aria-label="" class="iron" style="position: absolute; right: 40px; top: 122px; width: 520px; box-sizing: border-box; padding: 28px 32px 30px; display: flex; flex-direction: column; gap: 18px">
+<div><h2 style="margin: 0; font-weight: 400; font-size: 38px; line-height: 1.1">{{ what }}</h2><p style="margin: 6px 0 0; color: #d3c5a9; font-size: 21px">{{ who }}</p></div>
+<div style="display: grid; grid-template-columns: 130px 1fr; row-gap: 12px; border-top: 1px solid #3f3021; border-bottom: 1px solid #3f3021; padding: 18px 0; font-size: 21px">
+<span style="color: #b7a88c">Look in</span><span>{{ where }}</span>
+<span style="color: #b7a88c">To carry</span><span>{{ carry }}</span>
+<span style="color: #b7a88c">Noise</span><span>{{ noise }}</span>
+<span style="color: #b7a88c">Pays</span><span style="color: #dca850">{{ pay }} and {{ rep }} reputation</span>
+<span style="color: #b7a88c">Market</span><span>{{ market }}</span>
+</div>
+<button type="button" data-act="take" class="red" style="height: 68px; font-size: 27px; letter-spacing: .07em; text-align: center; border: 2px solid #57402b">{{ action }}</button>
+</section>
+<section data-seg="shade" aria-label="" class="iron" style="position: absolute; right: 40px; top: 620px; width: 520px; box-sizing: border-box; padding: 22px 32px 24px">
+<h2 style="margin: 0; font-weight: 400; font-size: 25px; letter-spacing: .07em; color: #dcb878">NOT YET</h2>
+<p style="margin: 8px 0 0; font-size: 21px; color: #d3c5a9">The parish is asking about a relic. They will tell you more at 60 reputation. You have none yet.</p>
+</section>
+<p data-seg="count" style="position: absolute; right: 40px; bottom: 34px; width: 520px; margin: 0; font-size: 21px; color: #d3c5a9; text-align: center">{{ count }} of 4 taken. New ones go up on Monday.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":900}}'>
+class Component extends DCLogic {
+state = { sel: 0, taken: [true, true, true, false] };
+renderVals() {
+const all = [
+{ who: 'A family on Station Road', what: 'A family photograph', short: 'Homes', why: 'It is the only one of all five of them.', pay: '19s', rep: 6, market: '2s', where: 'Homes', carry: 'Fits in a pocket', noise: 'None', img: 'img/Photos.png', tilt: '-1.4deg' },
+{ who: 'The Assay Office', what: 'Two flasks of ichor', short: 'Canal, pit, Works', why: 'Weighed and paid on the spot.', pay: '91s', rep: 2, market: '60s', where: 'The canal, the pit, The Works', carry: 'One space in your pack', noise: 'Glass. It clinks when you run', img: 'img/Ichor.png', tilt: '1deg' },
+{ who: 'The Last Light', what: 'Three tins of beef', short: 'Homes, pubs, shops', why: 'The kitchen is down to turnips.', pay: '19s', rep: 2, market: '12s', where: 'Homes, pubs, shops', carry: 'One and a half spaces', noise: 'A dull knock', img: 'img/Canteen.png', tilt: '.8deg' },
+{ who: 'The Company', what: 'A pressure gauge', short: 'The Works, the pit', why: 'The winding house needs one that works.', pay: '29s', rep: 2, market: '18s', where: 'The Works, the pit', carry: 'Half a space', noise: 'Slight', img: 'img/Watch.png', tilt: '-.9deg' }];
+const s = this.state, d = all[s.sel];
+return { ...d, action: s.taken[s.sel] ? 'PUT IT BACK' : 'TAKE THIS ON', count: s.taken.filter(Boolean).length,
+toggle: () => this.setState({ taken: s.taken.map((t, i) => (i === s.sel ? !t : t)) }),
+list: all.map((x, i) => ({ ...x, i, on: i === s.sel, taken: s.taken[i], ring: i === s.sel ? '3px solid #e0b05a' : 'none', pick: () => this.setState({ sel: i }) })) };
+}
+}
+</script>
+</body>
+</html>

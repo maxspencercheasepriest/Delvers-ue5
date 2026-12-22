@@ -50,6 +50,7 @@ class Held:
         self.put("Lamp", HL.LAMP + (0., 0., 0.))
         self.put("Flash", (HL.MUZZLE[0] + 10., 0., HL.MUZZLE[2], 0., 0., 0.))
         self.put("FlashLight", (HL.MUZZLE[0] + 25., 0., HL.MUZZLE[2] + 5., 0., 0., 0.))
+        self.draw()
         self.ink = {}
         for c in HL.CARDS:
             a = self.parts.get("Hud_" + c[0])
@@ -62,8 +63,17 @@ class Held:
         for i in range(PUFFS):
             m = self.parts["Dust%d" % i].static_mesh_component
             self.cloud.append(m.create_dynamic_material_instance(0, m.get_material(0), "None"))
+
+    def draw(self):
         for n in ("Rifle_Body", "Rifle_Vial", "Rifle_Cloth", "Rifle_Lever", "Rifle_Block", "Rifle_Trigger", "Hand_L", "Hand_R"):
             self.show(n, True)
+        self.show("Lamp", self.lit)
+
+    def stow(self):
+        """Puts everything out of sight while the menu is up. Marks on the walls stay."""
+        for n in self.parts:
+            if not n.startswith("Hole"):
+                self.show(n, False)
 
     # ---- small helpers
     def show(self, name, on):

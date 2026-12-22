@@ -1,0 +1,48 @@
+"""Turns the menu screens in Art/Menu/src into see-through pictures plus Menu.json, which says what goes where and what can be clicked.
+Each panel is shot once for every way it can look, and identical ones are shared.  python3 Art/menu_art.py  (needs Playwright's Chromium)"""
+import glob, hashlib, io, itertools, json, os
+from PIL import Image
+from playwright.sync_api import sync_playwright
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = HERE + "/Menu/"; W, H, SHARP, PAD = 1600, 900, 1.35, 46
+NAMES = ("baker", "marine", "explorer"); BITS = list(itertools.product((0, 1), repeat=4))
+STATES = [("choose", k, dict(who=k)) for k in NAMES] + [("main", f"{w}:{''.join(map(str, b))}", dict(who=w, taken=list(b))) for w in NAMES + ("scrapper",) for b in BITS] \
+    + [("delvers", f"{o}:{w}", dict(own=o, who=w)) for o in NAMES for w in NAMES + ("scrapper",)] + [("requests", f"{s}:{''.join(map(str, b))}", dict(sel=s, taken=[bool(x) for x in b])) for s in range(4) for b in BITS]
+JS = r"""
+class DCLogic { setState() {} }
+const src = document.querySelector('script[data-dc-script]').textContent, holder = document.querySelector('x-dc'), helmet = holder.querySelector('helmet'); document.head.append(...helmet.childNodes); helmet.remove();
+const T = document.createElement('template'); T.innerHTML = holder.innerHTML; const C = new Function('DCLogic', src + '; return Component')(DCLogic);
+const get = (p, s) => p.trim().split('.').reduce((o, k) => (o == null ? o : o[k]), s), fill = (t, s) => t.replace(/\{\{([^}]+)\}\}/g, (_, p) => { const v = get(p, s); return v == null ? '' : v; });
+function grow(n, s, to) {
+  if (n.nodeType === 3) return to.append(fill(n.data, s)); if (n.nodeType !== 1) return;
+  const raw = (a) => get(n.getAttribute(a).replace(/[{}]/g, ''), s), tag = n.tagName.toLowerCase();
+  if (tag === 'sc-for') return raw('list').forEach((x) => n.childNodes.forEach((c) => grow(c, { ...s, [n.getAttribute('as')]: x }, to))); if (tag === 'sc-if') return raw('value') && n.childNodes.forEach((c) => grow(c, s, to));
+  const e = document.createElement(tag); for (const a of n.attributes) if (!/^onclick$/i.test(a.name)) e.setAttribute(a.name, fill(a.value, s)); n.childNodes.forEach((c) => grow(c, s, e)); to.append(e); }
+window.show = async (state) => { const c = new C(); c.props = {}; c.state = state; holder.innerHTML = ''; T.content.childNodes.forEach((n) => grow(n, c.renderVals(), holder));
+  await Promise.all([...document.images].map((i) => i.decode().catch(() => 0))); await document.fonts.ready; const box = (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }, segs = {};
+  document.querySelectorAll('[data-seg]').forEach((e) => { const k = e.dataset.seg, r = box(e), o = segs[k]; if (!o) segs[k] = { r, html: e.outerHTML }; else { const x = Math.min(o.r[0], r[0]), y = Math.min(o.r[1], r[1]); o.r = [x, y, Math.max(o.r[0] + o.r[2], r[0] + r[2]) - x, Math.max(o.r[1] + o.r[3], r[1] + r[3]) - y]; o.html += e.outerHTML; } });
+  return { segs, spots: [...document.querySelectorAll('[data-act]')].filter((e) => e.dataset.act).map((e) => [e.dataset.act, ...box(e).map(Math.round)]) }; };
+const st = document.createElement('style'); st.textContent = 'x-dc.one *{visibility:hidden} x-dc.one .lit, x-dc.one .lit *{visibility:visible}'; document.head.append(st);
+window.only = (k) => { holder.className = 'one'; document.querySelectorAll('[data-seg]').forEach((e) => e.classList.toggle('lit', e.dataset.seg === k)); };
+"""
+def main():
+    for f in glob.glob(OUT + "T_Menu_*.png"): os.remove(f)
+    done, screens = {}, {}
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome") if os.path.exists("/usr/bin/google-chrome") else None); now, page = None, None
+        for screen, key, state in STATES:
+            if screen != now: page = b.new_page(viewport=dict(width=W, height=H), device_scale_factor=SHARP); page.goto(f"file://{OUT}src/{screen}.html"); page.add_script_tag(content=JS); now = screen
+            r = page.evaluate("s => show(s)", state); cards = []
+            for k, s in sorted(r["segs"].items(), key=lambda q: q[0] != "shade"):  # shading goes underneath
+                h = hashlib.md5((screen * (k == "shade") + k + s["html"] + str(s["r"])).encode()).hexdigest()
+                if h not in done:
+                    x, y, w, t = s["r"]; x0, y0, x1, y1 = max(0, int(x - PAD)), max(0, int(y - PAD)), min(W, int(x + w + PAD)), min(H, int(y + t + PAD)); page.evaluate("k => only(k)", k)
+                    i = Image.open(io.BytesIO(page.screenshot(omit_background=True, clip=dict(x=x0, y=y0, width=x1 - x0, height=y1 - y0)))).convert("RGBA"); q = i.getchannel("A").getbbox() or (0, 0, 4, 4); i = i.crop(q)
+                    if k == "shade" and screen != "requests": i = i.resize((i.width // 3, i.height // 3), Image.LANCZOS)
+                    data = hashlib.md5(i.tobytes() + str(i.size).encode()).hexdigest()[:10]; n = "T_Menu_" + data; i.save(OUT + n + ".png"); done[h] = [n, *(round(v, 2) for v in (x0 + q[0] / SHARP, y0 + q[1] / SHARP, (q[2] - q[0]) / SHARP, (q[3] - q[1]) / SHARP))]
+                cards.append(done[h])
+            screens[screen + "/" + key] = dict(cards=cards, spots=r["spots"])
+        b.close()
+    c = Image.new("RGBA", (96, 96)); from PIL import ImageDraw, ImageFilter
+    d = ImageDraw.Draw(c); d.polygon([(8, 6), (8, 74), (27, 58), (40, 88), (53, 82), (40, 53), (64, 51)], (226, 206, 160, 255), (30, 18, 8, 255), 5); c.save(OUT + "T_Menu_Cursor.png"); Image.new("RGBA", (8, 8), (255, 214, 140, 255)).save(OUT + "T_Menu_Glow.png")
+    json.dump(screens, open(OUT + "Menu.json", "w"), separators=(",", ":")); f = glob.glob(OUT + "T_*.png"); print(len(screens), "states,", len(f), "pictures,", sum(map(os.path.getsize, f)) // 1024, "KB, most cards", max(len(s["cards"]) for s in screens.values()))
+if __name__ == "__main__": main()

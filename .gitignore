@@ -7,3 +7,6 @@ DerivedDataCache/
 
 Sim/out/
 __pycache__/
+
+# Epic's mannequins: copied from the engine on each machine, not ours to share
+Content/Characters/

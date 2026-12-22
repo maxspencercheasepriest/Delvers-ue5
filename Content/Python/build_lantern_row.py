@@ -2,11 +2,13 @@
 tagged KitBuilt. Runs by itself the first time the project opens (see init_unreal.py). No C++ or Visual Studio needed.
 To run it by hand: Tools > Execute Python Script, and pick this file."""
 import os
+import shutil
 import sys
 import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hud_layout as HL
+import menu_layout as ML
 
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 ART, KIT = os.path.join(ROOT, "Art"), "/Game/Kit"
@@ -61,10 +63,22 @@ def small_things():
             tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
             tex.set_editor_property("srgb", True)
             EAL.save_loaded_asset(tex)
+    for f in sorted(os.listdir(os.path.join(ART, "Menu"))):
+        if f.endswith(".png"):
+            yield "Menu: " + f[7:13]
+            import_file(os.path.join(ART, "Menu", f), KIT + "/Menu")
+            tex = EAL.load_asset(f"{KIT}/Menu/{f[:-4]}")
+            for k, v in dict(compression_settings=unreal.TextureCompressionSettings.TC_EDITOR_ICON, mip_gen_settings=unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS, srgb=True).items():
+                tex.set_editor_property(k, v)
+            EAL.save_loaded_asset(tex)
     for f in sorted(os.listdir(os.path.join(ART, "Sounds"))):
         if f.endswith(".wav"):
             yield "Sounds: " + f
             import_file(os.path.join(ART, "Sounds", f), KIT + "/Sounds")
+            if f == "Menu_Music.wav":
+                tune = EAL.load_asset(KIT + "/Sounds/Menu_Music")
+                tune.set_editor_property("looping", True)
+                EAL.save_loaded_asset(tune)
 
 
 def new_material(name):
@@ -169,7 +183,7 @@ def screen_materials():
     join(slice_, "", pic, "")
     # Divided by the exposure, so the display is equally bright in the dark and in daylight.
     MEL.connect_material_property(pair(h, E.MaterialExpressionDivide, pic, "RGB", add(h, E.MaterialExpressionEyeAdaptation, -600, 600), "", -250, 0), "", P.MP_EMISSIVE_COLOR)
-    MEL.connect_material_property(pair(h, MUL, pic, "A", mask, "R", -250, 250), "", P.MP_OPACITY)
+    MEL.connect_material_property(pair(h, MUL, pair(h, MUL, pic, "A", mask, "R", -400, 250), "", number(h, "Faint", 1., 450), "", -250, 250), "", P.MP_OPACITY)
     MEL.recompile_material(h)
 
     x = new_material("M_Fx")
@@ -191,19 +205,87 @@ def screen_materials():
     for q in (h, x, d):
         EAL.save_loaded_asset(q)
 
-    def make(name, parent, pictures, scalars=()):
+    def make(name, parent, pictures, scalars=(), menu={}):
         path = f"{KIT}/Hud/{name}"
         i = EAL.load_asset(path) if EAL.does_asset_exist(path) else tools.create_asset(name, KIT + "/Hud", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(i, parent)
         for k, t in pictures.items():
             MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Hud/{t}"))
+        for k, t in menu.items():
+            MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Menu/{t}"))
         for k, v in dict(scalars).items():
             MEL.set_material_instance_scalar_parameter_value(i, k, v)
         EAL.save_loaded_asset(i)
     for n in sorted({c[1] for c in HL.CARDS}):
         make("MI_Hud_" + n, h, {"Picture": "T_Hud_" + n, "Mask": "T_Hud_Fade" if n == "Compass" else "T_Hud_White"})
+    for n, t in (("MI_Panel", "T_Menu_Glow"), ("MI_Pointer", "T_Menu_Cursor"), ("MI_Glow", "T_Menu_Glow")):
+        make(n, h, {"Mask": "T_Hud_White"}, {"Faint": .10 if n == "MI_Glow" else 1.}, menu={"Picture": t})
     make("MI_Smoke", x, {"Picture": "T_Fx_Smoke"}, {"Glow": .035})
     make("MI_Flash", x, {"Picture": "T_Fx_Flash"}, {"Glow": 40.})
+
+
+def mannequins():
+    """Unreal's own people. If the project hasn't got them, they are copied from the Third Person template that comes with Unreal.
+    They belong to Epic, so they stay out of Git. Returns (man, woman, standing still), any of which can be None."""
+    home = "/Game/Characters/Mannequins"
+    names = lambda where: {a.split(".")[-1]: a for a in EAL.list_assets(where, True, False)} if EAL.does_directory_exist(where) else {}
+    have = names(home)
+    if not any(n.startswith("SKM_Manny") for n in have):
+        templates = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.engine_dir()), "..", "Templates", "TemplateResources")
+        for at, _, files in os.walk(templates):
+            if any(f.startswith("SKM_Manny") and f.endswith(".uasset") for f in files) and "Mannequins" in at.replace("\\", "/").split("/"):
+                root = at.replace("\\", "/").rsplit("/Mannequins", 1)[0] + "/Mannequins"
+                shutil.copytree(root, os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir()), "Characters", "Mannequins"), dirs_exist_ok=True)
+                unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous([home], True)
+                have = names(home)
+                break
+    pick = lambda *wanted: next((EAL.load_asset(have[w]) for w in wanted if w in have), None)
+    man, woman = pick("SKM_Manny", "SKM_Manny_Simple"), pick("SKM_Quinn", "SKM_Quinn_Simple")
+    still = pick("MM_Idle", "MF_Idle", "MM_Unarmed_Idle_Ready", "MF_Unarmed_Idle_Ready", "Idle")
+    if not man:  # the older grey one that is always inside the engine
+        old = "/Engine/Tutorial/SubEditors/TutorialAssets/Character/"
+        man, still = [EAL.load_asset(old + n) if EAL.does_asset_exist(old + n) else None for n in ("TutorialTPP", "Tutorial_Idle")]
+    if not man:
+        unreal.log_warning("Kit: no Unreal mannequin found, so the menu will be empty of people. Add the Third Person content pack and rebuild.")
+    return man, woman or man, still
+
+
+def menu(spawn, name):
+    """The menu's camera, people, lights and cards, hidden until menu.py wants them."""
+    at, (pitch, yaw) = ML.VIEW[name]
+    def tag(a, n):
+        a.set_editor_property("tags", ["KitBuilt", n, "Menu"])
+        a.set_editor_property("hidden", True)
+        return a
+    cam = tag(spawn(unreal.CameraActor, unreal.Vector(*at), unreal.Rotator(roll=0, pitch=pitch, yaw=yaw), "Menu_Camera", "Menu"), "Camera").camera_component
+    cam.set_editor_property("field_of_view", ML.SEE)
+    cam.set_editor_property("constrain_aspect_ratio", False)
+    man, woman, still = mannequins()
+    for i, body in enumerate((man, man, woman)):
+        a = tag(spawn(unreal.SkeletalMeshActor, unreal.Vector(0, 0, -3000), None, "Menu_Man%d" % i, "Menu"), "Man%d" % i)
+        c = a.skeletal_mesh_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        if body:
+            c.set_skinned_asset_and_update(body)
+        if body and still:
+            c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+            c.override_animation_data(still, True, True, .9 * i, 1. - .07 * i)  # out of step with each other
+    for n, candela, colour in (("Key0", ML.KEY, (255, 190, 130)), ("Key1", ML.KEY, (255, 190, 130)), ("Key2", ML.KEY, (255, 190, 130)), ("Rim", ML.RIM, (150, 185, 225))):
+        c = tag(spawn(unreal.PointLight, unreal.Vector(0, 0, -3000), None, "Menu_" + n, "Menu"), n).point_light_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=candela, light_color=unreal.Color(r=colour[0], g=colour[1], b=colour[2], a=255), attenuation_radius=420., source_radius=18., cast_shadows=True).items():
+            c.set_editor_property(k, v)
+    for n, order in [("Card%d" % i, 200 + i) for i in range(10)] + [("CardGlow", 230), ("CardPointer", 240)]:
+        a = tag(spawn(unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Menu_" + n, "Menu"), n)
+        c = a.static_mesh_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Hud_Card"))
+        c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        c.set_editor_property("cast_shadow", False)
+        c.set_material(0, EAL.load_asset(f"{KIT}/Hud/MI_{'Glow' if n == 'CardGlow' else 'Pointer' if n == 'CardPointer' else 'Panel'}"))
+        c.set_editor_property("translucency_sort_priority", order)
+        a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
 
 
 def held(spawn):
@@ -425,6 +507,7 @@ def level(layout, MAP, start, facing, daylight):
     pp.set_editor_property("settings", s)
     spawn(unreal.PlayerStart, unreal.Vector(*start), unreal.Rotator(roll=0., pitch=0., yaw=float(facing)), "Start", "Gameplay")
     held(spawn)
+    menu(spawn, MAP.split("/")[-1])
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     world.get_world_settings().set_editor_property("default_game_mode", walk_mode())
     if not les.save_current_level():
@@ -434,7 +517,7 @@ def level(layout, MAP, start, facing, daylight):
 def build():
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     unreal.SystemLibrary.execute_console_command(world, "Interchange.FeatureFlags.Import.FBX 0")
-    total = sum(len([f for f in os.listdir(os.path.join(ART, d)) if f.endswith(e)]) for d, e in (("Textures", ".png"), ("Hud", ".png"), ("Sounds", ".wav"))) + len(models()) + 1 + len(MAPS)
+    total = sum(len([f for f in os.listdir(os.path.join(ART, d)) if f.endswith(e)]) for d, e in (("Textures", ".png"), ("Hud", ".png"), ("Menu", ".png"), ("Sounds", ".wav"))) + len(models()) + 1 + len(MAPS)
     with unreal.ScopedSlowTask(total, "Building Delvers. This is only slow the first time.") as task:
         task.make_dialog(False)
         for step in textures():

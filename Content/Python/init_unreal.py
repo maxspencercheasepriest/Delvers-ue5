@@ -22,16 +22,18 @@ def key(name):
     return k
 
 
-KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton")}
+KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "Enter")}
 
 
 def fingerprint():
     h = hashlib.md5()
-    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py"), os.path.join(ROOT, "Content", "Python", "hud_layout.py")):
+    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py"), os.path.join(ROOT, "Content", "Python", "hud_layout.py"), os.path.join(ROOT, "Content", "Python", "menu_layout.py")):
         with open(f, "rb") as g:
             h.update(g.read())
-    for d in ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds"):
+    for d in ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds", "Menu"):
         for f in sorted(os.listdir(os.path.join(ROOT, "Art", d))):
+            if not os.path.isfile(os.path.join(ROOT, "Art", d, f)):
+                continue
             with open(os.path.join(ROOT, "Art", d, f), "rb") as g:  # contents, not size: a flipped face doesn't change the size
                 h.update(f.encode() + hashlib.md5(g.read()).digest())
     return h.hexdigest()
@@ -57,7 +59,7 @@ def first_open():
         os.makedirs(os.path.dirname(STAMP), exist_ok=True)
         with open(STAMP, "w") as f:
             f.write(now)
-        tell("Delvers is ready.\n\nYou start on the surface. Go down the stairs into The Delve and stand in the lift: it takes you to Lantern Row. The Works is through the iron gate behind you there, and the cathedral is through the gate at the far end. The lift at the bottom of the pit brings you back up.\n\nPress Play at the top, then click in the view.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nLeft mouse to fire, right mouse to aim, R to load the next round, F for your lantern, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
+        tell("Delvers is ready.\n\nPress Play and you get the menu: choose a Delver, then Deploy takes you to Lantern Row. Press M at any time to open or close the menu; close it on the surface to walk round the square and take the lift down yourself. The Works is through the iron gate behind you there, and the cathedral is through the gate at the far end. The lift at the bottom of the pit brings you back up.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nLeft mouse to fire, right mouse to aim, R to load the next round, F for your lantern, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
     except Exception:
         text = traceback.format_exc()
         os.makedirs(os.path.dirname(ERRORS), exist_ok=True)
@@ -70,6 +72,7 @@ def first_open():
 class Walker:
     def __init__(self):
         self.pawn, self.jumping, self.crouching, self.held = None, False, False, None
+        self.menu, self.asked = None, False  # asked: the menu has had its turn since you pressed Play
 
     def setup(self, pawn):
         move = pawn.get_editor_property("character_movement")
@@ -84,6 +87,29 @@ class Walker:
         self.pawn, self.jumping, self.crouching = pawn, False, False
         self.start, self.riding = pawn.get_actor_location(), 0
         self.held = None
+        self.menu_key = True
+
+    def open_menu(self, world, pc, pawn, name):
+        """If anything about the menu fails you go straight to walking."""
+        self.asked = True
+        try:
+            import menu
+            m = menu.Menu(world, pc, pawn, name)
+            self.menu = m if m.ok else None
+            if not m.ok:
+                unreal.log_warning("No menu in this map yet: rebuild it to get one.")
+            elif self.held:
+                self.held.stow()
+        except Exception:
+            self.menu_failed()
+
+    def menu_failed(self):
+        unreal.log_error("The menu stopped working. Send Claude this:\n" + traceback.format_exc())
+        try:
+            self.menu.close()
+        except Exception:
+            pass
+        self.menu = None
 
     def hold(self, world, pc, pawn, name):
         """Picks up the rifle. If anything about it fails you can still walk."""
@@ -109,9 +135,32 @@ class Walker:
             return
         if pawn != self.pawn:
             self.setup(pawn)
+            self.menu = None
         if pawn.get_actor_location().z < -1650.:  # fell through something: back to the start
             pawn.set_actor_location(self.start, False, True)
         name = str(unreal.GameplayStatics.get_current_level_name(world, True))
+        down = lambda *names: any(pc.is_input_key_down(KEYS[n]) for n in names)
+        m = down("M")
+        if not self.asked or (m and not self.menu_key and not self.menu):
+            self.menu_key = True
+            self.open_menu(world, pc, pawn, name)
+        if self.menu:
+            dx, dy = pc.get_input_mouse_delta()
+            try:
+                out = self.menu.tick(dt, down, dx, dy)
+                if out != "stay":
+                    self.menu.close()
+                    self.menu, self.menu_key = None, True
+                    if self.held:
+                        self.held.draw()
+                    if out == "exit":
+                        unreal.SystemLibrary.quit_game(world, pc, unreal.QuitPreference.QUIT, False)
+                    elif out == "deploy" and name == "Surface":
+                        unreal.GameplayStatics.open_level(world, LIFTS["Surface"][1])
+            except Exception:
+                self.menu_failed()
+            return
+        self.menu_key = m
         if name in LIFTS:
             (x, y, z), there = LIFTS[name]
             at = pawn.get_actor_location()
@@ -120,7 +169,6 @@ class Walker:
             if self.riding == 40:  # stand in the cage for a moment and it takes you
                 unreal.GameplayStatics.open_level(world, there)
                 return
-        down = lambda *names: any(pc.is_input_key_down(KEYS[n]) for n in names)
         dx, dy = pc.get_input_mouse_delta()
         look = pc.get_control_rotation()
         pitch = (look.pitch + 180.) % 360. - 180.
@@ -173,8 +221,12 @@ def tick(dt):
         return
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world()
     if not world:
-        walker.pawn = None
+        walker.pawn, walker.menu = None, None
+        state["away"] = state.get("away", 0) + 1
+        if state["away"] > 20:  # really stopped, not just between two maps
+            walker.asked = False
         return
+    state["away"] = 0
     try:
         walker.tick(world, dt)
     except Exception:
