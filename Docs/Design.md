@@ -28,6 +28,8 @@ Pictures in `Docs/Preview/menu_screens.jpg`, layout source in `Docs/Menus`. Not 
 - **Choose your first Delver:** Baker, Marine or Explorer.
 - **Delvers:** who you can send, with experience, traits and scars, plus who is still locked and the free Scrapper.
 - **Requests:** a noticeboard of the week's four, with where to look, what it pays, how much room it takes and how much noise it makes.
+- **The characters are live, animated 3D models, not pictures.** The same model you play as, standing in a real 3D set (Company Square, The Works), breathing and shifting,
+  wearing the equipment and scars they actually have. Picking someone else has them step forward. The cut-outs in the pictures only mark where they stand.
 - Traits, scars, prices and unlock terms on these are examples. Requests, givers and reasons come from `Core/DelveLoot.h`.
 
 ## Sound
