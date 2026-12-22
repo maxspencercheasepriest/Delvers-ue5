@@ -25,7 +25,7 @@ def walk(start):
         c = q.popleft(); z = seen[c][0]
         for i, d in enumerate(DIRS):
             nx, ny = c[0] + int(d.x), c[1] + int(d.y); X, Y = nx * G, ny * G
-            if not (-96 < X < 60 and -24 < Y < 22): continue
+            if not (-96 < X < (80 if SURFACE else 60) and (-32 if SURFACE else -24) < Y < (40 if SURFACE else 22)): continue
             f = floor_at(X, Y, z)
             if f is None or not fits(X, Y, f): continue
             n = (nx, ny, round(f / .4))

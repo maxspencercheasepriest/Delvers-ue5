@@ -751,6 +751,8 @@ def Works_Gable(p): p.face([(-12.4, 0, 0), (12.4, 0, 0), (0, 0, 3.6)], "Brick", 
 @piece
 def Works_Water(p): p.face([(-16, -12, 0), (16, -12, 0), (16, 12, 0), (-16, 12, 0)], "Water", 1, both=False)
 @piece
+def Sill(p): p.box((0, .4, -.03), (4, .9, .1), "Stone", bev=.005, shade=.7)
+@piece
 def Water_Tile(p): p.face([(-2, -2, 0), (2, -2, 0), (2, 2, 0), (-2, 2, 0)], "Water", 1, both=False)
 @piece
 def Works_Corner(p):
@@ -895,7 +897,8 @@ def Depot_Bay(p):
 def Depot_Centre(p):
     """The Depot's entrance block: 12 m wide, 16 m to the point of the pediment."""
     p.wall(12, 6, (0, 3.2, 0, 3.0, True), "Stone", 1.0); p.wall(12, 8, (0, 3.0, 1.0, 4.4, True), "Stone", 1.0, z=6); p.window(0, 3.0, 1.0, 4.4, True, z=6, back=.5, cols=6); p.arch(0, 1.6, 3.0, .5, .14, .5, 17); p.arch(0, 1.5, 4.4, .44, .14, .5, 15, z=6)
-    p.box((0, .7, 2.3), (3.2, .1, 4.8), "Panel"); [p.box((q * .78, .62, 1.5), (1.4, .06, 2.8), "Planks", bev=.02) for q in (-1, 1)]; p.box((0, .6, 3.05), (3.2, .16, .16), "Planks", bev=.02); [p.box((q * 5.75, 1.6, 7), (.5, 2.6, 14), "Stone", bev=.03) for q in (-1, 1)]
+    [p.box((q * 1.52, 1.75, 1.85), (.09, 1.5, 2.8), "Panel", bev=.02) for q in (-1, 1)]; p.box((0, .6, 3.4), (3.2, .16, .16), "Planks", bev=.02); p.box((0, .3, .22), (5.0, 1.5, .46), "Stone", bev=.01);  # doors stand open
+    [p.box((q * 5.75, 1.6, 7), (.5, 2.6, 14), "Stone", bev=.03) for q in (-1, 1)]
     for x in (-5.3, -2.7, 2.7, 5.3): p.lathe((x, -.45, 0), [(.62, 0), (.62, .9), (.5, .95), (.44, 1.1), (.40, 6), (.36, 12.2), (.5, 12.4), (.56, 12.8), (.56, 13.0)], "Stone", 18)
     for z, h, d in ((6, .3, .5), (13.1, .5, 1.5), (13.6, .3, 1.9)): p.box((0, 1 - d + .1, z), (12.4, d * 1.4, h), "Stone", bev=.05)
     p.face([(-6.2, -.5, 13.7), (6.2, -.5, 13.7), (0, -.5, 16)], "Stone", .85); [p.beam((q * 6.4, -.6, 13.75), (0, -.6, 16.15), .6, "Stone", .34) for q in (-1, 1)]; crest(p, (0, -.56, 14.65), .5)
@@ -1061,6 +1064,177 @@ def Sky_Dome(p):
     n, m, R = 48, 12, 150; q = lambda i, j: V((cos(2 * pi * i / n) * cos(e(j)), sin(2 * pi * i / n) * cos(e(j)), sin(e(j)))) * R; e = lambda j: -.1 + (pi / 2 + .1) * j / m
     for i in range(n):
         for j in range(m): a = [q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)]; a = a[:3] if j == m - 1 else a; uvs = [(k[0] / 170 + .5, k[1] / 170 + .5) if 0 else ((i + u) / 12, ((j + v) / m) ** .8 * 1.6) for k, (u, v) in zip(a, ((0, 0), (1, 0), (1, 1), (0, 1)))]; sh = lambda j: 1.25 - .55 * (j / m) ** .6; p._add(a[::-1], "Sky", [sh(j), sh(j), sh(j + 1), sh(j + 1)][:len(a)][::-1], True, uvs[::-1])
+# ---------------------------------------------------------------- The surface: goods yard, back lane, shops and the Depot hall
+@piece
+def Rail_Wide(p):
+    """4 m of standard-gauge line set in the ground."""
+    for i in range(5): p.box((-1.6 + i * .8, 0, .02), (.26, 2.5, .14), "Planks", (0, 0, p.rnd.uniform(-2, 2)), .02, wob=.01)
+    for q in (-1, 1): p.box((0, q * .74, .2), (4, .08, .06), "Iron", bev=.012); p.box((0, q * .74, .14), (4, .03, .12), "Iron"); p.box((0, q * .74, .1), (4, .15, .02), "Iron")
+def wheel(p, x, y, r, spokes=10):
+    s = -1 if y < 0 else 1; q = lambda a, k, e=0: V((x + cos(a) * k, y + e, r + sin(a) * k)); n = 28
+    for i in range(n): p.beam(q(i * 2 * pi / n, r - .05), q((i + 1) * 2 * pi / n, r - .05), .10, "Iron", .13)
+    for i in range(spokes): p.beam(q(i * 2 * pi / spokes, .1), q(i * 2 * pi / spokes, r - .06), .05, "Iron", .07)
+    p.tube([(x, y - .1, r), (x, y + .12 * s, r)] if s > 0 else [(x, y + .1, r), (x, y - .12, r)], .12, "Iron", 14)
+@piece
+def Locomotive(p):
+    """Company goods engine, 8.4 m over the buffers, facing +X. Stands on its rails: origin on the rail head."""
+    p.box((0, 0, 1.12), (7.4, 1.9, .26), "Iron", bev=.03); p.tube([(-1.2, 0, 2.1), (3.1, 0, 2.1)], .78, "Gunmetal", 32); p.tube([(3.1, 0, 2.1), (3.5, 0, 2.1), (3.56, 0, 2.1)], [.84, .84, .78], "Iron", 32); p.tube([(3.56, 0, 2.1), (3.62, 0, 2.1)], .60, "Gunmetal", 28)
+    for x in (-1.1, .3, 1.7, 3.0): p.tube([(x - .05, 0, 2.1), (x + .05, 0, 2.1)], .81, "Iron", 32)
+    p.lathe((3.0, 0, 2.8), [(.34, 0), (.24, .12), (.21, .3), (.23, 1.0), (.32, 1.06), (.33, 1.16), (.24, 1.2), (.2, 1.0), (.0, .9)], "Iron", 24); p.lathe((1.2, 0, 2.8), [(.38, 0), (.32, .14), (.32, .4), (.24, .58), (.0, .66)], "OldBrass", 24); p.lathe((-.3, 0, 2.82), [(.18, 0), (.14, .1), (.14, .3), (.2, .34), (.06, .46), (0, .46)], "OldBrass", 16)
+    for q in (-1, 1):  # side tanks, cab sides, wheels and motion
+        p.box((.55, q * .98, 1.85), (2.9, .34, 1.15), "Gunmetal", bev=.03); p.box((-2.35, q * 1.12, 1.75), (2.2, .06, 1.1), "Gunmetal", bev=.01); [p.box((x, q * 1.12, 2.75), (.12, .06, 1.0), "Gunmetal") for x in (-3.4, -1.3)]
+        for x, r in ((-2.4, .62), (-.6, .62), (1.2, .62)): wheel(p, x, q * .76, r)
+        p.beam((-2.4, q * .98, .42), (1.2, q * .98, .42), .09, "Bright", .12); p.beam((1.2, q * 1.02, .42), (2.9, q * 1.02, .82), .07, "Bright", .09); p.tube([(2.5, q * .98, .84), (3.5, q * .98, .84)], .24, "Iron", 18)
+        p.tube([(3.68, q * .7, 1.1), (3.95, q * .7, 1.1), (4.0, q * .7, 1.1)], [.07, .07, .2], "Iron", 14); p.tube([(-3.68, q * .7, 1.1), (-3.95, q * .7, 1.1), (-4.0, q * .7, 1.1)], [.07, .07, .2], "Iron", 14)
+        p.tube([(-1.2, q * .86, 2.72), (3.3, q * .82, 2.72)], .022, "OldBrass", 8)
+        for r, t in ((.16, "Iron"),): p.box((3.74, q * .62, 2.95), (.16, .22, .3), t, bev=.02)
+    p.box((3.72, 0, 1.12), (.12, 2.1, .4), "Cloth", bev=.02); p.box((-3.72, 0, 1.12), (.12, 2.1, .4), "Cloth", bev=.02); p.box((3.83, 0, 2.95), (.02, .14, .18), "Lamp", bev=.004)
+    p.box((-1.28, 0, 2.7), (.08, 2.3, 1.3), "Gunmetal", bev=.01); [p.tube([(-1.22, q * .72, 2.9), (-1.2, q * .72, 2.9)], .2, "Pane" if 0 else "Glass", 18) for q in (-1, 1)]; p.box((-3.5, 0, 1.9), (.5, 2.2, 1.5), "Gunmetal", bev=.02)
+    for i in range(8): a, b = -1.25 + i * .3125, -1.25 + (i + 1) * .3125; z = lambda y: 3.42 - .16 * (y / 1.25) ** 2; p.box((-2.4, (a + b) / 2, z((a + b) / 2)), (2.6, .33, .05), "Gunmetal", (-math.degrees(math.atan(.256 * (a + b) / 2)), 0, 0), .008)
+    p.box((-2.3, 0, 1.3), (2.3, 2.1, .08), "Planks"); p.face([(-1.35, -.3, 1.7), (-1.35, .3, 1.7), (-1.35, .3, 2.05), (-1.35, -.3, 2.05)], "Window", 1.2); p.text("C.S.C.", (.55, -1.17, 1.95), .5); p.text("No. 7", (.55, -1.17, 1.5), .28)
+def wagon(p, load):
+    p.box((0, 0, 1.0), (5.0, 2.1, .2), "Planks", bev=.02); [p.box((0, q * .8, .86), (5.2, .14, .26), "Iron") for q in (-1, 1)]
+    for x in (-1.5, 1.5): [wheel(p, x, q * .76, .45, 8) for q in (-1, 1)]; [p.box((x, q * .92, .5), (.5, .16, .34), "Iron", bev=.03) for q in (-1, 1)]
+    for q in (-1, 1): [p.box((0, q * 1.06, 1.22 + i * .24), (5.0, .07, .225), "Planks") for i in range(4)]; [p.box((x, q * 1.12, 1.55), (.1, .05, 1.1), "Iron") for x in (-2.4, -.8, .8, 2.4)]; [p.box((q * 2.48, 0, 1.22 + i * .24), (.07, 2.1, .225), "Planks") for i in range(4)]; [p.tube([(q * 2.6, y, 1.0), (q * 2.85, y, 1.0), (q * 2.9, y, 1.0)], [.06, .06, .18], "Iron", 12) for y in (-.7, .7)]
+    if load == "ichor":
+        for x in (-1.6, 0, 1.6): p.lathe((x, 0, 1.1), [(.7, 0), (.7, 1.5), (.55, 1.75), (.2, 1.85), (.2, 2.0), (0, 2.0)], "Plate", 24); [p.tube([(x, 0, 1.1 + z - .04), (x, 0, 1.1 + z + .04)], .73, "Iron", 24) for z in (.2, .85, 1.4)]; p.box((x, -.71, 1.95), (.12, .06, .5), "Lamp", bev=.01)
+    else:
+        for i in range(34): p.box((p.rnd.uniform(-2.1, 2.1), p.rnd.uniform(-.7, .7), 1.5 + p.rnd.uniform(0, .55)), [p.rnd.uniform(.35, .7) for _ in range(3)], "Planks", (p.rnd.uniform(-8, 8), p.rnd.uniform(-8, 8), p.rnd.uniform(0, 90)), .015)
+        p.box((0, 0, 1.25), (4.8, 1.9, .3), "Dark")
+@piece
+def Wagon_Crates(p): wagon(p, "crates")
+@piece
+def Wagon_Ichor(p): wagon(p, "ichor")
+@piece
+def Yard_Crane(p):
+    """Hand crane, 7 m jib. Turns on its base. Jib points along +X."""
+    p.lathe((0, 0, 0), [(1.1, 0), (1.1, .3), (.9, .36), (.9, .6), (.5, .7), (.34, 1.0), (.3, 3.4), (.36, 3.6), (0, 3.7)], "Iron", 24); a, b = V((.3, 0, 1.2)), V((5.2, 0, 6.4))
+    for q in (-.22, .22): p.beam(a + V((0, q, 0)), b + V((0, q * .4, 0)), .14, "Iron", .2, bev=.02); p.beam((-.1, q, 3.5), b + V((0, q * .4, 0)), .06, "Iron"); p.beam((-.1, q, 3.5), (-1.5, q, 1.1), .06, "Iron")
+    for i in range(1, 9): m = a.lerp(b, i / 9); w = .22 * (1 - .6 * i / 9); p.beam(m + V((0, -w, 0)), m + V((0, w, 0)), .06, "Iron")
+    p.box((-1.5, 0, 1.0), (1.2, 1.1, 1.0), "Iron", bev=.06); p.tube([(0, -.6, 1.9), (0, .6, 1.9)], .24, "Iron", 18); [p.tube([(0, q * .62, 1.9), (0, q * .7, 1.9)], .5, "Iron", 24) for q in (-1, 1)]; p.beam((0, -.78, 1.9), (.45, -.78, 1.9), .05, "Iron"); p.tube([(.45, -.78, 1.9), (.45, -1.1, 1.9)], .03, "Planks", 8)
+    p.tube([(5.2, -.16, 6.4), (5.2, .16, 6.4)], .26, "Iron", 18); p.tube([(0, 0, 2.15), (5.1, 0, 6.68)], .018, "Iron", 6); p.tube([(5.45, 0, 6.4), (5.45, 0, 2.9)], .02, "Iron", 6); p.box((5.45, 0, 2.75), (.24, .18, .36), "Iron", bev=.04); p.tube([(5.45, 0, 2.6), (5.45, 0, 2.4), (5.6, 0, 2.28), (5.5, 0, 2.14), (5.34, 0, 2.2)], [.04, .05, .055, .05, .02], "Iron", 8)
+@piece
+def Dock(p):
+    """Loading platform, 4 x 4 m, 1 m high. Front edge at y = 0."""
+    p.box((0, 2, .42), (4, 3.98, .9), "Brick", bev=.005, shade=.8); [p.box((-1.5 + i, .3, .93), (.985, .62, .16), "Stone", bev=.03, wob=.005) for i in range(4)]; [p.box((-1 + i * 2, 1.45 + j * 1.14, .92), (1.98, 1.13, .16), "Stone", bev=.015, wob=.004) for i in range(2) for j in range(3)]
+@piece
+def Dock_Steps(p): [p.box((0, .15 + i * .3, .1 + i * .2), (1.6, .32, .2 + i * .0), "Stone", bev=.02) for i in range(5)]; [p.box((q * .95, .75, .5), (.3, 1.5, 1.0), "Brick", bev=.01) for q in (-1, 1)]
+@piece
+def Canopy(p):
+    """8 m of platform roof, 7 m deep, on iron columns. Origin at platform level, front edge."""
+    for x in (-3.9, 0): [p.lathe((x, y, 0), [(.2, 0), (.2, .14), (.11, .24), (.09, 3.4), (.17, 3.6), (.2, 3.7)], "Iron", 12) for y in (1.2, 5.8)]; p.beam((x, -.3, 3.76), (x, 7.2, 3.76), .12, "Iron", .22); [p.beam((x, y, 2.9), (x, y + s * .9, 3.7), .06, "Iron") for y in (1.2, 5.8) for s in (-1, 1)]; p.box((x, 3.5, 4.3), (.1, .1, 1.0), "Iron"); [p.beam((x, 3.5, 4.85), (x, y, 3.85), .09, "Iron") for y in (-.3, 7.3)]
+    p.face([(-4, -.5, 3.9), (4, -.5, 3.9), (4, 3.5, 4.95), (-4, 3.5, 4.95)], "Corrugated", .8); p.face([(-4, 7.5, 3.9), (-4, 3.5, 4.95), (4, 3.5, 4.95), (4, 7.5, 3.9)], "Corrugated", .8)
+    for i in range(20): p.box((-3.8 + i * .4, -.5, 3.7), (.36, .04, .42 if i % 2 else .52), "Planks")
+@piece
+def Canopy_Island(p):
+    """8 m of roof for the island platform, 4.6 m deep. Origin at platform level, front edge."""
+    for x in (-3.9, 0):
+        [p.lathe((x, y, 0), [(.2, 0), (.2, .14), (.11, .24), (.09, 3.0), (.17, 3.2), (.2, 3.3)], "Iron", 12) for y in (1.3, 3.3)]; p.beam((x, -.9, 3.36), (x, 5.5, 3.36), .12, "Iron", .22); [p.beam((x, y, 2.5), (x, y + q * .8, 3.3), .06, "Iron") for y, q in ((1.3, -1), (3.3, 1))]; [p.beam((x, 2.3, 4.2), (x, y, 3.45), .09, "Iron") for y in (-.9, 5.5)]
+    p.face([(-4, -1, 3.5), (4, -1, 3.5), (4, 2.3, 4.3), (-4, 2.3, 4.3)], "Corrugated", .8); p.face([(-4, 5.6, 3.5), (-4, 2.3, 4.3), (4, 2.3, 4.3), (4, 5.6, 3.5)], "Corrugated", .8)
+    for y in (-1, 5.6): [p.box((-3.8 + i * .4, y, 3.3), (.36, .04, .42 if i % 2 else .52), "Planks") for i in range(20)]
+@piece
+def Buffer_Stop(p): [p.beam((q * .74, 0, 0), (q * .74, 0, 1.2), .2, "Planks") for q in (-1, 1)]; [p.beam((q * .74, 1.4, .1), (q * .74, .1, 1.1), .18, "Planks") for q in (-1, 1)]; p.box((0, -.08, 1.12), (2.4, .24, .34), "Cloth", bev=.03); p.box((0, .5, .3), (2.2, .5, .6), "Earth", bev=.1, wob=.05)
+@piece
+def Warehouse(p): warehouse(p, True)
+@piece
+def Warehouse_Shut(p): warehouse(p, False)
+def warehouse(p, lit):
+    """8 m warehouse bay, 12 m tall: cart doors below, a hoist and loading doors above."""
+    p.wall(8, 4.2, (0, 3.2, 0, 2.9, False), depth=.6); p.wall(8, 3.9, (0, 1.6, .1, 2.5, False), depth=.6, z=4.2); p.wall(8, 3.9, (0, 1.6, .1, 2.5, False), depth=.6, z=8.1)
+    p.box((0, .58, 6), (7.6, .06, 12), "Dark"); p.box((0, .3, -.02), (3.6, .8, .1), "Stone", bev=.01); p.box((0, -.04, 3.05), (3.9, .3, .34), "Stone", bev=.03); [p.box((q * .8, .3, 1.45), (1.58, .1, 2.9), "Planks", bev=.015, shade=.8) for q in (-1, 1)]; [p.beam((q * .12, .22, .3), (q * 1.45, .22, 2.6), .14, "Planks", .05) for q in (-1, 1)]; [p.box((q * .8, .23, z), (1.5, .05, .1), "Iron") for q in (-1, 1) for z in (.5, 2.4)]
+    for z in (4.2, 8.1):
+        p.box((0, .3, z + 1.3), (1.58, .08, 2.4), "Panel"); p.box((0, -.05, z + .02), (2.0, .5, .16), "Stone", bev=.03); p.box((0, -.04, z + 2.62), (2.1, .26, .26), "Stone", bev=.03)
+        for q in (-1, 1): p.box((q * 2.7, .02, z + .72), (1.4, .2, .12), "Stone", bev=.02); k = len(p.v); p.window(q * 2.7, 1.1, .8, 2.2, False, z=z, back=-.03, cols=3, sill=False, lit=lit and p.rnd.random() < .5); p.box((q * 2.7, -.05, z + 2.32), (1.4, .2, .2), "Stone", bev=.02)
+    p.box((0, -.9, 11.6), (.22, 2.4, .28), "Iron", bev=.02); p.beam((0, -.1, 10.9), (0, -1.6, 11.5), .1, "Iron"); p.tube([(0, -1.75, 11.45), (0, -1.75, 7.6)], .02, "Iron", 6); p.box((0, -1.75, 7.5), (.18, .16, .3), "Iron", bev=.04)
+    for q in (-1, 1): p.box((q * 3.85, -.05, 6), (.3, .34, 12), "Brick", bev=.01)
+    p.box((0, -.08, 11.85), (8, .5, .34), "Stone", bev=.04); p.box((0, 3, 12.4), (8, 6.2, .3), "Slate", (9, 0, 0), .02)
+# the Depot hall
+@piece
+def Hall_Floor(p): [p.box((-1.5 + i, .5 + j, -.05), (.99, .99, .1), "Stone" if (i + j) % 2 else "Slate", bev=.008, shade=.9 if (i + j) % 2 else .7) for i in range(4) for j in range(4)]
+@piece
+def Hall_Wall(p): hallwall(p, None)
+@piece
+def Hall_WallWindow(p): hallwall(p, True)
+def hallwall(p, win):
+    """4 m of the Depot's great hall, 9 m tall, front facing the room."""
+    p.wall(4, 9, (0, 1.9, 4.0, 6.6, True) if win else None, "Stone", .4); p.box((0, -.03, 1.2), (3.6, .08, 2.4), "Panel", bev=.01); p.box((0, -.06, 2.46), (3.6, .18, .14), "Planks", bev=.03); p.box((0, -.05, .15), (3.6, .14, .3), "Planks", bev=.02)
+    p.box((2, -.14, 4.4), (.5, .5, 8.8), "Stone", bev=.03); p.box((2, -.16, .4), (.66, .66, .8), "Stone", bev=.04); p.box((2, -.16, 7.6), (.66, .66, .3), "Stone", bev=.04); p.box((0, -.12, 8.5), (4, .5, .4), "Stone", bev=.05)
+    if win: p.window(0, 1.9, 4.0, 6.6, True, back=.25, cols=4); p.arch(0, .95, 6.6, .26, .08, .3, 13)
+@piece
+def Hall_Ceiling(p): p.box((0, 2, .06), (4, 4, .1), "Planks", shade=.6); p.box((-1.9, 2, -.2), (.34, 4, .5), "Planks", bev=.03); [p.box((0, y, -.1), (4, .16, .24), "Planks", bev=.02) for y in (.7, 2, 3.3)]
+@piece
+def Hall_Truss(p):
+    """Hammer-beam frame across the 16 m hall, along X. Origin at the wall head."""
+    p.box((0, 0, -.25), (16, .3, .42), "Planks", bev=.03); [p.beam((q * 7.9, 0, -2.6), (q * 5.2, 0, -.3), .26, "Planks", .3, bev=.03) for q in (-1, 1)]; [p.box((q * 7.85, 0, -1.6), (.3, .34, 2.6), "Planks", bev=.03) for q in (-1, 1)]; [p.box((q * 5.2, 0, -.75), (.34, .34, .6), "Planks", bev=.05) for q in (-1, 1)]
+@piece
+def Chandelier(p):
+    """Iron ring of six ichor lamps on a 3 m chain. Origin at the ceiling."""
+    [p.box((0, 0, -.08 - i * .16), (.03 if i % 2 else .09, .09 if i % 2 else .03, .18), "Iron", bev=.006) for i in range(18)]; n = 30; q = lambda a, r, z: V((cos(a) * r, sin(a) * r, z))
+    for i in range(n): p.beam(q(i * 2 * pi / n, 1.0, -3.6), q((i + 1) * 2 * pi / n, 1.0, -3.6), .07, "Iron", .1)
+    for i in range(6): a = i * pi / 3; p.beam(q(a, .04, -2.9), q(a, 1.0, -3.55), .035, "Iron"); c = q(a, 1.0, -3.55); p.lathe(c, [(.09, 0), (.09, .05), (.0, .05)], "OldBrass", 12); p.lathe(c + V((0, 0, .05)), [(.055, 0), (.075, .1), (.06, .22), (.0, .26)], "Lamp", 12)
+@piece
+def Contract_Board(p):
+    """5 m notice board thick with pinned contracts. Wall at y = 0."""
+    p.box((0, -.05, 1.75), (5, .08, 2.3), "Planks", shade=.55); [p.box((0, -.08, z), (5.2, .14, .14), "Planks", bev=.03) for z in (.58, 2.92)]; [p.box((q * 2.55, -.08, 1.75), (.14, .14, 2.4), "Planks", bev=.03) for q in (-1, 1)]; p.box((0, -.1, 3.3), (3.2, .08, .56), "Slate", shade=.35); p.text("CONTRACTS", (0, -.15, 3.3), .44)
+    for i in range(70): r = p.rnd; x, z = r.uniform(-2.3, 2.3), r.uniform(.85, 2.65); w, h = r.uniform(.16, .3), r.uniform(.2, .38); p.box((x, -.097 - i * .0006, z), (w, .002, h), "Paper", (0, r.uniform(-9, 9), 0), .0005, shade=r.uniform(.6, 1.1)); p.box((x, -.12 - i * .0006, z + h * .42), (.02, .02, .02), "Cloth", bev=.004)
+@piece
+def Counter_Grille(p):
+    """4 m paying-out counter with a barred window along the top."""
+    p.box((0, 0, .52), (4, .6, 1.04), "Panel", bev=.02); p.box((0, -.02, 1.08), (4.1, .8, .08), "Planks", bev=.02); p.box((0, .1, 2.5), (4.1, .16, .16), "Planks", bev=.02); [p.box((x, .1, 1.8), (.12, .14, 1.4), "Planks", bev=.02) for x in (-1.98, -.66, .66, 1.98)]
+    for i in range(33): x = -1.92 + i * .12; (p.tube([(x, .1, 1.12 if abs(abs(x) - 1.32) > .28 else 1.45), (x, .1, 2.45)], .009, "OldBrass", 6)) if abs(x) > .2 or 1 else None
+    [p.box((x, .1, 1.45), (.62, .03, .03), "OldBrass", bev=.005) for x in (-1.32, 1.32)]
+@piece
+def Map_Table(p):
+    """The survey table: a plan of the city below, pinned and marked."""
+    p.box((0, 0, .86), (3.6, 1.9, .1), "Planks", bev=.02); [p.box((x, y, .42), (.16, .16, .84), "Planks", bev=.02) for x in (-1.6, 1.6) for y in (-.8, .8)]; p.box((0, 0, .3), (3.2, .1, .14), "Planks"); p.box((0, 0, .915), (3.1, 1.5, .004), "Paper", bev=.001); r = p.rnd
+    for i in range(46): x, y = r.uniform(-1.3, 1.1), r.uniform(-.6, .6); p.box((x, y, .919), (r.uniform(.1, .5), .008, .002) if i % 2 else (.008, r.uniform(.1, .4), .002), "Panel", bev=.0004)
+    for i in range(16): p.box((r.uniform(-1.3, 1.3), r.uniform(-.6, .6), .94), (.02, .02, .05), "Cloth" if i % 3 else "OldBrass", bev=.004)
+    for x in (-1.45, 1.45): p.lathe((x, .55, .91), [(.05, 0), (.05, .04), (.02, .07), (.0, .1)], "OldBrass", 12)
+    p.tube([(-1.2, -.82, .95), (.2, -.8, .95)], .04, "Paper", 10); p.beam((.6, -.7, .925), (1.2, -.45, .925), .03, "OldBrass", .008)
+@piece
+def Bench(p): p.box((0, 0, .46), (2.2, .42, .06), "Planks", bev=.015); [p.box((x, 0, .22), (.08, .38, .44), "Planks") for x in (-.95, .95)]; p.box((0, .2, .82), (2.2, .05, .3), "Planks", (8, 0, 0), .015); [p.box((x, .2, .68), (.07, .06, .5), "Planks") for x in (-.95, .95)]
+# shop fittings
+@piece
+def Shelf_Goods(p):
+    """2.4 m of stocked shelving, 2.3 m tall. Wall at y = 0."""
+    p.box((0, -.02, 1.15), (2.4, .04, 2.3), "Planks", shade=.55); [p.box((x, -.2, 1.15), (.06, .4, 2.3), "Planks") for x in (-1.17, 0, 1.17)]
+    for z in (.1, .6, 1.05, 1.5, 1.95): p.box((0, -.2, z), (2.4, .4, .04), "Planks"); jars(p, z + .02)
+def jars(p, z):
+    r = p.rnd; x = -1.08
+    while x < 1.08:
+        w = r.uniform(.05, .1); h = r.uniform(.14, .32)
+        if abs(x) > .06:
+            if r.random() < .7: p.lathe((x, -.2 + r.uniform(-.08, .06), z), [(w, 0), (w, h * .8), (w * .6, h * .9), (w * .65, h), (0, h)], ("Glass", "Glass", "OldBrass", "Canvas")[r.randint(0, 3)], 12)
+            else: p.box((x, -.2, z + h * .4), (w * 1.8, .22, h * .8), ("Planks", "Panel", "Plate")[r.randint(0, 2)], bev=.008)
+        x += w * 2 + r.uniform(.02, .07)
+@piece
+def Shelf_Rope(p):
+    """Rope, lanterns and tackle on hooks, 3 m. Wall at y = 0."""
+    p.box((0, -.03, 1.7), (3, .06, 1.9), "Planks", shade=.6); r = p.rnd
+    for i in range(6):
+        x = -1.25 + i * .5; p.beam((x, -.05, 2.4), (x, -.24, 2.44), .035, "Iron")
+        if i % 3 != 2: [p.tube([(x + cos(a * pi / 12) * (.17 + k * .012), -.13 - k * .035, 2.08 + sin(a * pi / 12) * (.33 + k * .014)) for a in range(25)], .016, "Canvas", 6, cap=False) for k in range(4)]
+        else: p.lathe((x, -.2, 1.86), [(.1, 0), (.11, .06), (.08, .08), (.08, .3), (.1, .32), (.04, .42), (0, .44)], "OldBrass", 14); p.tube([(x + cos(a * pi / 8) * .09, -.2, 2.3 + sin(a * pi / 8) * .13) for a in range(9)], .008, "Iron", 6)
+    for i in range(5): x = -1.2 + i * .6; p.beam((x, -.1, .98), (x + .1, -.12, 1.62), .035, "Planks"); p.beam((x - .16, -.13, 1.6), (x + .3, -.13, 1.66), .05, "Bright", .03)
+@piece
+def Scales(p):
+    """Assayer's beam scales, 1.1 m tall, for the counter."""
+    p.box((0, 0, .04), (.6, .3, .08), "Panel", bev=.015); p.lathe((0, 0, .08), [(.05, 0), (.025, .05), (.02, .8), (.04, .84), (.0, .92)], "OldBrass", 14); p.beam((-.42, 0, .86), (.42, 0, .80), .025, "OldBrass")
+    for q, z in ((-1, .86), (1, .80)): [p.beam((q * .42, 0, z), (q * .42 + cos(a) * .14, sin(a) * .14, z - .45), .005, "OldBrass", bev=.001) for a in (.3, 2.4, 4.5)]; p.lathe((q * .42, 0, z - .5), [(.03, 0), (.12, .02), (.16, .06), (.15, .06), (.0, .03)], "OldBrass", 18)
+    p.box((-.42, 0, .42), (.12, .1, .08), "IchorRock", (0, 0, 20), .02, wob=.02); [p.lathe((.42 + (i - 1) * .06, 0, .36), [(.022, 0), (.022, .05), (.01, .07), (0, .07)], "OldBrass", 10) for i in range(3)]
+@piece
+def Ichor_Case(p):
+    """Glass-fronted case of raw ichor samples, 2 m."""
+    p.box((0, 0, .45), (2, .6, .9), "Panel", bev=.02); p.box((0, 0, 1.72), (2, .6, .06), "Planks", bev=.02); [p.box((x, y, 1.3), (.05, .05, .82), "OldBrass", bev=.01) for x in (-.96, .96) for y in (-.27, .27)]; p.face([(-.95, -.28, .9), (.95, -.28, .9), (.95, -.28, 1.7), (-.95, -.28, 1.7)], "Pane", 1); p.box((0, .28, 1.3), (1.95, .03, .8), "Panel")
+    for z in (.92, 1.3): p.box((0, 0, z), (1.9, .5, .03), "Planks"); [p.box((-.75 + i * .3, p.rnd.uniform(-.1, .1), z + .1), [p.rnd.uniform(.1, .2) for _ in range(3)], "IchorRock", [p.rnd.uniform(0, 90) for _ in range(3)], .03, wob=.03) for i in range(6)]
+@piece
+def Sign_LastLight(p): board(p, 3.6, (("THE LAST LIGHT", .4), ("ALES \u00b7 BEDS \u00b7 NO CREDIT", .2)))
+@piece
+def Sign_Stores(p): board(p, 6.0, (("COMPANY STORES", .66),), "Slate")
+@piece
+def Sign_Yard(p): board(p, 3.0, (("GOODS YARD", .4), ("KEEP CLEAR OF THE LINE", .19)))
+@piece
+def Sign_Quartermaster(p): board(p, 3.6, (("QUARTERMASTER", .4),), "Panel")
 for _n in ("Shopfront", "Shopdoor_Open", "Shopfront_Boarded", "Wall_ArchWindow", "Wall_ArchDark", "Wall_SashDark", "Wall_SashSmashed", "Wall_SashBoarded", "Wall_SashLit", "Door_Open"): K[_n + "_Clear"] = K[_n]
 MELT = {"Growth_Facade": (.07, .5), "Growth_Root": (.06, .5), "Growth_Span": (.055, .5), "Growth_Shaft": (.07, .5), "Statue_Delver": (.035, .35)}
 _cache = {}
