@@ -24,7 +24,7 @@ for x in range(-3, 12):
     if x in (-3, 11): put("Rail_Track", x * 4 + 2, -1.6); continue  # runs on under the end arches
     left("Kerb_Broken" if x in (1, 5, 7) else "Kerb", x, 0, 1.55); right("Kerb_Broken" if x in (2, 3, 8) else "Kerb", x, 0, 1.55)
     put("Rail_Track", x * 4 + 2, -1.6)
-put("Water", 20, 0, -.012, 0, 1)
+put("Water", 11, 0, -.012, 0, 1)
 
 # --- the Crow & Lantern: the one place still open
 stack(0, "Shopfront_Boarded", "Wall_ArchSmashed", "Wall_Doorway"); stack(1, "Shopdoor_Open", "Wall_ArchWindow", "Wall_SashDark"); stack(2, "Shopfront", "Wall_ArchSmashed", "Wall_SashSmashed")
@@ -70,25 +70,24 @@ for x, on in ((5.8, 1), (20.0, 0), (33.8, 1)):
 put("Growth_Root", 26.2, -W - 6.5, 0, 180, .9); light(25.6, -W - 5.6, 1.6, RED, 18, .5, "Growth")
 for n, x, y, z, a, k in (("Crate", .9, -11.95, 0, 12, 1), ("Crate", 1.0, -11.9, 1.0, 30, .7), ("Barrel", 2.3, -12.1, 0, 0, 1), ("Barrel", 15.6, -12.4, 0, 50, 1), ("Wardrobe", 10.6, -12.5, 0, 180, 1), ("Bed_Iron", 17.4, -10.4, 0, 20, 1), ("Pram", 37.4, -10.6, 0, 200, 1), ("Crate", 30.4, -12.3, 0, 4, 1.05), ("Barrel", 41.6, -9.8, 0, 0, 1), ("Rubble", -5.6, -11.6, 0, 0, 1.2), ("Rubble", 9.0, -10.2, 0, 70, .8), ("Rubble", 28.6, -11.4, 0, 20, 1), ("Rubble", 42.4, -12, 0, 90, 1.3), ("Planks_Fallen", 12.6, -10.4, .02, 40, 1), ("Planks_Fallen", 35.6, -11.6, .02, 100, 1), ("Suitcase_Open", 19.2, -11.6, .02, 60, 1), ("Papers", 20.4, -11.2, .02, 0, 1), ("Tools_Dropped", 32.4, -10.6, .02, 20, 1)): put(n, x, y, z, a, k)
 for x in (-8, 44):  # and its two ends
-    for y in (-8, -12): put("Wall_Stone" if y == -8 else "Wall_Overgrown" if x == 44 else "Wall_Plain", x, y, -.05, 90 if x < 0 else -90); put("Wall_Plain", x, y, 3.95, 90 if x < 0 else -90)
+    for y in (-8, -12) if x < 0 else (-8,): put("Wall_Stone" if y == -8 else "Wall_Overgrown" if x == 44 else "Wall_Plain", x, y, -.05, 90 if x < 0 else -90); put("Wall_Plain", x, y, 3.95, 90 if x < 0 else -90)
+put("Wall_Plain", 44, -12, 3.95, -90)
 for b in range(-2, 11): put(cyc[(b * 3) % 7], b * 4 + 2, -W - 7, 8, 180); put(cyc[(b * 5 + 2) % 7], b * 4 + 2, -W - 7, 12, 180); put("Cornice", b * 4 + 2, -W - 7, 16, 180); put("Roof_Dormer" if b % 3 == 1 else "Roof_Mansard", b * 4 + 2, -W - 7, 16.6, 180)
 # --- overhead and beyond
 put("Gantry", 18, 0, 6.86, 90); put("Growth_Span", 26, 0, 8.6, 87); put("Stair_Iron", 34, -W + 2.85, 0)
 # --- the two ends. Viaducts close both: the tramway goes out through a chained gate, the other arch is bricked up
 for x, yaw in ((-8, 90), (44, -90)):
-    for y, n in ((-2, "Arch_GateOpen" if x < 0 else "Arch_Gate"), (6, "Arch_Bricked")): put("Viaduct", x, y, 0, yaw); put(n, x, y, 0, yaw)
+    for y, n in ((-2, "Arch_GateOpen"), (6, "Arch_Bricked")): put("Viaduct", x, y, 0, yaw); put(n, x, y, 0, yaw)
 put("Rubble", 42.9, 5.0, 0, 90, 1.2); put("Rubble", -6.7, 5.3, 0, 80, 1.1); put("Growth_Root", 43.4, -4.6, 0, -90, .8)
 put("IchorLamp_Wall", -7.65, 2, 3.6, 90); light(-6.87, 2, 3.7, WARM, 210, .09)
-light(46.2, -2, 2.2, RED, 40, .4, "Growth")
+light(46.2, -2, 4.6, RED, 24, .4, "Growth")
 for y in (-8, -4, 0, 4, 8, -12): put("Wall_SashDark" if y % 8 else "Wall_ArchDark", -8.4, y, 8, 90); put("Blackout", -8.4, y, 8, 90); put("Cornice", -8.4, y, 12, 90); put("Roof_Dormer" if y % 8 else "Roof_Mansard", -8.4, y, 12.6, 90)
 for k in range(8): put("Railing", 44.15, -5 + k * 2, 8, -90)  # lookout over the city
-for k in range(9): put("Railing", 46.85, -7 + k * 2, 8, 90)
+for k in range(8): put("Railing", 46.85, -7 + k * 2, 8, 90)
 put("Railing", 45, 9.8, 8, 0); put("Railing", 46.4, 9.8, 8, 0)
-for y in range(-16, 24, 4): put("Wall_SashLit" if y == 4 else "Wall_SashDark", 56, y, 2.4, -90); put("Cornice", 56, y, 6.4, -90); put("Roof_Dormer" if y % 3 else "Roof_Mansard", 56, y, 7, -90)
-put("Cathedral_Front", 84, 5, 5, -90, 1.15); put("Headframe", 66, -19, 6, 20, 1.1); put("Pipe_Straight", 43, -2, 7, 90); put("Pipe_Straight", 43, 2, 7, 90)
+put("Pipe_Straight", 43, -2, 7, 90); put("Pipe_Straight", 43, 2, 7, 90)
 # unseen walls, so nobody can jump out: (centre, size)
-BLOCK = [((-9.2, 8.85, 14), (1, 16.3, 36)), ((-9.2, -10.85, 14), (1, 12.3, 36)), ((-9.2, -2, 19.3), (1, 5.4, 25.4)), ((47.5, 0, 22), (1, 34, 28)), ((45.1, 0, 3.5), (1, 34, 7)), ((19, -13.9, 14), (60, 1, 36)), ((19, 13.4, 14), (60, 1, 36)), ((45.5, 10.4, 22), (4.4, 1, 28))]
-light(74, 8, 9, WARM, 1700, 2.5, "Ambient"); light(68, -8, 28, COLD, 5200, 4, "Ambient"); light(60, -14, 14, WARM, 300, .5)
+BLOCK = [((-9.2, 8.85, 14), (1, 16.3, 36)), ((-9.2, -10.85, 14), (1, 12.3, 36)), ((-9.2, -2, 19.3), (1, 5.4, 25.4)), ((17.4, -13.9, 14), (58, 1, 36)), ((17.4, 13.4, 14), (58, 1, 36)), ((44.5, 10.4, 22), (4.4, 1, 28))]
 # --- lamps: five alight, three dead
 for x, on in ((1.4, 0), (13.6, 1), (24.6, 0), (37.0, 1)):
     put("IchorLamp_Post" if on else "IchorLamp_PostDead", x, W - 1.95)
@@ -143,3 +142,5 @@ CAMS = {"alley": ((-5.5, -10.6, 1.7), (30, -11.2, 3.0), 22), "near_end": ((12, 1
 
 import the_works as TW  # the next district, through the open gate by the start
 P += TW.P; L += TW.L; CAMS.update(TW.CAMS)
+import the_minster as TM  # the cathedral at the end of the view, through the far gate
+P += TM.P; L += TM.L; CAMS.update(TM.CAMS); BLOCK += TM.BLOCK

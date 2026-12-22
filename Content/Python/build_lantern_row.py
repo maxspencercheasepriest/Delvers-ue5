@@ -239,6 +239,8 @@ def level(layout, MAP, start, facing, daylight):
                 a.set_actor_scale3d(unreal.Vector(8, 5, 1))
             else:
                 c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{q[1]}"))
+                if q[1] == "Canal_Ichor":  # you wade through it
+                    c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
                 if q[1] == "Sky_Dome":
                     c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
                     c.set_editor_property("cast_shadow", False)
@@ -253,6 +255,9 @@ def level(layout, MAP, start, facing, daylight):
             c.set_editor_property("source_radius", float(q[9]))
             c.set_editor_property("attenuation_radius", 100 * max(6, min(90, (w * 12) ** .5)))
             c.set_editor_property("cast_shadows", q[1] != "Ambient" and w >= 60)
+            if q[1] != "Ambient" and w < 1000:  # far-off lamps fade out, to keep the frame rate up
+                c.set_editor_property("max_draw_distance", 7000. if w >= 60 else 4000.)
+                c.set_editor_property("max_distance_fade_range", 1200.)
             if q[1] == "Ambient":  # stands in for bounced light, so it must not light the fog or leave highlights
                 c.set_editor_property("intensity", w * .29 * .45)
                 c.set_editor_property("volumetric_scattering_intensity", 0.)

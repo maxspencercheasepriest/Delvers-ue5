@@ -5,8 +5,8 @@ sys.path.insert(0, __file__.rsplit("/", 1)[0])
 import kit; LR = kit.district(kit.opt("--map", "lantern_row"))
 from mathutils import Matrix, Vector as V
 from mathutils.bvhtree import BVHTree
-PROP = ("Table", "Chair", "Bed", "Wardrobe", "Bar", "Crate", "Suitcase", "Pram", "Ichor_Portable", "Ichor_Tank", "Minecart", "IchorLamp_Post", "Boiler", "Flywheel", "Coal_Bin", "Workbench", "Machine_Lathe", "Lift_Cage", "Tank_Large", "Barrel", "Tent", "Stall", "Statue_Plinth", "Counter", "Locomotive", "Wagon", "Yard_Crane", "Shelf", "Ichor_Case", "Bench", "Map_Table", "Mast")
-SKIP = ("Ground", "Water", "Kerb", "Papers", "Rubble", "Planks_Fallen", "Tools", "Rail", "Int_Floor", "Blackout", "Sky_Dome", "Water_Tile", "Gun_", "Growth", "Works_Water")
+PROP = ("Table", "Chair", "Bed", "Wardrobe", "Bar", "Crate", "Suitcase", "Pram", "Ichor_Portable", "Ichor_Tank", "Minecart", "IchorLamp_Post", "Boiler", "Flywheel", "Coal_Bin", "Workbench", "Machine_Lathe", "Lift_Cage", "Tank_Large", "Barrel", "Tent", "Stall", "Statue_Plinth", "Counter", "Locomotive", "Wagon", "Yard_Crane", "Shelf", "Ichor_Case", "Bench", "Map_Table", "Mast", "Pew", "Tomb", "Altar", "Bell", "Gravestone", "Ichor_Stand", "Barge")
+SKIP = ("Ground", "Water", "Kerb", "Papers", "Rubble", "Planks_Fallen", "Tools", "Rail", "Int_Floor", "Blackout", "Sky_Dome", "Water_Tile", "Canal", "Minster_Floor", "Sill", "Gun_", "Growth", "Works_Water")
 kit.scene(); A = []
 for n, x, y, z, a, s in LR.P:
     if n.startswith(SKIP) and not n.startswith("Railing"): continue
