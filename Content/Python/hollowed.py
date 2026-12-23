@@ -22,6 +22,11 @@ UNSEEN, REST = 130., 170.                                              # m from 
 HURRY = 2.5                                                            # m/s, when it is called by something like the train
 
 
+def there(me, goal, near):
+    """Has it got to a place, and not just to the floor above or below it?"""
+    return flat(me, goal) < near and abs(me[2] - goal[2]) < 1.5
+
+
 class Prey:
     """You, as it sees you."""
     def __init__(self):
@@ -96,11 +101,11 @@ class Mind:
                 out.speed = HURRY + .5 * self.boldness
             elif R() < dt * .12 * (1. + self.patience):
                 out.speed = 0.
-            if flat(me, self.clue) < 1.6 or self.timer <= 0.:
+            if there(me, self.clue, 1.6) or self.timer <= 0.:
                 self.go(SEARCH, 8. + 14. * R() * (.5 + self.patience))
         elif m == SEARCH:
             out.speed, out.goal = .7, self.clue
-            if flat(me, self.clue) < 1.2 and R() < dt * .35:           # pokes about where it thought you were
+            if there(me, self.clue, 1.2) and R() < dt * .35:           # pokes about where it thought you were
                 out.pick = True
             if self.timer <= 0.:
                 self.interest *= .4
