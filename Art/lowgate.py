@@ -113,7 +113,7 @@ for v in (24.4, 28.4, 32.4): put("Hall_Truss", 36, v, PLAT + 9)
 for v in (26, 30): put("Counter_Grille", 30.4, v, PLAT, 90)
 put("Counter_Grille", 41.6, 28, PLAT, -90); put("Contract_Board", 36, 35.74, PLAT); put("St_WayOut", 41.8, 35.7, PLAT + 3.2); put("Chandelier", 36, 28, PLAT + 8.7); light(36, 28, PLAT + 4.7, WARM, 300, .8, "Inside")
 for v in (25.4, 30.6): put("Bench", 35.6, v, PLAT, 0); put("Bench", 35.6, v + .56, PLAT, 180)
-put("Growth_Root", 41.8, 35.6, PLAT, 0, 1.2); light(41.6, 33.8, PLAT + 1.6, RED, 80, .5, "Growth"); put("Rubble", 41, 34.4, PLAT, 0, 1.3); put("St_Trolley", 39.0, 24.4, PLAT, 110); put("Suitcase_Open", 33.4, 23.4, PLAT + .02, 40); put("Papers", 34, 27.6, PLAT + .02); put("Suitcase_Open", 38.6, 32.6, PLAT + .02, 170); put("Barrel", 42.9, 23.75, PLAT); put("Crate", 29.6, 34.6, PLAT, 8, 1.1)
+put("Growth_Root", 41.8, 35.6, PLAT, 0, 1.2); light(41.6, 33.8, PLAT + 1.6, RED, 80, .5, "Growth"); put("Rubble", 41, 34.4, PLAT, 0, 1.3); put("St_Trolley", 39.0, 24.4, PLAT, 110); put("Suitcase_Open", 33.4, 23.4, PLAT + .02, 40); put("Papers", 34, 27.6, PLAT + .02); put("Suitcase_Open", 38.6, 32.6, PLAT + .02, 170); put("Barrel", 42.6, 23.2, PLAT); put("Crate", 29.6, 34.6, PLAT, 8, 1.1)
 # the north platform
 for u, on in ((8, 1), (15.9, 0), (57.8, 1), (68, 0)): put("IchorLamp_Wall" if on else "IchorLamp_WallDead", u, 19.95, PLAT + 3.0, 0); (light(u, 19.15, PLAT + 3.1, WARM, 200, .09) if on else None)
 post(30, 13.4, 1, yaw=180); post(56.4, 13.0, 1, yaw=180); post(20, 13.4, 0, yaw=180)
@@ -122,6 +122,13 @@ put("Growth_Facade", 66, 19.8, PLAT + 8.6); put("Growth_Root", 66.4, 19.6, PLAT,
 # --- what little light the cave gives
 light(28, 0, BED + 17, (1, .34, .16), 5200, 3, "Cave"); light(28, 0, BED + 26, (1, .30, .15), 16000, 5, "Cave"); light(56, 6, BED + 25, COLD, 9000, 5, "Cave"); light(6, -6, BED + 24, COLD, 7000, 5, "Cave")
 light(20, 0, BED + 13, COLD, 1500, 6, "Ambient"); light(52, 0, BED + 13, COLD, 1500, 6, "Ambient")
+
+# --- smoke, steam and ash (breath.py does the old city)
+put("Fx_StationHaze", LEN / 2, 0, BED + 10); put("Fx_Ash", 28, 0, BED); put("Fx_Ash", 52, 2, BED)
+for u, v, z in ((60.5, 7.6, BED), (66.8, 12.6, BED), (47.0, 7.7, BED), (24.5, -7.5, BED), (31.4, 3.2, PLAT)): put("Fx_Steam", u, v, z, u * 53 % 180)
+for u, v, z in [(u, v, BED) for u in (5, 21, 37, 55, 69) for v in (-8, 8)] + [(13, -16, PLAT), (45, -16, PLAT), (28, 3, PLAT), (60, 0, PLAT), (20, 16, PLAT), (39, 30, PLAT)]: put("Fx_Mist", u, v, z, (u * 47 + v * 11) % 180, .85)
+for k in (-1, 2, 5, 9, 12, 14, 18, 21, 24): tput("Fx_Mist", k, 0, 0, BED, k * 47 % 180, .75)
+tput("Fx_Steam", 13, -1.2, 5.0); tput("Fx_Steam", 4, 3.0, 1.0)
 
 def cam(a, b, lens): return ((*world(a[0], a[1] + 8), BED + a[2]), (*world(b[0], b[1] + 8), BED + b[2]), lens)
 def tcam(k, v, z, k2, v2, z2, lens): return ((*on_line(k, v)[:2], BED + z), (*on_line(k2, v2)[:2], BED + z2), lens)

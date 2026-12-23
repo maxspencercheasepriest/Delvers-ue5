@@ -149,6 +149,7 @@ def add(k):
     # ---------------------------------------------------------------- walls and platform things
     def sidewall(p, what):
         """8 m of the long wall, 9 m tall, from the platform up. Front at y = 0."""
+        p.box((0, .3, -.21), (5.4, 1.0, .4), "Stone", bev=.01, shade=.7)  # the floor of the arch
         p.wall(8, 9, (0, 5.0, 0, 3.6, True), "Brick", .55); p.arch(0, 2.5, 3.6, .4, .08, .4, 21); p.face([(-2.6, .5, 0), (2.6, .5, 0), (2.6, .5, 6.2), (-2.6, .5, 6.2)], "Brick", .55, both=False)
         p.box((0, .44, .75), (5, .1, 1.5), "Ashlar", bev=.01, shade=.9); p.box((0, .42, 1.55), (5, .16, .12), "Stone", bev=.03); [p.box((q * 3.25, -.05, .6), (1.5, .14, 1.2), "Stone", bev=.03, shade=.8) for q in (-1, 1)]
         for q in (-1, 1): p.box((q * 3.95, -.12, 4.3), (.34, .5, 8.6), "Brick", bev=.02); p.box((q * 3.95, -.14, .3), (.44, .64, .6), "Stone", bev=.04); p.box((q * 3.95, -.16, 6.3), (.44, .64, .4), "Stone", bev=.04)
@@ -252,5 +253,9 @@ def add(k):
         for j in range(m):
             for i in range(n):
                 q = [(i, j), ((i + 1) % n, j), ((i + 1) % n, j + 1), (i, j + 1)][:3 if j == m - 1 else 4]; uv = [((i + a) / n * 30, (j + b) / m * 6) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))][:len(q)]; p.face([g[t][0] for t in q], "CaveFlesh", [g[t][1] for t in q], True, uv, out=sum((g[t][0] for t in q), V()) / len(q) * 3)
+    @piece
+    def Fx_StationHaze(p):
+        """Smoke lying between the glass roof and the top of the cave. Same origin as St_Cave."""
+        [p._add([(-55, -39, z), (55, -39, z), (55, 39, z), (-55, 39, z)], "FxCeiling", 1, False, [(0, 0), (.5, 0), (.5, .4), (0, .4)]) for z in (15, 21)]
     k.MELT["St_Growth"] = (.12, .28)
     k.BOTH["St_Portal"] = "Brick"

@@ -2,3 +2,4 @@
 # tunnel    x y z near    the foot of the service tunnel's ladder: a grate to unlock or force, then a climb
 # carriage  x y z near    where you stand inside the railway carriage: call it, wait 35 s, ride out
 tunnel -45 5.4 -8 1.6
+carriage 261.36 -4.82 -6.95 1.3
