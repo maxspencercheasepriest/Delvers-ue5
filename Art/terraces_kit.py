@@ -268,7 +268,7 @@ def add(k):
         n = 0; y = FRONTS[0]
         while y < 74.:  # the bottom of the gut, worn into a channel
             w = y + 1.3
-            for i in range(8): x0, x1 = -GUT + i, -GUT + i + 1; dip = lambda x, t: gut(t) - .16 * max(0, 1 - abs(x + .8 * sin(t * .3)) / 1.6) * min(1, max(0, (74 - t) / 4)); p.face([(x0, y - O, dip(x0, y)), (x1, y - O, dip(x1, y)), (x1, w - O, dip(x1, w)), (x0, w - O, dip(x0, w))], "MossStone" if 2 <= i <= 5 else "Earth", r.uniform(.35, .7), True, both=False)
+            for i in range(8): x0, x1 = -GUT + i, -GUT + i + 1; dip = lambda x, t: gut(t) - .16 * max(0, 1 - abs(x + .8 * sin(t * .3)) / 1.6) * min(1, max(0, (74 - t) / 4), max(0, (t - FRONTS[0]) / 3)); p.face([(x0, y - O, dip(x0, y)), (x1, y - O, dip(x1, y)), (x1, w - O, dip(x1, w)), (x0, w - O, dip(x0, w))], "MossStone" if 2 <= i <= 5 else "Earth", r.uniform(.35, .7), True, both=False)
             y = w
         sheet(-GUT, GUT, y, y + 4, 15, "Cobble", .7); sheet(-GUT, GUT, y + 4, top, 15, "Earth", .5)
     @piece

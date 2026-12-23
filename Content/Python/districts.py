@@ -21,7 +21,8 @@ WITH = {"Way in": "Lowgate", "Way out": "Lowgate"}                      # the tr
 DOORS = [("OldTown", "Line1", (29., -36., -8.), 60., 60.), ("Line1", "Lowgate", (218.3, 4.2, -8.), 175., 999.),
          ("Lowgate", "Line2", (283.0, 35.7, -8.), 999., 175.), ("Line1", "Line2", (250., 20., -8.), 165., 165.),  # straight through the station
          ("Line2", "Exchange", (352.9, 81.2, -8.), 60., 40.),
-         ("Line2", "Line3", (371.2, 90.1, -8.), 175., 175.), ("Line3", "Terraces", (425.8, 143.6, -8.), 60., 45.)]
+         ("Line2", "Line3", (371.2, 90.1, -8.), 175., 175.), ("Lowgate", "Line3", (371.2, 90.1, -8.), 999., 60.),  # (the last looks right down the line into the station)
+         ("Line3", "Terraces", (425.8, 143.6, -8.), 60., 85.)]
 SPREAD = 150                                                           # how many things are switched in one frame, so that it never stutters
 
 
