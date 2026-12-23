@@ -67,7 +67,7 @@ CARDS = [("Hurt",        "Hurt",     (0, 0),   (0., 0.),       (2.42, 1.02), -5)
     + [("Row%d" % i,     "Items",    (0, 0),   (-.190, _y(i)), (.400, .036), 12) for i in range(ROWS)] \
     + [("Count%d" % i,   "Digits",   (0, 0),   (.030, _y(i)),  (.018, .029), 13) for i in range(ROWS)] \
     + [("Want%d" % i,    "Wants",    (0, 0),   (.240, .150 - i * .062), (.360, .036), 12) for i in range(4)]
-CARDS += [("Exit%d" % i,   "Diamond",  (0, 1),   (0., -.084),    (.024, .024), 1) for i in (3, 4)]
+CARDS += [("Exit%d" % i,   "Diamond",  (0, 1),   (0., -.084),    (.024, .024), 1) for i in (3, 4, 5)]
 CARDS += [("Mark",       "Mark",     (0, 1),   (0., -.084),    (.026, .026), 2),    # the nearest thing you were asked for, or somebody with something to say
           ("Plain",      "Plain",    (0, 0),   (0., .020),     (.900, .760), 10),   # somebody talking, or a shop
           ("Talk",       "Talk_0",   (0, 0),   (0., .020),     (.780, .420), 12)] \

@@ -35,7 +35,8 @@ DYING = 3.
 #         where they start: {which body: (what part of the map or None for any above the tunnels, least x, most x, least y, most y)} in m. Body 6 is the Verger's. Nobody starts where the map has nothing yet
 STARTS = {0: (None, 12., 46., -14., 14.), 1: (None, -58., -14., -16., 16.), 2: (None, 47., 80., -30., 26.), 3: (None, 90., 134., -18., 24.), 4: (L.TUNNELS, -58., 60., -40., 40.), 5: (L.TUNNELS, -140., -60., -20., 80.),
           7: (L.STATION, 217., 262., -25., 60.), 8: (L.STATION, 256., 300., -25., 60.), 9: (L.TUNNELS, 66., 217., -60., 90.),
-          10: (L.EXCHANGE, 331., 350., 87., 105.), 11: (L.EXCHANGE, 308., 329., 114., 136.), 12: (L.EXCHANGE, 288., 297., 145., 162.), 13: (L.EXCHANGE, 297., 306., 145., 162.)}   # the square, the arcade, and two on the trading floor
+          10: (L.EXCHANGE, 331., 350., 87., 105.), 11: (L.EXCHANGE, 308., 329., 114., 136.), 12: (L.EXCHANGE, 288., 297., 145., 162.), 13: (L.EXCHANGE, 297., 306., 145., 162.),
+          14: (L.TERRACES, -999., 999., -999., 999.), 15: (L.TERRACES, -999., 999., -999., 999.), 16: (L.TERRACES, -999., 999., -999., 999.), 17: (L.TERRACES, -999., 999., -999., 999.)}   # the square, the arcade, and two on the trading floor
 SOUND = {}                                                             # the map of how sound travels, read once and kept until Unreal closes
 
 
@@ -944,7 +945,7 @@ class Loop:
             elif n == "BossBar" and on:
                 k = max(.001, b.health / b.full)
                 size, cell, shift = (.480 * k, .009), (0., 0., k, 1.), (-.240 * (1. - k), 0.)
-        elif n in ("Exit2", "Exit3", "Exit4"):
+        elif n in ("Exit2", "Exit3", "Exit4", "Exit5"):
             on = self.under and i <= len(self.ways)
             if on:
                 at, me = getattr(self.ways[i - 1], "mark", self.ways[i - 1].at), self.feet()

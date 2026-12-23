@@ -4,7 +4,7 @@ import random
 
 import districts
 
-HOMES, PUB, SHOPS, WORKS, PIT, CATHEDRAL, GRAVEYARD, CANAL, TUNNELS, STATION, EXCHANGE, VAULT = (1 << i for i in range(12))
+HOMES, PUB, SHOPS, WORKS, PIT, CATHEDRAL, GRAVEYARD, CANAL, TUNNELS, STATION, EXCHANGE, VAULT, TERRACES = (1 << i for i in range(13))
 #        name                      worth (shillings), room in the pack, rattle (metres on every step), where
 LOOT = [("Tin of beef",             4,  .5,  .4, HOMES | PUB | SHOPS), ("Bottle of brandy",       12,  .5,  .9, HOMES | PUB), ("Tin of tea",               9, .25,  .2, HOMES | SHOPS),
         ("Sack of flour",           7,  2.,  0., SHOPS | PUB), ("Jar of honey",           10,  .5,  .5, HOMES | SHOPS), ("Bag of salt",              6,  1.,  0., HOMES | PUB | SHOPS),
@@ -21,6 +21,7 @@ LOOT = [("Tin of beef",             4,  .5,  .4, HOMES | PUB | SHOPS), ("Bottle 
         ("Bar of gold",           150,  4.,  .8, VAULT), ("Uncut diamond",         110,  .1,  0., VAULT | EXCHANGE), ("Bearer bonds",           75,  .1,  0., VAULT | EXCHANGE)]
 LOOT = [l[:4] + (l[4] | (STATION if l[4] & (HOMES | SHOPS) and "growth" not in l[0] else 0),) for l in LOOT]   # at the station it is all luggage and what the tea room sold
 LOOT = [l[:4] + (l[4] | (EXCHANGE if l[4] & (HOMES | PUB | SHOPS) and l[1] >= 9 and "growth" not in l[0] else 0) | (VAULT if l[0] in ("Relic", "String of pearls", "Gold sovereign", "Mourning brooch") else 0),) for l in LOOT]   # nobody at the Exchange kept anything cheap
+LOOT = [l[:4] + (l[4] | (TERRACES if l[4] & (HOMES | PUB) and (l[1] <= 14 or l[0] in ("Wedding ring", "Mourning brooch")) else 0),) for l in LOOT]   # nobody in the Terraces had anything worth much, and not much of that
 NAMES = [l[0] for l in LOOT]
 WORTH, ROOM, RATTLE, WHERE = ([l[k] for l in LOOT] for k in (1, 2, 3, 4))
 BANDAGE = NAMES.index("Clean bandage")
@@ -54,11 +55,11 @@ STRONG = (323.8, 173.2, 5.8)                                           # the mid
 
 def place(x, y, z):
     """What part of the underground somewhere is."""
-    if x > 200.:
+    if x > 200. or y > 110.:
         d = districts.of(x, y, z)
         if d == "Exchange":
             return VAULT if math.hypot(x - STRONG[0], y - STRONG[1]) < STRONG[2] else EXCHANGE
-        return STATION if d == "Lowgate" else TUNNELS
+        return {"Lowgate": STATION, "Terraces": TERRACES}.get(d, TUNNELS)
     if 54. < x < 66. and -7. < z < 3.:                                 # (right down to the river bed)
         return CANAL
     if z < -3.:                                                        # the pit is open to the sky of The Works; anything else that deep is sewer or mine
@@ -70,6 +71,9 @@ def place(x, y, z):
     if x < 12. and y < -5. and z < 3.:
         return PUB
     return HOMES if y < -5. or y > 5. or x > 66. else SHOPS            # crates in the road fell off somebody's cart
+
+
+SPARSE = {TERRACES: .30}                                               # how likely each thing is to be there at all, where it isn't the usual .55
 
 
 def pick(where, r):
@@ -99,7 +103,7 @@ def spots(layout, sound):
             if n is None or math.hypot(sound.at[n][0] - at[0], sound.at[n][1] - at[1]) > 2. or abs(sound.at[n][2] - at[2]) > 1.3:
                 continue
             part = place(*at)
-            here = Spot(kind, at, part if part in (TUNNELS, EXCHANGE, VAULT) else where or part, seconds, loud, [])
+            here = Spot(kind, at, part if part in (TUNNELS, EXCHANGE, VAULT, TERRACES) else where or part, seconds, loud, [])
             if all(math.dist(here.at, o.at) > .9 for o in out):       # a stack of crates is one thing to search
                 here.most = SEARCH[q[1]][3]
                 out.append(here)
@@ -109,11 +113,11 @@ def spots(layout, sound):
 def fill(places, taken, r):
     """Puts things in them for one trip. Whatever you have been asked for is always down there somewhere, with one to spare."""
     for s in places:
-        s.inside, s.done = [ALWAYS[s.kind]] * s.most if s.kind in ALWAYS else [pick(s.where, r) for _ in range(s.most) if r.random() < .55], False
+        s.inside, s.done = [ALWAYS[s.kind]] * s.most if s.kind in ALWAYS else [pick(s.where, r) for _ in range(s.most) if r.random() < SPARSE.get(s.where, .55)], False
     for (item, many, _, _), on in zip(REQUESTS, taken):
         if not on:
             continue
-        able = [s for s in places if s.where & WHERE[item] & ~(TUNNELS | STATION | EXCHANGE)]   # where the noticeboard says to look
+        able = [s for s in places if s.where & WHERE[item] & ~(TUNNELS | STATION | EXCHANGE | TERRACES)]   # where the noticeboard says to look
         short = many + 1 - sum(s.inside.count(item) for s in places)
         for s in r.sample(able, min(len(able), max(0, short))):
             s.inside.append(item)

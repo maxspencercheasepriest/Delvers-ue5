@@ -105,7 +105,7 @@ def pose(w, load=None, trigger=0.):
 # ---- screen -------------------------------------------------------------------------------------------------------------
 GLYPHS = "0123456789"
 SPAN = 130.                                                            # degrees of the compass you see at once
-PLACES = ["The Delve, above ground", "Lantern Row", "The Works", "The Minster", "The Tunnels", "Lowgate Station", "The Exchange", "The Bank"]
+PLACES = ["The Delve, above ground", "Lantern Row", "The Works", "The Minster", "The Tunnels", "Lowgate Station", "The Exchange", "The Bank", "The Terraces"]
 #        name            picture     anchor       offset          size          draw order
 CARDS = [("Scope",       "Scope",    (0, 0),   (0., -DROP),  (2.800, 1.400), -5),  # what you see round the edge of a telescope: its middle is where you aim, and it hangs over every side of the screen
          ("Vitals",      "Vitals",   (-1, -1), (.262, .098), (.460, .150), 0),
@@ -153,7 +153,7 @@ def place(level, x, y=0., z=0.):
     if level == "Surface":
         return 0
     part = loop_layout.loot.place(x / 100., y / 100., z / 100.)
-    named = (loop_layout.loot.TUNNELS, loop_layout.loot.STATION, loop_layout.loot.EXCHANGE, loop_layout.loot.VAULT)
+    named = (loop_layout.loot.TUNNELS, loop_layout.loot.STATION, loop_layout.loot.EXCHANGE, loop_layout.loot.VAULT, loop_layout.loot.TERRACES)
     if part in named:
         return 4 + named.index(part)
     return 2 if x < -900. else 3 if x > 6100. else 1
