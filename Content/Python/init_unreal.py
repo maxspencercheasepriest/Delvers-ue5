@@ -8,6 +8,8 @@ import traceback
 import unreal
 
 MAP = "/Game/Maps/Surface"  # opened first; the lift at the foot of The Delve goes down to LanternRow
+MENU_FIRST = ("Surface",)  # maps where the menu opens by itself when you press Play. M opens it anywhere
+CAGE = {"Surface": -544., "LanternRow": -784.}  # how high the lift's floor is in each map
 #       in this map, standing here (cm), takes you there
 LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow": ((-8200., 800., -800.), "/Game/Maps/Surface")}
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
@@ -59,7 +61,7 @@ def on_screen(world, text):
 
 
 def first_open():
-    exists, now = unreal.EditorAssetLibrary.does_asset_exist(MAP), fingerprint()
+    exists, now = all(unreal.EditorAssetLibrary.does_asset_exist(m) for m in (MAP, "/Game/Maps/LanternRow")), fingerprint()
     old = open(STAMP).read() if os.path.exists(STAMP) else ""
     build = not exists
     if exists and old != now:
@@ -77,12 +79,14 @@ def first_open():
         if wrong:  # no stamp, so it tries again next time
             text = report("The build finished, but these parts failed.", *wrong)
             tell("You can press Play and walk round, but part of the game is missing:\n\n" + "\n".join("- " + w.split("\n")[0] for w in wrong) + "\n\nSend Claude this file from the project folder:\nSaved/LanternRow-error.txt\n\n" + text[-600:])
+            unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(MAP)
             return
+        unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(MAP)
         with open(STAMP, "w") as f:
             f.write(now)
         if os.path.exists(ERRORS):
             os.remove(ERRORS)
-        tell("Delvers is ready.\n\nPress Play and you get the menu: choose a Delver, then Deploy takes you to Lantern Row. Press M at any time to open or close the menu; close it on the surface to walk round the square and take the lift down yourself. The Works is through the iron gate behind you there, and the cathedral is through the gate at the far end. The lift at the bottom of the pit brings you back up.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 to 9 to change gun, Q for the one you had before, X to look it over, F for your lantern, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
+        tell("Delvers is ready.\n\nPress Play and the menu opens in the square: choose a Delver, then Deploy takes you straight underground. Or press M to close it and walk: go down the stone stair in the middle of the square to the lift at the bottom, and stand in it. It brings you out at the bottom of the pit. Stand in it again to come back up.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 to 9 to change gun, Q for the one you had before, X to look it over, F for your lantern, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
     except Exception:
         text = report("The build stopped.", traceback.format_exc())
         tell("NOT FINISHED. The street didn't finish building. Send Claude this:\n\n" + text[-900:] + "\n\nIt is also saved in Saved/LanternRow-error.txt.")
@@ -91,10 +95,10 @@ def first_open():
 class Walker:
     def __init__(self):
         self.pawn, self.jumping, self.crouching, self.held = None, False, False, None
-        self.wrong_body = 0
+        self.wrong_body, self.rode, self.wait = 0, False, False  # rode: you left the last map in the lift; wait: step out before it will take you again
         self.menu, self.asked = None, False  # asked: the menu has had its turn since you pressed Play
 
-    def setup(self, pawn):
+    def setup(self, pawn, pc):
         move = pawn.get_editor_property("character_movement")
         props = move.get_editor_property("nav_agent_props")
         props.set_editor_property("can_crouch", True)
@@ -106,6 +110,14 @@ class Walker:
         pawn.set_editor_property("base_eye_height", 74.)
         self.pawn, self.jumping, self.crouching = pawn, False, False
         self.start, self.riding = pawn.get_actor_location(), 0
+        name = str(unreal.GameplayStatics.get_current_level_name(pawn, True))
+        self.wait = False
+        if self.rode and name in LIFTS:  # come out where the lift does, facing the way out
+            (x, y, _), _ = LIFTS[name]
+            pawn.set_actor_location(unreal.Vector(x, y, CAGE[name] + 96.), False, True)
+            pc.set_control_rotation(unreal.Rotator(roll=0., pitch=0., yaw=180.))
+            self.wait = True
+        self.rode = False
         self.held = None
         self.menu_key = True
 
@@ -165,14 +177,14 @@ class Walker:
             return
         self.wrong_body = 0
         if pawn != self.pawn:
-            self.setup(pawn)
+            self.setup(pawn, pc)
             self.menu = None
         if pawn.get_actor_location().z < -1650.:  # fell through something: back to the start
             pawn.set_actor_location(self.start, False, True)
         name = str(unreal.GameplayStatics.get_current_level_name(world, True))
         down = lambda *names: any(pc.is_input_key_down(KEYS[n]) for n in names)
         m = down("M")
-        if not self.asked or (m and not self.menu_key and not self.menu):
+        if (not self.asked and name in MENU_FIRST) or (m and not self.menu_key and not self.menu):
             self.menu_key = True
             self.open_menu(world, pc, pawn, name)
         if self.menu:
@@ -196,8 +208,12 @@ class Walker:
             (x, y, z), there = LIFTS[name]
             at = pawn.get_actor_location()
             inside = abs(at.x - x) < 115. and abs(at.y - y) < 115. and abs(at.z - z) < 220.
-            self.riding = self.riding + 1 if inside else 0
-            if self.riding == 40:  # stand in the cage for a moment and it takes you
+            self.wait = self.wait and inside
+            self.riding = self.riding + dt if inside and not self.wait else 0.
+            if inside and not self.wait and self.riding == dt:
+                unreal.SystemLibrary.print_string(world, "The lift is going " + ("down" if name == "Surface" else "up") + ". Step out to stay.", True, False, unreal.LinearColor(1, .8, .5, 1), 2.)
+            if self.riding > 1.6:  # stand in the cage for a moment and it takes you
+                self.rode, self.riding = True, 0.
                 unreal.GameplayStatics.open_level(world, there)
                 return
         dx, dy = pc.get_input_mouse_delta()

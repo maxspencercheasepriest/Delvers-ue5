@@ -392,25 +392,29 @@ def held(spawn):
             c.set_editor_property("translucency_sort_priority", order)
         return a
     for n, mesh in guns.meshes().items():
-        model(n, mesh)
+        attempt("The gun part " + n, model, n, mesh)
     for i in range(6):
-        model("Stuck%d" % i, "Harpoon_Spear")
+        attempt("A spear", model, "Stuck%d" % i, "Harpoon_Spear")
     for c in HL.CARDS:
-        model("Hud_" + c[0], "Hud_Card", "MI_Hud_" + c[1], 100 + c[5], False)
+        attempt("The display's " + c[0], model, "Hud_" + c[0], "Hud_Card", "MI_Hud_" + c[1], 100 + c[5], False)
     model("Smoke", "Hud_Card", "MI_Smoke", 1, False)
     model("Flash", "Hud_Card", "MI_Flash", 2, False).set_actor_scale3d(unreal.Vector(SCALE, .42 * SCALE, .42 * SCALE))
-    for name, candela, colour, reach, shadows in (("Lamp", 7., (255, 168, 92), 1700., True), ("FlashLight", 220., (255, 176, 104), 2600., False)):
+    def lamp(name, candela, colour, reach, shadows):
         c = tag(spawn(unreal.PointLight, away, None, "Held_" + name, "Held"), name).point_light_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=candela, light_color=unreal.Color(r=colour[0], g=colour[1], b=colour[2], a=255), attenuation_radius=reach, source_radius=5., cast_shadows=shadows).items():
             c.set_editor_property(k, v)
+    for q in (("Lamp", 7., (255, 168, 92), 1700., True), ("FlashLight", 220., (255, 176, 104), 2600., False)):
+        attempt("The light " + q[0], lamp, *q)
     for i in range(10):
         model("Dust%d" % i, "Hud_Card", "MI_Smoke", 1, False)
-    for i in range(48):
+    def hole(i):
         d = tag(spawn(unreal.DecalActor, away, None, "Held_Hole%d" % i, "Held"), "Hole%d" % i).decal
         d.set_editor_property("decal_size", unreal.Vector(6, 5, 5))
         d.set_decal_material(EAL.load_asset(f"{KIT}/Materials/M_Mark"))
         d.set_mobility(unreal.ComponentMobility.MOVABLE)
+    for i in range(48):
+        attempt("A bullet hole", hole, i)
 
 
 def instances(m, f, g):
