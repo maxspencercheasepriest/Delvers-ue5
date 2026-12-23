@@ -40,10 +40,12 @@ def on_screen(x, y, w, h, aspect):
     return (x + w / 2. - 800.) * k, (450. - y - h / 2.) * k, w * k, h * k
 
 
-def state(screen, who, own, taken, sel):
-    """Which entry of Menu.json to show."""
+def state(screen, who, own, taken, sel, rich=False):
+    """Which entry of Menu.json to show. own: the Delvers that are yours. rich: could you pay for this one?"""
     bits = "".join("1" if t else "0" for t in taken)
-    return screen + "/" + {"main": who + ":" + bits, "choose": who, "delvers": own + ":" + who, "requests": "%d:%s" % (sel, bits)}[screen]
+    if screen == "delvers":
+        return "delvers/%s:%s:%d" % ("".join("1" if n in own else "0" for n in WHO), who, rich)
+    return screen + "/" + {"main": who + ":" + bits, "choose": who, "requests": "%d:%s" % (sel, bits)}[screen]
 
 
 def loadout(screens, order, owned, kit, above):
@@ -63,14 +65,17 @@ def figure(screens, number, x, y, right=False):
     return [[c[0], c[1] - 100. * int(d) + x + 11. * i, c[2] + y, c[3], c[4]] for i, d in enumerate(t) for c in [screens["bits/all"]["cards"][int(d)]]]
 
 
-def yours(screens, screen, shown, order, kept):
-    """Adds what depends on you: your money, your reputation, and the guns you have picked."""
+def yours(screens, screen, shown, order, kept, who=""):
+    """Adds what depends on you: your money, your reputation, how often somebody has been down, and the guns you have picked."""
     cards = list(shown["cards"])
     if screen in ("main", "delvers", "requests", "loadout", "stash", "traders", "settings", "graphics"):
         cards += figure(screens, min(99999, kept["money"]), 1510., 24.)
+    if screen == "delvers" and who in WHO and who in kept["delvers"]:
+        for i, n in enumerate(kept["delvers"][who]):
+            cards += figure(screens, n, 1526., 122. + 2. + 138. + 38. * i, True)
     if screen == "main":
         cards += figure(screens, kept["renown"], 350., 777., True)
-        for i, n in enumerate(kept["kit"]):
+        for i, n in enumerate(["Rifle"] if who == "scrapper" else kept["kit"]):
             k = order.index(n)
             c = screens["bits/all"]["cards"][10 + k]
             cards.append([c[0], c[1] - 20. - 200. * (k % 5) + 1150. + 146. * i, c[2] - 100. - 200. * (k // 5) + 599., c[3], c[4]])

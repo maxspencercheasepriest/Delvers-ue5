@@ -11,6 +11,7 @@ import belt
 import guns as G
 import menu_layout as ML
 import tuning as settings
+from trip import HIRE
 
 S, V, R = unreal.GameplayStatics, unreal.Vector, unreal.Rotator
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
@@ -41,6 +42,10 @@ class Menu:
         except Exception:
             pass                                                       # nothing kept yet, or not readable: start again
         self.screen, self.look, self.sel = "main" if self.kept["own"] else "choose", self.kept["who"], 0
+        if self.kept["own"]:
+            trip.kept["delvers"].setdefault(self.kept["own"], [0, 0])
+        if self.kept["who"] in ML.WHO and self.kept["who"] not in self.own():
+            self.kept["who"] = self.kept["own"] or "baker"             # (a new save: whoever you hired in the old one has gone)
         self.page, self.binding, self.held = 0, None, None             # of the stash; the action waiting for a new key; keys that were down when it began to wait
         self.x, self.y, self.over, self.key_on, self.was, self.shown, self.clock, self.step = 0., 0., -1, False, True, {}, 0., [0.] * 3
         self.above = name == "Surface"                                 # what you carry is settled before you go down
@@ -90,8 +95,15 @@ class Menu:
         elif self.screen == "loadout":
             shown = ML.loadout(self.screens, G.ORDER, mine["guns"], mine["kit"], self.above)
         else:
-            shown = self.screens[ML.state(self.screen, self.look if self.screen in ("choose", "delvers") else k["who"], k["own"] or "baker", k["taken"], self.sel)]
-        return ML.yours(self.screens, self.screen, shown, G.ORDER, mine)
+            who = self.look if self.screen in ("choose", "delvers") else k["who"]
+            shown = self.screens[ML.state(self.screen, who, self.own(), k["taken"], self.sel, mine["money"] >= HIRE.get(who, 0))]
+            if self.screen == "delvers" and not self.above:            # nobody changes places half way through a trip
+                shown = {"cards": shown["cards"], "spots": [s for s in shown["spots"] if s[0].partition(":")[0] not in ("send", "hire")]}
+        return ML.yours(self.screens, self.screen, shown, G.ORDER, mine, self.look if self.screen == "delvers" else k["who"])
+
+    def own(self):
+        """The Delvers that are yours: your first, and any you have hired."""
+        return {self.kept["own"] or "baker"} | set(self.trip.kept["delvers"])
 
     # ---- every frame
     def tick(self, dt, down, dx, dy):
@@ -144,8 +156,15 @@ class Menu:
             self.look = which
         elif what == "choose":
             k["own"] = k["who"] = self.look
+            self.trip.kept["delvers"].setdefault(self.look, [0, 0])
             self.screen = "main"
+        elif what == "hire":
+            if self.above and self.trip.hire(self.look) and self.coins:
+                S.play_sound2d(self.world, self.coins, .7 * settings.now.loud, 1.)
+            return "stay"
         elif what == "send":
+            if not self.above:
+                return "stay"
             k["who"], self.screen = self.look, "main"
         elif what == "note":
             self.sel = int(which)

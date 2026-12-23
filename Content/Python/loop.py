@@ -46,6 +46,15 @@ def taken():
         return [False] * 4
 
 
+def sent():
+    """Who you chose to send down."""
+    try:
+        with open(MENU) as f:
+            return str(json.load(f)["who"])
+    except Exception:
+        return ""
+
+
 def hand_in(met):
     """Takes the notes you have dealt with off your list."""
     try:
@@ -100,9 +109,12 @@ class Loop:
             found.setdefault(str(a.get_editor_property("tags")[1]).rpartition("_")[0], []).append(a)
         self.loose = loose.Loose(self, found)
         held.health = 100
-        held.carry(trip.kept["kit"])
         if self.under:
-            trip.begin(taken())
+            trip.begin(taken(), sent())
+        held.carry(trip.kit if self.under else trip.kept["kit"])
+        if self.under:
+            if trip.scrap:
+                held.guns["Rifle"]["spare"] = T.SCRAP_ROUNDS
             self.ways = T.ways()
             self.reading = self.read()
             self.say("Search homes and crates, then get out alive", 7.)

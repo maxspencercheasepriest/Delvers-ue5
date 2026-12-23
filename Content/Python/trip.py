@@ -19,7 +19,9 @@ GUN_COSTS = {"Rifle": 0, "Revolver": 0, "Harmonica": 35, "Crank": 60, "Shotgun":
 SOLD = [n for n in guns.ORDER if GUN_COSTS.get(n)]                     # what is on the gunsmith's list: not the Company's two, which you have already
 CARRIED = 2                                                            # guns you can take down with you
 ISSUE = [n for n in guns.ORDER if not GUN_COSTS[n]]
-START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "belt": belt.START, "stash": {}, "clues": {}, "quests": [0] * len(quests.QUESTS)}
+HIRE = {"baker": 300, "marine": 400, "explorer": 400}                  # shillings, once, and they are yours for good
+SCRAP_ROUNDS = 8                                                       # what a Scrapper has for the worn rifle that comes with them
+START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "belt": belt.START, "stash": {}, "clues": {}, "delvers": {}, "quests": [0] * len(quests.QUESTS)}
 
 
 def read(path):
@@ -39,6 +41,9 @@ def read(path):
         for n, v in (old.get("stash") or {}).items():
             if n in loot.NAMES and int(v) > 0:
                 kept["stash"][n] = int(v)
+        for n, v in (old.get("delvers") or {}).items():
+            if n in HIRE:
+                kept["delvers"][n] = [max(0, int(q)) for q in v][:2]
         for i, v in (old.get("clues") or {}).items():
             if int(i) < len(quests.QUESTS) and quests.QUESTS[int(i)].trail:
                 kept["clues"][i] = max(0, min(len(quests.QUESTS[int(i)].trail), int(v)))
@@ -130,13 +135,31 @@ def ways():
 class Trip:
     """Lives as long as you are playing, across maps."""
     def __init__(self, path):
-        self.path, self.kept = path, read(path)
+        self.path, self.kept, self.who = path, read(path), ""
         self.belt = list(self.kept["belt"])
         self.down, self.result, self.health, self.bandages, self.pack = False, None, 100., 0, loot.Pack()
 
-    def begin(self, taken):
+    scrap = property(lambda self: self.who == "scrapper")
+    kit = property(lambda self: ["Rifle"] if self.scrap else self.kept["kit"])
+
+    def hire(self, name):
+        """Returns True if you could pay. delvers: {name: [times they have been down, times they came back]}."""
+        k = self.kept
+        if name in k["delvers"] or k["money"] < HIRE[name]:
+            return False
+        k["money"] -= HIRE[name]
+        k["delvers"][name] = [0, 0]
+        write(self.path, k)
+        return True
+
+    def begin(self, taken, who=""):
+        """A Scrapper goes down with their own few things and nothing of yours, so there is nothing of yours to lose."""
+        self.who = who
         self.down, self.result, self.taken, self.health = True, None, list(taken), 100.
         self.belt = list(self.kept["belt"])
+        if self.scrap:
+            self.belt, self.pack, self.bandages = [0] * len(belt.THINGS), loot.Pack(START["room"]), 1
+            return
         self.pack, self.bandages = loot.Pack(self.kept["room"]), max(1, min(CARRY, int(self.kept["bandages"])))   # somebody always presses one on you at the lift
 
     def end(self, how):
@@ -145,6 +168,9 @@ class Trip:
             return self.result
         self.down, k = False, self.kept
         k["trips"] += 1
+        if self.who in HIRE:
+            been = k["delvers"].setdefault(self.who, [0, 0])
+            been[0], been[1] = been[0] + 1, been[1] + (how == "out")
         if how == "out":
             things = [i for i in self.pack.items if not quests.FIRST <= i < belt.FIRST]
             wanted = {r[0] for r, on in zip(loot.REQUESTS, self.taken) if on}
@@ -156,13 +182,21 @@ class Trip:
             for i in self.pack.items:
                 if quests.FIRST <= i < belt.FIRST and self.pack.items.count(i) >= quests.QUESTS[i - quests.FIRST].many:
                     k["quests"][i - quests.FIRST] = quests.FOUND
-            k["money"], k["renown"], k["bandages"], k["belt"], k["out"] = k["money"] + paid, k["renown"] + renown, self.bandages, list(self.belt), k["out"] + 1
+            k["money"], k["renown"], k["out"] = k["money"] + paid, k["renown"] + renown, k["out"] + 1
+            if self.scrap:                                             # what they found for a belt they haven't got goes in your stash
+                for n, v in [(t[0], v) for t, v in zip(belt.THINGS, self.belt)] + [(loot.NAMES[loot.BANDAGE], self.bandages - 1)]:
+                    if v > 0:
+                        k["stash"][n] = k["stash"].get(n, 0) + v
+            else:
+                k["bandages"], k["belt"] = self.bandages, list(self.belt)
         else:                                                          # everything you carried stays down there, the pack itself too
             paid = 0
             met = []
-            k["guns"] = [n for n in k["guns"] if n in ISSUE or n not in k["kit"]]
-            k["kit"] = [n for n in k["kit"] if n in ISSUE] or ISSUE[:CARRIED]
-            k["room"], k["bandages"], k["belt"], k["lost"] = START["room"], 0, [0] * len(belt.THINGS), k["lost"] + 1
+            k["lost"] += 1
+            if not self.scrap:
+                k["guns"] = [n for n in k["guns"] if n in ISSUE or n not in k["kit"]]
+                k["kit"] = [n for n in k["kit"] if n in ISSUE] or ISSUE[:CARRIED]
+                k["room"], k["bandages"], k["belt"] = START["room"], 0, [0] * len(belt.THINGS)
         self.result = {"how": how, "paid": paid, "met": met, "rows": self.pack.rows(), "items": list(self.pack.items), "taken": self.taken}
         write(self.path, k)
         return self.result

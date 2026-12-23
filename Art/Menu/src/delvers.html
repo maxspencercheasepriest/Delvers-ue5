@@ -54,10 +54,8 @@ button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:
 <section data-seg="about" aria-label="" class="iron" style="position: absolute; right: 40px; top: 122px; width: 520px; box-sizing: border-box; padding: 28px 32px 30px; display: flex; flex-direction: column; gap: 18px">
 <div><h1 style="margin: 0; font-weight: 400; font-size: 44px; letter-spacing: .04em">{{ name }}</h1><p style="margin: 2px 0 0; color: #d3c5a9">{{ about }}</p></div>
 <sc-if value="{{ mine }}" hint-placeholder-val="{{ true }}">
-<div><div style="display: flex; justify-content: space-between"><span>Experience</span><span style="color: #dca850">0 of 500</span></div><div style="height: 10px; margin-top: 8px; background: #17110c; border: 1px solid #57402b"><div style="width: 0%; height: 100%; background: #c08a3a"></div></div></div>
-<div><h2 style="margin: 0; font-weight: 400; font-size: 25px; letter-spacing: .07em; color: #dcb878">TRAITS</h2>
-<p style="margin: 8px 0 0; color: #c9baa0">None yet. They come from surviving.</p></div>
-<div><h2 style="margin: 0; font-weight: 400; font-size: 25px; letter-spacing: .07em; color: #dcb878">SCARS</h2><p style="margin: 8px 0 0; color: #c9baa0">None yet. Those come too.</p></div>
+<div style="border-top: 1px solid #3f3021; border-bottom: 1px solid #3f3021; padding: 0 0 8px; font-size: 21px"><div style="height: 38px; line-height: 44px">Times down</div><div style="height: 38px; line-height: 44px">Came back</div></div>
+<div style="font-size: 21px; color: #d3c5a9">{{ terms }}</div>
 </sc-if>
 <sc-if value="{{ other }}" hint-placeholder-val="{{ false }}">
 <div style="border-top: 1px solid #3f3021; border-bottom: 1px solid #3f3021; padding: 18px 0; font-size: 21px; color: #d3c5a9">{{ terms }}</div>
@@ -68,14 +66,14 @@ button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":900}}'>
 class Component extends DCLogic {
-state = { own: 'baker', who: 'baker' };
+state = { own: ['baker'], who: 'baker', rich: true, cost: { baker: 300, marine: 400, explorer: 400 } };
 renderVals() {
-const T = { baker: ['The Baker', 'img/baker.webp', '178px', '-2px 0 0 -62px', 300, 'He is feeding half the square and has no time for strangers. Pay him for the bread he will not be baking and he is yours for good. His equipment is extra.'],
-marine: ['The Marine', 'img/marine.webp', '205px', '0 0 0 -58px', 400, 'Pay him, or bring up the diving valve he left at the bottom of the canal. Once he is yours he stays yours. His equipment is extra.'],
-explorer: ['The Explorer', 'img/explorer.webp', '215px', '-4px 0 0 -76px', 400, 'He wants paying for the maps he will not be selling. Once he is yours he stays yours. His equipment is extra.'] };
-const s = this.state, all = Object.keys(T).map((id) => { const t = T[id], mine = id === s.own; return { id, name: t[0], img: t[1], w: t[2], m: t[3], mine, back: '#1a120c', look: mine ? 'brightness(1.2)' : 'brightness(1.15) saturate(.55)', note: mine ? 'Yours' : t[4] + 's', about: mine ? 'Delver. Not been down yet.' : 'Delver. Not yours yet.', terms: t[5], action: mine ? 'SEND ' + (id === 'explorer' ? 'THEM' : 'HIM') + ' DOWN' : 'COSTS ' + t[4] + 's', act: mine ? 'send' : '', dim: mine ? 1 : .55 }; });
+const T = { baker: ['The Baker', 'img/baker.webp', '178px', '-2px 0 0 -62px', 'He is feeding half the square and has no time for strangers. Pay him for the bread he will not be baking and he is yours for good. His equipment is extra.'],
+marine: ['The Marine', 'img/marine.webp', '205px', '0 0 0 -58px', 'He has been to the bottom of the canal and did not care for it. Pay him and he will go back. Once he is yours he stays yours. His equipment is extra.'],
+explorer: ['The Explorer', 'img/explorer.webp', '215px', '-4px 0 0 -76px', 'He wants paying for the maps he will not be selling. Once he is yours he stays yours. His equipment is extra.'] };
+const s = this.state, all = Object.keys(T).map((id) => { const t = T[id], mine = s.own.includes(id), cost = s.cost[id], it = { baker: 'HIM', marine: 'HIM', explorer: 'THEM' }[id]; return { id, name: t[0], img: t[1], w: t[2], m: t[3], mine, back: '#1a120c', look: mine ? 'brightness(1.2)' : 'brightness(1.15) saturate(.55)', note: mine ? 'Yours' : cost + 's', about: mine ? 'Delver.' : 'Delver. Not yours yet.', terms: mine ? 'Yours for good. If they die down there they come back to you, but nothing they were carrying does. They take the guns under Loadout and everything on your belt.' : t[4], action: mine ? 'SEND ' + it + ' DOWN' : s.rich ? 'HIRE ' + it + ', ' + cost + 's' : 'COSTS ' + cost + 's', act: mine ? 'send' : s.rich ? 'hire' : '', dim: mine || s.rich ? 1 : .55 }; });
 all.sort((a, b) => b.mine - a.mine);
-all.push({ id: 'scrapper', name: 'A Scrapper', note: 'Free, as many as you need', img: 'img/explorer.webp', w: '215px', m: '-4px 0 0 -76px', look: 'brightness(0)', back: '#6b5136', about: 'Whoever is standing nearest the lift.', terms: 'A stranger with a worn rifle, a lantern and a few rounds. You will not know who until they turn up. They cost nothing, so you are never too broke to go down.', action: 'HIRE A SCRAPPER', act: 'send', dim: 1 });
+all.push({ id: 'scrapper', name: 'A Scrapper', note: 'Free, as many as you need', img: 'img/explorer.webp', w: '215px', m: '-4px 0 0 -76px', look: 'brightness(0)', back: '#6b5136', about: 'Whoever is standing nearest the lift.', terms: 'A stranger with a worn rifle, eight spare rounds, a lantern and one bandage. They take nothing of yours, so if they die you lose nothing. Whatever they bring up is yours.', action: 'HIRE A SCRAPPER', act: 'send', dim: 1 });
 const d = all.find((x) => x.id === s.who);
 return { ...d, other: !d.mine, list: all.map((x) => ({ ...x, on: x.id === d.id, line: x.id === d.id ? '#d6a24a' : '#3f3021', fill: x.id === d.id ? 'rgba(125,28,24,.45)' : 'rgba(0,0,0,.35)', ink: x.mine ? '#dca850' : '#c9baa0' })) };
 }

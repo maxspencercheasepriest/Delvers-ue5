@@ -90,7 +90,7 @@ renderVals() { const all = [
 { who: 'The Assay Office', what: 'Two flasks of ichor', short: 'Canal, pit, Works', why: 'Weighed and paid on the spot.', pay: '91s', rep: 2, market: '60s', where: 'The canal, the pit, The Works', carry: 'One space in your pack', noise: 'Glass. It clinks when you run', img: 'img/Ichor.png', tilt: '1deg' },
 { who: 'The Last Light', what: 'Three tins of beef', short: 'Homes, pubs, shops', why: 'The kitchen is down to turnips.', pay: '19s', rep: 2, market: '12s', where: 'Homes, pubs, shops', carry: 'One and a half spaces', noise: 'A dull knock', img: 'img/Canteen.png', tilt: '.8deg' },
 { who: 'The Company', what: 'A pressure gauge', short: 'The Works, the pit', why: 'The winding house needs one that works.', pay: '29s', rep: 2, market: '18s', where: 'The Works, the pit', carry: 'Half a space', noise: 'Slight', img: 'img/Watch.png', tilt: '-.9deg' }]; const n = this.state.who, rows = all.filter((x, i) => this.state.taken[i]);
-return { rows, none: !rows.length, name: n === 'scrapper' ? 'A SCRAPPER' : 'THE ' + n.toUpperCase(), about: n === 'scrapper' ? 'Nobody you know. Worn kit, no questions.' : 'Delver. Not been down yet.' }; }
+return { rows, none: !rows.length, name: n === 'scrapper' ? 'A SCRAPPER' : 'THE ' + n.toUpperCase(), about: n === 'scrapper' ? 'Their own worn kit. Nothing of yours to lose.' : 'Delver. Yours for good.' }; }
 }
 </script>
 </body>
