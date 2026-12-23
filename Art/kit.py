@@ -1893,7 +1893,7 @@ def Cave_Trunks(p):
             for i in range(9): t = i / 8; a = ph + k * pi / 3 + t * 2.6; out = (3.6 * (1 - t) ** 3 + 1.0 + 5.5 * max(0, t - .55) ** 1.6 * 3) * fat * r.uniform(.8, 1.2); q.append(at + lean * smooth01(t) + V((cos(a) * out, sin(a) * out, -2 + (top + 2) * t))); w.append(fat * (1.5 * (1 - t) ** 2 + .62 + 1.7 * max(0, t - .5) ** 2 * 4) * r.uniform(.8, 1.2))
             cord(p, q, w, n=12)
             if k % 2: a = ph + k; cord(p, [q[1], at + V((cos(a) * 7, sin(a) * 7, 2.2)) * fat, at + V((cos(a) * 12, sin(a) * 12, -1.5)) * fat], [fat, .6, .3], n=10)
-SACS = ("Cave_Sacs", "Heart_Sacs", "St_Sacs")  # their skins are models of their own, _Skins: Unreal draws what you can see through a slower way, so only the skins go that way
+SACS = ("Cave_Sacs", "Heart_Sacs", "St_Sacs", "In_Sacs")  # their skins are models of their own, _Skins: Unreal draws what you can see through a slower way, so only the skins go that way
 def sac(p, c, r, long=1.35):
     """One veined sac: a skin you can see into, and something soft and glowing inside it, dark where it grows out of the wall. No two hang alike: some are drawn out, some pinched in two, some have burst and gone dark."""
     N = mathutils.noise.noise; n, m = 28, 22; ph = p.rnd.uniform(0, 90); own = random.Random(repr(round(ph, 6))); g = {}; c = V(c); o = V((ph, 0, 0))

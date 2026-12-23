@@ -99,7 +99,7 @@ if __name__ == "__main__":
     for s in range(200):
         r = random.Random(s); L.fill(spots, [True] * 4, r); inside = [i for q in spots for i in q.inside]; values.append(sum(L.WORTH[i] for i in inside))
         if any(inside.count(i) < k for i, k, _, _ in L.REQUESTS): ok("what you were asked for is down there", False, str(s))
-        if any(not L.WHERE[i] & q.where for q in spots for i in q.inside): ok("things are where they belong", False, str(s))
+        if any(not L.WHERE[i] & q.where and i not in L.ONLY.get(q.kind, ()) for q in spots for i in q.inside): ok("things are where they belong", False, str(s))
     ok("a trip is worth making", 800 < min(values) and max(values) < 11000, f"{min(values)} to {max(values)} shillings down there")
     p = L.Pack(); got = 0
     while p.add(L.NAMES.index("Bag of salt")): got += 1

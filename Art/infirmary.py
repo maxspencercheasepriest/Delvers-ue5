@@ -44,10 +44,10 @@ for n, x, y, a, s in (("Barrel", -9.4, -1.2, 0, 1), ("Crate", -10.4, -1.3, 20, 1
 light(-15.6, -5.6, 1.7, WARM, 40, .2, "Lamp"); light(16.4, -6, 1.7, WARM, 40, .2, "Lamp")
 
 # ---------------------------------------------------------------- the hall and the corridor
-put("In_Desk", -2.9, 7.4, F, 0); put("Bench", 4.7, 1.9, F, 90); put("Bench", -5.1, 2.2, F, -90); put("In_Wheelchair", 4.6, 8.4, F, 40); put("Suitcase_Open", 4.4, 3.2, F, 60); put("St_Luggage_A", -4.7, 9.1, F, 0, .8)
+put("In_Desk", -2.9, 7.4, F, 0); put("Bench", 4.7, 1.9, F, 90); put("Bench", -5.1, 2.2, F, -90); put("In_Wheelchair", 4.6, 8.4, F, 40); put("Suitcase_Open", 3.5, 3.4, F, 60); put("St_Luggage_A", -4.7, 9.1, F, 0, .8)
 hang(0, 4.6, 9.7, 0); light(0, 4, 6.5, WARM, 170, .2); lamp(-2.9, 9.78, 2.5, 0, 1, 170); lamp(2.9, 9.78, 2.5, 0, 0); light(-1.55, 7.35, 1.9, GAS, 60, .06)
 for x, on in ((-29, 1), (-22, 0), (-17.5, 1), (-8, 1), (0, 0), (8.6, 1), (17.6, 0), (22, 1), (29.6, 0)): hang(x, 11.8, 4.55, 110 * on)
-for n, x, y, a in (("In_Stretcher", -20.2, 10.9, 84), ("In_Stretcher", 10.6, 12.8, 96), ("In_Wheelchair", 19.6, 12.9, 200), ("Bench", -10.4, 10.55, 180), ("Bench", 5.2, 10.55, 180), ("Bed_Iron", 22.0, 10.8, 90), ("In_Trolley", -6.2, 13.0, 0), ("Chair_Fallen", -23.2, 12.8, 40), ("Crate", 28.6, 10.7, 10)): put(n, x, y, F, a)
+for n, x, y, a in (("In_Stretcher", -20.2, 10.9, 84), ("In_Stretcher", 10.6, 12.8, 96), ("In_Wheelchair", 19.6, 12.9, 200), ("Bench", -10.4, 10.55, 180), ("Bench", 5.2, 10.55, 180), ("Bed_Iron", 22.0, 10.95, 90), ("In_Trolley", -6.2, 13.0, 0), ("Chair_Fallen", -23.2, 12.8, 40), ("Crate", 28.6, 11.0, 10)): put(n, x, y, F, a)
 put("In_Body", -20.2, 10.9, F + .87, 84); put("In_Body", 10.6, 12.8, F + .87, 96)
 
 # ---------------------------------------------------------------- the wards: a bed between every pair of windows, and another across from it
@@ -65,7 +65,7 @@ for q in (-1, 1):
     light(q * 19, -3.2, 4.4, COLD, 260, .6, "Lamp")
 
 # ---------------------------------------------------------------- the theatre
-put("In_Table", 0, EYE, F, 0); put("In_Lamp", 0, EYE - .2, 8.0); light(0, EYE - .2, 3.6, GAS, 420, .35); put("In_Trolley", 1.6, EYE - .5, F, 78); put("In_Trolley", -1.7, EYE - .9, F, 100); put("In_Cabinet", -5.6, 14.05, F, 180); put("In_Specimens", 5.4, 14.05, F, 180); put("Chair_Fallen", 1.7, EYE - 2.4, F, 30); put("In_Litter_C", .4, EYE - 1.9, F + .004); put("In_Litter_A", -2.2, EYE + .9, F + .004)
+put("In_Table", 0, EYE, F, 0); put("In_Lamp", 0, EYE - .2, 8.0); light(0, EYE - .2, 3.6, GAS, 300, .35); put("In_Trolley", 1.6, EYE - .5, F, 78); put("In_Trolley", -1.7, EYE - .9, F, 100); put("In_Cabinet", -5.6, 14.05, F, 180); put("In_Specimens", 5.4, 14.05, F, 180); put("Chair_Fallen", 1.7, EYE - 2.4, F, 30); put("In_Litter_C", .4, EYE - 1.9, F + .004); put("In_Litter_A", -2.2, EYE + .9, F + .004)
 light(0, EYE, 7.6, RED, 150, .6, "Growth"); light(0, EYE + .3, 11.4, COLD, 600, 1.2, "Ambient"); light(5.4, 14.9, 1.5, (1, .36, .1), 30, .2)
 for x, a in ((-7.78, 90), (7.78, -90)): lamp(x, 23.4, 4.2, a, 1, 230)
 lamp(-3.6, 27.58, 4.2, 0, 0)
@@ -73,7 +73,7 @@ lamp(-3.6, 27.58, 4.2, 0, 0)
 # ---------------------------------------------------------------- the rooms behind
 for i, x in enumerate((-18.9, -17.5, -16.1)): put("In_Cabinet", x, 21.75 if i != 1 else 21.75, F) if abs(x + 17.5) > .7 else None
 put("In_Cabinet", -19.72, 15.6, F, 90); put("In_Cabinet", -19.72, 19.2, F, 90); put("In_Cabinet", -8.25, 17.4, F, -90); put("In_Cabinet", -8.25, 19.0, F, -90); put("Table", -15.6, 19.7, F, 0); put("In_Litter_A", -14.6, 15.6, F + .004); put("In_Litter_B", -13.4, 20.2, F + .004); put("Ichor_Portable", -14.2, 17.4, F + 1.1); light(-14.2, 17.4, F + 2.0, WARM, 170, .12); hang(-11, 16.4, 4.55, 0)
-put("In_Specimens", 10.3, 14.05, F, 180); put("Wardrobe", 8.5, 18.6, F, 90); put("In_Trolley", 12.6, 17.6, F, 30); put("Table", 15.2, 18.2, F, 90); put("Chair", 14.2, 18.2, F, 80); put("In_Stretcher", 16.7, 16.0, F, 8); put("In_Litter_A", 13.2, 16.0, F + .004); hang(13.6, 17.6, 4.55, 150); lamp(19.78, 17.2, 2.5, -90, 1, 90)
+put("In_Specimens", 10.3, 14.05, F, 180); put("Wardrobe", 8.75, 18.6, F, 90); put("In_Trolley", 12.6, 17.6, F, 30); put("Table", 15.2, 18.2, F, 90); put("Chair", 14.2, 18.2, F, 80); put("In_Stretcher", 16.7, 16.0, F, 8); put("In_Litter_A", 13.2, 16.0, F + .004); hang(13.6, 17.6, 4.55, 150); lamp(19.78, 17.2, 2.5, -90, 1, 90)
 for y in (15.6, 18.0, 20.4, 22.8, 25.2, 27.6):
     for q in (-1, 1):
         if y == 15.6 and q < 0: continue
@@ -88,7 +88,7 @@ for y, body in ((24.6, 1), (27.2, 0), (29.8, 1)): put("In_Slab", 14, y, B, 90); 
 put("In_Cabinet", 19.72, 27.2, B, -90); put("In_Trolley", 15.8, 27.8, B, 90); put("In_Stretcher", 17.9, 30.0, B, 90); put("In_Body", 17.9, 30, B + .87, 90); put("In_Litter_C", 15.9, 25.9, B + .004); light(14, 25.8, B + 2.6, GAS, 150, .2); put("Ichor_CeilingDead", 14, 25.8, -.4); light(18.6, 23, B + 2.2, COLD, 70, .3); lamp(16.6, 31.38, B + 2.0, 0, 1, 100)
 
 # ---------------------------------------------------------------- the yards behind
-for n, x, y, a, s in (("Crate", 9.4, 24.2, 10, 1.1), ("Barrel", 9.2, 26, 0, 1), ("Bench", -14, 22.95, 180, 1), ("Rubble", -11, 30, 20, 1.3), ("Coal_Bin", -18.4, 26, 0, 1), ("Rubble", 33.8, 22, 0, 1.6), ("Rubble", -34.4, 25, 60, 1.6), ("Tent_Plain", -4, 36.4, 160, 1), ("Bed_Iron", 6.2, 33.6, 20, 1), ("Bed_Iron", 8.4, 34.2, 100, 1), ("In_Bath", -9.4, 34.4, 30, 1), ("In_Ambulance", 17.6, 41.0, -76, 1), ("Growth_Root", 4, 50, 180, 1.7), ("Growth_Root", -24, 44, 150, 1.4), ("Growth_Root", 34.8, 36, 220, 1.4)): put(n, x, y, 0, a, s)
+for n, x, y, a, s in (("Crate", 9.4, 24.2, 10, 1.1), ("Barrel", 9.5, 26.3, 0, 1), ("Bench", -14, 22.95, 180, 1), ("Rubble", -11, 30, 20, 1.3), ("Coal_Bin", -18.4, 26, 0, 1), ("Rubble", 33.8, 22, 0, 1.6), ("Rubble", -34.4, 25, 60, 1.6), ("Tent_Plain", -4, 36.4, 160, 1), ("Bed_Iron", 6.2, 33.6, 20, 1), ("Bed_Iron", 8.4, 34.2, 100, 1), ("In_Bath", -9.4, 34.4, 30, 1), ("In_Ambulance", 17.6, 41.0, -76, 1), ("Growth_Root", 4, 50, 180, 1.7), ("Growth_Root", -24, 44, 150, 1.4), ("Growth_Root", 34.8, 36, 220, 1.4)): put(n, x, y, 0, a, s)
 light(-4, 36.2, 1.8, (1, .38, .11), 45, .2, "Lamp"); light(4, 48.4, 1.8, RED, 130, .6, "Growth"); light(-23, 42.6, 1.8, RED, 80, .5, "Growth"); light(33.6, 35, 1.8, RED, 80, .5, "Growth")
 for x, y, a, on in ((-22.6, 31.92, 180, 1), (28.8, 31.92, 180, 0), (-31.35, 12.0 + 3.2, -90 + 180, 1), (31.35, 15.2, 90, 1), (-6, 28.12, 180, 1), (12.2, 22.32, 180, 1)): lamp(x, y, 2.7, a, on, 200)
 put("St_Growth", -2, 58, -1, 40, .9); put("St_Sacs", -2, 58, -1, 40, .9); light(-2, 55.6, 3, (1, .30, .12), 280, .5, "Growth"); light(-2, 55.6, 8, (1, .30, .12), 420, .5, "Growth")
@@ -116,6 +116,6 @@ PLACES = {"Infirmary: " + n: (*world(x, y), BED + z) for n, (x, y, z) in PLACES.
 PLACES.update({"Infirmary: line, at the door": (*on_line(DOOR)[:2], BED), "Infirmary: line, near the Terraces": (*on_line(0)[:2], BED)})
 def inside(x, y, z):
     a, b = local(x, y)
-    if b < 5 - GAP and z < -2.5 and any(math.dist((x, y), q[:2]) < 5.8 for q in TRACK): return True
+    if z < -2.5 and any(math.dist((x, y), q[:2]) < 5.8 for q in TRACK): return True
     return 3.5 < b + GAP < 10.5 and abs(a) < 1.6 or 5.3 - GAP < b < 68 and abs(a) < 54
 def in_hall(x, y, z): a, b = local(x, y); return abs(a) < 31 and -.6 < b < 31.6 and z - BED < 9
