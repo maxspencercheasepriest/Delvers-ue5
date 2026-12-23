@@ -110,7 +110,7 @@ def add(k):
         def make(p):
             T, own, wet = floor(layout); r = random.Random(name); at0 = V((cx, cy, cz))
             for s in spots:
-                s = V(s); hit, nm, f, _ = T.ray_cast(s + V((0, 0, .5)), DOWN, 1.2)
+                s = V(s); r = random.Random("%s %.2f %.2f %.2f" % (name, *s)); hit, nm, f, _ = T.ray_cast(s + V((0, 0, .5)), DOWN, 1.2)
                 if hit is None: continue
                 n = own[f]; kind = next((v for a, v in LITTER.items() if n.startswith(a)), "square" if layout == "surface" else "street")
                 if kind == "bare": continue

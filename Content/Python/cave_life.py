@@ -16,6 +16,10 @@ SMOKE = {"FxPlume": (.62, .055, (.34, .30, .28), .010, (.5, .45), 120.), "FxStea
 #        falls     from how high (cm), seconds each time round, how much of that it is falling, sway (cm), speeds up like a real drop
 FALLS = {"FxAsh": (900., 26., 1., 45., False), "FxEmber": (-700., 11., 1., 60., False), "FxDrip4": (340., 2.8, .30, 0., True), "FxDrip40": (4300., 9., .33, 0., True)}
 
+#        throb     whose pictures it wears (or a flat colour), how far it swells (cm), seconds for one beat, a double beat like a heart's, light of its own
+THROB = {"Growth": ("Growth", .9, 4.2, False, .0), "BadVein": ((.105, .030, .098), 1.4, 4.2, False, .0), "HeartFlesh": ("Growth", 5., 3.2, True, .04), "HeartVein": ((.105, .030, .098), 5.6, 3.2, True, .0)}
+THROB_FAR = 3000                                                       # nothing further off than this moves (cm): you couldn't see it, and it costs
+
 
 class Lights:
     """The big lights by the ichor sacs, swelling with them."""

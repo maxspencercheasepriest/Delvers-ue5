@@ -57,11 +57,18 @@ def sac():
 
 
 def growth():
-    """Sinew: long fibres running up the picture, bundled, split apart in places, with wet dark between. Coloured like the painted growth it takes the place of."""
-    m = Maker(1024, 71); art = cv2.imread(os.path.join(OUT, "..", "Source", "Growth.png")); art = cv2.resize(art, (m.n, m.n), interpolation=cv2.INTER_AREA)[..., ::-1].astype(f32) / 255; art = art ** 2.2; red = np.clip(art[..., 0] - art[..., 1:].mean(2), 0, 1)[..., None]; art = art * 1.1 + red * np.array([3.2, .08, .06], f32); art = np.dstack([m.soft(art[..., i], 9) for i in range(3)])
-    bend = lambda q: m.warp(q, .035, 3); bundle = bend(m.ridge(9, 2.6, fall=1.4, sy=7)); thread = bend(m.noise(38, 1.1, sy=14)); hair = bend(m.noise(95, 1., sy=18)); split = ease(.62, 1, bend(m.ridge(7, 12, fall=2., sy=5))) * ease(.4, .62, m.noise(4)); knot = ease(.66, .85, m.noise(7, 1.5, sy=2))
-    h = .62 * bundle + .42 * thread + .20 * hair + .3 * knot - .75 * split; deep = ease(-.16, .2, h - m.soft(h, 14)); c = art * (.35 + 1.1 * deep)[..., None]; c = c * np.array([1.12, .78, .86], f32); c = mix(c, (.24, .040, .042), ease(.55, .95, thread) * deep * .42); c = mix(c, (.012, .003, .004), split * .85)
-    wet = ease(.45, .7, m.noise(5, 1.5)); save("Growth", c, m.soft(h, .6), .44 - .24 * wet + .16 * (1 - deep) + .10 * hair, 20)
+    """Sick sinew: long fibres running up the picture, and over a good part of them a thin wet skin with swollen veins under it, pink, bruised and shot with blood."""
+    m = Maker(2048, 71); n = m.n / 1024; bend = lambda q: m.warp(q, .035, 3)
+    bundle, thread, hair = bend(m.ridge(9, 2.6, fall=1.4, sy=7)), bend(m.noise(38, 1.1, sy=14)), bend(m.noise(95, 1., sy=18)); split = ease(.62, 1, bend(m.ridge(7, 12, fall=2., sy=5))) * ease(.4, .62, m.noise(4)); knot = ease(.66, .85, m.noise(7, 1.5, sy=2))
+    h = .62 * bundle + .42 * thread + .20 * hair + .3 * knot - .75 * split; deep = ease(-.16, .2, h - m.soft(h, 14 * n)); low = m.soft(h, 7 * n)
+    c = mix((.030, .006, .008), (.24, .038, .034), deep * (.45 + .55 * thread)); c = mix(c, (.33, .11, .075), ease(.7, .98, thread) * deep * .4); c = mix(c, (.010, .002, .003), split * .85)
+    # the skin: where it is, what it hides, and the torn edge of it
+    where = m.warp(m.noise(4, 1.35), .05, 9); skin = ease(.44, .50, where); lip = ease(.41, .46, where) * (1 - ease(.48, .54, where)); vein = ease(.3, 1, m.warp(m.ridge(4, 8, fall=2.3), .07, 6)); small = ease(.4, 1, m.warp(m.ridge(10, 11, fall=2.3), .05, 9)); net = ease(.45, 1, m.warp(m.ridge(24, 9, fall=2.2), .03, 14))
+    pale = mix((.50, .165, .135), (.60, .30, .235), ease(.35, .65, m.noise(5, 1.5))); pale = mix(pale, (.15, .042, .075), ease(.5, .72, m.noise(5, 1.4)) * .85); pale = mix(pale, (.33, .045, .035), ease(.56, .76, m.noise(7, 1.4)) * .75)   # membrane, bruise, blood
+    pale = mix(pale, (.24, .025, .025), net * .45); pale = mix(pale, (.085, .040, .115), np.maximum(vein * .95, small * .8)); pale = pale * (.65 + .6 * m.noise(60, 1.2))[..., None]
+    c = mix(c, (.10, .018, .040), np.maximum(vein * .7, small * .5)); c = mix(c, pale, skin * .88); c = mix(c, (.38, .20, .12), lip * .45)
+    h = h * (1 - .72 * skin) + .72 * skin * low + .20 * skin + .16 * lip + (.62 * vein + .34 * small + .09 * net) * (.4 + .6 * skin)
+    wet = ease(.40, .62, m.noise(5, 1.5)); save("Growth", c * 1.05, m.soft(h, 1.), np.clip(.46 - .22 * wet + .12 * (1 - deep) * (1 - skin) + .08 * hair - .12 * skin, .10, 1), 30)
 
 
 def rock():

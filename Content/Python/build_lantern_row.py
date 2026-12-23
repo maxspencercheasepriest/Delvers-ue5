@@ -31,10 +31,11 @@ tools = unreal.AssetToolsHelpers.get_asset_tools()
 #            metallic, glow
 TEXTURED = {"Brick": (0, 0), "Stone": (0, 0), "Ashlar": (0, 0), "MossStone": (0, 0), "GreatStone": (0, 0), "Slate": (0, 0), "Planks": (0, 0), "Panel": (0, 0), "CarriageWood": (0, 0), "Posters": (0, 0), "Plate": (.6, 0), "Corrugated": (.6, 0), "Cobble": (0, 0), "Flesh": (0, 0), "Growth": (0, 0), "Earth": (0, 0),
             "BoneWeb": (0, 0), "BrickFlesh": (0, 0), "IchorRock": (0, 0), "IchorFluid": (0, 0), "Iron": (.35, 0), "Cloth": (0, 0), "Window": (0, 4), "Glass": (0, 0),
-            "Canvas": (0, 0), "Sky": (0, .3), "Blued": (.9, 0), "Bright": (.95, 0), "OldBrass": (.9, 0), "GunWood": (0, 0), "RifleArt": (.35, 0), "Vial": (0, 1.5), "Walnut": (0, 0), "Gunmetal": (.85, 0), "Brass": (.85, 0), "Leather": (0, 0), "Wool": (0, 0), "Skin": (0, 0), "TurretArt": (.35, 0), "HarmonicaArt": (.35, 0), "Strap": (.15, 0), "CaveFlesh": (0, .12), "CaveBone": (0, .10), "CaveRock": (0, 0), "CaveVein": (0, .5), "CaveSac": (0, 1.6)}
-BORROWS = {"CaveVein": "Growth"}  # uses pictures something else already has
+            "Canvas": (0, 0), "Sky": (0, .3), "Blued": (.9, 0), "Bright": (.95, 0), "OldBrass": (.9, 0), "GunWood": (0, 0), "RifleArt": (.35, 0), "Vial": (0, 1.5), "Walnut": (0, 0), "Gunmetal": (.85, 0), "Brass": (.85, 0), "Leather": (0, 0), "Wool": (0, 0), "Skin": (0, 0), "TurretArt": (.35, 0), "HarmonicaArt": (.35, 0), "Strap": (.15, 0), "CaveFlesh": (0, .12), "CaveBone": (0, .10), "CaveRock": (0, 0), "CaveVein": (0, .5), "CaveSac": (0, 1.6), "HeartFlesh": (0, .04), "Gut": (0, 0)}
+BORROWS = {"CaveVein": "Growth", "HeartFlesh": "Growth", "Gut": "CaveFlesh"}  # uses pictures something else already has
 ACROSS = {"GreatStone": 1 / 1200., "Ashlar": 1 / 800., "MossStone": 1 / 800.}  # one over how wide each big wall picture is, in cm
-FLAT = {"Lamp": ((1, .36, .085), .5, 0, 6), "Gilt": ((.50, .33, .12), .38, 1, 0), "Water": ((.006, .007, .007), .035, 0, 0), "Paper": ((.20, .165, .11), .85, 0, 0), "Dark": ((.004, .004, .005), .9, 0, 0)}
+FLAT = {"Lamp": ((1, .36, .085), .5, 0, 6), "Gilt": ((.50, .33, .12), .38, 1, 0), "Water": ((.006, .007, .007), .035, 0, 0), "Paper": ((.20, .165, .11), .85, 0, 0), "Dark": ((.004, .004, .005), .9, 0, 0),
+        "BadVein": ((.105, .030, .098), .15, 0, 0), "HeartVein": ((.105, .030, .098), .15, 0, 0), "Pus": ((.42, .32, .11), .16, 0, 0), "Slime": ((.17, .15, .045), .05, 0, 0)}
 
 OLD_GLOW = {"MI_Lamp": 22, "MI_Window": 10.8}
 
@@ -396,7 +397,31 @@ def cave_materials():
         MEL.connect_material_property(num(m, rough), "", P.MP_ROUGHNESS)
         MEL.connect_material_property(two(m, MUL, c, light), "", P.MP_EMISSIVE_COLOR)
         finish(m)
+    def throb(name, look, far, beat, double, light):
+        """Flesh and veins that swell with a slow pulse, which travels along them."""
+        m = new_material("MI_Live" + name)
+        if isinstance(look, str):
+            b, n, r = (picture(m, f"T_{look}_{k}", s, uv(m)) for k, s in (("B", S.SAMPLERTYPE_COLOR), ("N", S.SAMPLERTYPE_NORMAL), ("R", S.SAMPLERTYPE_MASKS)))
+            base = two(m, MUL, b, add(m, E.MaterialExpressionVertexColor))
+            MEL.connect_material_property(n, "RGB", P.MP_NORMAL)
+            MEL.connect_material_property(r, "R", P.MP_ROUGHNESS)
+        else:
+            base = add(m, E.MaterialExpressionConstant3Vector, constant=T(*look, 1))
+            MEL.connect_material_property(num(m, .15), "", P.MP_ROUGHNESS)
+        MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
+        if light:
+            MEL.connect_material_property(two(m, MUL, base, light), "", P.MP_EMISSIVE_COLOR)
+        t = two(m, MUL, clock(m), 1. / beat)
+        if not double:  # a heart beats all at once
+            where = add(m, E.MaterialExpressionWorldPosition)
+            t = two(m, SUB, t, two(m, ADD, two(m, MUL, two(m, ADD, part(m, where, "r"), part(m, where, "g")), 1. / 1100.), two(m, MUL, part(m, where, "b"), 1. / 500.)))
+        pulse = lambda q, sharp: power(m, two(m, ADD, two(m, MUL, wave(m, q), .5), .5), sharp)
+        s = two(m, ADD, pulse(t, 10.), two(m, MUL, pulse(two(m, SUB, t, .17), 10.), .6)) if double else pulse(t, 3.)
+        MEL.connect_material_property(two(m, MUL, add(m, E.MaterialExpressionVertexNormalWS), two(m, MUL, s, far)), "", P.MP_WORLD_POSITION_OFFSET)
+        finish(m)
     attempt("The ichor's glow", glow)
+    for n, q in CL.THROB.items():
+        attempt("Throbbing: " + n, throb, n, *q)
     attempt("Oozing ichor", ooze, "OozeDark", (.30, .34, .55), .0, .035)
     attempt("Glowing ooze", ooze, "OozeHot", (1.6, .42, .10), .35, .05)
     for n, q in CL.SMOKE.items():
@@ -904,6 +929,8 @@ def meshes():
         for i, s in enumerate(mesh.get_editor_property("static_materials")):
             slot = str(s.get_editor_property("material_slot_name")).split(".")[0]
             mi = EAL.load_asset(f"{KIT}/Materials/MI_{slot[2:]}") if slot.startswith("M_") else None
+            if slot[2:] in CL.THROB and not f.startswith("SM_Litter_") and EAL.does_asset_exist(f"{KIT}/Materials/MI_Live{slot[2:]}"):
+                mi = EAL.load_asset(f"{KIT}/Materials/MI_Live{slot[2:]}")  # it throbs. The plain one stands in if that couldn't be made
             see_through |= slot in ("M_Pane", "M_Hud") or slot.startswith("M_Fx")
             if slot == "M_Hud":  # each card gets its own picture when it is placed
                 mesh.set_material(i, EAL.load_asset(f"{KIT}/Materials/M_Hud"))
@@ -1041,6 +1068,12 @@ def level(layout, MAP, start, facing, daylight):
                 if q[1].startswith(("Ooze_", "Te_Washing")):
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
+                if q[1].startswith(("Growth_", "St_Growth", "Te_Growth", "Heart_", "Cave_Trunks")):  # these throb: only up close, and without their shadows being drawn again every frame
+                    for k, v in (("world_position_offset_disable_distance", CL.THROB_FAR), ("shadow_cache_invalidation_behavior", getattr(getattr(unreal, "ShadowCacheInvalidationBehavior", None), "STATIC", None))):
+                        try:
+                            c.set_editor_property(k, v)
+                        except Exception as e:
+                            unreal.log_warning(f"Kit: {k} could not be set: {e}")
                 if q[1].startswith(("Cave_", "St_Cave", "Ex_Cave", "Te_Cave")):  # far too big to be worth a shadow; bullets still hit it
                     c.set_editor_property("cast_shadow", False)
                 if q[1].startswith(UNDERFOOT):

@@ -10,14 +10,14 @@ pi, sin, cos = math.pi, math.sin, math.cos
 #        metres per tile, metal, glow, tint
 MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "CarriageWood": (2, 0, 0), "Posters": (1, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
         "Cobble": (2, 0, 0), "Flesh": (2, 0, 0), "Growth": (2, 0, 0), "Earth": (2, 0, 0), "BoneWeb": (2, 0, 0), "BrickFlesh": (2, 0, 0), "IchorRock": (2, 0, 0), "Iron": (1, .35, 0), "Cloth": (2, 0, 0),
-        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "SacGlow": (3, 0, 3.), "OozeDark": (1.2, 0, 0), "OozeHot": (1.2, 0, 1.), "FxPlume": (0, 0, 0), "FxSteam": (0, 0, 0), "FxMist": (0, 0, 0), "FxCeiling": (0, 0, 0), "FxAsh": (0, 0, 0), "FxEmber": (0, 0, 0), "FxDrip4": (0, 0, 0), "FxDrip40": (0, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6),
+        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "SacGlow": (3, 0, 3.), "HeartFlesh": (2.4, 0, .04), "BadVein": (0, 0, 0), "HeartVein": (0, 0, 0), "Gut": (1.6, 0, 0), "Pus": (0, 0, 0), "Slime": (0, 0, 0), "OozeDark": (1.2, 0, 0), "OozeHot": (1.2, 0, 1.), "FxPlume": (0, 0, 0), "FxSteam": (0, 0, 0), "FxMist": (0, 0, 0), "FxCeiling": (0, 0, 0), "FxAsh": (0, 0, 0), "FxEmber": (0, 0, 0), "FxDrip4": (0, 0, 0), "FxDrip40": (0, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6),
         "Blued": (.25, .9, 0), "Bright": (.25, .95, 0), "OldBrass": (.25, .9, 0), "GunWood": (.35, 0, 0), "RifleArt": (1, .35, 0), "Vial": (1, 0, 1.1), "Walnut": (.35, 0, 0), "Gunmetal": (.3, .85, 0), "Brass": (.3, .85, 0)}
 
 def cull(m):
     t = m.node_tree; o = next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL"); l = o.inputs["Surface"].links
     if not l: return m
     src = l[0].from_socket; g, tr, mx = t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeBsdfTransparent"), t.nodes.new("ShaderNodeMixShader"); t.links.new(g.outputs["Backfacing"], mx.inputs[0]); t.links.new(src, mx.inputs[1]); t.links.new(tr.outputs[0], mx.inputs[2]); t.links.new(mx.outputs[0], o.inputs["Surface"]); return m
-BORROWS = {"CaveVein": "Growth", "SacGlow": "CaveSac"}  # uses pictures something else already has, with its own size and glow
+BORROWS = {"CaveVein": "Growth", "HeartFlesh": "Growth", "Gut": "CaveFlesh", "SacGlow": "CaveSac"}  # uses pictures something else already has, with its own size and glow
 def material(n):
     m = bpy.data.materials.get("M_" + n)
     return m or (_material(n) if n in ("Pane", "Water") or n.startswith("Fx") else cull(_material(n)))
@@ -44,7 +44,7 @@ def _material(n):
     if n.startswith("Ooze"): m = bpy.data.materials.new("M_" + n); m.use_nodes = True; b = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"); c = (.012, .008, .010) if n == "OozeDark" else (.55, .07, .008); b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = .08; b.inputs["Emission Color"].default_value = (1, .17, .02, 1); b.inputs["Emission Strength"].default_value = 0 if n == "OozeDark" else .16; return m
     m = bpy.data.materials.new("M_" + n); m.use_nodes = True; t = m.node_tree; b = next(x for x in t.nodes if x.type == "BSDF_PRINCIPLED"); L = t.links.new
     _, metal, glow = MATS[n]; b.inputs["Metallic"].default_value = metal
-    flat = {"Lamp": ((1, .36, .085), .5), "Gilt": ((.50, .33, .12), .38), "Water": ((.006, .007, .007), .035), "Paper": ((.20, .165, .11), .85), "Dark": ((.004, .004, .005), .9)}
+    flat = {"Lamp": ((1, .36, .085), .5), "Gilt": ((.50, .33, .12), .38), "Water": ((.006, .007, .007), .035), "Paper": ((.20, .165, .11), .85), "Dark": ((.004, .004, .005), .9), "BadVein": ((.105, .030, .098), .15), "HeartVein": ((.105, .030, .098), .15), "Pus": ((.42, .32, .11), .16), "Slime": ((.17, .15, .045), .05)}
     if n in flat:
         c, r = flat[n]; b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = r
         if glow: b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = glow
@@ -63,7 +63,7 @@ def _material(n):
     L(N.outputs[0], s.inputs[0]); L(s.outputs[0], c.inputs[0]); L(s.outputs[1], inv.inputs[1]); L(inv.outputs[0], c.inputs[1]); L(s.outputs[2], c.inputs[2]); L(c.outputs[0], nm.inputs["Color"]); L(nm.outputs[0], b.inputs["Normal"])
     if src == "Pane":  # dirty glass you can see through: thicker grime where the texture is lighter
         bw = t.nodes.new("ShaderNodeRGBToBW"); mr = t.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value = .008; mr.inputs[2].default_value = .09; mr.inputs[3].default_value = .10; mr.inputs[4].default_value = .62; L(B.outputs[0], bw.inputs[0]); L(bw.outputs[0], mr.inputs[0]); L(mr.outputs[0], b.inputs["Alpha"])
-    if n in ("Growth", "CaveVein"): b.inputs["Coat Weight"].default_value = .3; b.inputs["Coat Roughness"].default_value = .2
+    if n in ("Growth", "CaveVein", "HeartFlesh", "Gut"): b.inputs["Coat Weight"].default_value = .3; b.inputs["Coat Roughness"].default_value = .2
     if glow: L(mx.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = glow
     return m
 
@@ -123,9 +123,9 @@ class P:
             u = t.cross(ref).normalized(); w = u.cross(t).normalized(); ref = w; run += (p - pts[i - 1]).length if i else 0
             rings.append(([p + (u * cos(2 * pi * k / n) + w * sin(2 * pi * k / n)) * rad[i] for k in range(n)], run))
         T = MATS[mat][0] or 1; around = max(1, round(2 * pi * max(rad) / T * 2)) / 2
-        if mat in ("Growth", "CaveVein"): s.ropes.append(([sum(ring, V()) / n for ring, _ in rings], [(ring[0] - pts[i]).normalized() if rad[i] > 1e-6 else V((1, 0, 0)) for i, (ring, _) in enumerate(rings)], [r_ for _, r_ in rings], sorted(rad)[len(rad) // 2]))
+        if mat in ("Growth", "CaveVein", "HeartFlesh"): s.ropes.append(([sum(ring, V()) / n for ring, _ in rings], [(ring[0] - pts[i]).normalized() if rad[i] > 1e-6 else V((1, 0, 0)) for i, (ring, _) in enumerate(rings)], [r_ for _, r_ in rings], sorted(rad)[len(rad) // 2], list(rad)))
         for i, ((A, ra), (B, rb)) in enumerate(zip(rings, rings[1:])):
-            for k in range(n): j = (k + 1) % n; s.face([A[k], B[k], B[j], A[j]], mat, shade, smooth, [q[::-1] if mat in ("Growth", "CaveVein") else q for q in ((ra / T, k / n * around), (rb / T, k / n * around), (rb / T, (k + 1) / n * around), (ra / T, (k + 1) / n * around))], out=(pts[i] + pts[i + 1]) / 2)
+            for k in range(n): j = (k + 1) % n; s.face([A[k], B[k], B[j], A[j]], mat, shade, smooth, [q[::-1] if mat in ("Growth", "CaveVein", "HeartFlesh") else q for q in ((ra / T, k / n * around), (rb / T, k / n * around), (rb / T, (k + 1) / n * around), (ra / T, (k + 1) / n * around))], out=(pts[i] + pts[i + 1]) / 2)
         if cap and (pts[0] - pts[-1]).length > 1e-6: s.face(rings[0][0], mat, shade, out=pts[1]); s.face(rings[-1][0], mat, shade, out=pts[-2])
         elif not cap:
             for i, ((A, ra), (B, rb)) in enumerate(zip(rings, rings[1:])):  # open-ended pipe: you can see inside
@@ -743,13 +743,77 @@ def twine(p, pts, rr, own, ph):
         if not m: continue
         a, lift, torn = own.uniform(0, 2 * pi), own.uniform(.05, .55) ** 1.5 + .02, own.random() < .35; q = []
         for e in range(m + 1): t = e / m; h = lift * (t if torn else sin(pi * t)); q.append(pts[i + e] + out(i + e, a + (i + e) * turn + .5 * N(V((e * .4, k, ph)))) * (rr[i + e] * .98 + h * min(.5, rr[i + e] * 2 + .06)) - V((0, 0, h * .35 if torn else 0)))
-        r = own.uniform(.005, .016); p.fine.append((q, [r * (1.5 if e in (0, m) and not torn else 1 - .75 * e / m if torn else 1) for e in range(m + 1)]))
+        r = own.uniform(.005, .016); p.fine.append(("lie", None, q, [r * (1.5 if e in (0, m) and not torn else 1 - .75 * e / m if torn else 1) for e in range(m + 1)]))
+    sicken(p, pts, rr, out, own, L)
+def sicken(p, pts, rr, out, own, L):
+    """Swollen veins that crawl over a rope, boils in clutches, and slime hanging off it. Laid on once the flesh is melted together."""
+    N = mathutils.noise.noise; n = len(pts) - 1; big = sorted(rr)[len(rr) // 2]; ph = own.uniform(0, 90)
+    def vein(f, a, w, m, way, deep):
+        """One vein from f along the rope at angle a, giving off smaller ones as it goes."""
+        q, wide, k = [], [], own.uniform(0, 90)
+        for e in range(m + 1):
+            if not 0 <= f <= n: break
+            j = min(int(f), n - 1); q.append(pts[j].lerp(pts[j + 1], f - j) + out(j, a) * rr[j] * 1.02); wide.append(w * (1 - .6 * e / m) * (1 + .7 * N(V((e * .5, ph, k)))))
+            if deep and 1 < e < m - 2 and own.random() < .46: vein(f, a, w * own.uniform(.5, .75), max(4, int((m - e) * own.uniform(.5, .9))), way * own.choice((1, 1, -1)) * own.uniform(.5, 1.), deep - 1) if own.random() < .5 else side_shoot(f, a, w * own.uniform(.5, .8), deep - 1)
+            f += way * .5; a += .55 * N(V((e * .28, k, ph))) + .05
+        if len(q) > 3: p.fine.append(("stick", "BadVein", q, wide))
+    def side_shoot(f, a, w, deep):
+        """One that leaves across the rope and round it."""
+        q, wide, s, k = [], [], own.choice((-1, 1)), own.uniform(0, 90); m = own.randint(7, 13)
+        for e in range(m + 1):
+            if not 0 <= f <= n: break
+            j = min(int(f), n - 1); q.append(pts[j].lerp(pts[j + 1], f - j) + out(j, a) * rr[j] * 1.02); wide.append(w * (1 - .75 * e / m)); a += s * .26 * (1 + N(V((e * .5, k, 0)))); f += .22 * s * (1 + 2 * N(V((e * .4, k, 7))))
+            if deep and e == m // 2: side_shoot(f, a, w * .55, deep - 1)
+        if len(q) > 3: p.fine.append(("stick", "BadVein", q, wide))
+    if big > .085:
+        for k in range(max(1, round(L * min(.75, .21 / big ** .5)))): vein(own.uniform(0, n * .7), own.uniform(0, 2 * pi), big * own.uniform(.13, .25), own.randint(12, 34), 1, 2)
+    if big > .07:
+        for _ in range(own.random() < L * .03): i = own.randint(0, n); boils(p, pts[i] + out(i, own.uniform(0, 2 * pi)) * rr[i], min(big, 1.2), own)
+    for _ in range(int(L * .35 + own.random())):
+        i = own.randint(0, n); r = own.uniform(.003, .010) * (1 + min(big, 1.5)); at = pts[i] - V((0, 0, rr[i] * .9)); down = own.uniform(.12, .8) * (1 + min(big, 1.5)); p.fine.append(("lie", "Slime", [at + V((.02 * N(V((x, ph, 0))), 0, -down * t)) for x, t in enumerate((0, .1, .4, .8, .93, 1))], [r * 3, r, r * .6, r * .7, r * 2.4, r * .5]))
+        if n > 8 and own.random() < .6: j = max(0, min(n, i + own.choice((-1, 1)) * own.randint(3, 8))); a, b = at, pts[j] - V((0, 0, rr[j] * .9)); sag = (b - a).length * own.uniform(.12, .5); p.fine.append(("lie", "Slime", [a.lerp(b, t / 8) - V((0, 0, sag * sin(pi * t / 8))) for t in range(9)], [r * (2.6 if t in (0, 8) else .6 + .5 * abs(t - 4) / 4) for t in range(9)]))
+def guts(p, at, size, w, turns, own, drop=0.):
+    """Loops of gut, slack and wet, piled at a place or (drop) hanging from it."""
+    N = mathutils.noise.noise; k = own.uniform(0, 90); at = V(at); q = []; m = turns * 7
+    for e in range(m + 1):
+        t = e / m; a = e * 2 * pi / 7 + 1.4 * N(V((e * .3, k, 0))); d = size * (.55 + .8 * N(V((e * .21, k, 5)))); bob = abs(sin(e * pi / 7 + k))
+        q.append(at + (V((cos(a) * d, sin(a) * d * .55 - .05, w * (1 + 2.1 * t * turns * .5) + size * .3 * N(V((e * .4, k, 9))))) if not drop else V(((t - .5) * size * 2.2 + .12 * N(V((e * .3, k, 3))), -.12 - .1 * abs(N(V((e * .4, k, 4)))), -drop * bob * (.5 + .9 * abs(N(V((e // 7 * 1.7, k, 6)))))))))
+    c = curve(q, w * .8); p.fine.append(("lie", "Gut", c, [w * (1 + .16 * sin(e * 1.5) + .5 * N(V((e * .13, k, 1)))) * (1 if 1 < e < len(c) - 2 else .5) for e in range(len(c))]))
+def boils(p, at, big, own):
+    for _ in range(own.choice((2, 4, 7, 11))): r = max(.008, min(.16, big * .14 * math.exp(own.gauss(-.2, .5)))); p.fine.append(("boil", "Pus", at + V([own.gauss(0, .38) * big * 1.1 for _ in range(3)]), r))
+def dress(me, fine, mat):
+    """Puts the fine things on to flesh that has been melted together: "stick" follows its skin, "lie" stays where it is, a "boil" sits on it."""
+    import bmesh; from mathutils.bvhtree import BVHTree
+    b = bmesh.new(); b.from_mesh(me); T = BVHTree.FromBMesh(b); q = P("fine")
+    for kind, m, a, r in fine:
+        m = "HeartVein" if m == "BadVein" and mat == "HeartFlesh" else m or mat
+        if kind == "boil":
+            at, nm, _, far = T.find_nearest(a)
+            if at is None or far > r * 6 + .15: continue
+            u = nm.orthogonal().normalized(); w = nm.cross(u); rings = [[at + (u * cos(k * pi / 4) + w * sin(k * pi / 4)) * r * f + nm * r * z for k in range(8)] for f, z in ((1.5, -.12), (.98, .30), (.62, .72))]; tip = at + nm * r * .92
+            for (x, y), mm in zip(zip(rings, rings[1:]), (mat, m)): [q.face([x[k], x[(k + 1) % 8], y[(k + 1) % 8], y[k]], mm, .9, True, out=at - nm * r) for k in range(8)]
+            [q.face([rings[2][k], rings[2][(k + 1) % 8], tip], m, 1, True, out=at - nm * r) for k in range(8)]; continue
+        if kind in ("stick", "reach"):
+            on = []
+            for v, x in zip(a, r):
+                at, nm, _, far = T.find_nearest(v)
+                if at is None or far > (1.6 if kind == "reach" else x * 3 + .25): break
+                on.append((at + nm * x * .62, x))
+            if len(on) < 4: continue
+            a, r = [v for v, _ in on], [x for _, x in on]; r[0] *= .3; r[-1] *= .3; a = [a[0]] + [(x + y * 2 + z) / 4 for x, y, z in zip(a, a[1:], a[2:])] + [a[-1]]
+        q.tube(a, r, m, 10 if m == "Gut" else 4 if kind == "lie" else 6, .9)
+    q = q.mesh(); names = [x.name for x in q.materials]; k0 = len(b.faces); b.from_mesh(q); b.faces.ensure_lookup_table(); slot = [x.name for x in me.materials]
+    for x in names:
+        if x not in slot: me.materials.append(bpy.data.materials[x]); slot.append(x)
+    for f in b.faces[k0:]: f.material_index = slot.index(names[f.material_index])
+    b.to_mesh(me); b.free(); bpy.data.meshes.remove(q)
 def blob(p, c, r, sq=1.):
     """A swelling: lopsided, sagging, and never the size you asked for. Some have burst and fallen in."""
     c = V(c); own = random.Random(repr([round(v, 5) for v in (*c, r)])); r *= own.choice((.35, .45, .6, .7, .85, 1.05)); n = 11; m = 14; N = mathutils.noise.noise; o = V((own.uniform(0, 90), 0, 0)); sx, sy, lean = own.uniform(.75, 1.3), own.uniform(.8, 1.15), V((own.uniform(-.4, .4), own.uniform(-.2, .1), 0)); burst = own.random() < .25; tear = V((own.uniform(-1, 1), -1, own.uniform(-.8, .5))).normalized(); g = []
     for j in range(n + 1):
         b = pi * j / n
         for i in range(m): a = 2 * pi * i / m; d = V((cos(a) * sin(b), sin(a) * sin(b), -cos(b))); w = r * (1 + .75 * N(d * 1.3 + o) + .38 * N(d * 2.8 + o)); w *= 1 - (.62 * smooth01((d.dot(tear) - .55) / .3) if burst else 0); g.append(c + V((d.x * w * sx, d.y * w * sy, d.z * w * sq * (1.25 if d.z < 0 else .9))) + lean * r * (1 - d.z) * .5)
+    for _ in range(own.random() < .08): boils(p, c + V((own.uniform(-1, 1), -own.uniform(.3, 1), own.uniform(-.8, .8))).normalized() * r, min(.5, r * .7), own)
     [p.face([g[j * m + i], g[j * m + (i + 1) % m], g[(j + 1) * m + (i + 1) % m], g[(j + 1) * m + i]] if 0 < j < n - 1 else [g[j * m + i], g[j * m + (i + 1) % m], g[(j + 1) * m + i]] if j else [g[i], g[m + (i + 1) % m], g[m + i]], "Growth", 1, True, both=False, out=c) for j in range(n) for i in range(m)]
 def melt(me, vox=.075, keep=.45, wide=1.6, mat="Growth", ropes=(), fine=(), smooth=7):
     """Fuse overlapping tubes into one wet mass, then lay fresh UVs and mottled shading on it."""
@@ -764,7 +828,7 @@ def melt(me, vox=.075, keep=.45, wide=1.6, mat="Growth", ropes=(), fine=(), smoo
         for li in f.loop_indices: w = new.vertices[new.loops[li].vertex_index].co; uv[li].uv = ((w.y, w.z) if ax == 0 else (w.x, w.z) if ax == 1 else (w.x, w.y))[0] / wide, ((w.z if ax < 2 else w.y)) / wide; col[li].color = (1, 1, 1, 1); v = .55 + .45 * sin(w.x * 2.1 + sin(w.z * 1.7) * 2) * sin(w.y * 1.9 + w.z * .8); col[li].color = (v, v, v, 1)
     if ropes: along(new, uv, ropes, wide)
     if fine:
-        import bmesh; q = P("fine"); [q.tube(a, r, mat, 4, .9) for a, r in fine]; q = q.mesh(); b = bmesh.new(); b.from_mesh(new); b.from_mesh(q); b.to_mesh(new); b.free(); bpy.data.meshes.remove(q)
+        dress(new, fine, mat)
     return new
 def along(me, uv, ropes, wide):
     """Turns the picture on every face so that its fibres run the way the nearest rope does. Up the picture is along the rope."""
@@ -772,9 +836,11 @@ def along(me, uv, ropes, wide):
     ropes = [q for q in ropes if len(q[0]) > 2]; T = KDTree(sum(len(q[0]) for q in ropes)); own = []
     for k, q in enumerate(ropes):
         for i, c in enumerate(q[0]): T.insert(c, len(own)); own.append((k, i))
-    T.balance(); turns = [max(1, round(2 * pi * q[3] / wide * 1.6)) for q in ropes]
+    T.balance(); great = [k for k, q in enumerate(ropes) if q[3] > 1.1] if len(ropes) < 60 else []; body = max(range(len(ropes)), key=lambda k: ropes[k][3]); turns = [max(1, round(2 * pi * q[3] / wide * 1.6)) for q in ropes]
     for f in me.polygons:
-        c = f.center; best = min(((d - ropes[own[i][0]][3] * .6, i) for _, i, d in T.find_n(c, 6)))[1]; k, i = own[best]; q, us, run, _ = ropes[k]; t = (q[min(i + 1, len(q) - 1)] - q[max(i - 1, 0)]).normalized(); u = (us[i] - t * us[i].dot(t)).normalized(); w = t.cross(u); a0 = math.atan2((c - q[i]).dot(w), (c - q[i]).dot(u))
+        c = f.center; k, i = min([(d - ropes[own[i][0]][4][own[i][1]], *own[i]) for _, i, d in T.find_n(c, 16)] + [((c - ropes[k][0][i]).length - ropes[k][4][i], k, i) for k in great for i in range(len(ropes[k][0]))])[1:]
+        if k in great: k = body; i = min(range(1, len(ropes[k][0]) - 1), key=lambda e: abs(ropes[k][0][e].z - c.z))  # one great body: its fibres all run the same way
+        q, us, run = ropes[k][:3]; t = (q[min(i + 1, len(q) - 1)] - q[max(i - 1, 0)]).normalized(); u = (us[i] - t * us[i].dot(t)).normalized(); w = t.cross(u); a0 = math.atan2((c - q[i]).dot(w), (c - q[i]).dot(u))
         for li in f.loop_indices: v = me.vertices[me.loops[li].vertex_index].co - q[i]; a = math.atan2(v.dot(w), v.dot(u)); a += 2 * pi * round((a0 - a) / (2 * pi)); uv[li].uv = (a / (2 * pi) * turns[k] + k * .37, (run[i] + v.dot(t)) / wide)
 @piece
 def Growth_Facade(p):
@@ -783,12 +849,14 @@ def Growth_Facade(p):
     for x in (-1.6, -.5, .7, 1.7): t = strand(p, (x + r.uniform(-.3, .3), 1.2, 1.4), (x * .8, -.25, -.2), .34, .3, 0, r, .5, .15, 2); strand(p, (x * .8, -.25, -.2), (x * 1.5 + r.uniform(-.5, .5), -.28, -4.5 - r.uniform(0, 3)), .30, .09, 0, r, .45, .35, 5)
     for i in range(15): strand(p, (r.uniform(-2, 2), -.2, r.uniform(-2, 0)), (r.uniform(-2.6, 2.6), -.22, r.uniform(-6.5, -3)), .10, .05, 0, r, .6, .3, 2)
     for i in range(15): blob(p, (r.uniform(-1.8, 1.8), -.15, r.uniform(-4.4, .4)), r.uniform(.25, .7), 1.2)
+    own = random.Random(4); guts(p, (.2, -.3, -1.3), .9, .085, 4, own, 1.3)
 @piece
 def Growth_Root(p):
     """Climbs a wall from the street. Origin at the foot."""
     r = p.rnd
     for i in range(7): a = r.uniform(-1, 1); strand(p, (a * .5, -.1, 5.5 + r.uniform(-1.5, 2)), (a * 1.2, -.5, .5), .16, .26, 0, r, .5, .3, 3); strand(p, (a * 1.2, -.5, .5), (a * 2.8 + r.uniform(-.4, .4), -1.2 - r.uniform(0, 1.6), .02), .26, .07, -.1, r, .5, .15, 2)
     for i in range(8): blob(p, (r.uniform(-1.1, 1.1), -.45, r.uniform(.1, 1.6)), r.uniform(.25, .6))
+    own = random.Random(1); guts(p, (.35, -.75, .02), .42, .075, 4, own)
 @piece
 def Growth_Root_B(p):
     """One great stem that leans as it climbs, forking late, with a skirt of thin roots to one side. Origin at the foot."""
@@ -798,6 +866,7 @@ def Growth_Root_B(p):
     for i in range(11): t = r.uniform(.0, .8); q = a[int(t * (len(a) - 1))]; strand(p, q, (q.x + r.uniform(.6, 2.6), -.15 - r.uniform(0, .5), r.uniform(.02, .5)), .15, .04, -.1, r, .5, .25, 2)
     for i in range(3): strand(p, (-1.3, -.4, .2), (-1.3 + r.uniform(-1.5, .6), -1.0 - r.uniform(0, 1.3), .02), .28, .06, -.1, r, .5, .15, 1)
     blob(p, (-1.2, -.4, .5), .62); blob(p, (-.5, -.35, 1.9), .4, 1.3); blob(p, (.1, -.2, 3.1), .5, 1.2); blob(p, (-1.7, -.6, .2), .35)
+    own = random.Random(2); guts(p, (-1.0, -.8, .02), .34, .06, 3, own)
 @piece
 def Growth_Root_C(p):
     """A low heap that has only started to climb: swellings at the bottom, wires above. Origin at the foot."""
@@ -805,6 +874,7 @@ def Growth_Root_C(p):
     for i in range(11): x = r.gauss(.4, .8); blob(p, (x, -.35 - r.uniform(0, .35), r.uniform(.05, 1.5) * max(.2, 1 - abs(x - .4) * .5)), r.uniform(.3, .75), r.uniform(.7, 1.3))
     for i in range(11): x = r.uniform(-.8, 1.5); strand(p, (x, -.4, .8), (x + r.uniform(-1.4, .9), -.08, r.uniform(2.2, 4.4)), .16, .04, 0, r, .5, .3, 2)
     for i in range(8): b = r.uniform(-2.9, 2.6); strand(p, (r.uniform(-.2, 1), -.5, .4), (b, -.3 - r.uniform(0, 1.7), .02), r.uniform(.12, .3), .05, -.1, r, .5, .2, 2)
+    own = random.Random(3); guts(p, (.5, -.8, .1), .6, .10, 5, own); guts(p, (.1, -.45, 1.5), .5, .07, 3, own, .8)
 @piece
 def Growth_Root_D(p):
     """Thin and tall: a spray of wires up the wall with a single fat rope among them. Origin at the foot."""
@@ -812,6 +882,7 @@ def Growth_Root_D(p):
     for i in range(15): x = r.gauss(0, .5); strand(p, (x, -.3, r.uniform(0, .5)), (x * r.uniform(.5, 3) - .5, -.07, r.uniform(2.6, 8.4)), .10, .04, 0, r, .5, .35, 2)
     strand(p, (.7, -.45, .02), (-.3, -.1, 6.8), .34, .14, 0, r, .3, .5, 4); blob(p, (.45, -.3, 1.2), .5, 1.5); blob(p, (.0, -.2, 4.1), .55, 1.4)
     for i in range(4): strand(p, (r.uniform(-.3, .7), -.4, .3), (r.uniform(-1.8, 2.4), -.5 - r.uniform(0, 1.6), .02), .18, .05, -.1, r, .5, .15, 1)
+    own = random.Random(8); guts(p, (.3, -.3, 3.4), .3, .055, 3, own, .7)
 GROWTHS = {"Growth_Root": ("", "_B", "_C", "_D"), "Growth_Facade": ("", "_B", "_C"), "Ooze_Pool": ("", "_B", "_C")}
 def vary(P):
     """No two neighbours alike: gives every growth and puddle in a layout one of its shapes, and a size of its own. Where it stands decides, so it stays put."""
@@ -828,6 +899,7 @@ def Growth_Facade_B(p):
     for i in range(5): x = -1.1 + r.gauss(0, .6); strand(p, (x, 1.1, 1.3), (x - .1, -.25, -.1), .27, .25, 0, r, .4, .15, 1); strand(p, (x - .1, -.25, -.1), (x + r.uniform(-.5, 1.1), -.28, -2.4 - r.uniform(0, 5.6)), .25, .05, 0, r, .4, .45, 4)
     for i in range(4): x = r.uniform(.2, 2.6); strand(p, (-.7, -.2, r.uniform(-.7, .1)), (x, -.2, r.uniform(-4.6, -.8)), .12, .03, .5, r, .5, .3, 1)
     for i in range(8): blob(p, (-1.2 + r.gauss(0, .45), -.2, r.uniform(-3.6, .3)), r.uniform(.3, .75), 1.3)
+    own = random.Random(6); guts(p, (-.9, -.35, -1.6), .6, .10, 4, own, 1.6)
 @piece
 def Growth_Facade_C(p):
     """Torn: long bare drips of different lengths from a ragged lip. Origin at the parapet."""
@@ -835,6 +907,7 @@ def Growth_Facade_C(p):
     for i in range(3): x = r.uniform(-2, 1.6); strand(p, (x, 1.2, 1.3), (x, -.2, -.1), .3, .24, 0, r, .5, .1, 1)
     for i in range(24): x = r.uniform(-2.3, 2.1); strand(p, (x, -.22, -.2), (x + r.uniform(-.4, .4), -.2, -.8 - 6.8 * r.random() ** 2.2), r.uniform(.08, .26), .03, 0, r, .5, .2, r.choice((0, 0, 1, 2)))
     for i in range(5): blob(p, (r.uniform(-2, 1.8), -.2, r.uniform(-1.4, .2)), r.uniform(.25, .6), 1.4)
+    own = random.Random(7); guts(p, (-.6, -.3, -.3), 1.0, .06, 5, own, 1.0)
 @piece
 def Growth_Span(p):
     """Growth strung across a 12 m street, along X, with roots that bury into the walls at each end."""
@@ -843,6 +916,7 @@ def Growth_Span(p):
     for i in range(9): blob(p, (r.uniform(-4, 4), r.uniform(-.2, .2), r.uniform(-1.7, -1.1)), r.uniform(.25, .5), .8)
     for q in (-1, 1): [strand(p, (q * 6.3, r.uniform(-2, 2), r.uniform(-2.6, 2.4)), (q * r.uniform(2.6, 4), 0, -.9), .26, .10, 0, r, .5, .2, 2) for i in range(8)]
     for i in range(6): x = p.rnd.uniform(-3, 3); strand(p, (x, 0, -1.3), (x + p.rnd.uniform(-.3, .3), 0, -2.8 - p.rnd.random() * 1.6), .1, .02, 0, p.rnd, .4, .1, 0)
+    own = random.Random(9); guts(p, (.6, 0, -1.5), 1.1, .085, 4, own, 1.2); guts(p, (-2.4, .1, -1.2), .7, .06, 3, own, .8)
 @piece
 def Cathedral_Front(p):
     """Skyline piece, 26 m wide and 40 m tall, for the end of a view."""
@@ -1749,7 +1823,11 @@ def cord(p, pts, r, mat="CaveVein", n=14, lump=.25, step=.8):
     """A thick living rope through these points, swollen here and there."""
     out = curve(pts, step); ph = p.rnd.uniform(0, 90); r = r if isinstance(r, (list, tuple)) else [r] * len(pts); m = len(out) - 1
     def wide(t): t *= len(r) - 1; i = min(int(t), len(r) - 2); return r[i] + (r[i + 1] - r[i]) * smooth01(t - i)
-    p.tube(out, [max(.03, wide(i / m) * (1 + lump * 2 * mathutils.noise.noise(V((i * step / 2.6, ph, 0))))) for i in range(m + 1)], mat, n)
+    thick = [max(.03, wide(i / m) * (1 + lump * 2 * mathutils.noise.noise(V((i * step / 2.6, ph, 0))))) for i in range(m + 1)]; p.tube(out, thick, mat, n)
+    if mat in ("CaveVein", "HeartFlesh") and max(thick) > .3 and len(out) > 6 and p.name in ("Cave_Trunks", "Heart_Great"):
+        own = random.Random(repr(round(ph, 6))); side = []
+        for i in range(len(out)): t = (out[min(i + 1, len(out) - 1)] - out[max(i - 1, 0)]).normalized(); u = t.cross(side[-1][1] if side else (V((0, 0, 1)) if abs(t.z) < .9 else V((1, 0, 0)))).normalized(); side.append((u, u.cross(t).normalized()))
+        sicken(p, out, thick, lambda i, a: side[i][0] * cos(a) + side[i][1] * sin(a), own, (sum((b - a).length for a, b in zip(out, out[1:])) / max(1., max(thick) * 2)))
 @piece
 def Cave_Ribs(p):
     """Old ribs, sunk to different depths in the flesh. No two match, and none reaches all the way over."""
@@ -1821,6 +1899,7 @@ def sac(p, c, r, long=1.35):
         i = own.uniform(0, n); a = own.uniform(-.35, .35); e = int(m * own.uniform(.35, .85)); q = []
         for j in range(1, e): x = i + a * j + 1.6 * N(V((j * .3, k, ph))); f = int(x) % n; at = g[f, j][0].lerp(g[f + 1, j][0], x - int(x)) if x > 0 else g[f, j][0]; q.append(c + lean * .25 + (at - c - lean * .25) * 1.015)
         w = r * own.uniform(.012, .034); p.tube([q[0] + V((0, 0, r * .25))] + q, [w * 1.8] + [w * (1.5 - 1.2 * j / len(q)) for j in range(len(q))], "Growth", 5)
+    if own.random() < .5: q = g[own.randrange(n), m - 1][0]; w = r * own.uniform(.010, .022); l = r * own.uniform(.5, 2.2); p.tube([q + V((0, 0, w * 3)), q - V((0, 0, l * .15)), q - V((0, 0, l * .8)), q - V((0, 0, l * .93)), q - V((0, 0, l))], [w * 3, w, w * .6, w * 2.2, w * .4], "Slime", 5)
 def sac_places():
     """Clutches of every size: one or two alone, great heaps, and trails that straggle off down the wall."""
     r = random.Random(77)
@@ -2057,16 +2136,24 @@ def Heart_Sacs(p):
     for k in range(9):
         a = k * 2 * pi / 9 + r.uniform(-.55, .55); d = V((cos(a), sin(a), 0)); up = k % 3 != 0; at = d * (r.uniform(12.6, 13.6) if up else r.uniform(4.2, 5.4)) + V((0, 0, r.uniform(2.6, 5.5) if up else .4))
         if up: hit = rock.ray_cast(mid + V((0, 0, at.z)) + d * 6, d)[0]; at = hit - mid - d * .2 if hit else at
-        for _ in range(r.choice((1, 2, 4, 6, 9))): s = min(1.25, .5 * math.exp(r.gauss(0, .55))); sac(p, at + V((r.uniform(-1.2, 1.2), r.uniform(-1.2, 1.2), r.uniform(-.2, 1.1) if up else s * .3 - .3)), s)
+        for _ in range(r.choice((1, 2, 4, 6, 9))): s = min(1.25, .5 * math.exp(r.gauss(0, .55))); o = V((r.uniform(-1.2, 1.2), r.uniform(-1.2, 1.2), r.uniform(-.2, 1.1) if up else s * .3 - .3)); b = at + o; far = V((b.x, b.y, 0)).normalized(); hit = rock.ray_cast(mid + V((0, 0, b.z)) + far * 6, far)[0] if up else None; sac(p, hit - mid - far * s * .45 if hit else b, s)  # each one against the rock, wherever the rock is
 @piece
 def Heart_Great(p):
     """What the mine was following. 6 m across, hung between floor and roof on its own veins."""
     r = p.rnd; N = mathutils.noise.noise
     for x, y, z, w, l in ((0, 0, 7.0, 2.9, 1.15), (1.5, .5, 8.2, 2.0, 1.0), (-1.3, -.4, 5.6, 2.1, 1.2), (.4, -1.2, 5.0, 1.7, 1.1)):
-        n = 26; p.tube([V((x, y, z - w * l * cos(pi * i / n))) for i in range(n + 1)], [max(.03, w * sin(pi * i / n)) for i in range(n + 1)], "CaveFlesh", 30)
-    for k in range(11): a = k * 2 * pi / 11 + r.uniform(-.2, .2); d = V((cos(a), sin(a), 0)); cord(p, [d * 1.0 + V((0, 0, 8.4)), d * 2.6 + V((0, 0, 10.2)), d * r.uniform(3.4, 6) + V((0, 0, 12.4)), d * r.uniform(5, 8.5) + V((0, 0, 14.4))], [.8, .5, .45, .8], "CaveFlesh", 14, step=.4)
-    for k in range(9): a = k * 2 * pi / 9 + r.uniform(-.2, .2); d = V((cos(a), sin(a), 0)); cord(p, [d * .9 + V((0, 0, 4.2)), d * 1.4 + V((0, 0, 2.4)), d * 2.5 + V((0, 0, .8)), d * r.uniform(4, 5.6) + V((0, 0, .05)), d * r.uniform(6, 7.4) + V((0, 0, -.4))], [.7, .45, .4, .28, .12], "CaveFlesh", 14, step=.4)
-    for k in range(26): a, b = r.uniform(0, 2 * pi), r.uniform(-.9, 1.1); q = [V((cos(a + t * .5) * cos(b - t * .5), sin(a + t * .5) * cos(b - t * .5), sin(b - t * .5) * 1.12)) * (2.86 + .1 * sin(t * 3)) + V((0, 0, 7.0)) for t in (i / 5 for i in range(6))]; cord(p, q, [.05, .16, .13, .04], "CaveFlesh", 8, step=.3)
+        n = 26; p.tube([V((x, y, z - w * l * cos(pi * i / n))) for i in range(n + 1)], [max(.03, w * sin(pi * i / n)) for i in range(n + 1)], "HeartFlesh", 30)
+    for k in range(11): a = k * 2 * pi / 11 + r.uniform(-.2, .2); d = V((cos(a), sin(a), 0)); cord(p, [d * 1.0 + V((0, 0, 8.4)), d * 2.6 + V((0, 0, 10.2)), d * r.uniform(3.4, 6) + V((0, 0, 12.4)), d * r.uniform(5, 8.5) + V((0, 0, 14.4))], [.8, .5, .45, .8], "HeartFlesh", 14, step=.4)
+    for k in range(9): a = k * 2 * pi / 9 + r.uniform(-.2, .2); d = V((cos(a), sin(a), 0)); cord(p, [d * .9 + V((0, 0, 4.2)), d * 1.4 + V((0, 0, 2.4)), d * 2.5 + V((0, 0, .8)), d * r.uniform(4, 5.6) + V((0, 0, .05)), d * r.uniform(6, 7.4) + V((0, 0, -.4))], [.7, .45, .4, .28, .12], "HeartFlesh", 14, step=.4)
+    for k in range(26): a, b = r.uniform(0, 2 * pi), r.uniform(-.9, 1.1); q = [V((cos(a + t * .5) * cos(b - t * .5), sin(a + t * .5) * cos(b - t * .5), sin(b - t * .5) * 1.12)) * (2.86 + .1 * sin(t * 3)) + V((0, 0, 7.0)) for t in (i / 5 for i in range(6))]; cord(p, q, [.05, .16, .13, .04], "HeartFlesh", 8, step=.3)
+    own = random.Random(5)
+    for k in range(34):  # its veins stand out like ropes
+        a, b, q = r.uniform(0, 2 * pi), r.uniform(-1.1, 1.2), []; w = r.uniform(.03, .085)
+        for e in range(22): q.append(V((cos(a) * cos(b), sin(a) * cos(b), sin(b) * 1.12)) * 3.1 + V((0, 0, 7.0))); a += .12 * (.6 + N(V((e * .3, k, 1)))) * (1 if k % 2 else -1); b += .10 * N(V((e * .3, k, 9))) - .02
+        p.fine.append(("reach", "BadVein", q, [w * (1.1 - .04 * e) * (1 + .5 * N(V((e * .5, k, 4)))) for e in range(22)]))
+    for k in range(5): a, b = r.uniform(0, 2 * pi), r.uniform(-1.2, 1.1); boils(p, V((cos(a) * cos(b) * 3, sin(a) * cos(b) * 3, 7 + 3.3 * sin(b))), r.uniform(.3, .8), own)
+    for k in range(26): a, d = r.uniform(0, 2 * pi), r.uniform(.3, 2.4); l = r.uniform(.4, 2.2); q = V((cos(a) * d, sin(a) * d, 4.6 + d * .35)); w = r.uniform(.008, .022); p.fine.append(("lie", "Slime", [q, q - V((0, 0, l * .15)), q - V((0, 0, l * .8)), q - V((0, 0, l * .94)), q - V((0, 0, l))], [w * 3, w, w * .6, w * 2.4, w * .4]))
+    guts(p, (1.2, -2.4, .1), 1.3, .20, 5, own); guts(p, (-1.9, 1.2, .1), 1.0, .16, 4, own); guts(p, (0, -1.6, 4.4), 1.3, .15, 4, own, 1.7)
 def hew():
     """The mine: every chamber and tunnel in undercity.py as one skin of rock, seen from inside, with a floor you can walk on."""
     import undercity as U
@@ -2111,7 +2198,7 @@ import litter_kit; litter_kit.add(sys.modules[__name__])  # what lies about unde
 _cache = {}
 def get(n):
     if n == "Mine_Rock" and n not in _cache: _cache[n] = hew()
-    if n not in _cache: p = P(n); K[n](p); lined(p, n); me = p.mesh(); _cache[n] = melt(me, *MELT[n], mat="Gunmetal" if n.startswith("Statue") else "CaveVein" if n.startswith("Cave") else "CaveFlesh" if n == "Heart_Great" else "Growth", ropes=() if n in ("Heart_Great", "Statue_Delver") else p.ropes, fine=p.fine, smooth=3 if n.startswith(("Growth", "St_Growth")) else 7) if n in MELT else me
+    if n not in _cache: p = P(n); K[n](p); lined(p, n); me = p.mesh(); _cache[n] = melt(me, *MELT[n], mat="Gunmetal" if n.startswith("Statue") else "CaveVein" if n.startswith("Cave") else "HeartFlesh" if n == "Heart_Great" else "Growth", ropes=() if n == "Statue_Delver" else p.ropes, fine=p.fine, smooth=3 if n.startswith(("Growth", "St_Growth")) else 7) if n in MELT else me
     return _cache[n]
 
 # ---------------------------------------------------------------- assemble, export, render
