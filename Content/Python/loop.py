@@ -661,7 +661,7 @@ class Loop:
 
     def buy(self, down):
         t = self.trip
-        for k, n in zip(NUMBERS, G.ORDER if self.page == "gun" else self.shelf()):
+        for k, n in zip(NUMBERS, T.SOLD if self.page == "gun" else self.shelf()):
             if self.pressed("buy" + k, down(k)):
                 if self.page != "gun":
                     said = t.buy("bandage") if n == 0 else t.buy("pack") if n in (3, 4, 5) else t.buy_belt({1: B.MEDKIT, 2: B.TONIC, 6: B.DYNAMITE, 7: B.KEY}[n])
@@ -792,7 +792,7 @@ class Loop:
         elif self.page is not None and not self.open and n in ("Plain", "Title", "Sub", "Foot", "Talk") + PAGE:
             shop, notes, on = self.page in SHOPS["Surface"], self.page == "journal", True
             guns = shop or notes
-            lines = [] if not shop else [2 * j + (n in t.kept["guns"]) for j, n in enumerate(G.ORDER)] if self.page == "gun" else [2 * len(G.ORDER) + j for j in self.shelf()]
+            lines = [] if not shop else [2 * G.ORDER.index(n) + (n in t.kept["guns"]) for n in T.SOLD] if self.page == "gun" else [2 * len(G.ORDER) + j for j in self.shelf()]
             if n == "Title":
                 cell = LL.row({"gun": 4, "bandage": 5 + len(Q.PEOPLE), "pack": 6 + len(Q.PEOPLE), "journal": 7 + len(Q.PEOPLE)}[self.page] if guns else 5 + self.person, len(LL.TITLES))
             elif n == "Sub":

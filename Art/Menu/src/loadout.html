@@ -47,7 +47,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:
 </section>
 <sc-for list="{{ tiles }}" as="g"><button type="button" data-act="{{ g.act }}" data-seg="{{ g.seg }}" style="{{ g.box }}">
 <img src="{{ g.img }}" alt="" style="{{ g.pic }}">
-<div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px"><span style="font-size: 23px; {{ g.name }}">{{ g.label }}</span><span style="font-size: 18px; {{ g.tone }}">{{ g.tag }}</span></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px"><span style="font-size: 22px; white-space: nowrap; {{ g.name }}">{{ g.label }}</span><span style="font-size: 18px; {{ g.tone }}">{{ g.tag }}</span></div>
 <div style="font-size: 18px; line-height: 1.2; color: #b7a88c">{{ g.blurb }}</div>
 </button></sc-for>
 </div>
@@ -58,7 +58,7 @@ state = { guns: [], v: 0, above: true };
 renderVals() { const v = this.state.v, up = this.state.above;
 return { note: up ? 'Pick two to take down. New guns are sold at Crowther & Vale, in the square.' : 'You chose before you came down. You can change them when you are back up.',
 tiles: this.state.guns.map((g, i) => ({ ...g, act: 'gun:' + g.id, seg: 'gun' + i, img: '../../Hud/T_Hud_Gun_' + g.id + '.png',
-box: `position: absolute; left: ${400 + 392 * (i % 3)}px; top: ${122 + 254 * Math.floor(i / 3)}px; width: 368px; height: 234px; box-sizing: border-box; padding: 16px 20px; ` + (v === 2 ? 'border: 2px solid #d6a24a; background: linear-gradient(#4a1412f5, #2c0a09f5)' : 'border: 1px solid #57402b; background: rgba(9,7,6,.93)'),
+box: `position: absolute; left: ${388 + 296 * (i % 4)}px; top: ${122 + 254 * Math.floor(i / 4)}px; width: 284px; height: 238px; box-sizing: border-box; padding: 16px 16px; ` + (v === 2 ? 'border: 2px solid #d6a24a; background: linear-gradient(#4a1412f5, #2c0a09f5)' : 'border: 1px solid #57402b; background: rgba(9,7,6,.93)'),
 pic: 'display: block; width: 100%; ' + (['Revolver', 'Broomhandle', 'Harmonica', 'Crank'].includes(g.id) ? 'margin-left: -21%; ' : '') + (v ? 'filter: brightness(1.25)' : 'filter: brightness(.35) grayscale(.6)'), name: v ? '' : 'color: #8d8069', tone: v === 2 ? 'color: #dca850' : 'color: #b7a88c', tag: v === 2 ? 'Taking' : v ? 'Yours' : g.price })) }; }
 }
 </script>

@@ -8,6 +8,7 @@ import traceback
 
 import unreal
 
+import guns as G
 import hud_layout as HL
 import tuning as settings
 
@@ -19,7 +20,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 16  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 17  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -481,7 +482,7 @@ class Walker:
         if self.loop:
             sprint = sprint and self.loop.wind.can
         if self.held:
-            slow = 1. - .5 * self.held.aim
+            slow = 1. - (.8 if G.GUNS[self.held.name].get("glass") else .5) * self.held.aim
             try:
                 tilt = self.held.tick(pc, dt, down, dx, dy, bool(ahead or side), sprint, crouch)
             except Exception:

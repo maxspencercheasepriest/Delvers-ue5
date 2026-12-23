@@ -15,7 +15,8 @@ CARRY = 4                                                              # bandage
 PACKS = [(12., 0), (16., 40), (20., 110)]                              # room, and what the next size up costs
 BANDAGE_COST = 8
 #         what the gunsmith in the square asks for each. The two at 0 are the Company's: you always have them, and you can't lose them for good
-GUN_COSTS = {"Rifle": 0, "Revolver": 0, "Harmonica": 35, "Crank": 60, "Shotgun": 90, "Broomhandle": 120, "Harpoon": 140, "Turret": 190, "Volley": 260}
+GUN_COSTS = {"Rifle": 0, "Revolver": 0, "Harmonica": 35, "Crank": 60, "Shotgun": 90, "Broomhandle": 120, "Harpoon": 140, "Turret": 190, "Volley": 260, "Steam": 320}
+SOLD = [n for n in guns.ORDER if GUN_COSTS.get(n)]                     # what is on the gunsmith's list: not the Company's two, which you have already
 CARRIED = 2                                                            # guns you can take down with you
 ISSUE = [n for n in guns.ORDER if not GUN_COSTS[n]]
 START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "belt": belt.START, "stash": {}, "clues": {}, "quests": [0] * len(quests.QUESTS)}
