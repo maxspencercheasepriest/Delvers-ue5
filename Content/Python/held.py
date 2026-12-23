@@ -11,6 +11,7 @@ import ballistics as B
 import guns as G
 import hud_layout as HL
 import loop_layout
+import tuning as settings
 import water
 
 S, V, R = unreal.GameplayStatics, unreal.Vector, unreal.Rotator
@@ -177,7 +178,7 @@ class Held:
     def play(self, name, volume=1., spread=.04):
         s = random.choice(self.sounds.get(name) or [None])
         if s:
-            S.play_sound2d(self.world, s, volume, random.uniform(1 - spread, 1 + spread))
+            S.play_sound2d(self.world, s, volume * settings.now.loud, random.uniform(1 - spread, 1 + spread))
 
     def pressed(self, name, down):
         hit = down and not self.was.get(name, False)

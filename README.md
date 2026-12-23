@@ -19,9 +19,10 @@ You only need Unreal. No Visual Studio, nothing to compile.
 - J opens your journal: what you have been asked for, and where to look or who to take it to.
 - Running and jumping use stamina, the thin gold bar under your health.
 - To get out, press E at the lift or at the barge near the Minster, stay alive for 25 seconds until it comes, then get in.
-- Get out and you are paid for what you carried, more for anything asked for on the noticeboard. Die and you lose it, along with your bandages, what was on your belt and any bigger pack.
+- Get out and you are paid for anything asked for on the noticeboard. The rest goes in your stash: sell it, or put things from your belt away safely, under Stash in the menu (M). Die and you lose what you carried, along with your bandages, what was on your belt and any bigger pack.
 - People in the square want things fetched. A red mark on the compass points at whoever has something to say: press E to hear them out and E again to agree. What they want is hidden somewhere in the part of the Delve they name, and the red mark shows it once you are within 45 m. Carry it out and take it back to them.
 - You take two guns down, picked under Loadout in the menu. You start with the rifle and the constable's revolver; the rest are sold at Crowther & Vale in the square (press E at the counter). Die and a gun you bought and took with you is gone.
+- Traders in the menu sells bandages, medkits, tonics, keys and packs. Guns and dynamite are only sold over the counter in the square. Settings has mouse speed, volume, brightness, graphics and keys.
 - Up top, press E at the apothecary's counter for bandages, medkits and tonics, and at the outfitter's for dynamite, keys and a bigger pack. Your money is kept in `Saved/Delver.json`; delete that file to start again.
 
 If it goes wrong, the message says what to send. More detail is in `Docs/Vertical-slice.md`.

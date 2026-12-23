@@ -8,6 +8,8 @@ import traceback
 
 import unreal
 
+import tuning as settings
+
 MAP = "/Game/Maps/Surface"  # opened first; the lift at the foot of The Delve goes down to LanternRow
 MENU_FIRST = ("Surface",)  # maps where the menu opens by itself when you press Play. M opens it anywhere
 CAGE = {"Surface": -544., "LanternRow": -784.}  # how high the lift's floor is in each map
@@ -16,7 +18,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 10  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 11  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -26,7 +28,8 @@ def key(name):
     return k
 
 
-KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "U", "Enter", "Q", "X", "E", "H", "V", "J", "Tab", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")}
+settings.now = settings.Settings(os.path.join(ROOT, "Saved", "Settings.json"))
+KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "U", "Enter", "Q", "X", "E", "H", "V", "J", "Tab", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "B", "G", "I", "K", "L", "N", "O", "P", "Y", "Z", "LeftAlt", "CapsLock", "MiddleMouseButton", "ThumbMouseButton", "ThumbMouseButton2")}
 
 
 def fingerprint():
@@ -185,7 +188,7 @@ class River:
         load = lambda n: unreal.load_asset("/Game/Kit/Sounds/" + n) if os.path.exists(os.path.join(ROOT, "Art", "Sounds", n + ".wav")) else None
         self.sounds = {"splash": load("Splash"), "out": load("Splash"), "gasp": load("Gasp")}
         river = load("River") if self.swim.river else None
-        self.hum = unreal.GameplayStatics.spawn_sound2d(world, river, 1.) if river else None
+        self.hum = unreal.GameplayStatics.spawn_sound2d(world, river, max(.001, settings.now.loud)) if river else None
         self.heard = None
 
     def floor(self, pawn, x, y, high, low):
@@ -219,7 +222,7 @@ class River:
         go, said = s.tick(dt, at.x, at.y, feet, (v.x, v.y, v.z), ground, step, want, dive)
         for what in said:
             if self.sounds.get(what):
-                unreal.GameplayStatics.play_sound2d(self.world, self.sounds[what], .35 if what == "out" else .8, 1.)
+                unreal.GameplayStatics.play_sound2d(self.world, self.sounds[what], (.35 if what == "out" else .8) * settings.now.loud, 1.)
             if what in self.SAY:
                 unreal.SystemLibrary.print_string(self.world, self.SAY[what], True, False, unreal.LinearColor(.75, .85, 1., 1.), 4.)
         if held:
@@ -250,6 +253,7 @@ class Walker:
         self.pawn, self.jumping, self.crouching, self.held = None, False, False, None
         self.wrong_body, self.rode, self.wait = 0, False, False  # rode: you left the last map in the lift; wait: step out before it will take you again
         self.loop, self.trip = None, None  # the hunt, the loot and the ways out; and what you have to your name, which lasts from map to map
+        self.adjusted, self.graphics = None, []                        # what the Settings screen has been obeyed on
         self.menu, self.asked = None, False  # asked: the menu has had its turn since you pressed Play
 
     def tidy(self, world, pawn):
@@ -289,6 +293,28 @@ class Walker:
         for tag in ("Held", "Menu"):  # your gun, the display and the menu's people are never solid
             for a in unreal.GameplayStatics.get_all_actors_with_tag(pawn, tag):
                 a.set_actor_enable_collision(False)
+
+    def adjust(self, world, pc):
+        """Does as the Settings screen says, whenever that changes and in every new map."""
+        level = unreal.GameplayStatics.get_current_level_name(world, True)
+        if self.adjusted == (str(level), settings.now.changed):
+            return
+        first, self.adjusted = self.adjusted is None or self.adjusted[0] != str(level), (str(level), settings.now.changed)
+        try:
+            for a in unreal.GameplayStatics.get_all_actors_of_class(world, unreal.PostProcessVolume):
+                s = a.get_editor_property("settings")
+                s.set_editor_property("override_auto_exposure_bias", True)
+                s.set_editor_property("auto_exposure_bias", settings.now.exposure)
+                a.set_editor_property("settings", s)
+            if self.graphics != settings.now.commands():
+                self.graphics = settings.now.commands()
+                for c in self.graphics:
+                    unreal.SystemLibrary.execute_console_command(world, c, pc)
+            if self.river and self.river.hum:
+                self.river.hum.set_volume_multiplier(max(.001, settings.now.loud))
+        except Exception:
+            if first:
+                report("A setting could not be changed.", traceback.format_exc())
 
     def open_menu(self, world, pc, pawn, name):
         """If anything about the menu fails you go straight to walking."""
@@ -382,7 +408,9 @@ class Walker:
         if pawn.get_actor_location().z < -1650.:  # fell through something: back to the start
             pawn.set_actor_location(self.start, False, True)
         name = str(unreal.GameplayStatics.get_current_level_name(world, True))
-        down = lambda *names: any(pc.is_input_key_down(KEYS[n]) for n in names)
+        raw = lambda *names: any(pc.is_input_key_down(KEYS[n]) for n in names)
+        down = lambda *names: raw(*[k for k in map(settings.key, names) if k])   # wherever you have moved it to in Settings
+        self.adjust(world, pc)
         m = down("M")
         if (not self.asked and name in MENU_FIRST) or (m and not self.menu_key and not self.menu):
             self.menu_key = True
@@ -390,7 +418,7 @@ class Walker:
         if self.menu:
             dx, dy = pc.get_input_mouse_delta()
             try:
-                out = self.menu.tick(dt, down, dx, dy)
+                out = self.menu.tick(dt, raw, dx, dy)
                 if out != "stay":
                     self.menu.close()
                     self.menu, self.menu_key = None, True
@@ -449,7 +477,7 @@ class Walker:
                 tilt = self.held.tick(pc, dt, down, dx, dy, bool(ahead or side), sprint, crouch)
             except Exception:
                 self.drop(world)
-        look = unreal.Rotator(roll=0., pitch=max(-85., min(85., pitch + dy * 2.5 * slow + tilt)), yaw=look.yaw + dx * 2.5 * slow)
+        look = unreal.Rotator(roll=0., pitch=max(-85., min(85., pitch + dy * 2.5 * slow * settings.now.turn + tilt)), yaw=look.yaw + dx * 2.5 * slow * settings.now.turn)
         pc.set_control_rotation(look)
         flat = unreal.Rotator(roll=0., pitch=0., yaw=look.yaw)
         afloat = bool(self.river) and self.river.swim.swimming

@@ -16,6 +16,7 @@ import hud_layout as HL
 import loop_layout as LL
 import loot as L
 import quests as Q
+import tuning as settings
 import sound_map as SM
 import trip as T
 
@@ -157,12 +158,12 @@ class Loop:
 
     def play(self, name, volume=1., pitch=1.):
         if self.sounds.get(name):
-            S.play_sound2d(self.world, self.sounds[name], volume, pitch)
+            S.play_sound2d(self.world, self.sounds[name], volume * settings.now.loud, pitch)
 
     def play_at(self, name, at, volume=1., pitch=1.):
         """From where it is, so you can tell which way."""
         if self.sounds.get(name):
-            S.play_sound_at_location(self.world, self.sounds[name], V(at[0] * 100., at[1] * 100., at[2] * 100. + 140.), R(), volume, pitch, 0., self.near)
+            S.play_sound_at_location(self.world, self.sounds[name], V(at[0] * 100., at[1] * 100., at[2] * 100. + 140.), R(), volume * settings.now.loud, pitch, 0., self.near)
 
     def pressed(self, name, down):
         hit = down and not self.was.get(name, True)                    # (a key already down when the level opens doesn't count)
@@ -230,7 +231,7 @@ class Loop:
         out = self.leave(dt, tap)
         if out:
             return out
-        self.bind(dt, heal, sprint, self.pressed("mend", down("Four")) and len(self.held.order) < 3 and not self.open)
+        self.bind(dt, heal, sprint, self.pressed("mend", down("Mend")) and len(self.held.order) < 3 and not self.open)
         if not self.grab(tap):
             self.rummage(dt, use and not self.binding)
             if self.hunt:
@@ -498,7 +499,7 @@ class Loop:
             self.play("Take", .7, self.r.uniform(.95, 1.05))
         s.done = not s.inside
         if s.inside:
-            self.say("Your pack is full. Hold Tab and press a number to leave something", 5.)
+            self.say("Your pack is full. Open it and press a number to leave something", 5.)
 
     def unlock(self, s, dt, use):
         """The best things are locked away. A key opens one lock and stays in it."""
@@ -570,7 +571,7 @@ class Loop:
             if self.hunt:
                 self.hunt.noise(me, 4. + 10. * Q.QUESTS[i].rattle)
         else:
-            self.say("Your pack is full. Hold Tab and press a number to leave something", 5.)
+            self.say("Your pack is full. Open it and press a number to leave something", 5.)
         return True
 
     def square(self, tap, down):
@@ -692,10 +693,27 @@ class Loop:
         """Works out once a frame what the panel's rows and numbers say."""
         t, r = self.trip, self.trip.result
         self.rows = r["rows"] if r else t.pack.rows(True) if self.under else []
-        self.total = (r["paid"] + r["sold"] if r["how"] == "out" else sum(L.WORTH[i] * n for i, n in r["rows"])) if r else t.pack.worth
+        self.total = (r["paid"] if r["how"] == "out" else sum(L.WORTH[i] * n for i, n in r["rows"])) if r else t.pack.worth
         self.figures = {**LL.digits("Sum", self.total), **LL.digits("Purse", t.kept["money"])}
 
     def card(self, n):
+        """What one of loop_layout's cards shows, with the keys where you have put them."""
+        if n in ("PromptKey", "FootKey"):
+            on, cell, size, shift = self.plain_card("Prompt" if n == "PromptKey" else "Foot")
+        else:
+            on, cell, size, shift = self.plain_card(n)
+        if not on or n not in ("Prompt", "PromptKey", "Foot", "FootKey"):
+            return on, cell, size, shift
+        pic, lines, wide, high = ("Prompts", LL.PROMPTS, .700, .038) if n.startswith("Prompt") else ("Subs", LL.SUBS, .640, .036)
+        i = int(round(cell[1] * len(lines)))
+        w = LL.words(pic, i, wide)
+        if n.endswith("Key"):
+            if not w:
+                return False, cell, size, shift
+            return True, LL.row(settings.ORDER.index(settings.key(lines[i][0])), len(settings.ORDER)), None, (shift[0] + w[3] - .060 - .010, 0.)
+        return (True, w[0], (w[1], high), (shift[0] + w[2], 0.)) if w else (on, cell, size, shift)
+
+    def plain_card(self, n):
         """What one of loop_layout's cards shows: (whether it shows at all, slice of its picture, size or None, shift)."""
         cell, size, shift, on = (0., 0., 1., 1.), None, (0., 0.), False
         t, r, i = self.trip, self.trip.result, int(n[-1]) if n[-1].isdigit() else 0
@@ -718,6 +736,13 @@ class Loop:
                 size, shift = (.240 * k, .008), (-.120 * (1. - k), 0.)
         elif n == "Eye":
             on, cell = self.under and self.hunt is not None and not self.open, LL.row(self.dark.eye, 3)
+        elif n.startswith("Cap"):
+            name = LL.CAPS[i][0]
+            have = t.belt if self.under else t.kept["belt"]
+            on = name not in ("Throw", "Mend", "Drink") or have[("Throw", "Mend", "Drink").index(name)] > 0
+            cell = LL.row(settings.ORDER.index(settings.key(name)), len(settings.ORDER))
+        elif n == "HintKey":
+            on, cell = not self.held.loaded and self.held.load is None and self.held.spare > 0, LL.row(settings.ORDER.index(settings.key("R")), len(settings.ORDER))
         elif n.startswith("Boss"):
             b = self.boss
             on = bool(b and b.awake and not self.open and self.page is None and math.dist(b.at, self.feet()) < 60.)

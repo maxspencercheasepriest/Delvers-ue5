@@ -1,12 +1,17 @@
 """Where the menu's camera, people and lights go. Plain numbers, no Unreal, shared with the previews and the tests. Places in cm, turns in degrees."""
 import math
 
+import belt
+import loot
+import tuning as settings
+import trip
+
 SEE, FAR, TALL = 51., 395., 2 * 395. * math.tan(math.radians(51. / 2)) * 9 / 16   # field of view, how far off people stand, how much height you see there
 #              camera x, y, z          pitch, yaw
 VIEW = {"Surface": ((-750., -60., 104.), (3.5, 3.5)), "LanternRow": ((-340., 40., 104.), (3.5, 1.5))}
-STAND = {"main": [-.178], "delvers": [-.067], "choose": [-.52, 0., .52], "requests": [], "loadout": []}   # across the screen, in screen heights from the middle
+STAND = {"main": [-.178], "delvers": [-.067], "choose": [-.52, 0., .52], "requests": [], "loadout": [], "stash": [], "traders": [], "settings": []}   # across the screen, in screen heights from the middle
 WHO = ("baker", "marine", "explorer")
-CARDS = 24                                                             # pictures the menu can have up at once
+CARDS = 84                                                             # pictures the menu can have up at once
 KEY, RIM = 3.6, 9.                                                     # candela
 
 
@@ -61,7 +66,7 @@ def figure(screens, number, x, y, right=False):
 def yours(screens, screen, shown, order, kept):
     """Adds what depends on you: your money, your reputation, and the guns you have picked."""
     cards = list(shown["cards"])
-    if screen in ("main", "delvers", "requests", "loadout"):
+    if screen in ("main", "delvers", "requests", "loadout", "stash", "traders", "settings"):
         cards += figure(screens, min(99999, kept["money"]), 1510., 24.)
     if screen == "main":
         cards += figure(screens, kept["renown"], 350., 777., True)
@@ -70,3 +75,78 @@ def yours(screens, screen, shown, order, kept):
             c = screens["bits/all"]["cards"][10 + k]
             cards.append([c[0], c[1] - 20. - 200. * (k % 5) + 1150. + 146. * i, c[2] - 100. - 200. * (k // 5) + 599., c[3], c[4]])
     return {"cards": cards, "spots": shown["spots"]}
+
+
+# ---- the stash, the traders and the settings. Rows, key names and so on are pictures of their own (more.html), moved to where they are wanted
+STUFF = loot.NAMES[:len(loot.LOOT)] + [t[0] for t in belt.THINGS]      # what a stash can hold
+MORE = [("item", n, "%ds" % loot.WORTH[loot.NAMES.index(n)]) for n in STUFF] + [("key", settings.LABELS[k], "") for k in settings.ORDER] + [("quality", q, "") for q in settings.QUALITY] \
+    + [("bar", "", ""), ("key", "Press a key", ""), ("word", "Nothing in it yet", ""), ("word", "More, on the next page", "")]
+BAR, PRESS, EMPTY, NEXT = (len(MORE) - 4 + i for i in range(4))
+ROWS, COLUMNS = 10, 2                                                  # of the stash that fit on a page
+_pack = lambda room, cost: {"name": "%s pack" % ("Bigger" if room == 16 else "Biggest"), "what": "Room for %d" % room, "price": cost}
+TILES = [dict(id="bandage", c=0, r=0, img="Bandage", name="Bandage", what="Stops the worst of it", price=trip.BANDAGE_COST), dict(id="medkit", c=0, r=1, img="Medkit", name="Medkit", what="Good as new, if you can stay still for it", price=belt.PRICE[belt.MEDKIT]),
+         dict(id="tonic", c=0, r=2, img="Tonic", name="Tonic", what="Run for half a minute and never tire", price=belt.PRICE[belt.TONIC]),
+         dict(id="pack", c=1, r=0, img="Canteen", kinds=[_pack(*trip.PACKS[0]), _pack(*trip.PACKS[1]), {"name": "Pack", "what": "Nothing bigger is made", "price": 0}]), dict(id="key", c=1, r=1, img="Keys", name="Key", what="Opens one lock. The best things are behind locks", price=belt.PRICE[belt.KEY]),
+         dict(id="dynamite", c=1, r=2, img="Dynamite", name="Dynamite", what="Not a thing to sell by post", price=0, only=1), dict(id="guns", c=2, r=0, img="Rifle", name="Guns", what="Across the square from the apothecary. Press E at the counter to see what they have", price=0, only=1)]
+
+
+def more(screens, i, x, y, wide=None):
+    """One of the MORE pictures with its corner at x, y. wide squeezes it: how much of its width to show."""
+    c = screens["more/all"]["cards"][i]
+    return [c[0], c[1] - 100. + x, c[2] - 100. + y, c[3] if wide is None else max(.5, c[3] * wide), c[4]]
+
+
+def stash(screens, kept, rows, page, above):
+    """rows: [(name, how many)]."""
+    base = screens["stash/" + ("a" if above else "b")]
+    cards, spots = list(base["cards"]), list(base["spots"])
+    each = ROWS * COLUMNS
+    pages = max(1, -(-len(rows) // each))
+    page %= pages
+    for j, (name, many) in enumerate(rows[page * each:(page + 1) * each]):
+        x, y = 420. + 558. * (j // ROWS), 212. + 52. * (j % ROWS)
+        cards.append(more(screens, STUFF.index(name), x, y))
+        cards += figure(screens, min(99, many), x + 412., y + 11.)
+        if above:
+            spots.append(["lift:" + name, x, y, 530., 50.])
+    if not rows:
+        cards.append(more(screens, EMPTY, 420., 220.))
+    if pages > 1:
+        cards.append(more(screens, NEXT, 420., 747.))
+        spots.append(["page:%d" % ((page + 1) % pages), 412., 734., 240., 42.])
+    for i, n in enumerate([kept["bandages"]] + kept["belt"]):
+        cards += figure(screens, n, 318., 190. + 2. + 124. + 52. * i + 11., True)
+    return {"cards": cards, "spots": spots}
+
+
+def traders(screens, kept, above):
+    """Each tile as it is for you: for sale, too dear, or no room for another."""
+    room = [r for r, _ in trip.PACKS]
+    p = sum(kept["room"] >= r for r in room)
+    where = "a" if above else "b"
+    have = {"bandage": (kept["bandages"], trip.CARRY), "medkit": (kept["belt"][belt.MEDKIT], belt.MOST[belt.MEDKIT]), "tonic": (kept["belt"][belt.TONIC], belt.MOST[belt.TONIC]), "key": (kept["belt"][belt.KEY], belt.MOST[belt.KEY])}
+    base = screens["traders/0%d%s" % (p, where)]
+    rest = len(base["cards"]) - len(TILES)
+    cards, spots = base["cards"][:rest], [s for s in base["spots"] if not s[0].startswith("buy:")]
+    for i, g in enumerate(TILES):
+        price = g["kinds"][p]["price"] if "kinds" in g else g["price"]
+        v = 2 if g["id"] in have and have[g["id"]][0] >= have[g["id"]][1] else 1 if price > kept["money"] else 0
+        this = screens["traders/%d%d%s" % (v, p, where)]
+        cards.append(this["cards"][rest + i])
+        spots += [s for s in this["spots"] if s[0] == "buy:" + g["id"]]
+        if g["id"] in have:
+            cards += figure(screens, have[g["id"]][0], 390. + 398. * g["c"] + 18. + 324., 218. + 178. * g["r"] + 14., True)
+    return {"cards": cards, "spots": spots}
+
+
+def setting(screens, s, waiting):
+    """s: a settings.Settings. waiting: the action whose new key it is waiting for, or None."""
+    base = screens["settings/all"]
+    cards = list(base["cards"])
+    for i, (n, (least, most, _)) in enumerate(settings.SLIDES.items()):
+        cards.append(more(screens, BAR, 40. + 2. + 264., 190. + 2. + 82. + 82. * i + 14., (getattr(s, n) - least) / float(most - least)))
+    cards.append(more(screens, len(STUFF) + len(settings.ORDER) + s.quality, 304., 190. + 2. + 82. * 4 + 8.))
+    for i, (a, _, _) in enumerate(settings.ACTIONS):
+        x, y = 690. + 2. + 30. + 414. * (i // 10), 122. + 2. + 110. + 52. * (i % 10)
+        cards.append(more(screens, PRESS if a == waiting else len(STUFF) + settings.ORDER.index(s.keys[a]), x + 216., y + 11.))
+    return {"cards": cards, "spots": base["spots"]}

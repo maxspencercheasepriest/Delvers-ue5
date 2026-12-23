@@ -18,16 +18,16 @@ BANDAGE_COST = 8
 GUN_COSTS = {"Rifle": 0, "Revolver": 0, "Harmonica": 35, "Crank": 60, "Shotgun": 90, "Broomhandle": 120, "Harpoon": 140, "Turret": 190, "Volley": 260}
 CARRIED = 2                                                            # guns you can take down with you
 ISSUE = [n for n in guns.ORDER if not GUN_COSTS[n]]
-START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "belt": belt.START, "quests": [0] * len(quests.QUESTS)}
+START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "belt": belt.START, "stash": {}, "quests": [0] * len(quests.QUESTS)}
 
 
 def read(path):
-    kept = {k: list(v) if isinstance(v, list) else v for k, v in START.items()}
+    kept = {k: list(v) if isinstance(v, list) else dict(v) if isinstance(v, dict) else v for k, v in START.items()}
     try:
         with open(path) as f:
             old = json.load(f)
         for k in START:
-            if not isinstance(START[k], list) and isinstance(old.get(k), (int, float)) and old[k] >= 0:
+            if not isinstance(START[k], (list, dict)) and isinstance(old.get(k), (int, float)) and old[k] >= 0:
                 kept[k] = type(START[k])(old[k])
         if isinstance(old.get("guns"), list):
             kept["guns"] = [n for n in guns.ORDER if n in old["guns"] or n in ISSUE]
@@ -35,6 +35,9 @@ def read(path):
             kept["kit"] = [n for n in dict.fromkeys(old["kit"]) if n in kept["guns"]][:CARRIED] or ISSUE[:CARRIED]
         for i, v in enumerate((old.get("belt") or [])[:len(belt.THINGS)]):
             kept["belt"][i] = max(0, min(belt.MOST[i], int(v)))
+        for n, v in (old.get("stash") or {}).items():
+            if n in loot.NAMES and int(v) > 0:
+                kept["stash"][n] = int(v)
         for i, v in enumerate((old.get("quests") or [])[:len(quests.QUESTS)]):
             kept["quests"][i] = v if v in (0, 1, 2, 3) else 0
     except Exception:
@@ -139,18 +142,24 @@ class Trip:
         self.down, k = False, self.kept
         k["trips"] += 1
         if how == "out":
-            paid, sold, renown, met = loot.settle(self.pack.items, self.taken)
+            things = [i for i in self.pack.items if not quests.FIRST <= i < belt.FIRST]
+            wanted = {r[0] for r, on in zip(loot.REQUESTS, self.taken) if on}
+            paid, renown, met, left = loot.settle(things + [loot.NAMES.index(n) for n, v in k["stash"].items() if loot.NAMES.index(n) in wanted for _ in range(v)], self.taken)
+            for i in wanted:                                           # (what was in the stash already is counted again below)
+                k["stash"].pop(loot.NAMES[i], None)
+            for i in left:
+                k["stash"][loot.NAMES[i]] = k["stash"].get(loot.NAMES[i], 0) + 1
             for i in self.pack.items:
                 if quests.FIRST <= i < belt.FIRST:
                     k["quests"][i - quests.FIRST] = quests.FOUND
-            k["money"], k["renown"], k["bandages"], k["belt"], k["out"] = k["money"] + paid + sold, k["renown"] + renown, self.bandages, list(self.belt), k["out"] + 1
+            k["money"], k["renown"], k["bandages"], k["belt"], k["out"] = k["money"] + paid, k["renown"] + renown, self.bandages, list(self.belt), k["out"] + 1
         else:                                                          # everything you carried stays down there, the pack itself too
-            paid = sold = 0
+            paid = 0
             met = []
             k["guns"] = [n for n in k["guns"] if n in ISSUE or n not in k["kit"]]
             k["kit"] = [n for n in k["kit"] if n in ISSUE] or ISSUE[:CARRIED]
             k["room"], k["bandages"], k["belt"], k["lost"] = START["room"], 0, [0] * len(belt.THINGS), k["lost"] + 1
-        self.result = {"how": how, "paid": paid, "sold": sold, "met": met, "rows": self.pack.rows(), "items": list(self.pack.items), "taken": self.taken}
+        self.result = {"how": how, "paid": paid, "met": met, "rows": self.pack.rows(), "items": list(self.pack.items), "taken": self.taken}
         write(self.path, k)
         return self.result
 
@@ -162,6 +171,69 @@ class Trip:
         """The medkit: good as new."""
         self.belt[belt.MEDKIT] -= 1
         self.health = 100.
+
+    # ---- the stash: what you brought up and haven't sold. Nothing in it can be lost
+    def stashed(self):
+        """[(name, how many)], dearest first."""
+        return sorted(self.kept["stash"].items(), key=lambda q: (-loot.WORTH[loot.NAMES.index(q[0])], q[0]))
+
+    def lift(self, name):
+        """Takes one out. False if there is none."""
+        s = self.kept["stash"]
+        if s.get(name, 0) < 1:
+            return False
+        s[name] -= 1
+        if not s[name]:
+            del s[name]
+        return True
+
+    def sell(self, name):
+        if self.lift(name):
+            self.kept["money"] += loot.WORTH[loot.NAMES.index(name)]
+            write(self.path, self.kept)
+            return True
+        return False
+
+    def sell_all(self, taken):
+        """Everything but what goes on your belt and what somebody has asked you for."""
+        keep = {loot.NAMES[r[0]] for r, on in zip(loot.REQUESTS, taken) if on} | {t[0] for t in belt.THINGS} | {loot.NAMES[loot.BANDAGE]}
+        got = 0
+        for n, v in list(self.kept["stash"].items()):
+            if n not in keep:
+                got += v * loot.WORTH[loot.NAMES.index(n)]
+                del self.kept["stash"][n]
+        self.kept["money"] += got
+        write(self.path, self.kept)
+        return got
+
+    def put_away(self, i):
+        """From your belt into the stash: one of belt.THINGS, or -1 for a bandage."""
+        k = self.kept
+        name = loot.NAMES[loot.BANDAGE] if i < 0 else belt.THINGS[i][0]
+        if (k["bandages"] if i < 0 else k["belt"][i]) < 1:
+            return False
+        if i < 0:
+            k["bandages"] -= 1
+        else:
+            k["belt"][i] -= 1
+        k["stash"][name] = k["stash"].get(name, 0) + 1
+        write(self.path, k)
+        return True
+
+    def take_out(self, name):
+        """Out of the stash and onto your belt, if it is that sort of thing and there is room."""
+        k = self.kept
+        i = next((i for i, t in enumerate(belt.THINGS) if t[0] == name), None)
+        if name == loot.NAMES[loot.BANDAGE]:
+            if k["bandages"] >= CARRY or not self.lift(name):
+                return False
+            k["bandages"] += 1
+        elif i is None or k["belt"][i] >= belt.MOST[i] or not self.lift(name):
+            return False
+        else:
+            k["belt"][i] += 1
+        write(self.path, k)
+        return True
 
     def buy_belt(self, i):
         """Returns bought, poor or full."""

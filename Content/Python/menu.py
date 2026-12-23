@@ -7,8 +7,10 @@ import os
 
 import unreal
 
+import belt
 import guns as G
 import menu_layout as ML
+import tuning as settings
 
 S, V, R = unreal.GameplayStatics, unreal.Vector, unreal.Rotator
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
@@ -39,6 +41,7 @@ class Menu:
         except Exception:
             pass                                                       # nothing kept yet, or not readable: start again
         self.screen, self.look, self.sel = "main" if self.kept["own"] else "choose", self.kept["who"], 0
+        self.page, self.binding, self.held = 0, None, None             # of the stash; the action waiting for a new key; keys that were down when it began to wait
         self.x, self.y, self.over, self.key_on, self.was, self.shown, self.clock, self.step = 0., 0., -1, False, True, {}, 0., [0.] * 3
         self.above = name == "Surface"                                 # what you carry is settled before you go down
         self.view, self.settle, self.dirty, self.textures, self.placed = None, 0, True, {}, {}
@@ -55,8 +58,8 @@ class Menu:
         self.song = None
         tune = unreal.load_asset("/Game/Kit/Sounds/Menu_Music") if os.path.exists(os.path.join(ROOT, "Art", "Sounds", "Menu_Music.wav")) else None
         if tune:
-            self.song = S.spawn_sound2d(world, tune, .7)
-        self.click = unreal.load_asset("/Game/Kit/Sounds/Dry")
+            self.song = S.spawn_sound2d(world, tune, .7 * max(.001, settings.now.loud))
+        self.click, self.coins = unreal.load_asset("/Game/Kit/Sounds/Dry"), unreal.load_asset("/Game/Kit/Sounds/Coins")
 
     def show(self, name, on):
         if self.shown.get(name) != on and name in self.parts:
@@ -76,7 +79,13 @@ class Menu:
     def now(self):
         k = self.kept
         mine = self.trip.kept
-        if self.screen == "loadout":
+        if self.screen == "stash":
+            shown = ML.stash(self.screens, mine, self.trip.stashed(), self.page, self.above)
+        elif self.screen == "traders":
+            shown = ML.traders(self.screens, mine, self.above)
+        elif self.screen == "settings":
+            shown = ML.setting(self.screens, settings.now, self.binding)
+        elif self.screen == "loadout":
             shown = ML.loadout(self.screens, G.ORDER, mine["guns"], mine["kit"], self.above)
         else:
             shown = self.screens[ML.state(self.screen, self.look if self.screen in ("choose", "delvers") else k["who"], k["own"] or "baker", k["taken"], self.sel)]
@@ -89,6 +98,10 @@ class Menu:
         self.clock += dt
         self.measure()
         if not self.view:
+            return "stay"
+        if self.binding:
+            self.listen(down)
+            self.draw([])
             return "stay"
         wide = self.view[0] / 2.
         if dx or dy:
@@ -111,7 +124,7 @@ class Menu:
             return "close"
         if (hit["click"] or hit["go"]) and 0 <= self.over < len(spots):
             if self.click:
-                S.play_sound2d(self.world, self.click, .5, 1.2)
+                S.play_sound2d(self.world, self.click, .5 * settings.now.loud, 1.2)
             out = self.do(spots[self.over][0])
             if out != "stay":
                 return out
@@ -124,7 +137,7 @@ class Menu:
         what, _, which = act.partition(":")
         k = self.kept
         if what == "go":
-            self.screen, self.look = which, k["who"]
+            self.screen, self.look, self.page = which, k["who"], 0
         elif what == "pick":
             self.look = which
         elif what == "choose":
@@ -140,11 +153,59 @@ class Menu:
             if self.above:
                 self.trip.pick(which)
             return "stay"
+        elif what in ("lift", "away", "sellall", "buy"):
+            if self.above:
+                self.trade(what, which)
+            return "stay"
+        elif what == "page":
+            self.page = int(which)
+            return "stay"
+        elif what == "set":
+            n, _, by = which.partition(":")
+            settings.now.nudge(n, int(by))
+            if self.song:
+                self.song.set_volume_multiplier(max(.001, settings.now.loud))
+            return "stay"
+        elif what == "bind":
+            self.binding, self.held = which, None
+            return "stay"
+        elif what == "reset":
+            settings.now.back()
+            return "stay"
         elif what in ("deploy", "exit"):
             return what
         if k["own"]:
             self.keep()
         return "stay"
+
+    def trade(self, what, which):
+        t = self.trip
+        if what == "lift":                                             # what can go on your belt does; anything else is sold
+            mine = [q[0] for q in belt.THINGS] + ["Clean bandage"]
+            sold = False if which in mine and t.take_out(which) else t.sell(which)
+        elif what == "sellall":
+            sold = t.sell_all(self.kept["taken"])
+        elif what == "away":
+            sold = t.put_away(int(which)) and False
+        else:
+            sold = (t.buy(which) if which in ("bandage", "pack") else t.buy_belt({"medkit": belt.MEDKIT, "tonic": belt.TONIC, "key": belt.KEY}[which])) == "bought"
+        if sold and self.coins:
+            S.play_sound2d(self.world, self.coins, .7 * settings.now.loud, 1.)
+
+    def listen(self, down):
+        """Waits for the key you want. Enter, or the left mouse button, leaves it as it was."""
+        now = {k for k in settings.ORDER if down(k)}
+        out = down("Enter") or down("LeftMouseButton")
+        if self.held is None:
+            self.held, self.let = now, not out
+            return
+        new = now - self.held
+        self.held &= now
+        self.let = self.let or not out
+        if new or out and self.let:
+            if new:
+                settings.now.bind(self.binding, sorted(new)[0])
+            self.binding, self.dirty, self.was = None, True, True
 
     def measure(self):
         w, h = self.pc.get_viewport_size()

@@ -123,7 +123,7 @@ class Pack:
 
 
 def settle(items, taken):
-    """What a trip pays: (from requests, from selling the rest, reputation, which requests were met)."""
+    """What a trip pays: (from requests, reputation, which requests were met, what is left over)."""
     left, paid, renown, met = list(items), 0, 0, []
     for k, ((item, many, pays, thanks), on) in enumerate(zip(REQUESTS, taken)):
         if on and left.count(item) >= many:
@@ -131,4 +131,4 @@ def settle(items, taken):
                 left.remove(item)
             paid, renown = paid + pays, renown + thanks
             met.append(k)
-    return paid, sum(WORTH[i] for i in left), renown, met
+    return paid, renown, met, left

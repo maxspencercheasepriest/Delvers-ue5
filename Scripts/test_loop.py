@@ -3,7 +3,7 @@
 import math, os, random, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, "Content", "Python"))
-import boss as BO, guns as G, hollowed as H, loot as L, sound_map as SM, trip as T
+import boss as BO, guns as G, hollowed as H, loot as L, sound_map as SM, trip as T, tuning as TU
 n = [0, 0]
 def ok(name, good, note=""): n[0] += 1; n[1] += not good; print(("ok    " if good else "FAIL  ") + name, note)
 def load():
@@ -103,9 +103,11 @@ if __name__ == "__main__":
     ok("a trip is worth making", 800 < min(values) and max(values) < 5000, f"{min(values)} to {max(values)} shillings down there")
     p = L.Pack(); got = 0
     while p.add(L.NAMES.index("Bag of salt")): got += 1
-    ok("a pack fills up", got == 12); p.items.pop(); ok("and takes more once you leave something", p.add(0)); paid, sold, thanks, met = L.settle([15, 30, 30, 30, 0], [True, True, True, False]); ok("requests are paid and the rest is sold", (paid, sold, thanks, met) == (110, 34, 8, [0, 1]), str((paid, sold, thanks, met)))
+    ok("a pack fills up", got == 12); p.items.pop(); ok("and takes more once you leave something", p.add(0)); paid, thanks, met, left = L.settle([15, 30, 30, 30, 0], [True, True, True, False]); ok("requests are paid and the rest is kept", (paid, sum(L.WORTH[i] for i in left), thanks, met) == (110, 34, 8, [0, 1]), str((paid, left, thanks, met)))
+    # the settings
+    f = os.path.join(tempfile.mkdtemp(), "Saved", "Settings.json"); c = TU.Settings(f); ok("settings start as they were", c.turn == 1. and c.loud == 1. and c.exposure == -1. and not c.commands()); c.nudge("volume", -99); c.nudge("quality", 2); c.bind("V", "H"); c = TU.Settings(f); ok("and are kept", c.loud == 0. and len(c.commands()) == 10 and c.real("V") == "H"); ok("two things on one key swap over", c.real("H") == "V" and len(set(c.keys.values())) == len(c.keys)); c.bind("J", "C"); ok("C stops creeping once you want it for something else", c.real("C") is None and c.real("J") == "C"); c.bind("J", "Escape"); ok("no odd keys", c.real("J") == "C"); open(f, "w").write("[]"); ok("spoiled settings start again", TU.Settings(f).keys == {a: k for a, _, k in TU.ACTIONS})
     # the trip
-    f = os.path.join(tempfile.mkdtemp(), "Saved", "Delver.json"); t = T.Trip(f); t.begin([True] * 4); t.pack.items = [15, 21]; t.end("out"); ok("getting out pays", t.kept["money"] == 179 and T.Trip(f).kept["money"] == 179)
+    f = os.path.join(tempfile.mkdtemp(), "Saved", "Delver.json"); t = T.Trip(f); t.begin([True] * 4); t.pack.items = [15, 21]; t.end("out"); ok("getting out pays for what was asked for", t.kept["money"] == 19 and t.stashed() == [("Relic", 1)] and T.Trip(f).kept == t.kept); t.kept["stash"].update({"Medkit": 1, "Flask of ichor": 2}); ok("selling the lot leaves your belt things and what is wanted", t.sell_all([False, True, False, False]) == 160 and t.kept["money"] == 179 and set(t.kept["stash"]) == {"Medkit", "Flask of ichor"}); t.kept["belt"][1] = 0; ok("things come out onto your belt, and go back", t.take_out("Medkit") and t.kept["belt"][1] == 1 and not t.take_out("Flask of ichor") and t.put_away(1) and t.kept["stash"]["Medkit"] == 1 and not t.put_away(1)); t.begin([False, True, False, False]); t.end("out"); ok("what was in the stash counts when somebody asks for it", t.kept["money"] == 179 + 91 and set(t.kept["stash"]) == {"Medkit"}); t.kept["money"] = 179; t.kept["trips"] = 1
     ok("the shops", t.buy("bandage") == "bought" and t.buy("pack") == "bought" and t.kept["room"] == 16 and t.kept["money"] == 131); t.begin([False] * 4); t.pack.items = [21]; was = t.kept["bandages"]; r = t.end("dead"); ok("dying loses what you carried, not your money", t.kept["money"] == 131 and t.kept["room"] == 12 and t.kept["bandages"] == 0 and r["rows"] == [(21, 1)]); ok("ending twice counts once", t.end("out") is r and t.kept["trips"] == 2)
     t.kept["money"] = 3; ok("no credit", t.buy("bandage") == "poor"); open(f, "w").write("{broken"); ok("a spoiled save starts again", T.Trip(f).kept == T.START)
     for w in T.ways():

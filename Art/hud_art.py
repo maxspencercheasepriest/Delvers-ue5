@@ -63,10 +63,10 @@ def draw():
     s = sheet("Dot"); c = s.w / 2; s.poly([(c + 3.2 * math.cos(t * math.pi / 10), c + 3.2 * math.sin(t * math.pi / 10)) for t in range(20)], BONE + (235,)); s.save("Dot")
     s = sheet("Slots"); w, h = s.w, s.h; g = w / 2
     for i, (n, label) in enumerate((("Rifle", "1"), ("Lantern", "F"))):
-        x = i * g; s.poly(notched(x + 5, 5, x + g - 5, h - 5, 8), (9, 8, 8, 195), GOLD if i == 0 else DIM, 3 if i == 0 else 2); i and s.art(n, (x + 14, 14, x + g - 14, h - 14), bright=.55); s.text(x + 14, 21, label, F(23, "SemiBold"), BONE)
+        x = i * g; s.poly(notched(x + 5, 5, x + g - 5, h - 5, 8), (9, 8, 8, 195), GOLD if i == 0 else DIM, 3 if i == 0 else 2); i and s.art(n, (x + 14, 14, x + g - 14, h - 14), bright=.55); i or s.text(x + 14, 21, label, F(23, "SemiBold"), BONE)
     s.save("Slots")
     s = sheet("LampLit"); w, h = s.w, s.h; glow = Image.new("RGBA", s.im.size, (255, 140, 50, 0)); m = Image.new("L", s.im.size, 0); ImageDraw.Draw(m).ellipse((w * .22 * SS, h * .25 * SS, w * .78 * SS, h * .9 * SS), fill=120); glow.putalpha(m.filter(ImageFilter.GaussianBlur(14 * SS))); s.im.alpha_composite(glow); s.art("Lantern", (12, 12, w - 12, h - 12), bright=1.35); s.save("LampLit", False)
-    s = sheet("Hint"); s.text(s.w / 2, s.h / 2, "R   Load a round", F(31, "SemiBold"), BONE, "mm", 1); s.save("Hint")
+    s = sheet("Hint"); s.text(s.w / 2, s.h / 2, "Load a round", F(31, "SemiBold"), BONE, "mm", 1); s.save("Hint")
     fade = Image.new("L", (256, 4)); [fade.paste(int(255 * max(0, min(1, min(x, 255 - x) / 44))), (x, 0, x + 1, 4)) for x in range(256)]; Image.merge("RGB", [fade] * 3).save(OUT + "T_Hud_Fade.png"); Image.new("RGB", (8, 8), (255,) * 3).save(OUT + "T_Hud_White.png")
     import random; r = random.Random(4); n = 256                                                                                  # gun smoke, muzzle flash, bullet mark
     im = Image.new("L", (n, n), 0)

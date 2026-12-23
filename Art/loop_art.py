@@ -1,8 +1,8 @@
 """Draws the pack, the prompts and what you find, in the style of the rest of the display (hud_art.py), and the splash a bullet makes in water.
   python3 Art/loop_art.py [FONT FOLDER]        overlay() lays them over a picture as the game would"""
-import math, os, random, sys
+import json, math, os, random, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
-import hud_art as A, hud_layout as HL, loop_layout as LL, guns as G, quests as Q, trip as T, belt as B_
+import hud_art as A, hud_layout as HL, loop_layout as LL, guns as G, quests as Q, trip as T, belt as B_, tuning
 if len(sys.argv) > 1 and __name__ == "__main__": A.FONT = os.path.join(sys.argv[1], "CrimsonText-")
 S, SS, F, BONE, DIM, GOLD, RED = A.S, A.SS, A.F, A.BONE, A.DIM, A.GOLD, A.RED
 def size(pic): return next(c[4] for c in LL.CARDS if c[1] == pic)
@@ -24,7 +24,7 @@ def draw():
     s.line([at(.055, .232), at(.055, -.198)], (74, 62, 44), 1.4); s.text(*at(.065, .205), "Asked for", F(30), DIM, "lm", 1); s.save("Panel")
     people()
     w, h = (round(v * S) for v in size("Purse")); s = A.Sheet(w, h); s.poly(A.notched(5, 5, w - 5, h - 5, 9), (9, 8, 8, 200), DIM, 2); s.art("Coins", (12, 8, 78, h - 8), bright=1.2); s.text(w - 24, h / 2 + 2, "s", semi(34), GOLD, "mm"); s.save("Purse")
-    w, h = (round(v * S) for v in size("Bandages")); s = A.Sheet(w, h); s.poly(A.notched(5, 5, w - 5, h - 5, 8), (9, 8, 8, 195), DIM, 2); s.art("Bandage", (18, 20, w - 18, h - 30), bright=1.1); s.text(15, 21, "H", semi(23), BONE); s.save("Bandages")
+    w, h = (round(v * S) for v in size("Bandages")); s = A.Sheet(w, h); s.poly(A.notched(5, 5, w - 5, h - 5, 8), (9, 8, 8, 195), DIM, 2); s.art("Bandage", (18, 20, w - 18, h - 30), bright=1.1); s.save("Bandages")
     Image.new("RGBA", (8, 8), GOLD + (255,)).save(A.OUT + "T_Hud_Gold.png"); Image.new("RGBA", (8, 8), (8, 7, 7, 205)).save(A.OUT + "T_Hud_BarBack.png")
     n = 256; m = Image.new("L", (n, n)); m.putdata([int(255 * min(1., max(0., math.hypot((x - 127.5) / 127.5 * 1.0, (y - 127.5) / 127.5) - .52) / .62) ** 1.5) for y in range(n) for x in range(n)]); i = Image.new("RGBA", (n, n), (120, 10, 8, 255)); i.putalpha(m); i.save(A.OUT + "T_Hud_Hurt.png")
     r = random.Random(5); m = Image.new("L", (128, 256), 0)  # water thrown up: thin threads and drops, widest and brightest at the bottom
@@ -57,7 +57,14 @@ def people():
     rows("Wares", [(n, m) for n in G.ORDER for m in (0, 1)] + LL.GOODS, good)
     rows("Notes", LL.NOTES, lambda s, w, y, q: (s.text(20, y, q[0], F(31, "SemiBold"), BONE, "lm"), s.text(w - 20, y, q[1], F(29), GOLD, "rm")))
     for n, art, key in (("Dynamite", "Dynamite", "3"), ("Medkit", "Medkit", "4"), ("Tonic", "Tonic", "5"), ("Key", "Keys", ""), ("Knife", "Knife", "V"), ("Journal", "Journal", "J")):
-        w, h = (round(v * S) for v in size(n)); s = A.Sheet(w, h); s.poly(A.notched(5, 5, w - 5, h - 5, 8), (9, 8, 8, 195), DIM, 2); s.art(art, (16, 18, w - 16, h - 16) if n in LL.SHELF else (18, 20, w - 18, h - 30), bright=1.15); s.text(15, 21, key, F(23, "SemiBold"), BONE); s.save(n)
+        w, h = (round(v * S) for v in size(n)); s = A.Sheet(w, h); s.poly(A.notched(5, 5, w - 5, h - 5, 8), (9, 8, 8, 195), DIM, 2); s.art(art, (16, 18, w - 16, h - 16) if n in LL.SHELF else (18, 20, w - 18, h - 30), bright=1.15); s.save(n)
+    names = [tuning.LABELS[k] for k in tuning.ORDER]                    # the keys, which may have been moved: small on the belt, larger in front of a line of words
+    semi = lambda n: F(n, "SemiBold"); rows("Caps", names, lambda s, w, y, t: s.text(6, y, t, F(23 if len(t) < 3 else 19, "SemiBold"), BONE, "lm")); rows("KeyNames", names, lambda s, w, y, t: s.text(w - 4, y, t, semi(32), BONE, "rm", .5))
+    words = {}                                                          # where the words start, after the key, so the key can be changed
+    for pic, lines, f, track in (("Prompts", LL.PROMPTS, semi(32), .5), ("Subs", LL.SUBS, F(30), .5)):
+        long = lambda t: sum(f.getlength(k) for k in t) + track * SS * (len(t) - 1); full = size(pic)[0] * S * SS
+        words[pic] = [round(.5 + (long(t[:4]) - long(t) / 2) / full, 4) if t[1:4] == "   " else 0 for t in lines]
+    json.dump(words, open(os.path.join(A.HERE, "..", "Content", "Data", "words.json"), "w"))
     w, h = (round(v * S) for v in size("Eye")); s = A.Sheet(w, h * 3)                                    # shut, half open, wide open
     for i, open_ in enumerate((.0, .45, 1.)):
         c, y, r, up = w / 2, h * i + h / 2, w * .30, h * .36 * open_; k = [j / 24 for j in range(25)]; col = (DIM, GOLD, BONE)[i]

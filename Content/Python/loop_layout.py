@@ -1,12 +1,15 @@
 """Where the pack, the things you find and the prompts go on the screen, and every line of text they can show. Plain numbers and words, no Unreal.
 Art/loop_art.py draws each list as one picture with a row for each line; the game shows the row it wants. The cards are in the style of hud_layout.py."""
+import json
+import os
+
 import belt
 import loot
 import quests
 
 ITEMS = ["%s|%s" % (name, "%ds" % worth if worth else "wanted") for name, worth in zip(loot.NAMES, loot.WORTH)]  # name on the left, worth on the right
 PROMPTS = ["E   Search the " + k for k in loot.KINDS + [loot.LEFT]] + [
-    "Search homes and crates, then get out alive", "Nothing in it", "Your pack is full. Hold Tab and press a number to leave something", "You left it behind",
+    "Search homes and crates, then get out alive", "Nothing in it", "Your pack is full. Open it and press a number to leave something", "You left it behind",
     "E   Ring for the lift", "The lift is coming. So is everything that heard it", "The lift is here. Get in", "The lift went up without you",
     "E   Signal the barge", "The barge is making ready. Everything heard that", "The barge is ready. Stand by it", "The barge went without you",
     "Bandaging", "You have no bandages", "H   Bandage yourself", "You are not hurt",
@@ -25,7 +28,7 @@ TALK = [p for p in PROMPTS if p.startswith("E   Talk to")]
 TAKE = [p for p in PROMPTS if p.startswith("E   Take it")]
 WELCOME = "People here have work for you. Follow the red mark"
 TITLES = ["Your pack", "You got out alive", "You died down there", "You drowned", "Crowther & Vale"] + [p[0] for p in quests.PEOPLE] + ["The apothecary", "The outfitter", "Journal", "The Verger"]
-SUBS = ["Press a number to leave one behind", "Handed over what was asked for and sold the rest", "Everything you were carrying is still down there", "Worth about", "Paid you", "Lost", "E   Carry on", "Gunsmiths. Press a number to buy", "E   Say you'll look for it", "E   Hand it over", "E   Leave", "Press a number to buy", "J   Put it away", "What you have been asked for"]
+SUBS = ["Press a number to leave one behind", "The rest is in your stash. Sell it from the menu, M", "Everything you were carrying is still down there", "Worth about", "Paid you", "Lost", "E   Carry on", "Gunsmiths. Press a number to buy", "E   Say you'll look for it", "E   Hand it over", "E   Leave", "Press a number to buy", "J   Put it away", "What you have been asked for"]
 WANTS = loot.WANTS
 row = lambda i, n: (0., i / float(n), 1., 1. / n)                      # the slice of a picture that shows line i of n
 ROWS, FOUND = 9, 3
@@ -76,6 +79,25 @@ GOODS = [("Bandage", "Stops the worst of it", 8), ("Medkit", "Good as new, if yo
 NOTES = [n for q in quests.QUESTS for n in ((q.thing, q.place), (q.thing, "In your pack. Get it out"), (q.thing, "Take it to " + quests.PEOPLE[q.who][0]))] \
     + [n for w, p in zip(WANTS, ("Homes", "The canal, the pit, The Works", "Homes, pubs, shops", "The Works, the pit")) for n in ((w, p), (w, "In your pack. Get out with it"))] \
     + [("Nothing yet", "People in the square have work for you")]
+#       the keys, drawn apart because Settings can move them: on the lantern, the bandages and the belt, and in front of a line of words
+CAPS = [("F", .6445), ("H", .750), ("Throw", .842), ("Mend", .934), ("Drink", 1.026), ("V", 1.210), ("J", 1.302)]
+CARDS += [("Cap%d" % i, "Caps", (-1, -1), (x - .042 + .035 + .006, .1294), (.070, .024), 3) for i, (_, x) in enumerate(CAPS)] \
+    + [("PromptKey", "KeyNames", (0, 0), (0., -.245), (.120, .038), 14), ("FootKey", "KeyNames", (0, 0), (0., -.315), (.120, .036), 12), ("HintKey", "KeyNames", (0, 0), (-.142, -.33), (.120, .034), 1)]
+try:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Data", "words.json")) as f:
+        WORDS = json.load(f)                                           # how far across each line its words begin, after the key
+except Exception:
+    WORDS = {}
+
+
+def words(picture, i, wide):
+    """A line that starts with a key, without it: (slice of its picture, size, shift, where the key ends). None if it has no key."""
+    x = (WORDS.get(picture) or [0] * (i + 1))[i]
+    lines = PROMPTS if picture == "Prompts" else SUBS
+    c = row(i, len(lines))
+    return x and ((x, c[1], 1. - x, c[3]), (1. - x) * wide, x / 2. * wide, (x - .5) * wide)
+
+
 NAMES = {c[0] for c in CARDS}
 
 

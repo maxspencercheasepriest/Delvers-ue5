@@ -43,7 +43,7 @@ class Bag:
     def tick(self, dt, down, yaw):
         l = self.loop
         hit = lambda n, k: l.pressed(n, down(k))
-        knife, sticks, tonic = hit("knife", "V"), hit("stick", "Three"), hit("tonic", "Five")
+        knife, sticks, tonic = hit("knife", "V"), hit("stick", "Throw"), hit("tonic", "Drink")
         if len(self.held.order) > 2:                                   # more than two guns on the number keys (only when testing)
             sticks = tonic = False
         self.wait = max(0., self.wait - dt)

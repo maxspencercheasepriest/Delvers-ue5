@@ -25,7 +25,7 @@ A run is one trip: prepare, go down, find what you came for, get out alive.
 ## Menus
 First version is in the game: `Content/Python/menu.py`, with Unreal's mannequins standing in the real square until our own models exist. It opens when you
 press Play, and on M. Panels are drawn from `Art/Menu/src` by `Art/menu_art.py`. Your choices are kept in `Saved/Menu.json`. It moves to C++ with the rest.
-Works: choosing a Delver, switching to a Scrapper, taking and putting back requests, Deploy, Exit. Loadout picks the two guns you take. Does nothing yet: Stash, Traders, Factions, Settings, buying a Delver.
+Works: choosing a Delver, switching to a Scrapper, taking and putting back requests, Deploy, Exit. Loadout picks the two guns you take. Stash keeps what you brought up until you sell it (`trip.py`). Traders sells everything but guns and dynamite. Settings is `tuning.py`, kept in `Saved/Settings.json`. Does nothing yet: Factions, buying a Delver.
 Requests you take are tracked in your pack (Tab) and paid when you get out. `Menu_Music.wav` in `Art/Sounds` will play and loop here.
 - **Main menu:** who is going down, the requests taken, the kit, and Deploy.
 - **Choose your first Delver:** Baker, Marine or Explorer.
