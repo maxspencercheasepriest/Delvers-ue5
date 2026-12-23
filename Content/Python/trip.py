@@ -132,7 +132,7 @@ class Train(WayOut):
     signal: where the lever is (m), and how near you must be. aboard is how long you have been in it. train.py moves the thing itself by state and left."""
     LEAVES, RIDE = 12., 5.                                             # how long until it is out of sight, and how much of that you see from inside
     #        while it is, with this long left, this is heard, and this far off by them
-    TIMES = [("coming", 36., "answer", 0.), ("coming", 14., "whistle", 110.), ("coming", 5., "brakes", 140.), ("open", 24.9, "steam", 70.), ("open", 18., "steam", 70.), ("open", 12., "steam", 70.),
+    TIMES = [("coming", 36., "answer", 140.), ("coming", 14., "whistle", 140.), ("coming", 5., "brakes", 140.), ("open", 24.9, "steam", 70.), ("open", 18., "steam", 70.), ("open", 12., "steam", 70.),
              ("open", 6., "warning", 140.), ("leaving", 11.9, "steam", 90.)]
     LEVER = 45.
 

@@ -42,7 +42,7 @@ SEARCH = {"Wardrobe": ("wardrobe", 2.4, 7., 3, None), "Suitcase_Open": ("suitcas
           "Crate": ("crate", 2.8, 11., 2, None), "Barrel": ("barrel", 2.2, 9., 1, None), "Workbench": ("workbench", 2., 7., 2, None), "Tools_Dropped": ("tools", 1.4, 6., 1, None), "Coal_Bin": ("coal bin", 2.4, 9., 1, None),
           "Minecart": ("minecart", 2.4, 9., 2, None), "Tomb": ("tomb", 4., 14., 2, None), "Altar": ("altar", 2.6, 4., 3, None), "Bar": ("bar", 2.4, 6., 3, PUB), "Counter": ("counter", 2., 5., 3, SHOPS), "Machine_Lathe": ("lathe", 2., 7., 2, None),
           "Boiler": ("boiler", 3., 12., 2, WORKS), "Tank_Large": ("tank", 3., 12., 2, None), "Ichor_Tank": ("ichor tank", 2.4, 8., 2, None), "Sewer_Pump": ("pump", 2.6, 11., 2, None),
-          "St_Trolley": ("luggage trolley", 2.4, 7., 3, None), "St_Luggage_A": ("luggage", 2.2, 6., 3, None), "St_Luggage_B": ("luggage", 2.2, 6., 3, None), "St_Luggage_C": ("luggage", 2.2, 6., 3, None),
+          "St_Trolley": ("luggage trolley", 2.4, 7., 3, None), "St_Luggage_A": ("luggage", 2.2, 6., 2, None), "St_Luggage_B": ("luggage", 2.2, 6., 2, None), "St_Luggage_C": ("luggage", 2.2, 6., 2, None),
           "Ex_Desk": ("broker's desk", 2., 5., 2, None), "Ex_Boxes": ("deposit box", 3.2, 12., 3, None), "Ex_Bullion": ("gold rack", 4., 16., 2, None)}
 ALWAYS = {"gold rack": NAMES.index("Bar of gold")}                     # what is never empty, and what is in it
 KINDS = sorted({s[0] for s in SEARCH.values()} | {"safe", "medicine cabinet", "steam pump", "body"})   # the last four are loose.py's

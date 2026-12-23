@@ -18,6 +18,9 @@ SHAPES = {"Hollowed": (.25, 1.36, WIDE, 0., EYES, 0., .14), "Boss": (.35, 1.95, 
           "Hunched": (.35, 2.0, .42, .45, 1.95, .86, .26)}                                    # the bought boss: chest out over its toes, head hanging in front
 
 
+HURRY = 2.5                                                            # m/s, when it is called by something like the train
+
+
 class Prey:
     """You, as it sees you."""
     def __init__(self):
@@ -36,6 +39,7 @@ class Mind:
         self.curiosity, self.patience, self.boldness = (self.r.random() for _ in range(3))
         self.mood = WANDER if self.r.random() < .5 else DORMANT
         self.timer, self.interest, self.stalked, self.clue = 4. + 20. * self.r.random(), 0., 0., at
+        self.called = 0.                                               # seconds it goes on hurrying to something it couldn't mistake
 
     def go(self, mood, seconds):
         self.mood, self.timer = mood, seconds
@@ -47,13 +51,14 @@ class Mind:
         R = self.r.random
         self.timer -= dt
         self.interest = max(0., self.interest - dt * .02)
+        self.called = max(0., self.called - dt) if self.mood == INVESTIGATE else 0.
         out = Intent(me)
         if hurt:
             if R() < self.boldness * .7 and sees is not None:
                 self.go(RUSH, 6.)
             else:
                 self.go(RETREAT, 5. + 5. * R())
-        if heard and self.mood not in (RUSH, RETREAT) and sees is None:  # a noise first makes it go still and listen. It never charges at a sound
+        if heard and self.mood not in (RUSH, RETREAT) and sees is None and not self.called:  # a noise first makes it go still and listen. It never charges at a sound
             self.interest += .25 + heard.level
             if self.mood != INVESTIGATE or heard.level > .25:
                 x, y, z = heard.seems
@@ -86,7 +91,9 @@ class Mind:
                     self.go(DORMANT, 6. + 12. * R())
         elif m == INVESTIGATE:                                         # goes quietly, and stops now and then to listen again
             out.speed, out.goal = .9 + .9 * self.boldness, self.clue
-            if R() < dt * .12 * (1. + self.patience):
+            if self.called:
+                out.speed = HURRY + .5 * self.boldness
+            elif R() < dt * .12 * (1. + self.patience):
                 out.speed = 0.
             if flat(me, self.clue) < 1.6 or self.timer <= 0.:
                 self.go(SEARCH, 8. + 14. * R() * (.5 + self.patience))
@@ -217,6 +224,14 @@ class Hunt:
             ear = self.map.nearest(h.at) if h.alive and h is not by and far(h.at, at) < carry * 1.5 else None
             if ear is not None:
                 self.jobs.ask(self.map.hear(source, ear, carry), lambda what, h=h: self.catch(h, what))
+
+    def summon(self, at, reach, spots):
+        """Something so loud, and so well known, that everything within reach drops what it was doing and hurries there. spots: places to stand and wait for whoever comes."""
+        for h in self.all:
+            if h.alive and not h.boss and h.sees is None and far(h.at, at) < reach and flat(h.at, at) > 8. and h.mind.mood not in (RUSH, RETREAT, STALK):
+                h.mind.clue = self.r.choice(spots or [at])
+                h.mind.go(INVESTIGATE, 45.)
+                h.mind.called = 45.
 
     def catch(self, h, what):
         if what and (h.heard is None or what.level > h.heard.level):

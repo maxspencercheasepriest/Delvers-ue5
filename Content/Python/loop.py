@@ -83,7 +83,7 @@ class Loop:
         self.wind, self.pant = T.Wind(), 0.
         self.bodies, self.shapes, self.doing, self.busy, self.r = {}, {}, {}, {}, random.Random()
         self.boss, self.warned = None, False
-        self.line_out, self.train, self.rumble, self.chuff, self.beats, self.seat, self.whole = None, None, 0., 0., 0, None, 100.   # the way out that is a train, the train, when it is next heard, where you are standing in it, how you were when it left
+        self.line_out, self.train, self.rumble, self.chuff, self.beats, self.seat, self.whole, self.waiting = None, None, 0., 0., 0, None, 100., None   # the way out that is a train, the train, when it is next heard, where you are standing in it, how you were when it left, where they wait for it
         self.chat, self.rumour = [a for a in S.get_all_actors_with_tag(world, "Chatters")], self.r.randrange(len(LL.RUMOURS))
         self.near = unreal.load_asset("/Game/Kit/Sounds/ATT_Near")
         self.page, self.goods, self.face, self.person = None, {}, None, None   # page: "guns", or the number of the quest somebody is telling you about; goods: things you were asked for, {quest: place}
@@ -502,6 +502,15 @@ class Loop:
             k = min(1., 6. / max(.1, d))
             self.play_at(name, [m + (a - m) * k for m, a in zip(me, at)], volume * (1. - d / reach) ** 1.5, pitch)
 
+    def platform(self, w):
+        """Where to wait for it, clear of the track."""
+        if self.waiting is None:
+            m, line = self.hunt.map, getattr(self.train, "line", None)
+            track = [line.place(line.stop + s)[0] for s in range(-40, 41)] if line else []
+            near = [m.at[n] for n in m.main_list if math.dist(m.at[n], w.at) < 9. and abs(m.at[n][2] - w.at[2]) < .4]
+            self.waiting = [p for p in near if all(math.dist(p[:2], q[:2]) > 2.1 for q in track)]
+        return self.waiting
+
     def railway(self, w, dt, tap):
         """Calling it, hearing it, being in it or in front of it. Returns True when it has carried you out."""
         me, lines, n = self.feet(), LL.TRAIN, self.train
@@ -527,7 +536,7 @@ class Loop:
             if what == "warning" and not w.aboard and math.dist(me, w.at) < 60.:
                 self.say(lines[4], 4.)
             if far and self.hunt:
-                self.hunt.noise(w.at, far)
+                self.hunt.summon(w.at, far, self.platform(w))
         speed = n.speed if n else 0.
         if w.state in ("coming", "leaving"):                           # the rails sing long before you see it
             self.rumble, self.chuff = self.rumble - dt, self.chuff - dt * max(3., speed)
