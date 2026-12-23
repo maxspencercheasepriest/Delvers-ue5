@@ -134,7 +134,6 @@ def add(k):
         for q in (-1, 1): p.box((q * HALL - q * .25, 5, 5.25), (.1, 10, .14), "TileGreen", bev=.02); leaves(p, "y", q * HALL, 4.0, 6.0, 2.8) if q > 0 else None
         p.box((0, C0 - .24, 3.8), (4.9, .16, .4), "Stone", bev=.03)
         for q in (-1, 1): p.box((q * 2.38, C0 - .24, 1.9), (.36, .18, 3.5), "Stone", bev=.02)
-        k.turned(p, lambda: k.board(p, 3.6, (("WARDS   THEATRE   MORTUARY", .16),), "Walnut"), 0, (0, C0 - .3, 4.45))
         for q, s in ((-1, "MEN"), (1, "WOMEN")): k.turned(p, lambda: k.board(p, 1.5, ((s, .2),), "Walnut"), -90 * q, (q * (HALL - .28), 5, 3.4))
         for x in (-2.6, 2.6): p.lathe((x, -2.6, .16), [(.34, 0), (.34, .3), (.24, .4), (.22, 3.1), (.32, 3.25), (.36, 3.4)], "Stone", 18)
         p.box((0, -1.8, .08), (7, 2.2, .16), "Stone", bev=.03); p.box((0, -3.05, .0), (7.4, .5, .16), "Stone", bev=.03); p.box((0, -1.75, 3.72), (6.6, 2.3, .4), "Stone", bev=.05); p.box((0, -1.75, 3.98), (6.2, 2.0, .14), "Plate", bev=.02, shade=.6)
@@ -405,11 +404,11 @@ def add(k):
         for a, b in ((-4.2, -w), (w, 4.2)): p.box(((a + b) / 2, 5.7, 2.4), (b - a, .4, 7), "MossStone", bev=.004, shade=.8)
         for a, b in zip(arc[2:-2], arc[3:-2]): p.box(((a[0] + b[0]) / 2, 5.7, (min(a[1], b[1]) + 5.9) / 2), (abs(b[0] - a[0]) + .002, .4, 5.9 - min(a[1], b[1])), "MossStone", bev=.001, shade=.8)
         for q in (-1, 1): p.box((q * 4.0, 2.6, 2.7), (.4, 6.0, 7.4), "MossStone", bev=.004, shade=.8)
-        p.box((0, 2.75, 6.2), (8.4, 6.3, .4), "MossStone", bev=.01, shade=.6); k.turned(p, lambda: k.board(p, 3.0, (("INFIRMARY HALT", .26),), "Slate"), 180, (0, 5.98, 3.3))
+        p.box((0, 2.75, 6.2), (8.4, 6.3, .4), "MossStone", bev=.01, shade=.6)
     @piece
     def In_Ground(p):
         """The forecourt and the yards. Same origin as the building."""
-        holes = [(-1.3, 1.3, -20, -16.3), STAIR, AREA]; flat(p, -54, 54, -16.7, 0, 0, "Cobble", .75, holes=holes[:1]); flat(p, -54, 54, 0, 32.4, 0, "Cobble", .6, holes=holes[1:]); flat(p, -54, 54, 32.4, 72, 0, "Earth", .55, holes=holes[2:])
+        holes = [(-1.3, 1.3, -20, -16.3), STAIR, AREA]; flat(p, -34, 34, -16.7, -8, 0, "Cobble", .75, holes=holes[:1]); flat(p, -44, 44, -8, 0, 0, "Cobble", .75); flat(p, -54, 54, 0, 32.4, 0, "Cobble", .6, holes=holes[1:]); flat(p, -54, 54, 32.4, 72, 0, "Earth", .55, holes=holes[2:])
     @piece
     def In_Cave(p):
         """The living cave round it all. Same origin as the building."""

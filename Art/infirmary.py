@@ -66,7 +66,7 @@ for q in (-1, 1):
 
 # ---------------------------------------------------------------- the theatre
 put("In_Table", 0, EYE, F, 0); put("In_Lamp", 0, EYE - .2, 8.0); light(0, EYE - .2, 3.6, GAS, 420, .35); put("In_Trolley", 1.6, EYE - .5, F, 78); put("In_Trolley", -1.7, EYE - .9, F, 100); put("In_Cabinet", -5.6, 14.05, F, 180); put("In_Specimens", 5.4, 14.05, F, 180); put("Chair_Fallen", 1.7, EYE - 2.4, F, 30); put("In_Litter_C", .4, EYE - 1.9, F + .004); put("In_Litter_A", -2.2, EYE + .9, F + .004)
-light(0, EYE, 7.6, RED, 260, .6, "Growth"); light(0, EYE + .3, 11.4, COLD, 600, 1.2, "Ambient"); light(5.4, 14.9, 1.5, (1, .36, .1), 30, .2)
+light(0, EYE, 7.6, RED, 150, .6, "Growth"); light(0, EYE + .3, 11.4, COLD, 600, 1.2, "Ambient"); light(5.4, 14.9, 1.5, (1, .36, .1), 30, .2)
 for x, a in ((-7.78, 90), (7.78, -90)): lamp(x, 23.4, 4.2, a, 1, 230)
 lamp(-3.6, 27.58, 4.2, 0, 0)
 
