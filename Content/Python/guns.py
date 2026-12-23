@@ -257,6 +257,19 @@ GUNS["Harmonica"] = gun("Harmonica", label="Harmonica pistol", calibre=".36, BLO
                 "Hand_L": [(0., palm(2., -22., -26., 20., 40.)), (.26, _end(3)), (.38, _end(4)), (.64, _end(-13)), (.80, palm(3.4, -32., -15., 0., 50.)), (1.12, _end(-14)), (1.42, _end(-4)), (1.52, _end(-5.4)), (1.90, palm(0., -30., -26., 10., 40.))], "Harmonica_Hammer": [(0., 0.), (1.60, 0.), (1.74, 26.)]}, "show": {"Hand_L": (0., 1.90)},
             "cues": [(.26, "Clunk"), (.42, "Mag_Out"), (1.36, "Mag_In"), (1.36, "gives"), (1.50, "Snap"), (1.68, "Cock")]}})
 
+# ================================================================ steam rifle: a telescope, five quiet shots, and a box of them in the side (Art/steam_rifle.py)
+_S = lambda y, z: ((y + .99) * 22. + 5.5, z * 22. + .54)                 # places in the original model to cm from the grip
+_SL = (20., 0., 2.6, 0., 0., 0.)
+GUNS["Steam"] = gun("Steam", label="Steam rifle", calibre=".40, STEAM", holds=5, carry=25, shot="Shot_Harpoon", stance=dict(LONG, hip=(35., 12.5, -11.5, 1.5, -3., 0.)), sight=aimed(12., _S(0, .5)[1], _S(1.9, .5)), fov=16., glass=True, muzzle=_S(2.5, .23), damage=95, reach=170., quiet=True,
+    ballistics=dict(speed=330., drag=.0011, zero=60., keep=60.), spread=dict(aim=.03, hip=1.6, walk=1.1, air=3.5), kick=(4., .4, 3.), climb=.7, smoke=1.4, calm=.25,
+    parts={"Steam_Body": Part(), "Steam_Trigger": Part("turn", (5.5, .54)), "Steam_Mag": Part("free"), "Hand_L": Part("free", rest=_SL), "Hand_R": Part("free")}, trigger=("Steam_Trigger", 9.),
+    clips={"fire": {"time": 1.15, "gun": [(0., Z6), (.30, (0., 0., -.6, -1.2, 0., 0.)), (.7, (0., 0., -.3, -.6, 0., 0.)), (1.15, Z6)], "parts": {}, "cues": [(.10, "Hiss"), (.80, "Hiss_Small"), (1.02, "Clunk")]},
+        "load": {"slow": 1.3, "time": 3.0, "gives": 5, "gun": [(0., Z6), (.35, (-3., -4., -1., 9., 10., 16.)), (1.0, (-3., -4., -1.6, 8., 11., 18.)), (1.75, (-3., -4., -.6, 9., 10., 16.)), (2.05, (-2., -3., -1.4, 7., 8., 12.)), (2.35, (-2., -3., -1., 7., 7., 10.)), (3.0, Z6)],
+            "parts": {"Steam_Mag": [(.62, Z6), (.80, (0., -5., .5, 0., 0., 0.)), (1.10, (-8., -13., -30., -30., 0., -20.)), (1.12, (4., -14., -30., 20., 0., -20.)), (1.60, (0., -5.5, .3, 0., 0., 0.)), (1.82, Z6)],
+                "Hand_L": [(.22, _SL), (.60, (-1.5, -7., -1., 0., 0., 35.)), (.80, (-1.5, -12., -.5, 0., 0., 35.)), (1.10, (-9.5, -20., -31., -30., 0., 15.)), (1.12, (2.5, -21., -31., 20., 0., 15.)), (1.60, (-1.5, -12.5, -.7, 0., 0., 35.)), (1.82, (-1.5, -7., -1., 0., 0., 35.)), (2.0, (-1.5, -7., -1., 0., 0., 35.)), (2.4, _SL)]},
+            "cues": [(.62, "Hiss_Small"), (.70, "Clunk"), (1.78, "Clunk"), (1.82, "gives"), (2.15, "Hiss")]}})
+
+
 def slowed(clip, k):
     """The same animation, k times as long."""
     late = lambda keys: [(t * k,) + tuple(rest) for t, *rest in keys]
@@ -268,7 +281,7 @@ for _g in GUNS.values():
     if _g["clips"]["load"].get("slow"):
         _g["clips"]["load"] = slowed(_g["clips"]["load"], _g["clips"]["load"]["slow"])
 
-ORDER = ["Rifle", "Turret", "Shotgun", "Volley", "Harpoon", "Revolver", "Broomhandle", "Harmonica", "Crank"]
+ORDER = ["Rifle", "Turret", "Shotgun", "Volley", "Harpoon", "Revolver", "Broomhandle", "Harmonica", "Crank", "Steam"]
 DRAW, STOW = .42, .24                                                   # seconds to bring a gun up and to put it away
 LOOK = {"time": 3.4, "gun": [(0., Z6), (.45, (2., -7., 4., 14., -34., -30.)), (1.35, (2., -7., 5., 16., -38., -38.)), (1.80, (4., -8., 5., 10., 30., 34.)), (2.85, (4., -8., 6., 12., 34., 42.)), (3.4, Z6)], "parts": {}, "cues": []}  # turning it over in your hands
 
@@ -352,6 +365,11 @@ def pose(g, w, clip=None, t=0., trigger=0., loaded=1, turned=0., up=1., tall=HL.
     return {"gun": at, "fov": fov, "parts": out}
 
 
+def through(g, aim):
+    """Are you looking through its telescope? Then the gun itself is out of sight and hud_layout's Scope card is up."""
+    return bool(g.get("glass")) and aim > .86
+
+
 def n_shell_free(v):
     return not any(v)
 
@@ -364,4 +382,4 @@ def turning(clip, t):
 # what the gunsmith says about each
 BLURBS = {"Rifle": "One round at a time. True at any range.", "Turret": "Nine rounds and a long wait. A lot of lead.", "Shotgun": "Both barrels, close up.",
           "Volley": "All seven at once, then load all seven.", "Harpoon": "Nearly silent, and it stops things dead.", "Revolver": "Six weak shots, quick to load.",
-          "Broomhandle": "Ten quick ones, off a stripper clip.", "Harmonica": "Nine slow, light bullets. Quickest to load.", "Crank": "A new cylinder every time. Steady."}
+          "Broomhandle": "Ten quick ones, off a stripper clip.", "Harmonica": "Nine slow, light bullets. Quickest to load.", "Crank": "A new cylinder every time. Steady.", "Steam": "Quiet, and you can see for miles."}
