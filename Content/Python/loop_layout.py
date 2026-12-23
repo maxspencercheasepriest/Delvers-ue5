@@ -28,6 +28,9 @@ PROMPTS += RUMOURS
 CALLS = {"lift": "E   Ring for the lift", "barge": "E   Signal the barge", "carriage": "E   Throw the signal for the carriage"}   # the first of four lines for each
 PROMPTS += [CALLS["carriage"], "The carriage is coming. The whole line can hear it", "The carriage is here. Get in", "The carriage went without you",
             "E   Unlock the grate", "E   Force the grate. A key would be quieter", "Forcing the grate", "The grate is open", "E   Climb out", "Climbing"]
+TRAIN = ["E   Throw the lever to call the train", "The train is coming. Everything on the line can hear it", "The train is in. Get aboard before it leaves", "The train went without you",
+         "It's about to leave. Get aboard", "You're aboard. Hold out until it leaves"]
+PROMPTS += TRAIN
 OPENERS = ("Search homes and crates, then get out alive",)               # gives way to the first thing you can do
 TALK = [p for p in PROMPTS if p.startswith("E   Talk to")]
 TAKE = [p for p in PROMPTS if p.startswith("E   Take it")]

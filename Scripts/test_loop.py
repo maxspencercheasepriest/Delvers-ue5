@@ -112,7 +112,18 @@ if __name__ == "__main__":
     f = os.path.join(tempfile.mkdtemp(), "Saved", "Delver.json"); t = T.Trip(f); t.begin([True] * 4); t.pack.items = [15, 21]; t.end("out"); ok("getting out pays for what was asked for", t.kept["money"] == 19 and t.stashed() == [("Relic", 1)] and T.Trip(f).kept == t.kept); t.kept["stash"].update({"Medkit": 1, "Flask of ichor": 2}); ok("selling the lot leaves your belt things and what is wanted", t.sell_all([False, True, False, False]) == 160 and t.kept["money"] == 179 and set(t.kept["stash"]) == {"Medkit", "Flask of ichor"}); t.kept["belt"][1] = 0; ok("things come out onto your belt, and go back", t.take_out("Medkit") and t.kept["belt"][1] == 1 and not t.take_out("Flask of ichor") and t.put_away(1) and t.kept["stash"]["Medkit"] == 1 and not t.put_away(1)); t.begin([False, True, False, False]); t.end("out"); ok("what was in the stash counts when somebody asks for it", t.kept["money"] == 179 + 91 and set(t.kept["stash"]) == {"Medkit"}); t.kept["money"] = 179; t.kept["trips"] = 1
     ok("the shops", t.buy("bandage") == "bought" and t.buy("pack") == "bought" and t.kept["room"] == 16 and t.kept["money"] == 131); t.begin([False] * 4); t.pack.items = [21]; was = t.kept["bandages"]; r = t.end("dead"); ok("dying loses what you carried, not your money", t.kept["money"] == 131 and t.kept["room"] == 12 and t.kept["bandages"] == 0 and r["rows"] == [(21, 1)]); ok("ending twice counts once", t.end("out") is r and t.kept["trips"] == 2)
     t.kept["money"] = 3; ok("no credit", t.buy("bandage") == "poor"); open(f, "w").write("{broken"); ok("a spoiled save starts again", T.Trip(f).kept == T.START)
+    a, sig = (10., 0., 0.), (30., 0., 4.); w = T.Train(a, 1.3, sig, 1.5); hist = []; ok("the train is called from the lever, not the platform", w.can_call(sig) and not w.can_call(a) and w.mark == sig)
+    def ride(w, where):
+        """where(seconds): where you stand. What was said, with the time, and what was heard."""
+        w.call(); said, heard = [], []
+        for k in range(900):
+            q, h = w.tick(.1, where(k * .1)); said += [(round(k * .1), q)] if q else []; heard += [x[0] for x in h]
+            if q == "out" or w.state == "idle": break
+        return said, heard
+    said, heard = ride(w, lambda t: a); ok("it leaves when it leaves, with you in it", [q for _, q in said] == ["here", "leaving", "out"] and [abs(t - x) <= 1 for (t, _), x in zip(said, (40, 65, 70))] == [True] * 3, str(said)); ok("everybody hears it", heard == ["answer", "whistle", "brakes", "steam", "steam", "steam", "warning", "steam"], str(heard))
+    w = T.Train(a, 1.3, sig, 1.5); said, heard = ride(w, lambda t: a if t < 60 else sig); ok("stepping off again loses it", [q for _, q in said] == ["here", "leaving"] and w.state == "idle" and w.call(), str(said))
     for w in T.ways():
+        if isinstance(w, T.Train): ok("the carriage and its lever can be walked to", any(w.can_call(m.at[k]) for k in m.main) and any(math.dist(w.at, m.at[k]) < 3.5 for k in m.main)); continue
         if not hasattr(w, "call"): ok(w.name + " can be walked to", any(w.by(m.at[k]) for k in m.main)); continue   # a grate to open and a ladder to climb: nothing to call
         ok(w.name + " can be walked to", any(w.by(m.at[k]) for k in m.main)); said = []; w.call(); ok(w.name + " can only be called once", not w.call())
         for k in range(1000):

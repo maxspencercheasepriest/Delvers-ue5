@@ -29,7 +29,8 @@ MENU = os.path.join(ROOT, "Saved", "Menu.json")
 UNDER = "LanternRow"
 LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "Crank": 75., "Shotgun": 85., "Turret": 90., "Rifle": 95., "Volley": 120.}   # how far each gun is heard, m
 SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun": (3.4, -12.2, .14)}}   # the counters at the apothecary and the outfitter
-SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows")
+SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows",
+          "Train_Lever", "Train_Whistle", "Train_Rumble", "Train_Chuff_0", "Train_Chuff_1", "Train_Brakes", "Train_Steam")
 DYING = 3.
 #         where they start: {which body: (what part of the map or None for any above the tunnels, least x, most x, least y, most y)} in m. Body 6 is the Verger's. Nobody starts where the map has nothing yet
 STARTS = {0: (None, 12., 46., -14., 14.), 1: (None, -58., -14., -16., 16.), 2: (None, 47., 80., -30., 26.), 3: (None, 90., 134., -18., 24.), 4: (L.TUNNELS, -58., 60., -40., 40.), 5: (L.TUNNELS, -140., -60., -20., 80.),
@@ -82,6 +83,7 @@ class Loop:
         self.wind, self.pant = T.Wind(), 0.
         self.bodies, self.shapes, self.doing, self.busy, self.r = {}, {}, {}, {}, random.Random()
         self.boss, self.warned = None, False
+        self.line_out, self.train, self.rumble, self.chuff, self.beats, self.seat, self.whole = None, None, 0., 0., 0, None, 100.   # the way out that is a train, the train, when it is next heard, where you are standing in it, how you were when it left
         self.chat, self.rumour = [a for a in S.get_all_actors_with_tag(world, "Chatters")], self.r.randrange(len(LL.RUMOURS))
         self.near = unreal.load_asset("/Game/Kit/Sounds/ATT_Near")
         self.page, self.goods, self.face, self.person = None, {}, None, None   # page: "guns", or the number of the quest somebody is telling you about; goods: things you were asked for, {quest: place}
@@ -118,6 +120,7 @@ class Loop:
             if trip.scrap:
                 held.guns["Rifle"]["spare"] = T.SCRAP_ROUNDS
             self.ways = T.ways()
+            self.call_out()
             self.reading = self.read()
             self.say("Search homes and crates, then get out alive", 7.)
         else:
@@ -441,6 +444,11 @@ class Loop:
                     hand_in(self.trip.end("out")["met"])
                     return w.name
                 continue
+            if w is self.line_out:
+                if self.railway(w, dt, tap):
+                    hand_in(self.trip.end("out")["met"])
+                    return w.name
+                continue
             lines = LL.PROMPTS[LL.PROMPTS.index(LL.CALLS[w.name]):][:4]
             by = w.by(me, 2. if w.name == "lift" else 0.)
             if w.state == "idle" and by and not self.swimming:
@@ -471,6 +479,92 @@ class Loop:
                 self.say(lines[2 if said == "here" else 3], 6.)
                 self.play_at("Bell", w.at, 1., .8)
         return None
+
+    # ---- the train
+    def call_out(self):
+        """Finds the train, if this map has one that moves."""
+        self.line_out = next((w for w in self.ways if isinstance(w, T.Train)), None)
+        if not self.line_out:
+            return
+        try:
+            import train
+            self.train = train.Train(self.world, unreal)
+            self.line_out.inside = getattr(self.train, "inside", None) or self.line_out.by
+        except Exception as why:                                       # it still comes for you, only you can't see it
+            self.train = None
+            unreal.log_error("The train can't be seen: %s" % why)
+
+    def afar(self, name, at, reach, volume=1., pitch=1.):
+        """Heard a long way down a tunnel: from the right side of you, and quieter with distance, but never lost the way a sound in the open is."""
+        me = self.feet()
+        d = math.dist(at, me)
+        if d < reach and self.sounds.get(name):
+            k = min(1., 6. / max(.1, d))
+            self.play_at(name, [m + (a - m) * k for m, a in zip(me, at)], volume * (1. - d / reach) ** 1.5, pitch)
+
+    def railway(self, w, dt, tap):
+        """Calling it, hearing it, being in it or in front of it. Returns True when it has carried you out."""
+        me, lines, n = self.feet(), LL.TRAIN, self.train
+        if n:
+            n.tick(w, dt)
+        front = n.front if n else w.at
+        if w.can_call(me) and not self.swimming:
+            if tap and w.call():
+                self.say(lines[1], 6.)
+                self.play_at("Train_Lever", w.signal)
+                if self.hunt:
+                    self.hunt.noise(w.signal, w.LEVER)
+            elif self.open_to_say():
+                self.say(lines[0], .05)
+        said, heard = w.tick(dt, me)
+        for what, far in heard:
+            if what == "steam":
+                self.afar("Train_Steam", front, 90.)
+            elif what == "brakes":
+                self.afar("Train_Brakes", front, 200.)
+            else:
+                self.afar("Train_Whistle", front, 600. if what == "answer" else 400., .6 if what == "answer" else 1., .94 if what == "answer" else 1.)
+            if what == "warning" and not w.aboard and math.dist(me, w.at) < 60.:
+                self.say(lines[4], 4.)
+            if far and self.hunt:
+                self.hunt.noise(w.at, far)
+        speed = n.speed if n else 0.
+        if w.state in ("coming", "leaving"):                           # the rails sing long before you see it
+            self.rumble, self.chuff = self.rumble - dt, self.chuff - dt * max(3., speed)
+            if self.rumble <= 0.:
+                self.rumble = 1.5
+                self.afar("Train_Rumble", front, 260.)
+            if self.chuff <= 0.:
+                self.chuff, self.beats = 2.4, self.beats + 1           # so many metres to a beat
+                self.afar("Train_Chuff_%d" % (self.beats % 2), front, 170., 1. if w.state == "leaving" else .7, self.r.uniform(.97, 1.03))
+        if w.state == "open" and w.aboard:
+            self.bar = 1. - w.left / w.WAITS
+            if not self.said or self.line in lines:
+                self.say(lines[5], .1)
+        if said == "here":
+            self.say(lines[2], 6.)
+        elif said == "leaving":
+            self.say("" if w.riding else lines[3], 0. if w.riding else 5.)
+            if w.riding:
+                p = self.pawn.get_actor_location()
+                self.seat, self.whole = [p.x, p.y, p.z], self.trip.health
+        elif said == "out":
+            return True
+        if w.riding:                                                   # you can look about and shoot, but not get off
+            if n:
+                self.seat[0] += n.moved[0] * 100.
+                self.seat[1] += n.moved[1] * 100.
+            self.pawn.set_actor_location(V(*self.seat), False, True)
+            self.trip.health = self.whole
+            dark = max(0., (w.LEAVES - w.left - 3.) / (w.RIDE - 3.))
+            S.get_player_camera_manager(self.world, 0).set_manual_camera_fade(min(1., dark), unreal.LinearColor(0., 0., 0., 1.), False)
+        elif n and speed > .8:
+            if n.hits(*me):
+                self.trip.health, self.hurt = 0., 1.
+            for h in self.hunt.all if self.hunt else ():
+                if h.alive and n.hits(*h.at) and self.hunt.hurt(h, 9999.):
+                    self.felled(h)
+        return False
 
     def climb(self, w, dt, use):
         """The grate and the ladder. Returns True when you are out."""
@@ -844,7 +938,7 @@ class Loop:
         elif n in ("Exit2", "Exit3", "Exit4"):
             on = self.under and i <= len(self.ways)
             if on:
-                at, me = self.ways[i - 1].at, self.feet()
+                at, me = getattr(self.ways[i - 1], "mark", self.ways[i - 1].at), self.feet()
                 shift = (HL.exit_mark(self.pc.get_control_rotation().yaw, at[0] - me[0], at[1] - me[1]), 0.)
         elif n == "Mark":
             at, me = self.mark(), self.feet()

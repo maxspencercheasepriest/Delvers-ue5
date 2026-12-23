@@ -127,6 +127,48 @@ class WayOut:
         return None
 
 
+class Train(WayOut):
+    """The carriage, when the map has a signal box to call it from. It keeps to its own time: it leaves when it leaves, and what matters is whether you are in it.
+    signal: where the lever is (m), and how near you must be. aboard is how long you have been in it. train.py moves the thing itself by state and left."""
+    LEAVES, RIDE = 12., 5.                                             # how long until it is out of sight, and how much of that you see from inside
+    #        while it is, with this long left, this is heard, and this far off by them
+    TIMES = [("coming", 36., "answer", 0.), ("coming", 14., "whistle", 110.), ("coming", 5., "brakes", 140.), ("open", 24.9, "steam", 70.), ("open", 18., "steam", 70.), ("open", 12., "steam", 70.),
+             ("open", 6., "warning", 140.), ("leaving", 11.9, "steam", 90.)]
+    LEVER = 45.
+
+    def __init__(self, at, near, signal, reach):
+        super().__init__("carriage", at, near, 2.2, 3., 40., 25., 140.)
+        self.signal, self.reach, self.riding = signal, reach, False
+        self.inside = self.by                                          # train.py knows better, if it says
+
+    mark = property(lambda self: self.signal if self.state == "idle" else self.at)   # what the compass points to
+
+    def can_call(self, p):
+        return self.state == "idle" and math.dist(p[:2], self.signal[:2]) < self.reach and abs(p[2] - self.signal[2]) < self.high
+
+    def tick(self, dt, p):
+        """Returns what there is to say, "here", "leaving", "gone" or "out", and everything there is to hear: [(what, how far off)]. Those are all that anybody else down there would need to be told."""
+        if self.state == "idle":
+            return None, []
+        before, was = self.left, self.state
+        self.left -= dt
+        heard = [(what, far) for state, left, what, far in self.TIMES if state == was and self.left <= left < before]
+        if was != "leaving":
+            self.aboard = self.aboard + dt if was == "open" and self.inside(p) else 0.
+        if was == "leaving" and self.riding and self.left <= self.LEAVES - self.RIDE:
+            return "out", heard
+        if self.left > 0.:
+            return None, heard
+        if was == "coming":
+            self.state, self.left = "open", self.WAITS
+            return "here", heard
+        if was == "open":
+            self.state, self.left, self.riding = "leaving", self.LEAVES, self.aboard > 0.
+            return "leaving", heard
+        self.state, self.left = "idle", 0.
+        return None, heard
+
+
 class Grate:
     """The service tunnel: nothing to call and nobody to wait for, but there is a grate over the ladder. A key opens it quietly. Without one you force it."""
     name, KEY, FORCE, CLIMB, QUIET, LOUD = "tunnel", 1.5, 14., 4., 5., 45.   # seconds with a key, without, and up the ladder; how far each is heard
@@ -157,16 +199,21 @@ EXITS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Data", "
 
 
 def ways(path=EXITS):
-    """The lift and the barge, and whichever of the others the map has: exits.tsv says where, in the layouts' metres (y the other way round from here)."""
+    """The lift and the barge, and whichever of the others the map has: exits.tsv says where, in the layouts' metres (y the other way round from here).
+    A line for the signal turns the carriage into a train that comes and goes."""
+    signal = None
     out = [WayOut("lift", (-82., 8., -8.), 1.15, 2.2, 2.), WayOut("barge", (60., 16.5, 0.), 5.6, 2.2, 3.5)]
     if os.path.isfile(path):
         with open(path) as f:
             for line in f:
                 q = line.split("#")[0].split()
-                if len(q) == 5 and q[0] in ("tunnel", "carriage"):
+                if len(q) == 5 and q[0] in ("tunnel", "carriage", "signal"):
                     x, y, z, near = map(float, q[1:])
+                    if q[0] == "signal":
+                        signal = (x, -y, z), near
+                        continue
                     out.append(Grate((x, -y, z), near) if q[0] == "tunnel" else WayOut("carriage", (x, -y, z), near, 2.2, 3., 35., 30., 90.))
-    return out
+    return [Train(w.at, w.near, *signal) if signal and w.name == "carriage" else w for w in out]
 
 
 class Trip:
