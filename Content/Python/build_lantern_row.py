@@ -1091,16 +1091,16 @@ def level(layout, MAP, start, facing, daylight):
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
                     attempt("How far off litter is drawn", c.set_cull_distance, 6500.)
-                if q[1].startswith(("Ooze_", "Te_Washing", "Ga_Pond", "Ga_Lily")):
+                if q[1].startswith(("Ooze_", "Te_Washing", "Ga_Pond", "Ga_Lily", "Do_Water")):
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
-                if q[1].startswith(("Growth_", "St_Growth", "Te_Growth", "In_Growth", "Ga_Growth", "Heart_", "Cave_Trunks")):  # these throb: only up close, and without their shadows being drawn again every frame
+                if q[1].startswith(("Growth_", "St_Growth", "Te_Growth", "In_Growth", "Ga_Growth", "Do_Growth", "Heart_", "Cave_Trunks")):  # these throb: only up close, and without their shadows being drawn again every frame
                     for k, v in (("world_position_offset_disable_distance", CL.THROB_FAR), ("shadow_cache_invalidation_behavior", getattr(getattr(unreal, "ShadowCacheInvalidationBehavior", None), "STATIC", None))):
                         try:
                             c.set_editor_property(k, v)
                         except Exception as e:
                             unreal.log_warning(f"Kit: {k} could not be set: {e}")
-                if q[1].startswith(("Cave_", "St_Cave", "Ex_Cave", "Te_Cave", "In_Cave", "Ga_Cave")):  # far too big to be worth a shadow; bullets still hit it
+                if q[1].startswith(("Cave_", "St_Cave", "Ex_Cave", "Te_Cave", "In_Cave", "Ga_Cave", "Do_Cave")):  # far too big to be worth a shadow; bullets still hit it
                     c.set_editor_property("cast_shadow", False)
                 if q[1].startswith(UNDERFOOT):
                     own_collision(c)

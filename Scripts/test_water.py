@@ -44,6 +44,11 @@ s = W.Swimmer("LanternRow"); ok("walking over the bridge is dry", s.tick(.016, 6
 ok("the steps down to knee depth are only wet feet", s.tick(.016, 5660, 700, -200, (0, 0, 0), -200)[0] is None)
 ok("a bullet meets the river, not the bed", abs(W.struck("LanternRow", (60., 0., 1.), (60., 0., -4.)) - 2.15) < 1e-6)
 ok("but not the quay, the bridge above, or anything on the surface", W.struck("LanternRow", (50., 0., 1.), (50., 0., -4.)) is None and W.struck("LanternRow", (60., 0., 3.), (60., 0., 0.)) is None and W.struck("Surface", (60., 0., 1.), (60., 0., -4.)) is None)
+DOCK = W.RIVERS["LanternRow"][1]; c, s_ = (f(W.math.radians(DOCK["turn"])) for f in (W.math.cos, W.math.sin)); dock = lambda u, v: (DOCK["at"][0] + u * c - v * s_, DOCK["at"][1] + u * s_ + v * c)
+s = W.Swimmer("LanternRow"); ok("the dock basin is deep water too", s.tick(.016, *dock(2000, 1000), DOCK["top"] - 200., (0, 0, 0))[1] == ["splash"] and s.river is DOCK)
+ok("and still: it takes you nowhere", all(abs(q) < 1 for q in [s.tick(.016, *dock(2000, 1000), DOCK["top"] - 147., (0, 0, 0))[0] for _ in range(300)][-1][:2]))
+s = W.Swimmer("LanternRow"); ok("its quay is dry, and it is quieter than the river", s.tick(.016, *dock(2000, 1900), DOCK["top"] + 115., (0, 0, 0)) == (None, []) and 0 < s.loud(*dock(0, 1900)) < s.loud(6000, 0))
+a, b = dock(0, 500), dock(0, 520); ok("a bullet meets it as well", W.struck("LanternRow", (a[0] / 100, a[1] / 100, -7.), (b[0] / 100, b[1] / 100, -11.)) is not None)
 import ballistics as B
 def shot(slope):
     b = B.Bullet((58., 0., 0.), (0., 1., slope)); met = []

@@ -2,8 +2,10 @@
 Lengths are cm in Unreal's directions; feet is the height of the bottom of your boots."""
 import math
 
-#        map            where it is, how high it stands, and which way and how fast it runs (cm a second)
-RIVERS = {"LanternRow": dict(x=(5600., 6400.), y=(-3200., 2800.), top=-115., flow=(0., 110.))}
+#        map            for each water: where it is, how high it stands, which way and how fast it runs (cm a second), and how loud it is.
+#                       x and y are measured from "at", along axes turned by "turn" degrees
+RIVERS = {"LanternRow": [dict(at=(0., 0.), turn=0., x=(5600., 6400.), y=(-3200., 2800.), top=-115., flow=(0., 110.), loud=1.),
+                         dict(at=(42978.6, 38691.1), turn=-78.337, x=(-3200., 3200.), y=(-1800., 1800.), top=-915., flow=(0., 0.), loud=.35)]}   # the dock basin, which only laps
 EYES = 162.                                                            # how high your eyes are above your feet
 IN, OUT = 115., 95.                                                    # depth at which you start to swim, and at which you can stand again
 FLOAT = 147.                                                           # how deep your feet hang when you keep your head up
@@ -14,35 +16,51 @@ CHOKE = 12.                                                            # health 
 DEAD = 2.6                                                             # seconds in the dark before you are back at the start
 
 
+def within(r, x, y):
+    """A place in a water's own axes."""
+    c, s, x, y = math.cos(math.radians(r["turn"])), math.sin(math.radians(r["turn"])), x - r["at"][0], y - r["at"][1]
+    return x * c + y * s, y * c - x * s
+
+
+def covers(r, x, y):
+    u, v = within(r, x, y)
+    return r["x"][0] < u < r["x"][1] and r["y"][0] < v < r["y"][1]
+
+
 def struck(name, a, b):
-    """Where a bullet going from a to b (metres) meets the river: metres from a, or None. The river itself is nothing to bump into, so it has to be asked."""
-    r = RIVERS.get(name)
-    top = r["top"] / 100. if r else 0.
-    if not r or not a[2] > top >= b[2]:
-        return None
-    k = (a[2] - top) / (a[2] - b[2])
-    x, y = (a[0] + (b[0] - a[0]) * k) * 100., (a[1] + (b[1] - a[1]) * k) * 100.
-    return k * math.dist(a, b) if r["x"][0] < x < r["x"][1] and r["y"][0] < y < r["y"][1] else None
+    """Where a bullet going from a to b (metres) meets water: metres from a, or None. Water is nothing to bump into, so it has to be asked."""
+    for r in RIVERS.get(name, ()):
+        top = r["top"] / 100.
+        if a[2] > top >= b[2]:
+            k = (a[2] - top) / (a[2] - b[2])
+            if covers(r, (a[0] + (b[0] - a[0]) * k) * 100., (a[1] + (b[1] - a[1]) * k) * 100.):
+                return k * math.dist(a, b)
+    return None
 
 
 class Swimmer:
     def __init__(self, name):
-        self.river = RIVERS.get(name)
+        self.all = RIVERS.get(name, [])
+        self.river = self.all[0] if self.all else None                 # the one you are in, or were in last
         self.swimming, self.under = False, False
         self.tired, self.air, self.health, self.dead = 0., AIR, 100., 0.
         self.vx = self.vy = self.vz = 0.
 
     def over(self, x, y):
-        r = self.river
-        return bool(r) and r["x"][0] < x < r["x"][1] and r["y"][0] < y < r["y"][1]
+        for r in self.all:
+            if covers(r, x, y):
+                self.river = r
+                return True
+        return False
 
     def loud(self, x, y):
-        """How loud the river is from here, 0 to 1."""
-        r = self.river
-        if not r:
-            return 0.
-        away = math.hypot(max(r["x"][0] - x, 0., x - r["x"][1]), max(r["y"][0] - y, 0., y - r["y"][1]))
-        return max(0., 1. - away / 2200.) ** 2
+        """How loud the nearest water is from here, 0 to 1."""
+        most = 0.
+        for r in self.all:
+            u, v = within(r, x, y)
+            away = math.hypot(max(r["x"][0] - u, 0., u - r["x"][1]), max(r["y"][0] - v, 0., v - r["y"][1]))
+            most = max(most, r["loud"] * max(0., 1. - away / 2200.) ** 2)
+        return most
 
     def tick(self, dt, x, y, feet, speed, ground=None, step=None, want=(0., 0.), dive=False):
         """speed: how fast you were moving (x, y, z) when you came to this moment. ground: height of what is under you, step: of what is just
