@@ -54,7 +54,7 @@ things(("Workbench", -112.5, 3.6, -8, 0, 1), ("Crate", -108.4, 1.8, -8, 20, 1.1)
 things(("Crate", -110.6, 45.6, -12, 10, 1.1), ("Crate", -111.4, 44.2, -12, 60, .8), ("Coal_Bin", -103.4, 36.6, -12, -20, 1), ("Minecart", -106.6, 41.4, -12.07, 24, 1), ("Minecart", -101.6, 47.0, -12.07, 80, 1), ("Barrel", -109.2, 47.2, -12, 0, 1), ("Tools_Dropped", -105, 44, -11.98, 100, 1), ("Suitcase_Open", -110.8, 40.2, -11.98, 200, 1)); lamp(-110.4, 42.4, -12); light(-103, 45, -8.4, RED, 170, .6, "Growth"); light(-108, 40, -7.4, WARM, 150, .5)
 things(("Bed_Iron", -75.6, 46.2, -10.04, 30, 1), ("Bed_Iron", -73.6, 48.4, -10, 10, 1), ("Table", -69.6, 47.0, -10, 15, 1), ("Suitcase_Open", -72.4, 46.6, -9.98, 80, 1), ("Crate", -67.6, 44.8, -10, 5, 1), ("Wardrobe", -77.0, 42.4, -10, 100, 1), ("Chair_Fallen", -70.6, 45.4, -10, 60, 1)); lamp(-69.6, 47.0, -9.21, 90); light(-72, 44, -6.6, WARM, 140, .4)
 things(("Crate", -120.6, -32.0, -16, 30, 1), ("Barrel", -121.6, -33.6, -16, 0, 1), ("Suitcase_Open", -127.4, -30.6, -15.98, 40, 1)); light(-124, -30, -13.2, RED, 210, .7, "Growth")
-things(("Crate", -57.4, -42.8, -15, 12, 1.1), ("Crate", -58.7, -43.8, -15, 40, .8), ("Coal_Bin", -63.4, -39.0, -15, 80, 1), ("Barrel", -61.6, -43.0, -15, 0, 1)); lamp(-58.8, -41.6, -15); light(-60, -40, -11.6, WARM, 130, .4)
+things(("Crate", -57.4, -42.8, -15, 12, 1.1), ("Crate", -58.7, -43.8, -15, 40, .8), ("Coal_Bin", -63.4, -39.0, -15, 80, 1), ("Barrel", -61.6, -42.4, -15.03, 0, 1)); lamp(-58.8, -41.6, -15); light(-60, -40, -11.6, WARM, 130, .4)
 # the bottom of it all: something the size of a house, still beating
 put("Heart_Great", -98, -50, -25)
 for i in range(6): a = i * math.pi / 3 + .4; light(-98 + math.cos(a) * 7.4, -50 + math.sin(a) * 7.4, -22.4 + 2.6 * (i % 2), (1, .30, .12) if i % 2 else (1, .47, .17), (90, 260)[i % 2], .8, "Growth")
@@ -77,7 +77,8 @@ def bulb(x, y, z, w, c=WARM):
     put("Ichor_Ceiling" if w else "Ichor_CeilingDead", x, y, z)
     if w: light(x, y, z - .92, c, w, .08, "Lamp")
 put("Cistern_WallMain", -60, -10, Z, -90); run(-60, -10, 1, 0, 3)
-vaults([-45], [-10], w={0: "Main"}, e={0: "Main"}, s={0: "Pipe"}); run(-42, -10, 1, 0, 7)
+vaults([-45], [-10], w={0: "Main"}, e={0: "Main"}, s={0: "Pipe"}, n={0: "Pipe"}); run(-45, -7, 0, 1, 2, "Sewer_Pipe"); vaults([-45], [4], s={0: "Pipe"}); put("Sewer_Ladder", -45, 6.96, Z); bulb(-45, 3.4, Z + 4.62, 90)  # the service tunnel: a way out. loop.py decides when
+run(-42, -10, 1, 0, 7)
 vaults([-11, -5, 1, 7], [-16, -10, -4, 2], "Cistern", {(1, 0), (2, 0), (1, 2), (2, 2), (2, 3), (3, 2), (0, 3)}, w={1: "Main"}, e={1: "Main"}, n={2: "Pipe"}); run(10, -10, 1, 0, 4)
 run(1, 5, 0, 1, 3, "Sewer_Pipe"); vaults([1, 7], [20, 26], s={0: "Pipe"}, e={0: "Pipe"}); run(10, 20, 1, 0, 4, "Sewer_Pipe")
 vaults([29], [20], w={0: "Pipe"}, s={0: "Pipe"}); run(29, -7, 0, 1, 6, "Sewer_Pipe")
@@ -90,11 +91,11 @@ for x, y in ((-5, -10), (7, -10), (1, 2)): bulb(x, y, Z + 6.3, 240)
 light(-5, -16, Z + .7, SICK, 90, .5, "Growth"); light(1, -4, Z + .7, SICK, 90, .5, "Growth"); light(-11, 2, Z + .8, RED, 60, .5, "Growth"); light(51, 3, Z + 2.4, WARM, 60, .1); light(1, 11, Z + 1.9, RED, 16, .3, "Growth"); light(29, 5, Z + 1.9, WARM, 22, .1); light(20, 20, Z + 1.9, WARM, 26, .1)
 put("Sewer_Pump", 7, 27.4, Z, 0); put("Sewer_Pump", 3.0, 27.4, Z, 0); put("Workbench", -.6, 22.4, Z, 90)
 things(("Crate", 8.8, 22.0, Z, 10, 1.1), ("Coal_Bin", -.4, 26.0, Z, 90, 1), ("Barrel", 8.9, 23.6, Z, 0, 1), ("Crate", 30.6, 21.6, Z, 15, 1), ("Suitcase_Open", 27.4, 21.7, Z + .02, 30, 1), ("Barrel", 30.8, 18.4, Z, 0, 1), ("Bed_Iron", 50.2, -11.9, Z, 90, 1), ("Suitcase_Open", 49.4, -10.2, Z + .02, 160, 1), ("Crate", 52.8, -11.7, Z, 8, 1), ("Table", 53.0, -9.0, Z, 90, 1),
-       ("Crate", -46.9, -8.2, Z, 12, 1), ("Barrel", -43.2, -11.9, Z, 0, 1), ("Crate", 9.0, -18.0, Z, 20, 1.1), ("Crate", 8.9, -16.7, Z, 50, .8), ("Barrel", -12.8, -17.8, Z, 0, 1), ("Barrel", -12.9, -16.8, Z, 40, 1), ("Coal_Bin", -11.0, -5.2, Z, 0, 1), ("Crate", 8.6, 3.9, Z, 5, 1), ("Wardrobe", 6.6, 4.2, Z, 0, 1), ("Bed_Iron", 8.8, .6, Z, 0, 1), ("Suitcase_Open", 6.2, 1.2, Z + .02, 50, 1))
+       ("Crate", -46.9, -8.2, Z, 12, 1), ("Barrel", -43.2, -11.9, Z, 0, 1), ("Crate", -47.0, 2.2, Z, 10, 1), ("Tools_Dropped", -43.6, 3.0, Z + .02, 60, 1), ("Crate", 9.0, -18.0, Z, 20, 1.1), ("Crate", 8.9, -16.7, Z, 50, .8), ("Barrel", -12.8, -17.8, Z, 0, 1), ("Barrel", -12.9, -16.8, Z, 40, 1), ("Coal_Bin", -11.0, -5.2, Z, 0, 1), ("Crate", 8.6, 3.9, Z, 5, 1), ("Wardrobe", 6.6, 4.2, Z, 0, 1), ("Bed_Iron", 8.8, .6, Z, 0, 1), ("Suitcase_Open", 6.2, 1.2, Z + .02, 50, 1))
 put("Growth_Root", -47.6, -12.8, Z, 180, .9); put("Growth_Root", -13.5, 3.6, Z, 90); put("Growth_Root", 3.6, 28.7, Z, 0, .8); put("Growth_Root", 27.0, -12.8, Z, 180, .9)
 CAMS.update({"u_sewer": cam((-58, -11.6, -6.3), (-40, -9.6, -6.2), 18), "u_cistern": cam((-13.2, -8.2, -6.3), (8, -12, -5.2), 16), "u_hub": cam((-105.6, -3.6, -6.3), (-118, 1, -6.0), 15), "u_drift": cam((-92, -2.4, -6.3), (-106, -1.8, -6.6), 18), "u_heart": cam((-110.4, -56.5, -23.2), (-96, -48.6, -18.6), 14), "u_exit": cam((48.9, 24.5, 1.9), (51.2, 13, -1.0), 20), "u_stair": cam((51.0, 1.0, -6.2), (51, 14, -3.4), 18)})
 PLACES = {"mine, " + n: (c[0] + (5.5 if n == "heart" else 0) + (9 if n == "heart" else -2.2), c[1] + (0 if n == "heart" else 1.4), c[2]) for n, c in CAVES.items()}
 PLACES["mine, heart"] = (-98, -62.5, -25)
-PLACES.update({"sewer, pit end": (-55, -12, Z), "sewer, mine turning": (-45, -10, Z), "cistern": (-8, -9, Z), "pump room": (5, 21, Z), "sewer, far turning": (29, 20, Z), "sewer, river end": (51, -9, Z), "river end of the sewer stair": (51, 19.6, 0)})
+PLACES.update({"sewer, pit end": (-55, -12, Z), "sewer, mine turning": (-45, -10, Z), "service tunnel": (-45, 5.2, Z), "cistern": (-8, -9, Z), "pump room": (5, 21, Z), "sewer, far turning": (29, 20, Z), "sewer, river end": (51, -9, Z), "river end of the sewer stair": (51, 19.6, 0)})
 PLACES = {"Below: " + k: v for k, v in PLACES.items()}
 def inside(x, y, z): return z < -3.4 and (-134 < x < 56 and -72 < y < 60) or 49 < x < 53 and 5 < y < 19 and z < .1

@@ -10,20 +10,38 @@ pi, sin, cos = math.pi, math.sin, math.cos
 #        metres per tile, metal, glow, tint
 MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
         "Cobble": (2, 0, 0), "Flesh": (2, 0, 0), "Growth": (2, 0, 0), "Earth": (2, 0, 0), "BoneWeb": (2, 0, 0), "BrickFlesh": (2, 0, 0), "IchorRock": (2, 0, 0), "Iron": (1, .35, 0), "Cloth": (2, 0, 0),
-        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6),
+        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "SacGlow": (3, 0, 3.), "OozeDark": (1.2, 0, 0), "OozeHot": (1.2, 0, 1.), "FxPlume": (0, 0, 0), "FxSteam": (0, 0, 0), "FxMist": (0, 0, 0), "FxCeiling": (0, 0, 0), "FxAsh": (0, 0, 0), "FxEmber": (0, 0, 0), "FxDrip4": (0, 0, 0), "FxDrip40": (0, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6),
         "Blued": (.25, .9, 0), "Bright": (.25, .95, 0), "OldBrass": (.25, .9, 0), "GunWood": (.35, 0, 0), "RifleArt": (1, .35, 0), "Vial": (1, 0, 1.1), "Walnut": (.35, 0, 0), "Gunmetal": (.3, .85, 0), "Brass": (.3, .85, 0)}
 
 def cull(m):
     t = m.node_tree; o = next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL"); l = o.inputs["Surface"].links
     if not l: return m
     src = l[0].from_socket; g, tr, mx = t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeBsdfTransparent"), t.nodes.new("ShaderNodeMixShader"); t.links.new(g.outputs["Backfacing"], mx.inputs[0]); t.links.new(src, mx.inputs[1]); t.links.new(tr.outputs[0], mx.inputs[2]); t.links.new(mx.outputs[0], o.inputs["Surface"]); return m
-BORROWS = {"CaveVein": "Growth"}  # uses pictures something else already has, with its own size and glow
+BORROWS = {"CaveVein": "Growth", "SacGlow": "CaveSac"}  # uses pictures something else already has, with its own size and glow
 def material(n):
     m = bpy.data.materials.get("M_" + n)
-    return m or (_material(n) if n in ("Pane", "Water") else cull(_material(n)))
+    return m or (_material(n) if n in ("Pane", "Water") or n.startswith("Fx") else cull(_material(n)))
+def fx_material(n):
+    """What the moving materials look like, stopped."""
+    m = bpy.data.materials.new("M_" + n); m.use_nodes = True; t = m.node_tree; b = next(x for x in t.nodes if x.type == "BSDF_PRINCIPLED"); L = t.links.new; N = lambda k: t.nodes.new("ShaderNode" + k)
+    import sys as _s; _s.path.insert(0, HERE + "/../Content/Python"); import cave_life as CL
+    if n in CL.SMOKE:
+        strong, _, tint, own, size, _ = CL.SMOKE[n]
+        def math_(op, a, c=None, clamp=False):
+            q = N("Math"); q.operation = op; q.use_clamp = clamp
+            for i, v in enumerate((a, c)):
+                if v is not None: setattr(q.inputs[i], "default_value", v) if isinstance(v, (int, float)) else L(v, q.inputs[i])
+            return q.outputs[0]
+        uv = N("UVMap"); xyz = N("SeparateXYZ"); L(uv.outputs[0], xyz.inputs[0]); inf = N("ObjectInfo")
+        def cloud(k, o):
+            c = N("CombineXYZ"); L(math_("ADD", math_("MULTIPLY", xyz.outputs[0], size[0] * k), math_("MULTIPLY", inf.outputs["Random"], o)), c.inputs[0]); L(math_("ADD", math_("MULTIPLY", xyz.outputs[1], size[1] * k), o), c.inputs[1]); i = N("TexImage"); i.image = bpy.data.images.load(TEX + "T_FxCloud_R.png", check_existing=True); i.image.colorspace_settings.name = "Non-Color"; L(c.outputs[0], i.inputs[0]); return i.outputs[0]
+        edge = lambda q: math_("MULTIPLY", math_("MULTIPLY", q, math_("SUBTRACT", 1., q)), 4., True); a = math_("SUBTRACT", math_("MULTIPLY", math_("MULTIPLY", cloud(1, 7.3), cloud(2.3, 3.1)), 4.2), .35, True); a = math_("MULTIPLY", math_("MULTIPLY", a, math_("POWER", edge(xyz.outputs[0]), 1.4)), math_("MULTIPLY", math_("POWER", edge(xyz.outputs[1]), 1.1), strong)); d = N("BsdfTranslucent"); d2 = N("BsdfDiffuse"); mx0 = N("MixShader"); [setattr(q.inputs["Color"], "default_value", (*tint, 1)) for q in (d, d2)]; L(d.outputs[0], mx0.inputs[1]); L(d2.outputs[0], mx0.inputs[2]); e = N("Emission"); e.inputs[0].default_value = (*tint, 1); e.inputs[1].default_value = own; s = N("AddShader"); L(mx0.outputs[0], s.inputs[0]); L(e.outputs[0], s.inputs[1]); tr = N("BsdfTransparent"); mx = N("MixShader"); L(a, mx.inputs[0]); L(tr.outputs[0], mx.inputs[1]); L(s.outputs[0], mx.inputs[2]); L(mx.outputs[0], next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL").inputs["Surface"]); return m
+    c, e, r = {"FxAsh": ((.30, .28, .27), .02, .9), "FxEmber": ((1, .25, .05), 5, .8)}.get(n, ((.32, .055, .010), .35, .08)); b.inputs["Base Color"].default_value = b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = e; b.inputs["Roughness"].default_value = r; return m
 def _material(n):
     m = bpy.data.materials.get("M_" + n)
     if m: return m
+    if n.startswith("Fx"): return fx_material(n)
+    if n.startswith("Ooze"): m = bpy.data.materials.new("M_" + n); m.use_nodes = True; b = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"); c = (.012, .008, .010) if n == "OozeDark" else (.55, .07, .008); b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = .08; b.inputs["Emission Color"].default_value = (1, .17, .02, 1); b.inputs["Emission Strength"].default_value = 0 if n == "OozeDark" else .16; return m
     m = bpy.data.materials.new("M_" + n); m.use_nodes = True; t = m.node_tree; b = next(x for x in t.nodes if x.type == "BSDF_PRINCIPLED"); L = t.links.new
     _, metal, glow = MATS[n]; b.inputs["Metallic"].default_value = metal
     flat = {"Lamp": ((1, .36, .085), .5), "Gilt": ((.50, .33, .12), .38), "Water": ((.006, .007, .007), .035), "Paper": ((.20, .165, .11), .85), "Dark": ((.004, .004, .005), .9)}
@@ -1609,7 +1627,7 @@ def Cave_Shell(p):
     for j in range(m + 1):
         for i in range(n):
             u, h = i / n, (j / m) ** .92; q, big, small = cave_skin(u, h); a, b, c = cave_sinew(q); k = 1 - smooth01((h - .93) / .07); a, b, c = a * k, b * k, c * k
-            g[i, j] = q + (V((CAVE["at"][0], CAVE["at"][1], 22)) - q).normalized() * (3.2 * a + 1.1 * b * (.4 + .6 * a) + .3 * c), .10 + 1.15 * smooth01(big * 1.5) * (.40 + .60 * smooth01(small * 1.7)) * (.16 + .84 * a) * (.45 + .55 * b)
+            g[i, j] = q + (V((CAVE["at"][0], CAVE["at"][1], 22)) - q).normalized() * (3.2 * a + 1.1 * b * (.4 + .6 * a) + .3 * c), .10 + 1.15 * smooth01(big * 1.5) * (.40 + .60 * smooth01(small * 1.7)) * (.16 + .84 * a) * (.45 + .55 * b) * (1 - .86 * smooth01((q.z - 30) / 30))
     top = sum((g[i, m][0] for i in range(n)), V()) / n
     for j in range(m):
         for i in range(n):
@@ -1701,7 +1719,7 @@ def sac(p, c, r, long=1.35):
         b = pi * j / m; z = cos(b)
         for i in range(n + 1): a = 2 * pi * (i % n) / n; d = V((cos(a) * sin(b), sin(a) * sin(b), z)); w = r * (1 + .30 * N(d * 1.2 + V((ph, 0, 0))) + .07 * N(d * 4 + V((0, ph, 0)))) * (1 - .30 * smooth01(z)); g[i, j] = c + V((d.x * w, d.y * w, d.z * w * long)), .16 + .84 * smooth01(.62 - z * .62) * (.75 + .5 * N(d * 2 + V((0, 0, ph)))), (i / n * 2, j / m)
     for j in range(m):
-        for i in range(n): k = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; k = k[:3] if j == 0 else k; k = [k[0], k[1], k[3]] if j == m - 1 else k; p.face([g[q][0] for q in k], "CaveSac", [g[q][1] for q in k], True, [g[q][2] for q in k], out=c)
+        for i in range(n): k = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; k = k[:3] if j == 0 else k; k = [k[0], k[1], k[3]] if j == m - 1 else k; p.face([g[q][0] for q in k], "SacGlow", [g[q][1] for q in k], True, [g[q][2] for q in k], out=c)
 def sac_places():
     r = random.Random(77)
     for u, h in CAVE_SACS:
@@ -1722,6 +1740,92 @@ def Cave_Shaft(p):
     """The lift's brick shaft, from the roof of the pit hall up to the top of the cave, with growth climbing it. Origin on the lift's line at z = 0."""
     for i in range(4): M = Matrix.Rotation(i * pi / 2, 3, "Z"); p.face([M @ V(q) for q in ((-2.2, -2.2, 28), (2.2, -2.2, 28), (2.2, -2.2, 78), (-2.2, -2.2, 78))], "Brick", .7, out=(0, 0, 50), both=False); [p.box(M @ V((0, -2.2, z)), (4.9, .4, .5) if i % 2 == 0 else (.4, 4.9, .5), "Iron", bev=.03) for z in range(33, 74, 8)]
     for i in range(7): a = i * .9; cord(p, [(cos(a + k * .55) * (2.7 + (k > 6) * (k - 6) * 1.6), sin(a + k * .55) * (2.7 + (k > 6) * (k - 6) * 1.6), 76 - (9 - k) * r_) for k in range(10) for r_ in (4.6 + (i % 3) * .3,)][::-1], [.95, .25], n=8)
+# ---------------------------------------------------------------- smoke, drips and ooze. Content/Python/cave_life.py has the numbers that move them
+def card(p, mat, w, z0, z1, yaw, at=(0, 0)):
+    c, s = cos(math.radians(yaw)) * w / 2, sin(math.radians(yaw)) * w / 2; x, y = at; p._add([(x - c, y - s, z0), (x + c, y + s, z0), (x + c, y + s, z1), (x - c, y - s, z1)], mat, 1, False, [(0, 0), (1, 0), (1, 1), (0, 1)])
+@piece
+def Fx_Plume(p): [card(p, "FxPlume", 6.5, -3.5, 17, a) for a in (20, 80, 140)]
+@piece
+def Fx_Steam(p): [card(p, "FxSteam", 2.0, -.7, 3.6, a) for a in (35, 125)]
+@piece
+def Fx_Mist(p): [card(p, "FxMist", 10, -1.0, 2.5, a, o) for a, o in ((8, (0, -.8)), (70, (1, .5)), (128, (-1, .4)))]
+@piece
+def Fx_Ceiling(p):
+    """Smoke and dark hanging under the roof of the cave, so you never see all of it."""
+    (cx, cy) = CAVE["at"]; [p._add([(cx - 165, cy - 100, z), (cx + 165, cy - 100, z), (cx + 165, cy + 100, z), (cx - 165, cy + 100, z)], "FxCeiling", 1, False, [(0, 0), (1, 0), (1, 1), (0, 1)]) for z in (43, 51, 60)]
+def speck(p, mat, at, w, h, i, yaw):
+    """One speck. Its number is in the whole part of its place on the picture, which is how the material tells them apart."""
+    c, s = cos(yaw) * w / 2, sin(yaw) * w / 2; x, y, z = at; p._add([(x - c, y - s, z - h / 2), (x + c, y + s, z - h / 2), (x + c, y + s, z + h / 2), (x - c, y - s, z + h / 2)], mat, 1, False, [(i + .3, .3), (i + .7, .3), (i + .7, .7), (i + .3, .7)])
+@piece
+def Fx_Ash(p):
+    r = p.rnd
+    for i in range(420): s = r.uniform(.010, .026); speck(p, "FxAsh", (r.uniform(-15, 15), r.uniform(-15, 15), 9), s, s * r.uniform(.6, 1.2), i, r.uniform(0, pi))
+    speck(p, "FxAsh", (0, 0, -1), .001, .001, 0, 0)
+@piece
+def Fx_Ember(p):
+    r = p.rnd
+    for i in range(46): s = r.uniform(.008, .018); speck(p, "FxEmber", (r.gauss(0, 1.1), r.gauss(0, 1.1), .1), s, s, i, r.uniform(0, pi))
+    speck(p, "FxEmber", (0, 0, 8), .001, .001, 0, 0)
+@piece
+def Fx_Drip40(p):
+    """Heavy drops from the roof of the cave."""
+    r = p.rnd
+    for i in range(26): at = (r.uniform(-22, 22), r.uniform(-22, 22), 43); [speck(p, "FxDrip40", at, .07, .34, i, a) for a in (0, pi / 2)]
+    speck(p, "FxDrip40", (0, 0, -1), .001, .001, 0, 0)
+def standing():
+    """Places to stand, from the sound map."""
+    return [V(tuple(float(c) for c in q[1:4])) for q in (l.split("\t") for l in open(HERE + "/../Content/Data/underground_sound.tsv")) if q[0] == "n"]
+_city = []
+def city():
+    """Everything solid underground, to pour things over."""
+    if not _city:
+        from mathutils.bvhtree import BVHTree
+        import lantern_row as LR; vs, fs = [], []
+        for n, x, y, z, a, s in LR.P:
+            if n.startswith(("Fx_", "Ooze_", "Water", "Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Works_Water", "Papers", "Cave_Shell", "Cave_Ribs", "Cave_Veins", "Cave_Sacs", "Cave_Webs", "Cobble_Back")): continue
+            me = get(n); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(a), 4, "Z") @ Matrix.Scale(s, 4); b = len(vs); vs += [M @ v.co for v in me.vertices]; fs += [tuple(b + i for i in f.vertices) for f in me.polygons]
+        _city.append(BVHTree.FromPolygons(vs, fs))
+    return _city[0]
+@piece
+def Ooze_City(p):
+    """Ichor creeping down the walls wherever people can go: each trickle is run down the real wall until it meets the ground or an edge."""
+    r, T, spots = p.rnd, city(), standing(); made = 0; N = mathutils.noise.noise
+    for _ in range(9000):
+        if made >= 520: break
+        s = r.choice(spots); a = r.uniform(0, 2 * pi); d = V((cos(a), sin(a), r.uniform(.05, 1.1))).normalized(); hit, nm, _, far = T.ray_cast(s + V((0, 0, 1.6)), d, 14)
+        if hit is None or far < .8 or abs(nm.z) > .45: continue
+        if nm.dot(d) > 0: nm = -nm
+        out = V((nm.x, nm.y, 0)).normalized(); side = out.cross(V((0, 0, 1))); q, line, ph, end = hit, [hit], r.uniform(0, 99), r.uniform(1.0, 6.5)
+        for i in range(int(end / .14)):
+            w = q + out * .3 + side * .055 * N(V((i * .22, ph, 0))) - V((0, 0, .14)); h, hn, _, _ = T.ray_cast(w, -out, .62)
+            if h is None or T.ray_cast(q + out * .3, V((0, 0, -1)), .16)[0]: break
+            line.append(h); q = h
+        if len(line) < 7: continue
+        made += 1; m = len(line) - 1; hot = r.random() < .10; w = r.uniform(.012, .042) * (.6 if hot else 1); rad = [max(.004, w * (.35 + .65 * smooth01(i / 3)) * (1 + .45 * N(V((i * .5, ph, 3)))) * (1.7 if i == m - 1 else 1.0 if i < m else .3)) for i in range(m + 1)]
+        p.tube(line, rad, "OozeHot" if hot else "OozeDark", 7, cap=False)
+        for k in range(r.randint(0, 2)): j = r.randrange(0, max(1, m // 2)); o = side * r.choice((-1, 1)) * r.uniform(.06, .2); e = r.randrange(j + 3, m + 1) if j + 3 <= m else m; b = [v + o * smooth01((i + 1) / 4) for i, v in enumerate(line[j:e + 1])]; (p.tube(b, [max(.004, w * .5 * (1.6 if i == len(b) - 2 else 1)) for i in range(len(b))], "OozeHot" if hot else "OozeDark", 6, cap=False) if len(b) > 3 else None)
+@piece
+def Fx_Drips(p):
+    """Drops from every kind of low roof: tunnels, arches, vaults."""
+    r, T, spots = p.rnd, city(), standing(); made = 0
+    for _ in range(20000):
+        if made >= 190: break
+        s = r.choice(spots) + V((r.uniform(-.6, .6), r.uniform(-.6, .6), 1.5)); hit = T.ray_cast(s, V((0, 0, 1)), 3.4)[0]
+        if hit is None or hit.z - s.z < .7 or (s.z > -2 and r.random() < .75): continue
+        made += 1; [speck(p, "FxDrip4", hit - V((0, 0, .03)), .018, .075, made, a) for a in (0, pi / 2)]
+@piece
+def Ooze_Pool(p):
+    """A sticky puddle, 1.6 m or so across."""
+    ph = p.rnd.uniform(0, 9); q = [V((cos(a) * w, sin(a) * w * .8, .012)) for a, w in ((i * pi / 14, .62 + .5 * mathutils.noise.noise(V((cos(i * pi / 14) * 1.3, sin(i * pi / 14) * 1.3, ph)))) for i in range(28))]
+    for a, b in zip(q, q[1:] + q[:1]): p._add([V((0, 0, .03)), a, b], "OozeDark", 1, True, [(c.x / 3, c.y / 3) for c in (V((0, 0, 0)), a, b)]); p._add([a, V((a.x * 1.05, a.y * 1.05, -.01)), V((b.x * 1.05, b.y * 1.05, -.01)), b], "OozeDark", .9, True, [(c.x / 3, c.y / 3) for c in (a, a, b, b)])
+@piece
+def Cave_Ooze(p):
+    """Rivers of it running down the cave from the sacs, some still glowing."""
+    r = p.rnd; starts = [(u + r.gauss(0, .008), h) for u, h in CAVE_SACS for _ in range(3)] + [(r.random(), r.uniform(.25, .75)) for _ in range(34)]
+    for k, (u, h) in enumerate(starts):
+        q = []; w = r.uniform(.22, .6)
+        while h > .015 and len(q) < 60: a, *_x = cave_skin(u, h); s = cave_sinew(a); q.append(a + (V((*CAVE["at"], 22)) - a).normalized() * (3.2 * s[0] + 1.1 * s[1] * (.4 + .6 * s[0]) + .12)); h -= .011; u += .0016 * mathutils.noise.noise(V((h * 40, k, 0)))
+        if len(q) > 5: cord(p, q, [w * .6, w, w, w * .7], "OozeHot" if k < len(CAVE_SACS) * 3 and k % 3 else "OozeDark", 10, .5, 1.2)
 # ---------------------------------------------------------------- below: the sewer and the mine (undercity.py lays them out)
 def vault_ring(r, spring, n=18): return [(-r, 0), (-r, spring)] + [(-r * cos(pi * i / n), spring + r * sin(pi * i / n)) for i in range(1, n)] + [(r, spring), (r, 0)]
 def bore(p, A, half, low, high, split, shade=.8):
@@ -1809,8 +1913,8 @@ def Sewer_Exit(p):
     """8 m square of paving with the sewer stair coming up through it, walled on three sides. The stair climbs towards +Y. Origin in the middle, at street level."""
     x0, x1, y0, y1 = -2.3, .3, -2.4, 2.4
     for a, b, c, d in ((-4, x0, -4, 4), (x1, 4, -4, 4), (x0, x1, -4, y0), (x0, x1, y1, 4)): p.face([(a, c, 0), (b, c, 0), (b, d, 0), (a, d, 0)], "Cobble", .85, both=False)
-    for x in (x0 - .16, x1 + .16): p.box((x, 0, .42), (.32, 5.1, 1.0), "Stone", bev=.03); p.box((x, 0, .98), (.44, 5.2, .14), "Stone", bev=.03); [p.box((x, y, .6), (.46, .46, 1.36), "Stone", bev=.04) for y in (-2.45, 2.45)]
-    p.box((-1, y0 - .16, .42), (2.6, .32, 1.0), "Stone", bev=.03); p.box((-1, y0 - .16, .98), (3.0, .44, .14), "Stone", bev=.03); p.box((-1, y1 + .14, -.05), (2.6, .34, .16), "Stone", bev=.03)
+    for x in (x0 - .16, x1 + .16): p.box((x, 0, -.04), (.32, 5.1, 1.92), "Stone", bev=.03); p.box((x, 0, .98), (.44, 5.2, .14), "Stone", bev=.03); [p.box((x, y, .6), (.46, .46, 1.36), "Stone", bev=.04) for y in (-2.45, 2.45)]
+    p.box((-1, y0 - .16, -.04), (2.9, .32, 1.92), "Stone", bev=.03); p.box((-1, y0 - .16, .98), (3.0, .44, .14), "Stone", bev=.03); p.box((-1, y1 + .14, -.05), (2.6, .34, .16), "Stone", bev=.03)
     p.text("SEWERS", (-1, y0 - .36, .5), .34)
 @piece
 def Sewer_Pump(p):
@@ -1818,6 +1922,13 @@ def Sewer_Pump(p):
     p.box((0, 0, .15), (1.6, 1.4, .3), "Stone", bev=.03); p.lathe((0, .1, .3), [(.5, 0), (.5, .1), (.38, .14), (.38, 1.3), (.46, 1.34), (.46, 1.44), (.2, 1.6), (.12, 1.9), (.12, 2.3)], "Plate", 26); [p.box((cos(a) * .44, .1 + sin(a) * .44, .43), (.06, .06, .08), "Iron", bev=.01) for a in (i * pi / 5 for i in range(10))]
     p.tube([(-.36, .1, .8), (-.95, .1, .8), (-.95, .1, 2.6), (-.95, 1.2, 2.6)], .14, "Plate", 14); p.tube([(-.95, .1, 1.5), (-.95, .1, 1.62)], .21, "Iron", 16); p.tube([(-.95, -.12, 1.56), (-.95, -.3, 1.56)], .03, "Iron", 8); p.tube([(-.95 + cos(a) * .2, -.3, 1.56 + sin(a) * .2) for a in (i * pi / 8 for i in range(17))], .022, "Iron", 7)
     p.beam((0, .1, 2.3), (.62, -.1, 2.5), .1, "Iron", .14); p.beam((.62, -.1, 2.5), (.62, -.1, .3), .06, "Iron"); p.tube([(.1, -.36, 1.1), (.1, -.42, 1.1)], .12, "Gilt", 18)
+@piece
+def Sewer_Ladder(p):
+    """An iron ladder up a shaft to a hatch: the way out by the service tunnel. Back to the wall, facing -Y."""
+    for q in (-1, 1): p.box((q * .27, -.22, 2.3), (.07, .05, 4.6), "Iron", bev=.01); [p.box((q * .27, -.1, z), (.05, .24, .05), "Iron", bev=.005) for z in (.5, 1.7, 2.9, 4.1)]
+    for i in range(15): p.tube([(-.27, -.22, .28 + i * .29), (.27, -.22, .28 + i * .29)], .018, "Iron", 8)
+    p.box((0, -.62, 4.42), (1.3, 1.24, .16), "Stone", bev=.03); p.box((0, -.6, 4.32), (.96, .96, .08), "Plate", bev=.02); p.tube([(cos(a) * .2, -.6 + sin(a) * .2, 4.2) for a in (i * pi / 8 for i in range(17))], .025, "Iron", 7)
+    p.box((.95, -.06, 1.75), (.62, .05, .42), "Iron", bev=.01); p.text("SERVICE", (.95, -.1, 1.84), .13); p.text("WAY OUT", (.95, -.1, 1.66), .13)
 def mine_prop(p, broken):
     r = p.rnd
     for q in (-1, 1): p.beam((q * 1.38, 0, -.15), (q * 1.22, 0, 2.62), .24, "Planks", .24, bev=.03)
@@ -1891,6 +2002,16 @@ def get(n):
     return _cache[n]
 
 # ---------------------------------------------------------------- assemble, export, render
+_preview = []  # not empty while a picture is being made
+def falling(n):
+    """For previews: falling things, stopped at one moment, as the material would have them."""
+    if n not in ("Fx_Ash", "Fx_Ember", "Fx_Drips", "Fx_Drip40"): return get(n)
+    if n + "!" in _cache: return _cache[n + "!"]
+    import cave_life as CL; me = get(n).copy(); high, _, part, _, drop = CL.FALLS[me.materials[0].name[2:]]; uv = me.uv_layers.active.data
+    for f in me.polygons:
+        t = (math.floor(uv[f.loop_indices[0]].uv[0]) * .6180339 + .31) % 1; s = min(1, t / part)
+        for i in f.vertices: me.vertices[i].co.z -= high / 100 * (s * s if drop else s)
+    _cache[n + "!"] = me; return me
 def place(n, x, y, z, yaw, s, col):
     if n == "Water":
         me = bpy.data.meshes.get("Water") or bpy.data.meshes.new("Water")
@@ -1898,11 +2019,11 @@ def place(n, x, y, z, yaw, s, col):
     elif n == "Cobble_Back":
         me = bpy.data.meshes.get("Back") or bpy.data.meshes.new("Back")
         if not me.vertices: me.from_pydata([(-4, -3, 0), (4, -3, 0), (4, 2, 0), (-4, 2, 0), (-4, -2, 0), (4, -2, 0), (4, -2, 8), (-4, -2, 8)], [], [(0, 1, 2, 3), (4, 5, 6, 7)]); me.materials.append(material("Stone")); me.uv_layers.new(name="UVMap"); [setattr(me.uv_layers[0].data[i], "uv", (me.vertices[l.vertex_index].co.x / 2, (me.vertices[l.vertex_index].co.y + me.vertices[l.vertex_index].co.z) / 2)) for i, l in enumerate(me.loops)]; c = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER"); [setattr(d, "color", (.5, .5, .5, 1)) for d in c.data]
-    else: me = get(n)
+    else: me = falling(n) if _preview else get(n)
     o = bpy.data.objects.new(n, me); col.objects.link(o); o.location = (x, y, z); o.rotation_euler = (0, 0, math.radians(yaw)); o.scale = (s,) * 3; a = math.radians(yaw); o["shift"] = (x * cos(a) + y * sin(a) + .37 * (y * cos(a) - x * sin(a)), z, 0.); return o
 def scene(): bpy.ops.wm.read_factory_settings(use_empty=True); _cache.clear(); return bpy.context.scene
 def setup(sc, w, h, spp):
-    sc.render.engine = "CYCLES"; c = sc.cycles; c.samples = spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 6; c.transparent_max_bounces = 12; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False
+    sc.render.engine = "CYCLES"; c = sc.cycles; c.samples = spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.transparent_max_bounces = 32; c.max_bounces = 6; c.transparent_max_bounces = 12; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False
     sc.render.resolution_x, sc.render.resolution_y = w, h; sc.view_settings.view_transform = "Raw"; sc.render.use_persistent_data = True
     wd = bpy.data.worlds.new("w"); sc.world = wd; wd.use_nodes = True; bg = next(n for n in wd.node_tree.nodes if n.type == "BACKGROUND"); bg.inputs[0].default_value = (.005, .007, .0085, 1); bg.inputs[1].default_value = 1
     sc.render.image_settings.media_type = "MULTI_LAYER_IMAGE"; sc.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"; bpy.context.view_layer.use_pass_z = True
@@ -1938,12 +2059,16 @@ def grade(exr, out, cam, lights, fog=True, exposure=1.):
 def opt(k, d): return type(d)(sys.argv[sys.argv.index(k) + 1]) if k in sys.argv else d
 def district(n):
     import importlib; return importlib.import_module(n)
+def cave_glow(x):
+    """How far the ichor has swelled at x, --t seconds in."""
+    sys.path.insert(0, HERE + "/../Content/Python"); import cave_life; return cave_life.swell(x * 100, opt("--t", .3))
 def render_street(out):
     global HAZE
+    _preview.append(1)
     LR = district(opt("--map", "lantern_row")); HAZE = getattr(LR, "FOG", HAZE)
     sc = scene(); w = opt("--w", 1280); setup(sc, w, w * 9 // 16, opt("--spp", 48)); sky = getattr(LR, "SKY", None); bg = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND"); bg.inputs[0].default_value = (*sky, 1) if sky else bg.inputs[0].default_value; [place(*q, sc.collection) for q in LR.P]
     for x, y, z, c, pw, r, kind in LR.L:
-        d = bpy.data.lights.new("l", "POINT"); d.color = c; d.energy = pw * 1.5; d.shadow_soft_size = r; o = bpy.data.objects.new("l", d); o.location = (x, y, z); sc.collection.objects.link(o)
+        d = bpy.data.lights.new("l", "POINT"); d.color = c; d.energy = pw * 1.5 * (cave_glow(x) if kind == "Cave" else 1); d.shadow_soft_size = r; o = bpy.data.objects.new("l", d); o.location = (x, y, z); sc.collection.objects.link(o)
     cam = camera(sc, *LR.CAMS[opt("--cam", "street")]); sc.render.filepath = "/tmp/delvers.exr"; bpy.ops.render.render(write_still=True); grade("/tmp/delvers.exr", out, cam, LR.L, exposure=opt("--ev", 2.0))
 def render_sheet(out):
     ONLY = set(opt("--only", "").split(",")) - {""}

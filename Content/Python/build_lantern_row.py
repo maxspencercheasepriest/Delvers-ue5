@@ -12,6 +12,7 @@ import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bodies
+import cave_life as CL
 import guns
 import hud_layout as HL
 import loose
@@ -282,6 +283,123 @@ def river_material():
 def join(a, out, b, into):
     if not MEL.connect_material_expressions(a, out, b, into):
         unreal.log_warning(f"Kit: could not join {out or 'output'} to {into or 'input'} on {b.get_class().get_name()}")
+
+
+def cave_materials():
+    """Smoke, falling ash and drips, oozing ichor and the glow that swells and dies. Nothing here needs a particle system: the pictures slide and the
+    specks move themselves, so it costs next to nothing. The numbers are in cave_life.py."""
+    P, E, S, B, T = unreal.MaterialProperty, unreal, unreal.MaterialSamplerType, unreal.BlendMode, unreal.LinearColor
+    MUL, ADD, SUB, JOIN, FLOOR, FRAC = E.MaterialExpressionMultiply, E.MaterialExpressionAdd, E.MaterialExpressionSubtract, E.MaterialExpressionAppendVector, E.MaterialExpressionFloor, E.MaterialExpressionFrac
+    at = [0]
+    def add(m, cls, **props):
+        at[0] += 1
+        e = MEL.create_material_expression(m, cls, -2600 + 220 * (at[0] % 11), 160 * (at[0] // 11))
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+    def num(m, v):
+        return add(m, E.MaterialExpressionConstant, r=float(v)) if isinstance(v, (int, float)) else v
+    def two(m, cls, a, b):
+        e = add(m, cls)
+        join(num(m, a), "", e, "A")
+        join(num(m, b), "", e, "B")
+        return e
+    def one(m, cls, source, **props):
+        e = add(m, cls, **props)
+        join(source, "", e, "")
+        return e
+    part = lambda m, a, k: one(m, E.MaterialExpressionComponentMask, a, r=k == "r", g=k == "g", b=k == "b", a=False)
+    wave = lambda m, a: one(m, E.MaterialExpressionSine, a, period=1.)       # a whole wave for every 1
+    clock = lambda m: add(m, E.MaterialExpressionTime)
+    uv = lambda m: add(m, E.MaterialExpressionTextureCoordinate)
+    def power(m, a, n):
+        e = add(m, E.MaterialExpressionPower, const_exponent=float(n))
+        join(a, "", e, "")
+        return e
+    def picture(m, name, kind, where):
+        e = add(m, E.MaterialExpressionTextureSample, texture=EAL.load_asset(f"{KIT}/Textures/{name}"), sampler_type=kind)
+        join(where, "", e, "")
+        return e
+    def finish(m):
+        MEL.recompile_material(m)
+        EAL.save_loaded_asset(m)
+
+    def glow():
+        """Veined sacs whose light swells and dies, one after another down the cave."""
+        m = new_material("MI_SacGlow")
+        b, n, r = (picture(m, "T_CaveSac_" + k, s, uv(m)) for k, s in (("B", S.SAMPLERTYPE_COLOR), ("N", S.SAMPLERTYPE_NORMAL), ("R", S.SAMPLERTYPE_MASKS)))
+        base = two(m, MUL, b, add(m, E.MaterialExpressionVertexColor))
+        x = part(m, add(m, E.MaterialExpressionWorldPosition), "r")
+        s = two(m, ADD, two(m, MUL, wave(m, two(m, SUB, two(m, MUL, clock(m), 1. / CL.BEAT), two(m, MUL, x, 1. / CL.WAVE))), .5), .5)
+        s = two(m, ADD, two(m, MUL, power(m, s, CL.SHARP), 1. - CL.REST), CL.REST)
+        MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
+        MEL.connect_material_property(n, "RGB", P.MP_NORMAL)
+        MEL.connect_material_property(r, "R", P.MP_ROUGHNESS)
+        MEL.connect_material_property(two(m, MUL, base, two(m, MUL, s, 3.)), "", P.MP_EMISSIVE_COLOR)
+        finish(m)
+
+    def ooze(name, tint, light, speed):
+        """Thick ichor creeping along whatever it is on. The pictures run the length of each trickle."""
+        m = new_material("MI_" + name)
+        def slide(size, k):
+            return two(m, ADD, two(m, MUL, uv(m), size), two(m, JOIN, two(m, MUL, clock(m), -speed * k), 0.))
+        a, b = picture(m, "T_IchorFluid_B", S.SAMPLERTYPE_COLOR, slide(1., 1.)), picture(m, "T_IchorFluid_N", S.SAMPLERTYPE_NORMAL, slide(1.7, 1.6))
+        base = two(m, MUL, a, add(m, E.MaterialExpressionConstant3Vector, constant=T(*tint, 1)))
+        MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
+        MEL.connect_material_property(b, "RGB", P.MP_NORMAL)
+        MEL.connect_material_property(num(m, .08), "", P.MP_ROUGHNESS)
+        MEL.connect_material_property(two(m, MUL, base, light), "", P.MP_EMISSIVE_COLOR)
+        finish(m)
+
+    def smoke(name, strong, rise, tint, own, size, soft):
+        """Two copies of a cloud picture sliding past each other, thin at the edges, thin where it meets a wall and thin up close."""
+        m = new_material("MI_" + name)
+        for k, v in dict(blend_mode=B.BLEND_TRANSLUCENT, two_sided=True, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL).items():
+            m.set_editor_property(k, v)
+        across, up = part(m, uv(m), "r"), part(m, uv(m), "g")
+        def cloud(k, drift):
+            where = two(m, JOIN, two(m, ADD, two(m, MUL, across, size[0] * k), two(m, MUL, clock(m), drift)), two(m, ADD, two(m, MUL, up, size[1] * k), two(m, MUL, clock(m), rise * k)))
+            return part(m, picture(m, "T_FxCloud_R", S.SAMPLERTYPE_MASKS, where), "r")
+        a = one(m, E.MaterialExpressionSaturate, two(m, SUB, two(m, MUL, two(m, MUL, cloud(1., rise * .15), cloud(2.3, -rise * .22)), 4.2), .35))
+        edge = lambda q: one(m, E.MaterialExpressionSaturate, two(m, MUL, two(m, MUL, q, one(m, E.MaterialExpressionOneMinus, q)), 4.))
+        a = two(m, MUL, two(m, MUL, a, power(m, edge(across), 1.4)), two(m, MUL, power(m, edge(up), 1.1), strong))
+        near = one(m, E.MaterialExpressionSaturate, two(m, MUL, two(m, SUB, add(m, E.MaterialExpressionPixelDepth), 60.), 1. / 320.))
+        fade = add(m, E.MaterialExpressionDepthFade, fade_distance_default=soft)
+        join(two(m, MUL, a, near), "", fade, "")
+        colour = add(m, E.MaterialExpressionConstant3Vector, constant=T(*tint, 1))
+        MEL.connect_material_property(colour, "", P.MP_BASE_COLOR)
+        MEL.connect_material_property(two(m, MUL, colour, own), "", P.MP_EMISSIVE_COLOR)
+        MEL.connect_material_property(fade, "", P.MP_OPACITY)
+        finish(m)
+
+    def falling(name, high, every, part_of, sway, drop):
+        """Specks that move themselves. Which speck it is, is in the whole part of where it is on the picture."""
+        m = new_material("MI_" + name)
+        m.set_editor_property("two_sided", True)
+        which = one(m, FLOOR, part(m, uv(m), "r"))
+        own = one(m, FRAC, two(m, MUL, which, .6180339))
+        t = one(m, FRAC, two(m, ADD, two(m, MUL, clock(m), 1. / every), own))
+        s = one(m, E.MaterialExpressionSaturate, two(m, MUL, t, 1. / part_of))
+        down = two(m, MUL, power(m, s, 2.) if drop else s, -high)
+        if sway:
+            side = lambda k, o: two(m, MUL, wave(m, two(m, ADD, two(m, MUL, t, k), two(m, MUL, own, o))), sway)
+            move = two(m, JOIN, two(m, JOIN, side(2., 3.), side(3., 7.)), down)
+        else:
+            move = two(m, JOIN, two(m, JOIN, 0., 0.), down)
+        MEL.connect_material_property(move, "", P.MP_WORLD_POSITION_OFFSET)
+        colour, light, rough = {"FxAsh": ((.30, .28, .27), .02, .9), "FxEmber": ((1., .25, .05), 5., .8)}.get(name, ((.32, .055, .010), .35, .08))
+        c = add(m, E.MaterialExpressionConstant3Vector, constant=T(*colour, 1))
+        MEL.connect_material_property(c, "", P.MP_BASE_COLOR)
+        MEL.connect_material_property(num(m, rough), "", P.MP_ROUGHNESS)
+        MEL.connect_material_property(two(m, MUL, c, light), "", P.MP_EMISSIVE_COLOR)
+        finish(m)
+    attempt("The ichor's glow", glow)
+    attempt("Oozing ichor", ooze, "OozeDark", (.30, .34, .55), .0, .035)
+    attempt("Glowing ooze", ooze, "OozeHot", (1.6, .42, .10), .35, .05)
+    for n, q in CL.SMOKE.items():
+        attempt("Smoke: " + n, smoke, n, *q)
+    for n, q in CL.FALLS.items():
+        attempt("Falling: " + n, falling, n, *q)
 
 
 def screen_materials():
@@ -753,7 +871,7 @@ def meshes():
         for i, s in enumerate(mesh.get_editor_property("static_materials")):
             slot = str(s.get_editor_property("material_slot_name")).split(".")[0]
             mi = EAL.load_asset(f"{KIT}/Materials/MI_{slot[2:]}") if slot.startswith("M_") else None
-            see_through |= slot in ("M_Pane", "M_Hud")
+            see_through |= slot in ("M_Pane", "M_Hud") or slot.startswith("M_Fx")
             if slot == "M_Hud":  # each card gets its own picture when it is placed
                 mesh.set_material(i, EAL.load_asset(f"{KIT}/Materials/M_Hud"))
             elif mi:
@@ -872,6 +990,15 @@ def level(layout, MAP, start, facing, daylight):
                 if q[1] == "Sky_Dome":
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
+                if q[1].startswith("Fx_"):  # smoke, ash and drips
+                    if any(w.startswith(("Smoke: ", "Falling: ")) for w in WRONG):  # plain grey sheets would be worse than none
+                        actors.destroy_actor(a)
+                        continue
+                    ghost(c)
+                    c.set_editor_property("cast_shadow", False)
+                if q[1].startswith("Ooze_"):
+                    ghost(c)
+                    c.set_editor_property("cast_shadow", False)
                 if q[1].startswith("Cave_"):  # far too big to be worth a shadow; bullets still hit it
                     c.set_editor_property("cast_shadow", False)
                 if q[1].startswith(UNDERFOOT):
@@ -891,13 +1018,15 @@ def level(layout, MAP, start, facing, daylight):
             if q[1] not in ("Ambient", "Cave") and w < 1000:  # far-off lamps fade out, to keep the frame rate up
                 c.set_editor_property("max_draw_distance", 7000. if w >= 60 else 4000.)
                 c.set_editor_property("max_distance_fade_range", 1200.)
+            if q[1] == "Cave":  # cave_life.py makes these swell and die with the sacs beside them
+                a.set_editor_property("tags", ["KitBuilt", "CaveLight"])
             if q[1] in ("Ambient", "Cave"):  # stands in for bounced light, so it must not light the fog or leave highlights
                 c.set_editor_property("intensity", w * .29 * .45)
                 c.set_editor_property("volumetric_scattering_intensity", 0.)
                 c.set_editor_property("source_radius", 600.)
     fog = spawn(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), None, "Fog", "Lighting").component
     # Unreal's fog glows pale blue by default. Ours has no light of its own: it only shows where a lamp catches it.
-    for k, v in dict(fog_density=.02, fog_height_falloff=.12, fog_inscattering_luminance=unreal.LinearColor(.0012, .0015, .0022, 1), directional_inscattering_luminance=unreal.LinearColor(0, 0, 0, 1),
+    for k, v in dict(fog_density=.02 if daylight else .032, fog_height_falloff=.12, fog_inscattering_luminance=unreal.LinearColor(.0012, .0015, .0022, 1), directional_inscattering_luminance=unreal.LinearColor(0, 0, 0, 1),
                      sky_atmosphere_ambient_contribution_color_scale=unreal.LinearColor(0, 0, 0, 1), enable_volumetric_fog=True, volumetric_fog_extinction_scale=.6, volumetric_fog_scattering_distribution=.35).items():
         fog.set_editor_property(k, v)
     if not daylight:  # the cave's air is thick and faintly red, so the far walls sink into it
@@ -953,6 +1082,7 @@ def build():
         instances(*masters())
         attempt("The river", river_material)
         attempt("How far sounds carry", hearing)
+        attempt("The cave's materials", cave_materials)
         attempt("The display's materials", screen_materials)
         for step in meshes():
             task.enter_progress_frame(1, step)

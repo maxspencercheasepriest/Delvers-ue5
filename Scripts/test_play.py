@@ -77,7 +77,7 @@ class PC:
     @staticmethod
     def deproject_screen_position_to_world(x, y): f, _, u = axes(g.look); return V(), f + u * (9 / 16.)
 class Gameplay:
-    get_player_controller = staticmethod(lambda w, i: PC); get_player_camera_manager = staticmethod(lambda w, i: Cam); get_all_actors_with_tag = staticmethod(lambda w, t: [a for a in g.actors if t in a.tags]); get_all_actors_of_class = staticmethod(lambda w, c: [a for a in g.actors if c.__name__ in a.tags]); get_current_level_name = staticmethod(lambda w, b: g.level)
+    get_time_seconds = staticmethod(lambda w: getattr(g, "clock", 0.)); get_player_controller = staticmethod(lambda w, i: PC); get_player_camera_manager = staticmethod(lambda w, i: Cam); get_all_actors_with_tag = staticmethod(lambda w, t: [a for a in g.actors if t in a.tags]); get_all_actors_of_class = staticmethod(lambda w, c: [a for a in g.actors if c.__name__ in a.tags]); get_current_level_name = staticmethod(lambda w, b: g.level)
     spawn_sound2d = staticmethod(lambda *a: MagicMock()); play_sound2d = staticmethod(lambda w, s, v=1., p=1.: g.sounds.append(s)); play_sound_at_location = staticmethod(lambda w, s, at, r, v, p, t, att: g.sounds.append(s))
     @staticmethod
     def open_level(w, name): g.opened = name.split("/")[-1]
@@ -110,7 +110,7 @@ def level(name):
 WORLD = MagicMock(); W = I.walker
 def run(seconds, *keys, dt=1 / 30., until=None):
     """Holds these keys down for a while, moving the body as Unreal would."""
-    g.keys = set(keys); k = 0
+    g.keys = set(keys); k = 0; g.clock = getattr(g, "clock", 0.) + seconds
     while k * dt < seconds and not (until and until()):
         k += 1; g.pawn.want = V(); W.tick(WORLD, dt)
         if g.opened: name = g.opened; level(name); return name
@@ -141,6 +141,10 @@ if __name__ == "__main__":
     again = T.Trip(W.trip.path); ok("all of it is kept", again.kept == k, str(again.kept)); k["quests"][:] = [0] * len(Q.QUESTS); k["money"], k["renown"], k["bandages"], k["belt"], k["guns"], k["kit"] = 0, 0, 2, [1, 1, 1, 1], list(G.ORDER), list(G.ORDER)   # the rest is played with every gun
     q = down(); ok("the underground is ready", q and q.hunt and len(q.hunt.all) == 7 and not broke(), str((q and q.hunt and len(q.hunt.all), errors())))
     if broke(): sys.exit(1)
+    import cave_life as CL; lamp = types.SimpleNamespace(full=100., now=None); lamp.get_editor_property = lambda k: lamp.full; lamp.set_intensity = lambda v: setattr(lamp, "now", v)
+    one = Actor(["KitBuilt", "CaveLight"]); one.point_light_component = lamp; g.actors.append(one); W.lit = None; seen = []
+    for _ in range(40): run(.5); seen.append(lamp.now)
+    ok("the ichor's light swells and dies", None not in seen and min(seen) < 15 and max(seen) > 90, str(seen[:6])); g.actors.remove(one); W.lit = None
     put(-98, 62.5, -25.); run(.5); p = W.pawn.get_actor_location(); ok("you can walk about at the bottom of the mine", p.z < -2300., str(p.z)); put(*q.start) if hasattr(q, "start") else put(-3, .4, 0.); run(.3)
     for h in q.hunt.all[:4]: h.at = (-20. - h.i, 0., 0.); h.mind.think = lambda *a, h=h: H.Intent(h.at)  # out of the way, and asleep
     s = next(s for s in q.spots if s.inside and max(s.inside) < B.FIRST and s.kind == "crate" and not any(o is not s and math.dist(o.at, s.at) < 3. for o in q.spots)); want = len(s.inside); put(s.at[0] - 1.1, s.at[1], s.at[2]); run(.3); ok("you are told what you can search", q.line == "E   Search the crate"); run(s.seconds + .5, "E"); ok("searching fills your pack", len(q.trip.pack.items) + q.trip.bandages - 2 == want and s.done, str(q.trip.pack.items)); run(.2); ok("and says what you found", q.found)

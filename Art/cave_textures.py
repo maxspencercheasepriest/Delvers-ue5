@@ -63,5 +63,10 @@ def rock():
     wet = ease(.45, .7, m.noise(5, 1.5)); save("CaveRock", c, m.soft(h, .8), .72 - .42 * wet + .1 * fine - .25 * seam, 26)
 
 
+def cloud():
+    """One soft grey cloud picture, for smoke and mist."""
+    m = Maker(512, 71); a = m.warp(m.noise(4, 1.5), .10); b = m.warp(m.noise(11, 1.3), .05); cv2.imwrite(f"{OUT}/T_FxCloud_R.png", (np.clip(ease(.22, .80, .68 * a + .32 * b), 0, 1) * 255 + .5).astype(np.uint8))
+
+
 if __name__ == "__main__":
-    flesh(); bone(); sac(); rock()
+    flesh(); bone(); sac(); rock(); cloud()

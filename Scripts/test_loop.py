@@ -113,6 +113,7 @@ if __name__ == "__main__":
     ok("the shops", t.buy("bandage") == "bought" and t.buy("pack") == "bought" and t.kept["room"] == 16 and t.kept["money"] == 131); t.begin([False] * 4); t.pack.items = [21]; was = t.kept["bandages"]; r = t.end("dead"); ok("dying loses what you carried, not your money", t.kept["money"] == 131 and t.kept["room"] == 12 and t.kept["bandages"] == 0 and r["rows"] == [(21, 1)]); ok("ending twice counts once", t.end("out") is r and t.kept["trips"] == 2)
     t.kept["money"] = 3; ok("no credit", t.buy("bandage") == "poor"); open(f, "w").write("{broken"); ok("a spoiled save starts again", T.Trip(f).kept == T.START)
     for w in T.ways():
+        if not hasattr(w, "call"): ok(w.name + " can be walked to", any(w.by(m.at[k]) for k in m.main)); continue   # a grate to open and a ladder to climb: nothing to call
         ok(w.name + " can be walked to", any(w.by(m.at[k]) for k in m.main)); said = []; w.call(); ok(w.name + " can only be called once", not w.call())
         for k in range(1000):
             q = w.tick(.1, w.at); said += [(round(k * .1), q)] if q else []

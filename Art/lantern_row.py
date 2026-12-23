@@ -146,9 +146,10 @@ import the_minster as TM  # the cathedral at the end of the view, through the fa
 P += TM.P; L += TM.L; CAMS.update(TM.CAMS); CAMS.update({"cave_west": ((63, 9, 9.75), (-40, 2, 26), 15), "cave_belfry": ((82.6, 13.2, 27.4), (-30, -10, 26), 15), "cave_street": ((20, 0, 1.7), (-10, 1, 13), 16), "cave_yard": ((100, -16, 6.7), (150, 8, 26), 15)}); BLOCK += TM.BLOCK
 import undercity as UC  # the sewer and the mine underneath
 P[:] = [p for p in P if not (p[0].startswith("Ground_") and p[1] in (50, 54) and p[2] in (14, 18) and p[3] == 0)] + UC.P; L += UC.L; CAMS.update(UC.CAMS)  # the sewer stair comes up in the close
+import breath; P += breath.P  # smoke, ash, drips and ooze
 import kit, closed  # backs, ends and roofs for every house, so you never see behind a front
-FOG = (.0110, .0062, .0052)  # the air down here is warm and thick
+FOG = (.0085, .0052, .0045)  # the air down here is warm and thick
 for n in ("Cave_Shell", "Cave_Floor", "Cave_Ribs", "Cave_Veins", "Cave_Trunks", "Cave_Sacs", "Cave_Webs"): put(n, 0, 0)  # the living cave the whole city stands in
 put("Cave_Shaft", -82, -8)
-for u, h in kit.CAVE_SACS[::2]: q = kit.cave_skin(u, h)[0]; m = (kit.V((26, 2, 26)) - q).normalized() * 24; light(*(q + m), (1, .30, .15), 26000, 5, "Cave")
+for u, h in kit.CAVE_SACS[::2]: q = kit.cave_skin(u, h)[0]; m = (kit.V((26, 2, 26)) - q).normalized() * 24; light(*(q + m), (1, .27, .11), 34000, 5, "Cave")
 closed.windows(P, kit.K); P += closed.houses(P)

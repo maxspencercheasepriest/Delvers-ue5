@@ -9,7 +9,7 @@ from mathutils.bvhtree import BVHTree
 def main():
     LR = CR.LR; vs, fs, first, names, Ms = [], [], [], [], []
     for n, x, y, z, a, s in LR.P:
-        if n in ("Water", "Sky_Dome", "Cobble_Back"): continue
+        if n in ("Water", "Sky_Dome", "Cobble_Back") or n.startswith(("Fx_", "Ooze_")): continue
         me = kit.get(n); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(a), 4, "Z") @ Matrix.Scale(s, 4); b = len(vs); Ms.append(M); first.append(len(fs)); names.append((n, (round(x, 1), round(y, 1), round(z, 1)))); vs += [M @ v.co for v in me.vertices]; fs += [tuple(b + i for i in f.vertices) for f in me.polygons]
     T = BVHTree.FromPolygons(vs, fs); r = random.Random(4); seen = CR.walk((*LR.START[:3],) if CR.SURFACE else (0, 1, .1)); spots = [(k[0] * CR.G, k[1] * CR.G, v[0]) for k, v in seen.items()]; r.shuffle(spots); spots = spots[:kit.opt("--spots", 2500)]; bad = {}; total = 0
     hollow = {}; under = {}; turned = [(M_.to_3x3().inverted()) for M_ in Ms]
