@@ -14,6 +14,7 @@ THINK = .1
 EYES, WIDE = 1.62, .25
 #         its size, for being shot at: the body from low to high, how thick, how far forward it leans at the top; the head's height, how far forward, how thick
 SHAPES = {"Hollowed": (.25, 1.36, WIDE, 0., EYES, 0., .14), "Boss": (.35, 1.95, .42, 0., 2.35, 0., .22),
+          "Gaunt": (.25, 1.42, WIDE, .06, 1.70, .27, .14),                                      # the ordinary one: it stoops too, but less
           "Hunched": (.35, 2.0, .42, .45, 1.95, .86, .26)}                                    # the bought boss: chest out over its toes, head hanging in front
 
 

@@ -11,7 +11,7 @@ __pycache__/
 # Epic's mannequins: copied from the engine on each machine, not ours to share
 Content/Characters/
 
-# Recordings and bought models that belong to other people: they stay on your machine
+# Recordings that belong to other people, and the old private models folder (the game uses Art/Models now): they stay on your machine
 # recordings stay out unless named here (these are Flick's own, shared on purpose)
 Art/MySounds/*
 !Art/MySounds/Case_Drop.wav

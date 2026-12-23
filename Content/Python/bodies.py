@@ -1,8 +1,9 @@
-"""Models Flick has bought. They live in Art/MyModels, which never goes to GitHub because they belong to whoever made them; without them the
-game uses its own stand-ins. build_lantern_row.py calls this. What the files are called says what they are:
+"""Models Flick has found or bought, made ready for the game, in Art/Models. If one is missing the game uses its own stand-in.
+build_lantern_row.py calls this. What the files are called says what they are:
   SK_Boss.fbx         a body with a skeleton                     A_Boss_Walk.fbx     one of its moves
   T_Boss_B/N/R/G.png  its colour, relief, roughness (red) with metal (green), and glow. Any but B can be left out
-  SM_Name.fbx         a thing that doesn't move (build_lantern_row.py brings those in with the rest)
+  T_HollowedPale_B    the same body in other colours: LOOKS says whose, and what it lacks it borrows
+  SM_Show_Coat.fbx    a thing that doesn't move
 A body's moves are Idle, Walk, Run, Strike, Roar, Die and Search, and any can be left out."""
 import os
 import re
@@ -11,11 +12,18 @@ import unreal
 
 EAL, MEL = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
-MINE, HOME = os.path.join(ROOT, "Art", "MyModels"), "/Game/Kit/Bought"
+MINE, HOME = os.path.join(ROOT, "Art", "Models"), "/Game/Kit/Bought"
 MOVES = ("Idle", "Walk", "Run", "Strike", "Roar", "Die", "Search")
+LOOKS = {"HollowedPale": "Hollowed", "HollowedRaw": "Hollowed", "Lady0b": "Lady0", "Lady1b": "Lady1", "Lady3b": "Lady3"}
 LADIES = {"Mrs Pell": "Lady2", "Miss Thorne": "Lady4"}                 # which of the women is which
-TALKING = [("Lady0", 100.), ("Lady1", 220.), ("Lady3", 340.)]          # the other three stand and talk: which, and whereabouts in the ring
+#          who, where (metres), which way she faces
+KEEPERS = [("the gunsmith", "Lady1", (3.45, -13.2, .14), 0.), ("the apothecary", "Lady0", (.55, 17.25, .14), 180.), ("the outfitter", "Lady3", (24.9, -27.35, .14), 0.)]
+TALKING = [("Lady0b", 100.), ("Lady1b", 220.), ("Lady3b", 340.)]       # the ones who stand and talk in the square: which, and whereabouts in the ring
 RING, ACROSS = (-5.6, 4.7, 0.), .72                                    # the middle of it, and how far each stands from there, in metres
+HOLLOWED = [("Hollowed", 1.), ("HollowedPale", 1.05), ("HollowedRaw", .97), ("Hollowed", .95), ("HollowedPale", .98), ("HollowedRaw", 1.03)]   # no two of the six alike: skin and size
+#          in the outfitter's windows: what, and where (metres)
+SHOWN = [("Show_Outfit", (17.2, -22.72, .14)), ("Show_Coat", (18.85, -22.72, .14)), ("Show_Pack", (25., -22.86, .14)), ("Show_Mask", (26.9, -22.72, .14))]
+LAMPS = [(17.95, -22.42, 2.72), (25.9, -22.42, 2.72)]
 
 
 def files(end=""):
@@ -27,14 +35,15 @@ def asset(name, home=HOME):
     return EAL.load_asset(path) if EAL.does_asset_exist(path) else None
 
 
-def body(name):
+def body(look):
     """(mesh, material, {move: path}) for a bought body, or None if it isn't here. The file has to be there too: take it out and the stand-in comes back."""
+    name = LOOKS.get(look, look)
     if "SK_%s.fbx" % name not in files():
         return None
     mesh = asset("SK_" + name)
     if not mesh:
         return None
-    return mesh, asset("MI_" + name), {m: "%s/A_%s_%s" % (HOME, name, m) for m in MOVES if "A_%s_%s.fbx" % (name, m) in files() and EAL.does_asset_exist("%s/A_%s_%s" % (HOME, name, m))}
+    return mesh, asset("MI_" + look) or asset("MI_" + name), {m: "%s/A_%s_%s" % (HOME, name, m) for m in MOVES if "A_%s_%s.fbx" % (name, m) in files() and EAL.does_asset_exist("%s/A_%s_%s" % (HOME, name, m))}
 
 
 def dress(c, who, start=0., rate=1.):
@@ -128,11 +137,12 @@ def bring_in(kit):
         full = "%s/MI_%s" % (HOME, name)
         i = EAL.load_asset(full) if EAL.does_asset_exist(full) else kit.tools.create_asset("MI_" + name, HOME, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(i, parent)
-        for k in "BNRG":
-            if "T_%s_%s.png" % (name, k) in files():
-                MEL.set_material_instance_texture_parameter_value(i, k, asset("T_%s_%s" % (name, k)))
-        MEL.set_material_instance_scalar_parameter_value(i, "Glow", 5. if "T_%s_G.png" % name in files() else 0.)
-        MEL.set_material_instance_scalar_parameter_value(i, "Metal", 1. if "T_%s_R.png" % name in files() else 0.)
+        has = {k: next((n for n in (name, LOOKS.get(name)) if n and "T_%s_%s.png" % (n, k) in files()), None) for k in "BNRG"}
+        for k, n in has.items():
+            if n:
+                MEL.set_material_instance_texture_parameter_value(i, k, asset("T_%s_%s" % (n, k)))
+        MEL.set_material_instance_scalar_parameter_value(i, "Glow", 5. if has["G"] else 0.)
+        MEL.set_material_instance_scalar_parameter_value(i, "Metal", 1. if has["R"] else 0.)
         EAL.save_loaded_asset(i)
     for f in files("_B.png"):
         kit.attempt("The material for " + f[2:-6], material, f[2:-6])
@@ -158,3 +168,24 @@ def bring_in(kit):
             yield "Your moves: " + f[2:-4]
             if not kit.same(got, path(f), "%s/%s" % (HOME, f[:-4])):
                 kit.attempt("The move " + f, move, f, q.group(1))
+    o = unreal.FbxImportUI()
+    for k, v in dict(automated_import_should_detect_type=False, import_mesh=True, import_as_skeletal=False, import_materials=False, import_textures=False, import_animations=False, mesh_type_to_import=unreal.FBXImportType.FBXIT_STATIC_MESH).items():
+        o.set_editor_property(k, v)
+    for k, v in dict(combine_meshes=True, build_nanite=True, auto_generate_collision=False, vertex_color_import_option=unreal.VertexColorImportOption.REPLACE).items():
+        o.get_editor_property("static_mesh_import_data").set_editor_property(k, v)
+    def thing(f):
+        kit.import_file(path(f), HOME, o)
+        mesh = asset(f[:-4])
+        for k, s in enumerate(mesh.get_editor_property("static_materials")):
+            slot = str(s.get_editor_property("material_slot_name")).split(".")[0][2:]
+            m = asset("MI_" + slot) or asset("MI_" + slot, kit.KIT + "/Materials")
+            if m:
+                mesh.set_material(k, m)
+        mesh.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+        EAL.save_loaded_asset(mesh)
+        kit.done(got, path(f))
+    for f in files(".fbx"):
+        if f.startswith("SM_"):
+            yield "Your things: " + f[3:-4]
+            if not kit.same(got, path(f), "%s/%s" % (HOME, f[:-4])):
+                kit.attempt("The model " + f, thing, f)

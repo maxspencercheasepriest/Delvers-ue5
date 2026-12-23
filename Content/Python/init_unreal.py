@@ -18,7 +18,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 11  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 12  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -37,7 +37,7 @@ def fingerprint():
     for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py"), os.path.join(ROOT, "Content", "Python", "hud_layout.py"), os.path.join(ROOT, "Content", "Python", "menu_layout.py"), os.path.join(ROOT, "Content", "Python", "guns.py"), os.path.join(ROOT, "Content", "Python", "loop_layout.py"), os.path.join(ROOT, "Content", "Python", "quests.py"), os.path.join(ROOT, "Content", "Python", "belt.py"), os.path.join(ROOT, "Content", "Python", "bodies.py")):
         with open(f, "rb") as g:
             h.update(g.read())
-    for d in ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds", "Menu", "MySounds", "MyModels"):
+    for d in ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds", "Menu", "MySounds", "Models"):
         if not os.path.isdir(os.path.join(ROOT, "Art", d)):
             continue
         for f in sorted(os.listdir(os.path.join(ROOT, "Art", d))):

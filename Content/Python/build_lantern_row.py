@@ -464,16 +464,18 @@ def hollowed(spawn):
     does = moves() if man else ("", "", "")
     for i in range(7):                                                 # the last is the big one in the church (boss.py)
         big = 1.42 if i == 6 else 1.
-        who = attempt("A bought body", bodies.body, "Boss" if i == 6 else "Hollowed")
+        look, size = bodies.HOLLOWED[i] if i < 6 else ("Boss", 1.)
+        who = attempt("A bought body", bodies.body, look)
         a = spawn(unreal.SkeletalMeshActor if who or man else unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Hollowed_%d" % i, "Hollowed")
-        shape = ["shape:Hunched"] if who and i == 6 else []            # the bought boss is bent double, so its head isn't where the stand-in's is
+        shape = [] if not who else ["shape:Hunched"] if i == 6 else ["shape:Gaunt"]   # the real ones stoop, so their heads aren't where the stand-in's is
         a.set_editor_property("tags", ["KitBuilt", "Hollowed%d" % i, "Hollowed"] + (bodies.tags(who) if who else [d or "none" for d in does] + ["none"] * 4) + shape)   # idle, walk, run, strike, roar, die, search: loop.py reads the names of the animations from here
         a.set_editor_property("hidden", True)
         c = a.skeletal_mesh_component if who or man else a.static_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         ghost(c)
         if who:
-            bodies.dress(c, who, .7 * i)
+            bodies.dress(c, who, .55 * i)
+            a.set_actor_scale3d(unreal.Vector(size, size, size))
         elif man:
             c.set_skinned_asset_and_update(man)
             c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
@@ -503,6 +505,7 @@ def people(spawn):
         c.set_material(0, EAL.load_asset(f"{KIT}/Hud/MI_Sign"))
         s.set_actor_scale3d(unreal.Vector(SCALE, .34 * SCALE, .34 * SCALE))
         who = attempt("A bought body", bodies.body, bodies.LADIES.get(name, ""))
+        solid(spawn, at, name)
         if not man and not who:                                        # no mannequins in this copy of Unreal: a post is better than nobody
             a = spawn(unreal.StaticMeshActor, at + unreal.Vector(0, 0, 88), None, name, "People")
             a.set_editor_property("tags", ["KitBuilt", "Person%d" % i, "People", "Post"])
@@ -526,19 +529,51 @@ def people(spawn):
             c.override_animation_data(still, True, True, .8 * i, .92 + .04 * i)
 
 
-def talking(spawn):
-    """Three of the bought women, standing together with their heads turned to each other. They have nothing to ask of you."""
-    for i, (name, way) in enumerate(bodies.TALKING):
-        who = bodies.body(name)
+def solid(spawn, at, name):
+    """Something to bump into where somebody stands: a body with a skeleton has nothing solid of its own. Never drawn. Shots fly on, as they do past everyone up here."""
+    a = spawn(unreal.StaticMeshActor, at + unreal.Vector(0, 0, 90), None, name + ", solid", "People")
+    c = a.static_mesh_component
+    c.set_static_mesh(EAL.load_asset("/Engine/BasicShapes/Cylinder"))
+    c.set_editor_property("visible", False)
+    c.set_editor_property("cast_shadow", False)
+    own_collision(c)
+    c.set_collision_response_to_channel(unreal.CollisionChannel.ECC_VISIBILITY, unreal.CollisionResponseType.ECR_IGNORE)
+    a.set_actor_scale3d(unreal.Vector(.46, .46, 1.8))
+
+
+def women(spawn):
+    """One behind each shop's counter, and three who stand talking in the square with their heads turned to each other."""
+    x, y, z = bodies.RING
+    ring = [(look, (x + bodies.ACROSS * math.cos(math.radians(way)), y + bodies.ACROSS * math.sin(math.radians(way)), z), way + 90.) for look, way in bodies.TALKING]   # each faces the middle: a body's front is its own +Y
+    for i, (name, look, at, yaw, kind, all_) in enumerate([(n, q, at, yaw, "Keeper", "Keepers") for n, q, at, yaw in bodies.KEEPERS] + [("Talking " + q, q, at, yaw, "Chat", "Chatters") for q, at, yaw in ring]):
+        who = attempt("A bought body", bodies.body, look)
         if not who:
             continue
-        (x, y, z), way = bodies.RING, math.radians(way)
-        at = unreal.Vector((x + bodies.ACROSS * math.cos(way)) * 100, (y + bodies.ACROSS * math.sin(way)) * 100, z * 100)
-        a = spawn(unreal.SkeletalMeshActor, at, unreal.Rotator(roll=0, pitch=0, yaw=math.degrees(way) + 180 - 90), "Talking " + name, "People")   # they face their own +Y
+        at = unreal.Vector(*(q * 100 for q in at))
+        a = spawn(unreal.SkeletalMeshActor, at, unreal.Rotator(roll=0, pitch=0, yaw=yaw), name, "People")
+        a.set_editor_property("tags", ["KitBuilt", "%s%d" % (kind, i % 3), all_])
         c = a.skeletal_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         ghost(c)
-        bodies.dress(c, who)
+        bodies.dress(c, who, 1.7 * i)
+        solid(spawn, at, name)
+
+
+def shown(spawn):
+    """The outfitter's windows, each with a small lamp over it."""
+    some = False
+    for name, at in bodies.SHOWN:
+        mesh = bodies.asset("SM_" + name) if "SM_%s.fbx" % name in bodies.files() else None
+        if mesh:
+            some = True
+            a = spawn(unreal.StaticMeshActor, unreal.Vector(*(q * 100 for q in at)), None, name, "Outfitter")
+            a.static_mesh_component.set_static_mesh(mesh)
+    for at in bodies.LAMPS if some else ():
+        a = spawn(unreal.PointLight, unreal.Vector(*(q * 100 for q in at)), None, "Window lamp", "Outfitter")
+        c = a.point_light_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=9., light_color=unreal.Color(r=255, g=186, b=110, a=255), attenuation_radius=420., source_radius=5., cast_shadows=False).items():
+            c.set_editor_property(k, v)
 
 
 def asked(spawn):
@@ -871,7 +906,8 @@ def level(layout, MAP, start, facing, daylight):
         attempt("The things people want", asked, spawn)
     else:
         attempt("The people in the square", people, spawn)
-        attempt("The women talking in the square", talking, spawn)
+        attempt("The women in the shops and the square", women, spawn)
+        attempt("The outfitter's windows", shown, spawn)
     attempt("The menu in " + layout, menu, spawn, MAP.split("/")[-1])
     if not les.save_current_level():
         raise RuntimeError("The level could not be saved.")
