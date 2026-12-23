@@ -10,14 +10,17 @@ import unreal
 import ballistics as B
 import guns as G
 import hud_layout as HL
+import loop_layout
+import water
 
 S, V, R = unreal.GameplayStatics, unreal.Vector, unreal.Rotator
 MINE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Art", "MySounds")
 SCREEN = 14.           # cm in front of your eye that the display is drawn
-SOUNDS = tuple(sorted({"Dry", "Step_0", "Step_1", "Step_2", "Step_3", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Glass", "Hit_Soft", "Glance", "Clunk", "Rod"} | {g["shot"] for g in G.GUNS.values()}
-                      | {c[1] for g in G.GUNS.values() for clip in g["clips"].values() for c in clip["cues"] if c[1] != "gives"}))
-MARKS, PUFFS, STUCK = 48, 10, 6                                         # bullet holes, puffs of dust, spears left standing in things
+SOUNDS = tuple(sorted({"Dry", "Step_0", "Step_1", "Step_2", "Step_3", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Glass", "Hit_Soft", "Hit_Water", "Glance", "Clunk", "Rod"} | {g["shot"] for g in G.GUNS.values()}
+                      | {c[1] for g in G.GUNS.values() for clip in g["clips"].values() for c in clip["cues"] if c[1] not in ("gives", "one")}))
+MARKS, PUFFS, STUCK, SPLASHES = 48, 10, 6, 12                                      # bullet holes, puffs of dust, spears left standing in things
 NUMBERS = ("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")  # the keys, in guns.ORDER
+EXTRA = loop_layout.NAMES                                              # cards that loop.py looks after
 RELOAD_ON_EMPTY = True  # pulling the trigger on an empty gun starts loading
 
 
@@ -51,7 +54,7 @@ class Held:
         snap, keep = unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.KEEP_WORLD
         gun = self.parts["Rifle_Body"]
         for n, a in self.parts.items():
-            if n.startswith(("Hole", "Dust", "Stuck")) or n == "Smoke":
+            if n.startswith(("Hole", "Dust", "Stuck", "Spout", "Ripple")) or n == "Smoke":
                 continue
             on_rifle = n != "Rifle_Body" and not n.startswith("Hud_") and n != "Lamp"  # every gun hangs on this one point, whichever is showing
             a.attach_to_actor(gun if on_rifle else self.cam, "None", snap, snap, keep, False)
@@ -61,7 +64,7 @@ class Held:
             for x in "bcdef":
                 if os.path.exists(os.path.join(MINE, n + "_" + x + ".wav")):
                     self.sounds[n].append(unreal.load_asset("/Game/Kit/Sounds/" + n + "_" + x))
-        self.on_rifle = [n for n in self.parts if n != "Rifle_Body" and not n.startswith(("Hud_", "Hole", "Dust", "Stuck")) and n not in ("Lamp", "Smoke")]
+        self.on_rifle = [n for n in self.parts if n != "Rifle_Body" and not n.startswith(("Hud_", "Hole", "Dust", "Stuck", "Spout", "Ripple")) and n not in ("Lamp", "Smoke")]
         self.put("Lamp", HL.LAMP + (0., 0., 0.))
         self.draw()
         self.ink, self.pictures, self.thick, self.standing = {}, {}, 1., {}
@@ -73,6 +76,12 @@ class Held:
         m = self.parts["Smoke"].static_mesh_component
         self.haze = m.create_dynamic_material_instance(0, m.get_material(0), "None")
         self.cloud = []
+        self.spray, self.splashes, self.splash = {}, [], 0
+        for n, a in self.parts.items():
+            if n.startswith(("Spout", "Ripple")):
+                m = a.static_mesh_component
+                self.spray[n] = m.create_dynamic_material_instance(0, m.get_material(0), "None")
+        self.level = str(S.get_current_level_name(world, True))
         for i in range(PUFFS):
             m = self.parts["Dust%d" % i].static_mesh_component
             self.cloud.append(m.create_dynamic_material_instance(0, m.get_material(0), "None"))
@@ -117,10 +126,20 @@ class Held:
         if clip is self.gun["clips"]["fire"]:                          # you can fire again before the last of these has sounded
             self.late += [[t, n, .7] for t, n in clip["cues"]]
 
+    def skip(self):
+        """Passes over the sounds of whatever part of the animation has been jumped."""
+        cues = self.clip["cues"]
+        self.cue = next((i for i, c in enumerate(cues) if c[0] >= self.t), len(cues))
+
+    def finish(self, each):
+        """Straight to the end of loading one at a time."""
+        self.t = max(self.t, each[2])
+        self.skip()
+
     def switch(self, down):
         """Number keys fetch a gun, Q the one you had before."""
         for key, n in zip(NUMBERS, G.ORDER):
-            if self.pressed(key, down(key)) and n != self.want:
+            if self.pressed(key, down(key)) and n != self.want and not self.sorting:   # with your pack open the numbers are for that
                 self.want = n
         if self.pressed("swap", down("Q")) and self.want == self.name:
             self.want = self.last
@@ -215,6 +234,10 @@ class Held:
             self.clip = None
         if self.pressed("look", down("X")) and ready and self.clip is None and self.aim < .1:
             self.play_clip(G.LOOK)
+        each = self.clip.get("each") if self.load is not None else None
+        if fire and each and self.loaded and self.t < each[2]:         # enough barrels: put the rod away and be ready with what you have
+            self.finish(each)
+            fire = False
         if fire and ready and not self.busy and self.wall < .5 and self.run < .5:
             if self.loaded:
                 self.shoot(moving)
@@ -224,13 +247,22 @@ class Held:
         if load and ready and not self.busy and self.loaded < g["holds"] and self.spare:
             self.play_clip(g["clips"]["load"])
         if self.clip is not None:
+            was = self.t
             self.t += dt
+            if each and was < each[0] <= self.t and self.loaded:       # start at the first empty barrel
+                self.t += each[1] * self.loaded
+                self.skip()
             loading = self.clip is g["clips"]["load"]
             while loading and self.cue < len(self.clip["cues"]) and self.t >= self.clip["cues"][self.cue][0]:
                 what = self.clip["cues"][self.cue][1]
                 if what == "gives":
                     n = min(g["holds"] - self.loaded, self.spare)
                     self.loaded, self.spare = self.loaded + n, self.spare - n
+                elif what == "one":
+                    self.loaded, self.spare = self.loaded + 1, self.spare - 1
+                    if self.loaded >= g["holds"] or not self.spare:
+                        self.finish(each)
+                        break
                 else:
                     self.play(what)
                 self.cue += 1
@@ -252,6 +284,16 @@ class Held:
     def trace(self, a, b):
         hit = unreal.SystemLibrary.line_trace_single(self.world, V(*[c * 100. for c in a]), V(*[c * 100. for c in b]), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [self.pawn], unreal.DrawDebugTrace.NONE, True)
         h = hit.to_tuple() if hit else None
+        wet = water.struck(self.level, a, b)
+        if wet is not None and (not h or not h[0] or wet < h[3] / 100.):
+            h = None                                                   # the river comes before whatever is on the bottom of it
+        else:
+            wet = None
+        met = [m for m in (t.met(a, b) for t in self.targets) if m]    # one of the Hollowed, if it is nearer than the wall behind it
+        if met and (not h or not h[0] or min(m[0] for m in met) < h[3] / 100.):
+            return min(met, key=lambda m: m[0])
+        if wet is not None:
+            return wet, (0., 0., 1.), "MI_Water", "river"
         if not h or not h[0]:
             return None
         name, thing = "", h[10]
@@ -270,6 +312,9 @@ class Held:
 
     def shots(self, dt):
         for b, (what, kind, at, face, speed, thing) in self.air.fly(dt, self.trace):
+            if thing in self.targets:
+                self.flesh(b, what, at, face, thing)
+                continue
             if b in self.spears and what in ("hit", "clash"):
                 i = self.spears.pop(b)
                 if what == "clash" or thing is None or kind == "water":
@@ -310,6 +355,7 @@ class Held:
             if q[0] <= 0.:
                 self.play(q[1], q[2], .08)
         self.late = [q for q in self.late if q[0] > 0.]
+        self.splashing(dt)
         left = []
         for q in self.puffs:
             i, at, face, age = q
@@ -327,6 +373,22 @@ class Held:
             self.cloud[i].set_scalar_parameter_value("Strength", .8 * (1. - g) ** 1.6)
         self.puffs = left
 
+    def flesh(self, b, what, at, face, body):
+        """A bullet has gone into one of the Hollowed. A spear drops out of it, so you can have it back."""
+        if b in self.spears and what == "hit":
+            i = self.spears.pop(b)
+            self.stand(i, body.at, (.1, 0., -1.))
+            self.standing[i] = body.at
+        if what in ("out", "glance"):
+            return
+        far = B.size(B.add(at, b.start, -1.))
+        self.puff_at(at, face)
+        self.late.append([far / B.SOUND, "Hit_Soft", 1. / (1. + far / 25.)])
+        if self.readout and getattr(b, "first", True):
+            self.say("Hit it at %.0f m" % far)
+        if self.hits:
+            self.hits(b, body, at, far)
+
     def stand(self, i, at, way):
         """Puts spear i with its point at a place (metres), pointing the way it is going."""
         n = "Stuck%d" % i
@@ -340,6 +402,7 @@ class Held:
 
     def mark(self, at, face, kind):
         if kind == "water":
+            self.splash_at(at, face)
             return
         name = "Hole%d" % self.hole
         if name in self.parts:
@@ -347,6 +410,41 @@ class Held:
             self.show(name, True)
         self.hole = (self.hole + 1) % MARKS
         self.puff_at(at, face)
+
+    def splash_at(self, at, face):
+        """A bullet has hit water: a spout goes up and a ring spreads."""
+        if face[2] < .7:
+            return
+        self.splashes = [q for q in self.splashes if q[0] != self.splash] + [[self.splash, at, 0., random.uniform(.8, 1.25)]]
+        self.show("Spout%d" % self.splash, True)
+        self.show("Ripple%d" % self.splash, True)
+        self.splash = (self.splash + 1) % SPLASHES
+
+    def splashing(self, dt):
+        left = []
+        for q in self.splashes:
+            i, at, age, big = q
+            q[2] = age = age + dt
+            spout, ring = "Spout%d" % i, "Ripple%d" % i
+            if age >= 1.5 or spout not in self.spray or ring not in self.spray:
+                self.show(spout, False)
+                self.show(ring, False)
+                continue
+            left.append(q)
+            up = max(0., 1. - (age / .30 - 1.) ** 2) if age < .60 else 0.   # up and back down in six tenths of a second
+            self.show(spout, up > .02)
+            if up > .02:
+                tall, wide = 95. * big * up, 26. * big * (.6 + age)
+                eye = self.camera()[0]
+                a = self.parts[spout]
+                a.set_actor_location_and_rotation(V(at[0] * 100., at[1] * 100., at[2] * 100. + tall / 2.), unreal.MathLibrary.make_rot_from_xz(V(at[0] * 100. - eye.x, at[1] * 100. - eye.y, 0.), V(0., 0., 1.)), False, True)
+                a.set_actor_scale3d(V(1., wide / 100. * self.sizes, tall / 100. * self.sizes))
+                self.spray[spout].set_scalar_parameter_value("Strength", .85 * min(1., (.62 - age) * 4.))
+            a, k = self.parts[ring], (14. + 95. * age ** .7) * big / 100. * self.sizes
+            a.set_actor_location_and_rotation(V(at[0] * 100., at[1] * 100., at[2] * 100. + 1.5), unreal.MathLibrary.make_rot_from_x(V(0., 0., -1.)), False, True)
+            a.set_actor_scale3d(V(1., k, k))
+            self.spray[ring].set_scalar_parameter_value("Strength", .7 * (1. - age / 1.5) ** 1.5)
+        self.splashes = left
 
     def puff_at(self, at, face):
         self.puffs = [q for q in self.puffs if q[0] != self.dust] + [[self.dust, at, face, 0.]]
@@ -358,7 +456,8 @@ class Held:
 
     def shoot(self, moving):
         g = self.gun
-        self.loaded, self.turned, self.kick = self.loaded - 1, self.turned + 1, 1.
+        shots = self.loaded if g.get("together") else g["pellets"]     # the volley gun fires every barrel that is loaded
+        self.loaded, self.turned, self.kick = 0 if g.get("together") else self.loaded - 1, self.turned + 1, 1.
         self.push += g["climb"] * (1. - .25 * HL.smooth(self.aim))
         self.play(g["shot"], 1., .02)
         self.play_clip(g["clips"]["fire"])
@@ -376,9 +475,10 @@ class Held:
         air = self.pawn.get_editor_property("character_movement").is_falling()
         wide = q["hip"] + (q["aim"] - q["hip"]) * k + (q["walk"] * (1. - .6 * k) if moving else 0.) + (q["air"] if air else 0.)
         shot = object()
-        for i in range(g["pellets"]):
+        self.bangs.append(self.name)
+        for i in range(shots):
             b = B.Bullet((at.x / 100., at.y / 100., at.z / 100.), (d.x, d.y, d.z), wide, gun=g["ballistics"])
-            b.first, b.shot = i == 0, shot
+            b.first, b.shot, b.name = i == 0, shot, self.name
             self.air.add(b)
         if g.get("spear"):
             i, self.stuck = self.stuck, (self.stuck + 1) % STUCK
@@ -469,7 +569,9 @@ class Held:
             if n not in self.ink:
                 continue
             cell, size, shift, on = (0., 0., 1., 1.), None, (0., 0.), True
-            if n == "Blood":
+            if n in EXTRA:
+                on, cell, size, shift = self.extra(n) if self.extra else (False, cell, size, shift)
+            elif n == "Blood":
                 k = max(.001, self.health / 100.)
                 cell, size, shift = (0., 0., k, 1.), (card[4][0] * k, card[4][1]), (-card[4][0] * (1 - k) / 2, 0.)
             elif n == "Air":
@@ -518,4 +620,4 @@ class Held:
                 for k, v in zip(("Left", "Top", "Wide", "High"), cell):
                     self.ink[n].set_scalar_parameter_value(k, float(v))
 
-    exit = None
+    exit, extra, hits, targets, bangs, sorting = None, None, None, (), [], False   # extra and hits belong to loop.py: what its cards show, and who to tell when a bullet goes into something

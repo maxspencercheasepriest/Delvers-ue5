@@ -1,0 +1,46 @@
+"""Draws the pack, the prompts and what you find, in the style of the rest of the display (hud_art.py), and the splash a bullet makes in water.
+  python3 Art/loop_art.py [FONT FOLDER]        overlay() lays them over a picture as the game would"""
+import math, os, random, sys
+from PIL import Image, ImageDraw, ImageFilter, ImageChops
+import hud_art as A, hud_layout as HL, loop_layout as LL
+if len(sys.argv) > 1 and __name__ == "__main__": A.FONT = os.path.join(sys.argv[1], "CrimsonText-")
+S, SS, F, BONE, DIM, GOLD, RED = A.S, A.SS, A.F, A.BONE, A.DIM, A.GOLD, A.RED
+def size(pic): return next(c[4] for c in LL.CARDS if c[1] == pic)
+def rows(pic, lines, draw):
+    """One picture, a row for each line."""
+    w, h = size(pic); w, h = round(w * S), round(h * S); s = A.Sheet(w, h * len(lines)); [draw(s, w, h * i + h / 2, line) for i, line in enumerate(lines)]; s.save(pic)
+def draw():
+    semi = lambda n: F(n, "SemiBold")
+    rows("Prompts", LL.PROMPTS, lambda s, w, y, t: s.text(w / 2, y, t, semi(32), BONE, "mm", .5))
+    def item(s, w, y, t): name, worth = t.split("|"); s.text(14, y, name, semi(31), BONE, "lm"); s.text(w - 96, y, worth, semi(28), GOLD, "rm")
+    rows("Items", LL.ITEMS, item)
+    rows("Titles", LL.TITLES, lambda s, w, y, t: s.text(w / 2, y, t.upper(), semi(56), BONE, "mm", 6)); rows("Subs", LL.SUBS, lambda s, w, y, t: s.text(w / 2, y, t, F(30), DIM if t[:2] != "E " else GOLD, "mm", .5))
+    def want(s, w, y, q):
+        t, got = q; x = 22; s.poly([(x, y - 11), (x + 11, y), (x, y + 11), (x - 11, y)], GOLD + (255,) if got else (10, 8, 6, 200), GOLD if got else DIM, 2.2); s.text(48, y, t, semi(31), GOLD if got else BONE, "lm")
+    rows("Wants", [(t, g) for t in LL.WANTS for g in (0, 1)], want)
+    w, h = (round(v * S) for v in size("Panel")); s = A.Sheet(w, h); s.poly(A.notched(8, 8, w - 8, h - 8, 26), (9, 8, 8, 232), DIM, 3); s.poly(A.notched(18, 18, w - 18, h - 18, 22), None, (74, 62, 44), 1.4)
+    at = lambda x, y: (w / 2 + x * S, h / 2 - (y - .020) * S)
+    for x0, x1, y in ((-.42, .42, .256), (-.42, .42, -.222)): s.line([at(x0, y), at(x1, y)], (92, 80, 60), 1.6)
+    s.line([at(.055, .232), at(.055, -.198)], (74, 62, 44), 1.4); s.text(*at(.065, .205), "Asked for", F(30), DIM, "lm", 1); s.save("Panel")
+    w, h = (round(v * S) for v in size("Purse")); s = A.Sheet(w, h); s.poly(A.notched(5, 5, w - 5, h - 5, 9), (9, 8, 8, 200), DIM, 2); s.art("Coins", (12, 8, 78, h - 8), bright=1.2); s.text(w - 24, h / 2 + 2, "s", semi(34), GOLD, "mm"); s.save("Purse")
+    w, h = (round(v * S) for v in size("Bandages")); s = A.Sheet(w, h); s.poly(A.notched(5, 5, w - 5, h - 5, 8), (9, 8, 8, 195), DIM, 2); s.art("Bandage", (18, 20, w - 18, h - 30), bright=1.1); s.text(15, 21, "H", semi(23), BONE); s.save("Bandages")
+    Image.new("RGBA", (8, 8), GOLD + (255,)).save(A.OUT + "T_Hud_Gold.png"); Image.new("RGBA", (8, 8), (8, 7, 7, 205)).save(A.OUT + "T_Hud_BarBack.png")
+    n = 256; m = Image.new("L", (n, n)); m.putdata([int(255 * min(1., max(0., math.hypot((x - 127.5) / 127.5 * 1.0, (y - 127.5) / 127.5) - .52) / .62) ** 1.5) for y in range(n) for x in range(n)]); i = Image.new("RGBA", (n, n), (120, 10, 8, 255)); i.putalpha(m); i.save(A.OUT + "T_Hud_Hurt.png")
+    r = random.Random(5); m = Image.new("L", (128, 256), 0)  # water thrown up: thin threads and drops, widest and brightest at the bottom
+    for _ in range(26): x = r.gauss(0, 9); top = r.uniform(10, 150); d = ImageDraw.Draw(m); lean = x * r.uniform(1.2, 2.6); d.line([(64 + x * .5, 255), (64 + x * .8 + lean * .35, (255 + top) / 2), (64 + x + lean, top)], r.randrange(110, 210), r.choice((2, 3, 5)))
+    for _ in range(70): y = r.uniform(4, 200); q = r.uniform(1, 3.4); x = 64 + r.gauss(0, 12 + (200 - y) * .10); ImageDraw.Draw(m).ellipse((x - q, y - q, x + q, y + q), fill=r.randrange(120, 240))
+    ImageDraw.Draw(m).ellipse((34, 226, 94, 270), fill=190); m = m.filter(ImageFilter.GaussianBlur(1.6)); i = Image.new("RGBA", m.size, (190, 205, 215, 255)); i.putalpha(m); i.save(A.OUT + "T_Fx_Spout.png")
+    m = Image.new("L", (n, n), 0)
+    for R, a, wd in ((118, 210, 5), (92, 130, 7), (60, 90, 9)): t = Image.new("L", (n, n), 0); ImageDraw.Draw(t).ellipse((128 - R, 128 - R, 128 + R, 128 + R), outline=a, width=wd); m = ImageChops.lighter(m, t)
+    i = Image.new("RGBA", (n, n), (170, 185, 200, 255)); i.putalpha(m.filter(ImageFilter.GaussianBlur(3))); i.save(A.OUT + "T_Fx_Ripple.png")
+def overlay(path, loop, save, faint=0.):
+    """loop: anything with loop.Loop's card()."""
+    im = Image.open(path).convert("RGBA"); W, H = im.size
+    for c in sorted(LL.CARDS, key=lambda c: c[5]):
+        on, cell, sz, shift = loop.card(c[0])
+        if not on: continue
+        t = Image.open(f"{A.OUT}T_Hud_{c[1]}.png").convert("RGBA"); x, y, w, h = HL.on_screen(c, sz, shift, W / H); t = t.crop((round(cell[0] * t.width), round(cell[1] * t.height), max(1, round((cell[0] + cell[2]) * t.width)), max(1, round((cell[1] + cell[3]) * t.height)))).resize((max(1, round(w * H)), max(1, round(h * H))), Image.LANCZOS)
+        if c[0] == "Hurt": t.putalpha(t.getchannel("A").point(lambda v: int(v * faint)))
+        im.alpha_composite(Image.new("RGBA", im.size), (0, 0)); lay = Image.new("RGBA", im.size); lay.paste(t, (round(W / 2 + (x - w / 2) * H), round(H / 2 - (y + h / 2) * H))); im.alpha_composite(lay)
+    im.convert("RGB").save(save, quality=92)
+if __name__ == "__main__": draw()

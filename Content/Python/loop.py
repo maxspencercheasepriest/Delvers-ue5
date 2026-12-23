@@ -1,0 +1,537 @@
+"""The game itself, while you play in the editor: what hunts you, what you can search, the ways out, and what it was worth.
+The rules are in hollowed.py, loot.py and trip.py; this joins them to Unreal. build_lantern_row.py puts the bodies in the level, hidden."""
+import json
+import math
+import os
+import random
+
+import unreal
+
+import guns as G
+import hollowed as H
+import hud_layout as HL
+import loop_layout as LL
+import loot as L
+import sound_map as SM
+import trip as T
+
+S, V, R, ML = unreal.GameplayStatics, unreal.Vector, unreal.Rotator, unreal.MathLibrary
+ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+MENU = os.path.join(ROOT, "Saved", "Menu.json")
+UNDER = "LanternRow"
+LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "Crank": 75., "Shotgun": 85., "Turret": 90., "Rifle": 95., "Volley": 120.}   # how far each gun is heard, m
+SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14)}}   # the counters at the apothecary and the outfitter
+SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant")
+DYING = 3.
+#         where they start: (least x, most x, least y, most y) in m. One in the street, one in The Works, one in the close, one in the Minster
+HOMES = ((12., 46., -14., 14.), (-58., -14., -16., 16.), (47., 80., -30., 26.), (90., 134., -18., 24.))
+SOUND = {}                                                             # the map of how sound travels, read once and kept until Unreal closes
+
+
+def taken():
+    """Which of the four requests you took on."""
+    try:
+        with open(MENU) as f:
+            t = json.load(f)["taken"]
+        return [bool(v) for v in t] if len(t) == 4 else [False] * 4
+    except Exception:
+        return [False] * 4
+
+
+def hand_in(met):
+    """Takes the notes you have dealt with off your list."""
+    try:
+        with open(MENU) as f:
+            kept = json.load(f)
+        for i in met:
+            kept["taken"][i] = False
+        with open(MENU, "w") as f:
+            json.dump(kept, f)
+    except Exception:
+        pass
+
+
+class Loop:
+    def __init__(self, world, pc, pawn, held, name, trip):
+        self.world, self.pc, self.pawn, self.held, self.name, self.trip = world, pc, pawn, held, name, trip
+        self.under = name == UNDER
+        self.hunt, self.spots, self.ways, self.reading, self.steps = None, [], [], None, 0.
+        self.prey, self.swimming, self.tired = H.Prey(), False, 0.     # tired: how worn out the river says you are, 0 to 1
+        self.line, self.said, self.bar, self.found = None, 0., None, []    # what the prompt says, for how much longer; how full the bar is; things just found
+        self.spot, self.search, self.binding, self.was, self.open, self.shut = None, 0., 0., {}, False, .7
+        self.hurt, self.beat, self.clock, self.dying, self.rung = 0., 0., 0., 0., 0.
+        self.wind, self.pant = T.Wind(), 0.
+        self.bodies, self.doing, self.r = {}, {}, random.Random()
+        self.near = unreal.load_asset("/Game/Kit/Sounds/ATT_Near")
+        self.sounds = {n: unreal.load_asset("/Game/Kit/Sounds/" + n) for n in SOUNDS}
+        for a in S.get_all_actors_with_tag(world, "Hollowed"):
+            a.set_actor_hidden_in_game(True)
+            a.set_actor_enable_collision(False)
+            t = [str(q) for q in a.get_editor_property("tags")]
+            self.bodies[int(t[1][8:])] = (a, [unreal.load_asset(q) if q.startswith("/") else None for q in t[3:6]])
+        held.extra, held.hits, held.bangs, held.sorting = self.card, self.bullet, [], False
+        held.health = 100
+        if self.under:
+            trip.begin(taken())
+            self.ways = T.ways()
+            self.reading = self.read()
+            self.say("Search homes and crates, then get out alive", 7.)
+        else:
+            trip.down = False
+
+    # ---- small helpers
+    def read(self):
+        """A generator, so the level doesn't freeze while it reads the map."""
+        if "map" not in SOUND:
+            m = SM.SoundMap()
+            yield from m.load(os.path.join(ROOT, "Content", "Data", "underground_sound.tsv"))
+            SOUND["map"] = m
+        m = SOUND["map"]
+        m.lit = [True] * len(m.lamps)
+        yield
+        self.spots = L.spots(os.path.join(ROOT, "Art", "lantern_row.tsv"), m)
+        L.fill(self.spots, self.trip.taken, self.r)
+        yield
+        self.hunt = H.Hunt(m, self, self.r.randrange(1 << 30))
+        me, starts = self.feet(), []
+        for (x0, x1, y0, y1), _ in zip(HOMES, self.bodies):
+            able = [p for p in (m.at[n] for n in m.main_list) if x0 < p[0] < x1 and y0 < p[1] < y1 and math.dist(p, me) > 26.]
+            if able:
+                starts.append(self.r.choice(able))
+        self.hunt.release(starts)
+        self.held.targets = self.hunt.all
+
+    def feet(self):
+        p = self.pawn.get_actor_location()
+        return p.x / 100., p.y / 100., (p.z - self.pawn.capsule_component.get_scaled_capsule_half_height()) / 100.
+
+    def line_to(self, a, b):
+        hit = unreal.SystemLibrary.line_trace_single(self.world, V(*[c * 100. for c in a]), V(*[c * 100. for c in b]), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [self.pawn], unreal.DrawDebugTrace.NONE, True)
+        h = hit.to_tuple() if hit else None
+        return h if h and h[0] else None
+
+    def sees(self, a, b):
+        return self.line_to(a, b) is None
+
+    def floor(self, x, y, z):
+        h = self.line_to((x, y, z + .8), (x, y, z - .9))
+        return h[5].z / 100. if h else None
+
+    def say(self, text, seconds=3.):
+        self.line, self.said = text, seconds
+
+    def play(self, name, volume=1., pitch=1.):
+        if self.sounds.get(name):
+            S.play_sound2d(self.world, self.sounds[name], volume, pitch)
+
+    def play_at(self, name, at, volume=1., pitch=1.):
+        """From where it is, so you can tell which way."""
+        if self.sounds.get(name):
+            S.play_sound_at_location(self.world, self.sounds[name], V(at[0] * 100., at[1] * 100., at[2] * 100. + 140.), R(), volume, pitch, 0., self.near)
+
+    def pressed(self, name, down):
+        hit = down and not self.was.get(name, True)                    # (a key already down when the level opens doesn't count)
+        self.was[name] = down
+        return hit
+
+    # ---- every frame
+    def tick(self, dt, down, yaw, sprint, crouch):
+        """Returns None, "still" if you can't move, or how you left: "lift", "barge" or "dead"."""
+        dt = min(dt, .1)
+        self.clock += dt
+        self.said = max(0., self.said - dt)
+        self.hurt = max(0., self.hurt - dt * 1.4)
+        self.found = [[i, t - dt] for i, t in self.found if t > dt]
+        self.bar = None
+        t = self.trip
+        if self.dying > 0.:
+            return self.die(dt)
+        use, heal, sort = down("E"), self.pressed("heal", down("H")), down("Tab")
+        tap = self.pressed("use", use)
+        if t.result:                                                   # how it went, until you press E
+            self.shut -= dt
+            if self.shut <= 0. and tap:
+                t.result, self.open = None, False
+                self.held.sorting = False
+            else:
+                self.open = self.held.sorting = True
+            tap = use = False
+        else:
+            self.open = self.held.sorting = sort
+        v = self.pawn.get_velocity()
+        speed = math.hypot(v.x, v.y)
+        self.wind.tick(dt, self.swimming or sprint and speed > 380., speed > 20.)
+        if self.swimming:                                              # the river has its own idea of how tired you are
+            self.wind.left = min(self.wind.left, max(0., 100. * (1. - self.tired)))
+        self.pant -= dt
+        if self.wind.blown and self.pant <= 0.:                        # they can hear you get your breath back
+            self.pant = 2.2
+            self.play("Pant", .5, self.r.uniform(.95, 1.05))
+            if self.hunt:
+                self.hunt.noise(self.feet(), 9.)
+        if not self.under:
+            if tap:
+                self.shop()
+            self.tint()
+            return None
+        if self.reading:
+            try:
+                next(self.reading)
+            except StopIteration:
+                self.reading = None
+        if self.open and not t.result:
+            self.sort(down)
+        out = self.leave(dt, tap)
+        if out:
+            return out
+        self.bind(dt, heal, sprint)
+        self.rummage(dt, use and not self.binding)
+        if self.hunt:
+            self.hunted(dt, yaw, sprint, crouch)
+        self.held.health = t.health
+        self.tint()
+        if t.health <= 0.:
+            self.dying = DYING
+            self.play("Hollow_Strike", .9, .7)
+            return "still"
+        return None
+
+    def die(self, dt):
+        self.dying -= dt
+        self.hurt = 1.
+        self.tint()
+        dark = max(0., min(1., (DYING - self.dying) / 1.8))
+        S.get_player_camera_manager(self.world, 0).set_manual_camera_fade(dark, unreal.LinearColor(.01, 0., 0., 1.), False)
+        if self.dying <= 0.:
+            self.trip.end("dead")
+            return "dead"
+        return "still"
+
+    def drowned(self):
+        self.trip.end("drowned")
+
+    def hunted(self, dt, yaw, sprint, crouch):
+        """Tells them where you are and what you sounded like, then does whatever they did."""
+        p, v = self.prey, self.pawn.get_velocity()
+        speed = math.hypot(v.x, v.y)
+        p.at, p.yaw, p.moving = self.feet(), math.radians(yaw), speed > 20.
+        p.gait = SM.STILL if not p.moving else SM.CROUCH if crouch else SM.SPRINT if speed > 420. else SM.WALK
+        p.lantern, p.hurt, p.gone = self.held.lit, self.trip.health < 40., self.swimming
+        p.light = self.hunt.map.light(p.at)
+        self.steps += speed * dt
+        if self.steps > (190. if speed > 420. else 150. if speed > 200. else 105.):
+            self.steps = 0.
+            under = self.hunt.map.nearest(p.at)
+            if under is not None:
+                self.hunt.noise(p.at, SM.step_carry(p.gait, self.hunt.map.under[under]) + (self.trip.pack.rattle if p.gait != SM.CROUCH else 0.))
+        for gun in self.held.bangs:
+            self.hunt.noise(p.at, LOUD.get(gun, 75.))
+        self.held.bangs = []
+        for what, at, who in self.hunt.tick(dt, p):
+            if what == "strike":
+                self.trip.health = max(0., self.trip.health - H.STRIKE * self.r.uniform(.85, 1.15))
+                self.hurt, self.binding = 1., 0.
+                self.held.push -= 4.
+                self.play("Hollow_Strike", 1., self.r.uniform(.94, 1.06))
+            elif what == "douse":
+                self.douse(at)
+                self.play_at("Search_1", at, .7, .8)
+            else:
+                self.play_at("Hollow_" + what.capitalize(), at, {"breath": .7, "wind": .9}.get(what, 1.), self.r.uniform(.9, 1.08))
+        for h in self.hunt.all:
+            self.stand(h)
+
+    def stand(self, h):
+        """Puts the body where it is, and has it walk, run or lie there."""
+        if h.i not in self.bodies:
+            return
+        a, moves = self.bodies[h.i]
+        if h.dead > 1. and self.doing.get(h.i) == "down":
+            return
+        lift = 0. if moves[0] else 90.                                 # the plain stand-in has its middle at its middle, not its feet
+        x, y, z = (c * 100. for c in h.at)
+        if h.i not in self.doing:
+            a.set_actor_hidden_in_game(False)
+            self.doing[h.i] = None
+        if not h.alive:                                                # goes over backwards
+            k = HL.smooth(min(1., h.dead / .7)) * math.pi / 2.
+            f, c, s = (math.cos(h.yaw), math.sin(h.yaw)), math.cos(k), math.sin(k)
+            up, ahead = V(-f[0] * s, -f[1] * s, c), V(f[0] * c, f[1] * c, s)
+            a.set_actor_location_and_rotation(V(x, y, z + lift * c + 12. * s), ML.make_rot_from_yz(ahead, up), False, True)
+            if moves[0] and self.doing[h.i] != "down":
+                a.skeletal_mesh_component.set_play_rate(0.)
+            if h.dead > 1. or not moves[0]:
+                self.doing[h.i] = "down"
+            return
+        a.set_actor_location_and_rotation(V(x, y, z + lift), R(roll=0., pitch=0., yaw=math.degrees(h.yaw) - 90.), False, True)   # the model faces its own +Y
+        if not moves[0]:
+            return
+        do = 0 if h.pace < .12 else 1 if h.pace < 3. or not moves[2] else 2
+        do = do if moves[do] else 0
+        c = a.skeletal_mesh_component
+        if self.doing[h.i] != do:
+            self.doing[h.i] = do
+            c.play_animation(moves[do], True)
+        c.set_play_rate((.7, max(.35, h.pace / 1.9), max(.6, h.pace / 5.))[do])
+
+    def douse(self, at):
+        """Puts a lamp out: its light, and the glow of the glass."""
+        lit = lambda a: math.dist((a.x, a.y, a.z), [c * 100. for c in at])
+        lamps = [(lit(a.get_actor_location()), i, a) for i, a in enumerate(S.get_all_actors_of_class(self.world, unreal.PointLight))]
+        if lamps and min(lamps)[0] < 60.:
+            min(lamps)[2].point_light_component.set_visibility(False)
+        dark = unreal.load_asset("/Game/Kit/Materials/MI_Dark")
+        for a in S.get_all_actors_of_class(self.world, unreal.StaticMeshActor):
+            if lit(a.get_actor_location()) < 330. and not a.actor_has_tag("Held"):
+                c = a.static_mesh_component
+                mesh = c.get_editor_property("static_mesh")
+                if mesh and mesh.get_name().startswith(("SM_Ichor",)):
+                    for i in range(c.get_num_materials()):
+                        m = c.get_material(i)
+                        if m and m.get_name() == "MI_Lamp":
+                            c.set_material(i, dark)
+
+    def bullet(self, b, h, at, metres):
+        """held.py says a bullet went into one of them."""
+        gun = G.GUNS[b.name]
+        if self.hunt.hurt(h, H.damage(gun, metres, at[2] - h.at[2])):
+            self.say("", 0.)
+
+    # ---- what you can do
+    def leave(self, dt, tap):
+        me = self.feet()
+        for i, w in enumerate(self.ways):
+            lines = LL.PROMPTS[LL.PROMPTS.index("E   Ring for the lift") + 4 * i:][:4]
+            by = w.by(me, 2. if w.name == "lift" else 0.)
+            if w.state == "idle" and by and not self.swimming:
+                if tap and w.call():
+                    self.rung = 0.
+                    tap = False
+                    self.say(lines[1], 5.)
+                elif not self.said:
+                    self.say(lines[0], .05)
+            if w.state == "coming":                                    # it is slow, and it is loud
+                self.rung -= dt
+                if by:
+                    self.bar = 1. - w.left / w.COMES
+                if self.rung <= 0.:
+                    self.rung = 4.
+                    self.play_at("Bell", w.at)
+                    self.play_at("Winch", w.at)
+                    if self.hunt:
+                        self.hunt.noise(w.at, 60.)
+            said = w.tick(dt, me)
+            if w.state == "open" and w.aboard:
+                self.bar = w.aboard / w.board
+            if said == "out":
+                r = self.trip.end("out")
+                hand_in(r["met"])
+                return w.name
+            if said:
+                self.say(lines[2 if said == "here" else 3], 6.)
+                self.play_at("Bell", w.at, 1., .8)
+        return None
+
+    def bind(self, dt, heal, sprint):
+        t = self.trip
+        if heal and not self.binding:
+            if t.health >= 100.:
+                self.say("You are not hurt")
+            elif not t.bandages:
+                self.say("You have no bandages")
+            else:
+                self.binding = .001
+                self.play("Bandage", .7)
+        if self.binding:
+            self.binding = 0. if sprint or self.swimming else self.binding + dt
+            self.bar = self.binding / T.HEAL_TIME
+            self.say("Bandaging", .1)
+            if self.binding >= T.HEAL_TIME:
+                self.binding = 0.
+                t.heal()
+        elif t.health < 60. and t.bandages and not self.said:
+            self.say("H   Bandage yourself", .05)
+
+    def beside(self):
+        """What you are standing next to and facing that hasn't been searched, or None."""
+        x, y, z = self.feet()
+        yaw, best = math.radians(self.pc.get_control_rotation().yaw), None
+        for s in self.spots:
+            dx, dy = s.at[0] - x, s.at[1] - y
+            if s.done or abs(dx) > 2. or abs(dy) > 2. or not -1.1 < s.at[2] - z < 1.4:
+                continue
+            d = math.hypot(dx, dy)
+            facing = (dx * math.cos(yaw) + dy * math.sin(yaw)) / max(.3, d)
+            if d < 1.9 and (facing > .45 or d < .5) and (best is None or d - facing < best[0]):
+                best = (d - facing, s)
+        return best and best[1]
+
+    def rummage(self, dt, use):
+        s = None if self.swimming else self.beside()
+        if s is not self.spot:
+            self.spot, self.search = s, 0.
+        if not s:
+            return
+        if not use:
+            self.search = 0.
+            if not self.said or self.line == LL.PROMPTS[len(L.KINDS) + 1]:   # (the opening line gives way to the first thing you can do)
+                self.say("E   Search the " + s.kind, .05)
+            return
+        if self.search < 0.:                                           # just finished with it: let go of E first
+            return
+        before = self.search
+        self.search += dt
+        self.bar = min(1., self.search / s.seconds)
+        if int(before / .9) != int(self.search / .9) or not before:    # you can be heard doing it
+            self.play("Search_%d" % self.r.randrange(2), .6, self.r.uniform(.9, 1.1))
+            if self.hunt:
+                self.hunt.noise(s.at, s.loud)
+        if self.search < s.seconds:
+            return
+        self.search = -1.
+        if not s.inside:
+            s.done = True
+            self.say("Nothing in it", 2.)
+            return
+        took = False
+        for i in sorted(s.inside, key=lambda i: -L.WORTH[i]):
+            if i == L.BANDAGE and self.trip.bandages < T.CARRY:        # one you can use goes in your pocket
+                self.trip.bandages += 1
+            elif not self.trip.pack.add(i):
+                continue
+            s.inside.remove(i)
+            took = True
+            self.found = [[i, 4.5]] + self.found[:LL.FOUND - 1]
+        if took:
+            self.play("Take", .7, self.r.uniform(.95, 1.05))
+        s.done = not s.inside
+        if s.inside:
+            self.say("Your pack is full. Hold Tab and press a number to leave something", 5.)
+
+    def sort(self, down):
+        """Tab and a number puts one of something down where you stand."""
+        for k, (i, _) in zip(NUMBERS, self.trip.pack.rows(True)):
+            if self.pressed("drop" + k, down(k)):
+                self.trip.pack.items.remove(i)
+                me = self.feet()
+                here = next((s for s in self.spots if s.kind == L.LEFT and math.dist(s.at, me) < 1.5), None)
+                if not here:
+                    here = L.Spot(L.LEFT, me, 0, .6, 2., [])
+                    self.spots.append(here)
+                here.inside.append(i)
+                here.done = False
+                self.play("Take", .5, .8)
+                self.say("You left it behind", 2.)
+                return
+
+    def shop(self):
+        at = self.counter()
+        if not at:
+            return
+        said = self.trip.buy(at)
+        if said == "bought":
+            self.play("Coins", .8)
+        self.say({"bought": "Bought", "poor": "You can't afford that", "full": "You can't carry any more bandages" if at == "bandage" else "They have nothing bigger than your pack"}[said], 2.5)
+
+    def counter(self):
+        me = self.feet()
+        return next((k for k, at in SHOPS.get(self.name, {}).items() if math.hypot(at[0] - me[0], at[1] - me[1]) < 2.8 and abs(at[2] - me[2]) < 1.5), None)
+
+    # ---- the screen
+    def tint(self):
+        """Red at the edges when you are hit, and beating when you are nearly dead."""
+        low = max(0., 1. - self.trip.health / 40.) if self.under else 0.
+        if low and not self.dying:
+            self.beat -= 1. / 60.
+            if self.clock - getattr(self, "beaten", -9.) > 1.15 - .4 * low:
+                self.beaten = self.clock
+                self.play("Heart", .25 + .5 * low)
+        self.red = max(self.hurt, low * (.55 + .25 * math.sin(self.clock * 6.)))
+        ink = self.held.ink.get("Hurt")
+        if ink and self.red > .01:
+            ink.set_scalar_parameter_value("Faint", float(self.red))
+        if not self.under and not self.said and not self.trip.result:
+            at = self.counter()
+            if at == "bandage":
+                self.say("E   Buy a bandage, 8s", .05)
+            elif at:
+                bigger = self.trip.bigger()
+                self.say("They have nothing bigger than your pack" if not bigger else "E   Buy a bigger pack, 40s" if bigger[1] == 40 else "E   Buy the biggest pack, 110s", .05)
+        self.count()
+
+    def count(self):
+        """Works out once a frame what the panel's rows and numbers say."""
+        t, r = self.trip, self.trip.result
+        self.rows = r["rows"] if r else t.pack.rows(True) if self.under else []
+        self.total = (r["paid"] + r["sold"] if r["how"] == "out" else sum(L.WORTH[i] * n for i, n in r["rows"])) if r else t.pack.worth
+        self.figures = {**LL.digits("Sum", self.total), **LL.digits("Purse", t.kept["money"])}
+
+    def card(self, n):
+        """What one of loop_layout's cards shows: (whether it shows at all, slice of its picture, size or None, shift)."""
+        cell, size, shift, on = (0., 0., 1., 1.), None, (0., 0.), False
+        t, r, i = self.trip, self.trip.result, int(n[-1]) if n[-1].isdigit() else 0
+        if not hasattr(self, "figures"):
+            return False, cell, size, shift
+        if n == "Hurt":
+            on = self.red > .01
+        elif n in ("Wind", "WindBack"):
+            on = True
+            if n == "Wind":
+                k = max(.001, self.wind.left / 100.)
+                size, shift = (.270 * k, .006), (-.135 * (1. - k), 0.)
+        elif n == "Prompt":
+            on = self.said > 0. and self.line in LL.PROMPTS and not self.open
+            cell = LL.row(LL.PROMPTS.index(self.line), len(LL.PROMPTS)) if on else cell
+        elif n in ("Bar", "BarBack"):
+            on = self.bar is not None and not self.open
+            if n == "Bar" and on:
+                k = max(.001, min(1., self.bar))
+                size, shift = (.240 * k, .008), (-.120 * (1. - k), 0.)
+        elif n == "Exit2":
+            on = self.under
+            if on:
+                at, me = self.ways[1].at, self.feet()
+                shift = (HL.exit_mark(self.pc.get_control_rotation().yaw, at[0] - me[0], at[1] - me[1]), 0.)
+        elif n in ("Bandages", "BandagesN"):
+            on, cell = True, HL.digit(t.bandages if self.under else t.kept["bandages"]) if n[-1] == "N" else cell
+        elif n in self.figures:
+            on = self.figures[n] is not None and (self.open if n.startswith("Sum") else self.open or not self.under)
+            cell = HL.digit(self.figures[n] or 0)
+        elif n == "Purse":
+            on = self.open or not self.under
+        elif n.startswith("Found"):
+            on = i < len(self.found) and not self.open
+            cell = LL.row(self.found[i][0], len(LL.ITEMS)) if on else cell
+        elif self.open:                                                # the panel: your pack, or how the trip went
+            if n == "Panel":
+                on = True
+            elif n == "Title":
+                on, cell = True, LL.row({"out": 1, "dead": 2, "drowned": 3}[r["how"]] if r else 0, len(LL.TITLES))
+            elif n == "Sub":
+                on, cell = True, LL.row((1 if r["how"] == "out" else 2) if r else 0, len(LL.SUBS))
+            elif n == "SumWord":
+                on, cell = True, LL.row((4 if r["how"] == "out" else 5) if r else 3, len(LL.SUBS))
+            elif n == "Foot":
+                on, cell = bool(r), LL.row(6, len(LL.SUBS))
+            elif n in ("Room", "RoomBack"):
+                on = not r
+                if n == "Room" and on:
+                    k = max(.001, min(1., t.pack.used / t.pack.room))
+                    size, shift = (.400 * k, .010), (-.200 * (1. - k), 0.)
+            elif n.startswith("Row"):
+                on = i < len(self.rows)
+                cell = LL.row(self.rows[i][0], len(LL.ITEMS)) if on else cell
+            elif n.startswith("Key"):
+                on, cell = i < len(self.rows) and not r, HL.digit(i + 1)
+            elif n.startswith("Count"):
+                on = i < len(self.rows) and self.rows[i][1] > 1
+                cell = HL.digit(min(9, self.rows[i][1])) if on else cell
+            elif n.startswith("Want"):
+                on = bool((r["taken"] if r else getattr(t, "taken", [False] * 4))[i])
+                item, many = L.REQUESTS[i][:2]
+                got = i in r["met"] if r else t.pack.items.count(item) >= many
+                cell = LL.row(2 * i + got, 2 * len(LL.WANTS))
+        return on, cell, size, shift
+
+
+NUMBERS = ("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")

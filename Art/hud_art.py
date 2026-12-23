@@ -79,7 +79,7 @@ def draw():
 
 def overlay(path, st, save=None):
     im = Image.open(path).convert("RGBA"); W, H = im.size
-    for card in HL.CARDS:
+    for card in HL.BASE:
         n, pic = card[0], card[1]; cell, size, shift, fade = (0, 0, 1, 1), None, (0, 0), False
         if n == "Blood": k = st["health"] / 100; cell = (0, 0, k, 1); size = (card[4][0] * k, card[4][1]); shift = (-card[4][0] * (1 - k) / 2, 0)
         g = st.get("gun", "Rifle"); import guns as GU

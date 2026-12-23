@@ -7,6 +7,14 @@ You only need Unreal. No Visual Studio, nothing to compile.
 2. The street builds itself the first time, which takes a while. Wait for "Delvers is ready".
 3. Press Play. The menu opens in the square: choose a Delver, then Deploy goes straight underground. Or press M to close it, go down the stair in the middle of the square and stand in the lift. Then: mouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop. The river by the Minster is deep: WASD swims, Ctrl or C dives, and it will drown you if you stay in. Left mouse fires, right mouse aims, R loads, 1 to 9 pick a gun (rifle, turret rifle, coach gun, volley gun, harpoon, revolver, broomhandle, harmonica pistol, crank revolver), Q swaps back to the last one, X looks the gun over, F is your lantern, T shows what each shot did.
 
+### A trip down
+- Something hunts you by sound and sight. Creep, keep out of the light, or shoot it. Running, searching and shooting are all heard.
+- Hold E to search homes, crates and the dead. Hold Tab to see your pack, and press a number to leave something behind. H uses a bandage.
+- Running and jumping use stamina, the thin gold bar under your health.
+- To get out, press E at the lift or at the barge near the Minster, stay alive for 25 seconds until it comes, then get in.
+- Get out and you are paid for what you carried, more for anything asked for on the noticeboard. Die and you lose it, along with your bandages and any bigger pack.
+- Up top, press E at the apothecary's counter for bandages and at the outfitter's for a bigger pack. Your money is kept in `Saved/Delver.json`; delete that file to start again.
+
 If it goes wrong, the message says what to send. More detail is in `Docs/Vertical-slice.md`.
 
 ## The C++ code

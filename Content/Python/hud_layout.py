@@ -3,6 +3,8 @@ Screen places are (anchor x, anchor y) from -1 to 1, then an offset and a size m
 Rifle places are (forward, right, up, pitch, yaw, roll) from your eye, in cm and degrees."""
 import math
 
+import loop_layout
+
 
 def smooth(t):
     t = max(0., min(1., t))
@@ -123,6 +125,8 @@ CARDS = [("Vitals",      "Vitals",   (-1, -1), (.262, .098), (.460, .150), 0),
          ("SlotGun",     "Gun_Rifle", (-1, -1), (.555, .094), (.080, .025), 1),
          ("LampLit",     "LampLit",  (-1, -1), (.652, .098), (.096, .092), 1),
          ("Hint",        "Hint",     (0, 0),   (0., -.33),   (.300, .034), 0)]
+BASE = CARDS
+CARDS = BASE + loop_layout.CARDS                                       # the pack, prompts and what you found
 
 
 GUN_NAMES = 9                                                          # rows in the picture of gun names, in guns.ORDER

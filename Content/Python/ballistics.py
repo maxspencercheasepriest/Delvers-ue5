@@ -11,7 +11,7 @@ STEP = 1 / 240.
 WIDTH = .01155                                                 # .455 inch: two bullets touch when their middles come this close
 #            goes through up to (m), speed lost per cm (m/s), glances off below (degrees), what it sounds like
 STUFF = {"stone": (0., 0., 11., "Stone"), "iron": (0., 0., 24., "Metal"), "wood": (.16, 26., 5., "Wood"), "glass": (.05, 8., 0., "Glass"), "cloth": (.10, 3., 0., "Soft"),
-         "flesh": (.22, 14., 0., "Soft"), "earth": (0., 0., 7., "Soft"), "water": (0., 0., 6., "Soft")}
+         "flesh": (.22, 14., 0., "Soft"), "earth": (0., 0., 7., "Soft"), "water": (0., 0., 6., "Water")}
 KIND = {"Planks": "wood", "Panel": "wood", "Walnut": "wood", "GunWood": "wood", "Plate": "iron", "Corrugated": "iron", "Iron": "iron", "Gunmetal": "iron", "Brass": "iron", "Blued": "iron", "Bright": "iron", "OldBrass": "iron", "TurretArt": "iron", "HarmonicaArt": "iron", "Gilt": "iron",
         "Glass": "glass", "Pane": "glass", "Window": "glass", "Lamp": "glass", "Cloth": "cloth", "Canvas": "cloth", "Paper": "cloth", "Flesh": "flesh", "Growth": "flesh", "BoneWeb": "flesh", "BrickFlesh": "stone", "Earth": "earth", "IchorFluid": "water", "Water": "water"}
 

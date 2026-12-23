@@ -1,0 +1,50 @@
+"""Where the pack, the things you find and the prompts go on the screen, and every line of text they can show. Plain numbers and words, no Unreal.
+Art/loop_art.py draws each list as one picture with a row for each line; the game shows the row it wants. The cards are in the style of hud_layout.py."""
+import loot
+
+ITEMS = ["%s|%ds" % (name, worth) for name, worth in zip(loot.NAMES, loot.WORTH)]  # name on the left, worth on the right
+PROMPTS = ["E   Search the " + k for k in loot.KINDS + [loot.LEFT]] + [
+    "Search homes and crates, then get out alive", "Nothing in it", "Your pack is full. Hold Tab and press a number to leave something", "You left it behind",
+    "E   Ring for the lift", "The lift is coming. So is everything that heard it", "The lift is here. Get in", "The lift went up without you",
+    "E   Signal the barge", "The barge is making ready. Everything heard that", "The barge is ready. Stand by it", "The barge went without you",
+    "Bandaging", "You have no bandages", "H   Bandage yourself", "You are not hurt",
+    "E   Buy a bandage, 8s", "E   Buy a bigger pack, 40s", "E   Buy the biggest pack, 110s", "You can't afford that", "Bought", "You can't carry any more bandages", "They have nothing bigger than your pack"]
+TITLES = ["Your pack", "You got out alive", "You died down there", "You drowned"]
+SUBS = ["Press a number to leave one behind", "Handed over what was asked for and sold the rest", "Everything you were carrying is still down there", "Worth about", "Paid you", "Lost", "E   Carry on"]
+WANTS = loot.WANTS
+row = lambda i, n: (0., i / float(n), 1., 1. / n)                      # the slice of a picture that shows line i of n
+ROWS, FOUND = 9, 3
+_y = lambda i: .205 - i * .043
+
+#        name            picture     anchor    offset          size          draw order: as hud_layout.CARDS
+CARDS = [("Hurt",        "Hurt",     (0, 0),   (0., 0.),       (2.42, 1.02), -5),
+         ("WindBack",    "BarBack",  (-1, -1), (.302, .066),   (.276, .012), 1),   # stamina, under your health
+         ("Wind",        "Gold",     (-1, -1), (.302, .066),   (.270, .006), 2),
+         ("Prompt",      "Prompts",  (0, 0),   (0., -.245),    (.700, .038), 3),
+         ("BarBack",     "BarBack",  (0, 0),   (0., -.278),    (.246, .014), 3),
+         ("Bar",         "Gold",     (0, 0),   (0., -.278),    (.240, .008), 4),
+         ("Exit2",       "Diamond",  (0, 1),   (0., -.084),    (.024, .024), 1),
+         ("Bandages",    "Bandages", (-1, -1), (.750, .098),   (.084, .092), 0),
+         ("BandagesN",   "Digits",   (-1, -1), (.774, .076),   (.021, .034), 2),
+         ("Purse",       "Purse",    (1, 1),   (-.112, -.112), (.180, .052), 0)] \
+    + [("Purse%d" % i,   "Digits",   (1, 1),   (-.062 - i * .019, -.112), (.021, .034), 2) for i in range(4)] \
+    + [("Found%d" % i,   "Items",    (1, 0),   (-.225, -.060 - i * .040), (.400, .036), 3) for i in range(FOUND)] \
+    + [("Panel",         "Panel",    (0, 0),   (0., .020),     (.900, .760), 10),
+       ("Title",         "Titles",   (0, 0),   (0., .335),     (.700, .062), 12),
+       ("Sub",           "Subs",     (0, 0),   (0., .283),     (.640, .036), 12),
+       ("RoomBack",      "BarBack",  (0, 0),   (-.190, -.196), (.406, .016), 12),
+       ("Room",          "Gold",     (0, 0),   (-.190, -.196), (.400, .010), 13),
+       ("SumWord",       "Subs",     (0, 0),   (-.130, -.250), (.640, .036), 12),
+       ("Foot",          "Subs",     (0, 0),   (0., -.315),    (.640, .036), 12)] \
+    + [("Sum%d" % i,     "Digits",   (0, 0),   (.085 - i * .022, -.250), (.024, .039), 13) for i in range(4)] \
+    + [("Key%d" % i,     "Digits",   (0, 0),   (-.405, _y(i)), (.017, .0275), 13) for i in range(ROWS)] \
+    + [("Row%d" % i,     "Items",    (0, 0),   (-.190, _y(i)), (.400, .036), 12) for i in range(ROWS)] \
+    + [("Count%d" % i,   "Digits",   (0, 0),   (.030, _y(i)),  (.018, .029), 13) for i in range(ROWS)] \
+    + [("Want%d" % i,    "Wants",    (0, 0),   (.240, .150 - i * .062), (.360, .036), 12) for i in range(4)]
+NAMES = {c[0] for c in CARDS}
+
+
+def digits(name, number, most=4):
+    """What the cards name0 (units), name1 (tens)... show: {card: digit or None}."""
+    number = max(0, min(10 ** most - 1, int(number)))
+    return {"%s%d" % (name, i): (number // 10 ** i) % 10 if i == 0 or number >= 10 ** i else None for i in range(most)}

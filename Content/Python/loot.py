@@ -1,0 +1,120 @@
+"""What people left behind, where it is, and who wants it back. The table is Core/DelveLoot.h's. Plain numbers, no Unreal; places are metres."""
+import math
+import random
+
+HOMES, PUB, SHOPS, WORKS, PIT, CATHEDRAL, GRAVEYARD, CANAL = (1 << i for i in range(8))
+#        name                      worth (shillings), room in the pack, rattle (metres on every step), where
+LOOT = [("Tin of beef",             4,  .5,  .4, HOMES | PUB | SHOPS), ("Bottle of brandy",       12,  .5,  .9, HOMES | PUB), ("Tin of tea",               9, .25,  .2, HOMES | SHOPS),
+        ("Sack of flour",           7,  2.,  0., SHOPS | PUB), ("Jar of honey",           10,  .5,  .5, HOMES | SHOPS), ("Bag of salt",              6,  1.,  0., HOMES | PUB | SHOPS),
+        ("Bottle of laudanum",     14, .25,  .5, HOMES | SHOPS), ("Clean bandage",           5, .25,  0., HOMES | SHOPS | CATHEDRAL), ("Surgeon's case",          45, 1.5,  .8, SHOPS | CATHEDRAL),
+        ("Wedding ring",           20,  .1,  0., HOMES | GRAVEYARD), ("Pocket watch",           24,  .1,  .3, HOMES | PUB | WORKS), ("String of pearls",        60,  .1,  .1, HOMES | CATHEDRAL),
+        ("Silver spoon",            8,  .1,  .5, HOMES | PUB), ("Gold sovereign",         25,  .1,  .3, HOMES | PUB | CANAL), ("Mourning brooch",         30,  .1,  0., HOMES | GRAVEYARD),
+        ("Family photograph",       2,  .1,  0., HOMES), ("Bundle of letters",       2,  .1,  0., HOMES | PUB), ("Child's toy",              3, .25,  .3, HOMES),
+        ("Parish register",        35,  1.,  0., CATHEDRAL), ("Silver chalice",         70,  .5,  .6, CATHEDRAL), ("Altar candlestick",       28,  1.,  .5, CATHEDRAL),
+        ("Relic",                 160,  1.,  0., CATHEDRAL | GRAVEYARD), ("Coil of good rope",       6,  1.,  0., WORKS | PIT | CANAL), ("Lantern glass",            7, .25,  .7, WORKS | SHOPS | HOMES),
+        ("Box of cartridges",      11,  .5,  .5, SHOPS | WORKS | PIT), ("Lathe tool",             16,  .5,  .6, WORKS), ("Pressure gauge",          18,  .5,  .3, WORKS | PIT),
+        ("Engine drawings",        55, .25,  0., WORKS), ("Surveyor's map",         40,  .1,  0., WORKS | PIT | SHOPS), ("Dead delver's tag",       15,  .1,  .1, PIT | WORKS | CANAL | GRAVEYARD),
+        ("Flask of ichor",         30,  .5,  .5, CANAL | PIT | WORKS), ("Red-veined ichor",       85,  1.,  0., PIT | CATHEDRAL), ("Cutting of the growth",   95,  1.,  0., CATHEDRAL | PIT | HOMES),
+        ("Sealed strongbox",      140,  4., 1.5, SHOPS | WORKS)]
+NAMES = [l[0] for l in LOOT]
+WORTH, ROOM, RATTLE, WHERE = ([l[k] for l in LOOT] for k in (1, 2, 3, 4))
+BANDAGE = NAMES.index("Clean bandage")
+#            what, how many, pays, reputation: the four on the noticeboard (Art/Menu/src/requests.html), in its order
+REQUESTS = [(NAMES.index("Family photograph"), 1, 19, 6), (NAMES.index("Flask of ichor"), 2, 91, 2), (NAMES.index("Tin of beef"), 3, 19, 2), (NAMES.index("Pressure gauge"), 1, 29, 2)]
+WANTS = ["A family photograph", "Two flasks of ichor", "Three tins of beef", "A pressure gauge"]
+#            what you would call it, seconds to go through, how far the noise carries, how many things it can hold, where it counts as if not by where it stands
+SEARCH = {"Wardrobe": ("wardrobe", 2.4, 7., 3, None), "Suitcase_Open": ("suitcase", 1.4, 3., 2, HOMES), "Bed_Iron": ("bed", 1.8, 4., 2, HOMES), "Table": ("table", 1.2, 3., 2, None), "Pram": ("pram", 1.4, 4., 1, HOMES),
+          "Crate": ("crate", 2.8, 11., 2, None), "Barrel": ("barrel", 2.2, 9., 1, None), "Workbench": ("workbench", 2., 7., 2, None), "Tools_Dropped": ("tools", 1.4, 6., 1, None), "Coal_Bin": ("coal bin", 2.4, 9., 1, None),
+          "Minecart": ("minecart", 2.4, 9., 2, None), "Tomb": ("tomb", 4., 14., 2, None), "Altar": ("altar", 2.6, 4., 3, None), "Bar": ("bar", 2.4, 6., 3, PUB), "Counter": ("counter", 2., 5., 3, SHOPS), "Machine_Lathe": ("lathe", 2., 7., 2, None)}
+KINDS = sorted({s[0] for s in SEARCH.values()})
+LEFT = "things you left"                                               # what you put down is a place to search too
+
+
+def place(x, y, z):
+    """What part of the underground somewhere is."""
+    if x < -9.:
+        return PIT if z < -3. else WORKS
+    if x > 80.:
+        return CATHEDRAL if x > 84. and -18.5 < y < 8.5 else GRAVEYARD
+    if 54. < x < 66. and z < 3.:
+        return CANAL
+    if x < 12. and y < -5. and z < 3.:
+        return PUB
+    return HOMES if y < -5. or y > 5. or x > 66. else SHOPS            # crates in the road fell off somebody's cart
+
+
+def pick(where, r):
+    """Dear things are rarer."""
+    can = [i for i in range(len(LOOT)) if WHERE[i] & where]
+    return r.choices(can, [1. / (6 + WORTH[i]) for i in can])[0]
+
+
+class Spot:
+    """Somewhere to search."""
+    def __init__(self, kind, at, where, seconds, loud, inside):
+        self.kind, self.at, self.where, self.seconds, self.loud, self.inside, self.done = kind, at, where, seconds, loud, inside, False
+
+
+def spots(layout, sound):
+    """Everything in a layout file that can be searched and that you can stand beside."""
+    out = []
+    with open(layout) as f:
+        for line in f:
+            q = line.split("\t")
+            if q[0] != "mesh" or q[1] not in SEARCH:
+                continue
+            kind, seconds, loud, _, where = SEARCH[q[1]]
+            at = tuple(float(v) / 100. for v in q[2:5])
+            n = sound.nearest(at, 2.6)
+            if n is None or math.hypot(sound.at[n][0] - at[0], sound.at[n][1] - at[1]) > 2. or abs(sound.at[n][2] - at[2]) > 1.3:
+                continue
+            here = Spot(kind, at, where or place(*at), seconds, loud, [])
+            if all(math.dist(here.at, o.at) > .9 for o in out):       # a stack of crates is one thing to search
+                here.most = SEARCH[q[1]][3]
+                out.append(here)
+    return out
+
+
+def fill(places, taken, r):
+    """Puts things in them for one trip. Whatever you have been asked for is always down there somewhere, with one to spare."""
+    for s in places:
+        s.inside, s.done = [pick(s.where, r) for _ in range(s.most) if r.random() < .55], False
+    for (item, many, _, _), on in zip(REQUESTS, taken):
+        if not on:
+            continue
+        able = [s for s in places if s.where & WHERE[item]]
+        short = many + 1 - sum(s.inside.count(item) for s in places)
+        for s in r.sample(able, min(len(able), max(0, short))):
+            s.inside.append(item)
+
+
+class Pack:
+    """What you carry slows nothing, but it does make noise."""
+    def __init__(self, room=12.):
+        self.room, self.items = room, []
+
+    used = property(lambda self: sum(ROOM[i] for i in self.items))
+    rattle = property(lambda self: min(5., .25 * sum(RATTLE[i] for i in self.items)))
+    worth = property(lambda self: sum(WORTH[i] for i in self.items))
+
+    def add(self, i):
+        if self.used + ROOM[i] > self.room + .001:
+            return False
+        self.items.append(i)
+        return True
+
+    def rows(self, bulky=False):
+        """[(thing, how many)], dearest first, or whatever takes up the most room first."""
+        return sorted(((i, self.items.count(i)) for i in set(self.items)), key=lambda q: (-(ROOM if bulky else WORTH)[q[0]] * q[1], q[0]))
+
+
+def settle(items, taken):
+    """What a trip pays: (from requests, from selling the rest, reputation, which requests were met)."""
+    left, paid, renown, met = list(items), 0, 0, []
+    for k, ((item, many, pays, thanks), on) in enumerate(zip(REQUESTS, taken)):
+        if on and left.count(item) >= many:
+            for _ in range(many):
+                left.remove(item)
+            paid, renown = paid + pays, renown + thanks
+            met.append(k)
+    return paid, sum(WORTH[i] for i in left), renown, met

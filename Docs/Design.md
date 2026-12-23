@@ -26,7 +26,7 @@ A run is one trip: prepare, go down, find what you came for, get out alive.
 First version is in the game: `Content/Python/menu.py`, with Unreal's mannequins standing in the real square until our own models exist. It opens when you
 press Play, and on M. Panels are drawn from `Art/Menu/src` by `Art/menu_art.py`. Your choices are kept in `Saved/Menu.json`. It moves to C++ with the rest.
 Works: choosing a Delver, switching to a Scrapper, taking and putting back requests, Deploy, Exit. Does nothing yet: Loadout, Stash, Traders, Factions, Settings, buying a Delver.
-Requests are not tracked in the field yet. `Menu_Music.wav` in `Art/Sounds` will play and loop here.
+Requests you take are tracked in your pack (Tab) and paid when you get out. `Menu_Music.wav` in `Art/Sounds` will play and loop here.
 - **Main menu:** who is going down, the requests taken, the kit, and Deploy.
 - **Choose your first Delver:** Baker, Marine or Explorer.
 - **Delvers:** who you can send, with experience, traits and scars, plus who is still locked and the free Scrapper.
@@ -68,6 +68,13 @@ Rules in `Core/DelveMind.h`. Each one has its own curiosity, patience and boldne
 Table and generator in `Core/DelveLoot.h`: 34 things, from tins of beef to relics, each with where it is found, what it is worth, how much room it takes,
 how much it rattles and who on the surface wants it. Four requests a week, harder ones as your reputation grows. Requests always beat the market price.
 Family things are worth almost nothing to anyone else, and earn the most goodwill.
+
+## The loop in the game now
+Python, played in the editor. `hollowed.py`, `loot.py`, `trip.py` and `sound_map.py` hold the rules and need no Unreal; `loop.py` joins them to it.
+- One Hollowed to start with in each quarter of the map, up to four. 130 health; a blow takes about 26 of your 100.
+- Two ways out: the lift and the barge. 25 seconds to come, and the bell carries 60 m. Each waits 40 seconds.
+- Checked by `Scripts/test_loop.py` (rules on the real map) and `Scripts/test_play.py` (a whole trip against a stand-in for Unreal).
+- **Slow to load means it hits harder.** Load times and damage are at the top of each gun in `guns.py`. The volley gun is loaded a barrel at a time.
 
 ## First playable (single player, needs Visual Studio's C++ tools)
 One gun in the hands, one Hollowed, lamps to put out, six kinds of loot, one request, the lift out. Players and Hollowed use Unreal's mannequin until

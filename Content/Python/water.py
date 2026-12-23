@@ -14,6 +14,17 @@ CHOKE = 12.                                                            # health 
 DEAD = 2.6                                                             # seconds in the dark before you are back at the start
 
 
+def struck(name, a, b):
+    """Where a bullet going from a to b (metres) meets the river: metres from a, or None. The river itself is nothing to bump into, so it has to be asked."""
+    r = RIVERS.get(name)
+    top = r["top"] / 100. if r else 0.
+    if not r or not a[2] > top >= b[2]:
+        return None
+    k = (a[2] - top) / (a[2] - b[2])
+    x, y = (a[0] + (b[0] - a[0]) * k) * 100., (a[1] + (b[1] - a[1]) * k) * 100.
+    return k * math.dist(a, b) if r["x"][0] < x < r["x"][1] and r["y"][0] < y < r["y"][1] else None
+
+
 class Swimmer:
     def __init__(self, name):
         self.river = RIVERS.get(name)

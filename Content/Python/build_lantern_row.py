@@ -346,6 +346,8 @@ def screen_materials():
     for n, t in (("MI_Panel", "T_Menu_Glow"), ("MI_Pointer", "T_Menu_Cursor"), ("MI_Glow", "T_Menu_Glow")):
         make(n, h, {"Mask": "T_Hud_White"}, {"Faint": .10 if n == "MI_Glow" else 1.}, menu={"Picture": t})
     make("MI_Smoke", x, {"Picture": "T_Fx_Smoke"}, {"Glow": .035})
+    make("MI_Spout", x, {"Picture": "T_Fx_Spout"}, {"Glow": .10})
+    make("MI_Ripple", x, {"Picture": "T_Fx_Ripple"}, {"Glow": .07})
     make("MI_Flash", x, {"Picture": "T_Fx_Flash"}, {"Glow": 40.})
 
 
@@ -413,6 +415,70 @@ def menu(spawn, name):
         a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
 
 
+def moves():
+    """What Unreal's people do when they stand, walk and run: the three animations' names, or "" for any there isn't."""
+    for home in ("/Game/Characters/Mannequins", "/Engine/Tutorial/SubEditors/TutorialAssets/Character"):
+        have = {a.split(".")[-1]: a for a in EAL.list_assets(home, True, False)} if EAL.does_directory_exist(home) else {}
+        if home.startswith("/Game") and not any(n.startswith("SKM_Manny") for n in have):
+            continue
+        def pick(exact, *words):
+            able = sorted((n for n in have if any(w in n for w in words) and n.startswith(("MM_", "MF_", "Tutorial_")) and not any(w in n for w in ("Aim", "Pistol", "Rifle", "Jump", "Start", "Stop", "Montage", "Pose", "BS_", "Bwd", "Left", "Right"))), key=lambda n: ("Fwd" not in n, not n.startswith("MM_"), len(n)))
+            for n in [n for n in exact if n in have] + able:
+                a = EAL.load_asset(have[n])
+                if isinstance(a, unreal.AnimSequence):
+                    return have[n]
+            return ""
+        return pick(("MM_Idle", "MF_Idle", "MM_Unarmed_Idle_Ready", "Tutorial_Idle"), "Idle"), pick(("MM_Walk_Fwd", "MF_Unarmed_Walk_Fwd", "MM_Unarmed_Walk_Fwd", "MF_Walk_Fwd", "Tutorial_Walk_Fwd"), "Walk"), pick(("MM_Run_Fwd", "MF_Unarmed_Jog_Fwd", "MM_Unarmed_Jog_Fwd", "MF_Run_Fwd", "Tutorial_Run_Fwd"), "Jog", "Run")
+    return "", "", ""
+
+
+def hollowed(spawn):
+    """What hunts you, parked out of sight until loop.py wants it. Unreal's own mannequin, thin, tall and wet black, until there is a proper model."""
+    P, E = unreal.MaterialProperty, unreal
+    m = new_material("M_Hollowed")
+    m.set_editor_property("used_with_skeletal_mesh", True)
+    skin = MEL.create_material_expression(m, E.MaterialExpressionConstant3Vector, -400, 0)
+    skin.set_editor_property("constant", unreal.LinearColor(.045, .034, .032, 1))
+    MEL.connect_material_property(skin, "", P.MP_BASE_COLOR)
+    wet = MEL.create_material_expression(m, E.MaterialExpressionConstant, -400, 200)
+    wet.set_editor_property("r", .3)
+    MEL.connect_material_property(wet, "", P.MP_ROUGHNESS)
+    MEL.recompile_material(m)
+    EAL.save_loaded_asset(m)
+    man, _, still = mannequins()
+    does = moves() if man else ("", "", "")
+    for i in range(4):
+        a = spawn(unreal.SkeletalMeshActor if man else unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Hollowed_%d" % i, "Hollowed")
+        a.set_editor_property("tags", ["KitBuilt", "Hollowed%d" % i, "Hollowed"] + [d or "none" for d in does])   # loop.py reads the names of the animations from here
+        a.set_editor_property("hidden", True)
+        c = a.skeletal_mesh_component if man else a.static_mesh_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        ghost(c)
+        if man:
+            c.set_skinned_asset_and_update(man)
+            c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+            if still:
+                c.override_animation_data(still, True, True, .7 * i, 1.)
+            for k in range(c.get_num_materials()):
+                c.set_material(k, m)
+            a.set_actor_scale3d(unreal.Vector(.88, .88, 1.07))
+        else:
+            c.set_static_mesh(EAL.load_asset("/Engine/BasicShapes/Cylinder"))
+            c.set_material(0, m)
+            a.set_actor_scale3d(unreal.Vector(.42, .42, 1.8))
+
+
+def hearing():
+    """How a sound out in the world fades with distance and comes from the right side."""
+    path = f"{KIT}/Sounds/ATT_Near"
+    a = EAL.load_asset(path) if EAL.does_asset_exist(path) else tools.create_asset("ATT_Near", KIT + "/Sounds", unreal.SoundAttenuation, unreal.SoundAttenuationFactory())
+    s = a.get_editor_property("attenuation")
+    s.set_editor_property("falloff_distance", 3200.)
+    s.set_editor_property("attenuation_shape_extents", unreal.Vector(250., 0., 0.))
+    a.set_editor_property("attenuation", s)
+    EAL.save_loaded_asset(a)
+
+
 def held(spawn):
     """Everything you hold or see on the screen, parked out of sight under the map until you press Play (see held.py)."""
     def tag(a, name):
@@ -449,6 +515,9 @@ def held(spawn):
         attempt("The light " + q[0], lamp, *q)
     for i in range(10):
         model("Dust%d" % i, "Hud_Card", "MI_Smoke", 1, False)
+    for i in range(12):
+        attempt("A splash", model, "Spout%d" % i, "Hud_Card", "MI_Spout", 2, False)
+        attempt("A ripple", model, "Ripple%d" % i, "Hud_Card", "MI_Ripple", 1, False)
     def hole(i):
         d = tag(spawn(unreal.DecalActor, away, None, "Held_Hole%d" % i, "Held"), "Hole%d" % i).decal
         d.set_editor_property("decal_size", unreal.Vector(6, 5, 5))
@@ -677,6 +746,8 @@ def level(layout, MAP, start, facing, daylight):
         s.set_editor_property(k, v)
     pp.set_editor_property("settings", s)
     attempt("The guns and display in " + layout, held, spawn)
+    if layout == "lantern_row":
+        attempt("What hunts you", hollowed, spawn)
     attempt("The menu in " + layout, menu, spawn, MAP.split("/")[-1])
     if not les.save_current_level():
         raise RuntimeError("The level could not be saved.")
@@ -696,6 +767,7 @@ def build():
         task.enter_progress_frame(1, "Materials")
         instances(*masters())
         attempt("The river", river_material)
+        attempt("How far sounds carry", hearing)
         attempt("The display's materials", screen_materials)
         for step in meshes():
             task.enter_progress_frame(1, step)

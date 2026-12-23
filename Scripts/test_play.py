@@ -1,0 +1,131 @@
+"""Plays the real game code against a stand-in for Unreal: the menu, down in the lift, searching, fighting, dying, drowning and getting out.
+It can't say how anything looks, only that nothing falls over and that the rules hold together.  python3 Scripts/test_play.py"""
+import json, math, os, shutil, sys, tempfile, types
+from unittest.mock import MagicMock
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, "Content", "Python"))
+HOME = tempfile.mkdtemp(); [os.symlink(os.path.join(ROOT, d), os.path.join(HOME, d)) for d in ("Art", "Content")]
+n = [0, 0]
+def ok(name, good, note=""): n[0] += 1; n[1] += not good; print(("ok    " if good else "FAIL  ") + name, note)
+class V:
+    def __init__(s, x=0., y=0., z=0.): s.x, s.y, s.z = float(x), float(y), float(z)
+    def __add__(s, o): return V(s.x + o.x, s.y + o.y, s.z + o.z)
+    def __sub__(s, o): return V(s.x - o.x, s.y - o.y, s.z - o.z)
+    def __mul__(s, k): return V(s.x * k, s.y * k, s.z * k)
+    def dot(s, o): return s.x * o.x + s.y * o.y + s.z * o.z
+    def length(s): return math.sqrt(s.dot(s))
+class Rot:
+    def __init__(s, roll=0., pitch=0., yaw=0.): s.roll, s.pitch, s.yaw = float(roll), float(pitch), float(yaw)
+def axes(r):
+    p, y = math.radians(r.pitch), math.radians(r.yaw); f = V(math.cos(p) * math.cos(y), math.cos(p) * math.sin(y), math.sin(p)); s = V(-math.sin(y), math.cos(y)); return f, s, V(-math.sin(p) * math.cos(y), -math.sin(p) * math.sin(y), math.cos(p))
+class Comp(MagicMock):
+    def _get_child_mock(s, **k): return MagicMock(**k)
+class Actor:
+    """Only the calls the game may make on an actor: anything misspelt raises."""
+    def __init__(s, tags=(), at=None): s.tags, s.at, s.rot, s.hidden, s.scale = list(tags), at or V(), Rot(), True, V(1, 1, 1); s.static_mesh_component, s.skeletal_mesh_component, s.point_light_component = MagicMock(), MagicMock(), MagicMock()
+    def get_editor_property(s, k): return {"tags": s.tags}[k]
+    def set_actor_hidden_in_game(s, v): assert v in (True, False); s.hidden = bool(v)
+    def set_actor_enable_collision(s, v): pass
+    def get_actor_scale3d(s): return s.scale
+    def set_actor_scale3d(s, v): assert all(math.isfinite(c) for c in (v.x, v.y, v.z)); s.scale = v
+    def get_actor_location(s): return V(s.at.x, s.at.y, s.at.z)
+    def set_actor_location(s, v, a, b): assert all(math.isfinite(c) for c in (v.x, v.y, v.z)); s.at = V(v.x, v.y, v.z)
+    def set_actor_location_and_rotation(s, v, r, a, b): s.set_actor_location(v, a, b); s.rot = r
+    def set_actor_relative_location(s, v, a, b): assert math.isfinite(v.x + v.y + v.z)
+    def set_actor_relative_rotation(s, r, a, b): pass
+    def attach_to_actor(s, *a): pass
+    def actor_has_tag(s, t): return t in s.tags
+class Character(Actor):
+    def __init__(s, at):
+        super().__init__(at=at); s.v, s.half, s.want, s.speed, s.props = V(), 88., V(), 340., {"movement_mode": 1}; s.capsule_component = MagicMock(); s.capsule_component.get_scaled_capsule_half_height = lambda: s.half
+        m = s.move = MagicMock(); m.is_falling = lambda: False; m.get_editor_property = lambda k: s.props.get(k, MagicMock()); m.set_editor_property = lambda k, v: s.props.__setitem__(k, v)
+    def get_editor_property(s, k): return s.move if k == "character_movement" else super().get_editor_property(k)
+    def set_editor_property(s, k, v): pass
+    def get_velocity(s): return s.v
+    def add_movement_input(s, d, k): s.want = s.want + d * k
+    def crouch(s): pass
+    def un_crouch(s): pass
+    def jump(s): pass
+    def stop_jumping(s): pass
+U = types.ModuleType("unreal"); g = types.SimpleNamespace(level="Surface", keys=set(), pawn=None, look=Rot(), actors=[], opened=None, ground=lambda x, y, z: 0., wall=None, sounds=[], prints=[], fade=0.)
+class Paths:
+    project_dir = staticmethod(lambda: HOME); convert_relative_path_to_full = staticmethod(lambda p: p)
+class Hit:
+    def __init__(s, d, at, face): s.t = (True, False, 0., d, at, at, face, face, None, None, MagicMock(), "None", "None", 0, 0, 0, at, at)
+    def to_tuple(s): return s.t
+class SystemLibrary:
+    @staticmethod
+    def line_trace_single(w, a, b, *q):
+        assert len(q) == 5; L = (b - a).length(); h = g.ground(a.x / 100., a.y / 100., a.z / 100.)
+        if L < 1e-6: return None
+        if a.z > (h if h is not None else 1e9) * 100. >= b.z: k = (a.z - h * 100.) / (a.z - b.z); return Hit(k * L, a + (b - a) * k, V(0, 0, 1))
+        return None
+    print_string = staticmethod(lambda w, t, *a: g.prints.append(t)); get_engine_version = staticmethod(lambda: "stand-in"); get_command_line = staticmethod(lambda: ""); quit_game = staticmethod(lambda *a: None)
+class MathLibrary:
+    get_forward_vector = staticmethod(lambda r: axes(r)[0]); get_right_vector = staticmethod(lambda r: axes(r)[1]); get_up_vector = staticmethod(lambda r: axes(r)[2])
+    make_rot_from_x = staticmethod(lambda v: Rot(0, math.degrees(math.atan2(v.z, math.hypot(v.x, v.y))), math.degrees(math.atan2(v.y, v.x)))); make_rot_from_xz = staticmethod(lambda x, z: Rot()); make_rot_from_yz = staticmethod(lambda y, z: Rot())
+class Cam:
+    get_camera_rotation = staticmethod(lambda: g.look); get_camera_location = staticmethod(lambda: g.pawn.at + V(0, 0, 74)); set_editor_property = staticmethod(lambda *a: None)
+    @staticmethod
+    def set_manual_camera_fade(k, c, a): g.fade = k
+class PC:
+    get_controlled_pawn = staticmethod(lambda: g.pawn); is_input_key_down = staticmethod(lambda k: k.name in g.keys); get_input_mouse_delta = staticmethod(lambda: (0., 0.)); get_control_rotation = staticmethod(lambda: Rot(0., g.look.pitch, g.look.yaw)); get_viewport_size = staticmethod(lambda: (1600, 900)); set_view_target_with_blend = staticmethod(lambda *a: None)
+    @staticmethod
+    def set_control_rotation(r): g.look = r
+    @staticmethod
+    def deproject_screen_position_to_world(x, y): f, _, u = axes(g.look); return V(), f + u * (9 / 16.)
+class Gameplay:
+    get_player_controller = staticmethod(lambda w, i: PC); get_player_camera_manager = staticmethod(lambda w, i: Cam); get_all_actors_with_tag = staticmethod(lambda w, t: [a for a in g.actors if t in a.tags]); get_all_actors_of_class = staticmethod(lambda w, c: [a for a in g.actors if c.__name__ in a.tags]); get_current_level_name = staticmethod(lambda w, b: g.level)
+    spawn_sound2d = staticmethod(lambda *a: MagicMock()); play_sound2d = staticmethod(lambda w, s, v=1., p=1.: g.sounds.append(s)); play_sound_at_location = staticmethod(lambda w, s, at, r, v, p, t, att: g.sounds.append(s))
+    @staticmethod
+    def open_level(w, name): g.opened = name.split("/")[-1]
+class Key:
+    def import_text(s, t): s.name = t
+U.Paths, U.SystemLibrary, U.MathLibrary, U.GameplayStatics, U.Key, U.Vector, U.Rotator, U.Character, U.Actor = Paths, SystemLibrary, MathLibrary, Gameplay, Key, V, Rot, Character, Actor
+class PointLight(Actor): pass
+class StaticMeshActor(Actor): pass
+U.PointLight, U.StaticMeshActor, U.LinearColor, U.load_asset, U.is_editor, U.log_error = PointLight, StaticMeshActor, (lambda *a: a), (lambda p: p), (lambda: False), (lambda t: None)
+for k in ("AttachmentRule", "TraceTypeQuery", "DrawDebugTrace", "MovementMode", "PropertyAccessChangeNotifyMode", "EditorDialog", "AppMsgType", "QuitPreference"): setattr(U, k, MagicMock())
+sys.modules["unreal"] = U
+import guns as G, hud_layout as HL, hollowed as H, loop as LOOP, loot as L, trip as T, init_unreal as I
+def level(name):
+    """What build_lantern_row.py leaves in a map."""
+    g.level, g.opened, g.sounds, g.fade, g.actors = name, None, [], 0., []; held = list(G.meshes()) + ["Stuck%d" % i for i in range(6)] + ["Hud_" + c[0] for c in HL.CARDS] + ["Smoke", "Flash", "Lamp", "FlashLight"] + ["Dust%d" % i for i in range(10)] + ["Hole%d" % i for i in range(48)] + [k % i for i in range(12) for k in ("Spout%d", "Ripple%d")]
+    g.actors = [Actor(["KitBuilt", h, "Held"]) for h in held] + [Actor(["KitBuilt", "Card%d" % i if i < 10 else k, "Menu"]) for i, k in enumerate(["x"] * 10 + ["CardGlow", "CardPointer", "Camera", "Man0", "Man1", "Man2", "Key0", "Key1", "Key2", "Rim"])]
+    if name == "LanternRow": g.actors += [Actor(["KitBuilt", "Hollowed%d" % i, "Hollowed", "/a/Idle", "/a/Walk", "/a/Run"]) for i in range(4)]
+    g.pawn = Character(V(-300, 40, 90) if name == "LanternRow" else V(-800, -200, 90)); g.look = Rot()
+WORLD = MagicMock(); W = I.walker
+def run(seconds, *keys, dt=1 / 30., until=None):
+    """Holds these keys down for a while, moving the body as Unreal would."""
+    g.keys = set(keys); k = 0
+    while k * dt < seconds and not (until and until()):
+        k += 1; g.pawn.want = V(); W.tick(WORLD, dt)
+        if g.opened: name = g.opened; level(name); return name
+        w = g.pawn.want; far = w.length(); s = g.pawn.props.get("max_walk_speed", 340.); g.pawn.v = w * (s / far) if far > .01 else V(); g.pawn.at = g.pawn.at + g.pawn.v * dt
+    g.keys = set(); return None
+def put(x, y, z, yaw=0.): g.pawn.at = V(x * 100, y * 100, z * 100 + 88); g.look = Rot(0, 0, yaw)
+def broke(): return W.loop is False or W.held is False or W.river is False
+def down():
+    os.makedirs(os.path.join(HOME, "Saved"), exist_ok=True); json.dump({"own": "baker", "who": "baker", "taken": [True, True, False, False]}, open(os.path.join(HOME, "Saved", "Menu.json"), "w")); level("LanternRow"); run(20, until=lambda: W.loop and W.loop.hunt); m = LOOP.SOUND["map"]; g.ground = lambda x, y, z: None if 56.3 < x < 63.7 and z < 5 else (lambda k: m.at[k][2] if k is not None and m.at[k][2] < z else None)(m.nearest((x, y, z), 2.)); return W.loop
+def errors(): p = os.path.join(HOME, "Saved", "LanternRow-error.txt"); return open(p).read()[-1500:] if os.path.exists(p) else ""
+if __name__ == "__main__":
+    level("Surface"); W.asked = True; run(1); ok("the square works", not broke(), errors()); q = W.loop; ok("nothing hunts you up top", q and not q.under and not q.bodies)
+    q = down(); ok("the underground is ready", q and q.hunt and len(q.hunt.all) == 4 and not broke(), errors())
+    if broke(): sys.exit(1)
+    for h in q.hunt.all: h.at = (-20. - h.i, 0., 0.); h.mind.think = lambda *a, h=h: H.Intent(h.at)  # out of the way, and asleep
+    s = next(s for s in q.spots if s.inside and s.kind == "crate"); want = len(s.inside); put(s.at[0] - 1.1, s.at[1], s.at[2]); run(.3); ok("you are told what you can search", q.line == "E   Search the crate"); run(s.seconds + .5, "E"); ok("searching fills your pack", len(q.trip.pack.items) + q.trip.bandages - 2 == want and s.done, str(q.trip.pack.items)); run(.2); ok("and says what you found", q.found)
+    q.trip.pack.items = [L.NAMES.index("Sealed strongbox")] * 3; s = next(s for s in q.spots if not s.done and s.kind == "crate"); s.inside = [L.NAMES.index("Sack of flour")]; put(s.at[0] - 1.1, s.at[1], s.at[2]); run(s.seconds + .5, "E"); ok("a full pack takes no more", s.inside and not s.done and "full" in q.line); run(.2, "Tab"); ok("Tab opens it", q.open); was = W.held.want; run(.2, "Tab", "One"); ok("a number leaves something behind, without changing gun", len(q.trip.pack.items) == 2 and W.held.want == was); run(.2)
+    left = q.spots[-1]; ok("and you can pick it up again", left.kind == L.LEFT and len(left.inside) == 1)
+    # a fight
+    h = q.hunt.all[0]; put(20, 0, 0, 0.); h.at = (28., 0., 0.); W.held.aim = 1.; g.keys = {"RightMouseButton"}; run(1, "RightMouseButton"); low = -W.held.droop(); g.look = Rot(0., math.degrees(math.atan2(1.1 - 1.62, 8.)) - low, 0.); run(.1, "RightMouseButton"); run(.1, "RightMouseButton", "LeftMouseButton"); run(.5, "RightMouseButton"); ok("the rifle kills one", not h.alive, f"health {h.health:.0f}"); run(2); ok("and it stays down", q.doing[0] == "down")
+    h = q.hunt.all[1]; h.at = (21.2, 0., 0.); g.look = Rot(); q.hunt.said.append(("strike", h.at, h)); run(.1); ok("a blow hurts", 60 < q.trip.health < 85, f"{q.trip.health:.0f}"); q.trip.bandages = 1; run(.05, "H"); run(3); ok("a bandage helps", q.trip.health == 100. and q.trip.bandages == 0, f"{q.trip.health}"); ok("the display follows", W.held.health == q.trip.health)
+    run(12, "W", "LeftShift", until=lambda: q.wind.blown); ok("running wears you out", q.wind.blown); run(.1, "W", "LeftShift"); ok("and then you can't", g.pawn.props["max_walk_speed"] == I.WALK)
+    # the volley gun, a barrel at a time
+    e = W.held; put(20, 0, 0); run(1.5, "Four"); ok("the volley gun comes out", e.name == "Volley" and e.loaded == 7); g.look = Rot(0., 30., 0.); run(.1, "LeftMouseButton"); ok("it fires all seven", e.loaded == 0 and len(e.air.bullets) == 7); run(1.); run(.1, "R"); run(5.); some = e.loaded; ok("and loads one by one", 1 <= some <= 4, str(some)); run(.1, "LeftMouseButton"); run(2.5); ok("stop early and you keep what is in", e.loaded == some and e.load is None); run(.1, "R"); run(13); ok("carry on where you left off", e.loaded == 7 and e.spare == 77 - 7, f"{e.loaded} {e.spare}")
+    for i, k in enumerate(LOOP.NUMBERS): run(1.2, k); run(.1, "LeftMouseButton"); run(1.2); run(.1, "R"); run(1.)
+    ok("every gun fires and loads", not broke(), errors()); put(57.5, 0, 0, 0.); g.look = Rot(0., -40., 0.); run(1.2, "Six"); before = e.splash; run(.1, "LeftMouseButton"); run(.4); ok("a bullet splashes in the river", e.splash != before and e.splashes); run(2); ok("and it settles", not e.splashes)
+    q.douse(q.hunt.map.lamps[0][0]); W.loop.trip.pack.items = [L.NAMES.index("Family photograph"), L.NAMES.index("Relic")]
+    # out by the lift
+    w = q.ways[0]; put(*w.at); run(.2); ok("the lift can be called", q.line.startswith("E   Ring")); run(.1, "E"); ok("and is coming", w.state == "coming"); name = run(40); ok("it takes you up", name == "Surface"); run(2); r = W.trip.result; ok("and you are paid", W.trip.kept["money"] == 19 + 160 and r and r["met"] == [0], str(W.trip.kept)); ok("the request is off your list", json.load(open(os.path.join(HOME, "Saved", "Menu.json")))["taken"] == [False, True, False, False]); run(.1, "E"); run(.1); ok("E carries on", W.trip.result is None and not W.loop.open); put(.4, 15., .14); run(.2); ok("the apothecary offers", "bandage" in W.loop.line); had = W.trip.kept["bandages"]; run(.1, "E"); ok("and sells", W.trip.kept["bandages"] == had + 1 and W.trip.kept["money"] == 171)
+    # dying, drowning, and really being hunted
+    q = down(); q.trip.pack.items = [21]; q.trip.health = 0.; ok("dying brings you back up", run(6) == "Surface" and W.trip.result["how"] == "dead" and W.trip.kept["money"] == 171); run(1); q = down(); put(60, 0, -4.0); ok("so does drowning", run(80) == "Surface" and W.trip.result["how"] == "drowned", errors())
+    q = down(); run(120, "W", until=lambda: broke() or g.opened); ok("two minutes of being hunted", not broke(), errors()); print(n[0], "checks,", n[1], "failed"); shutil.rmtree(HOME, ignore_errors=True); sys.exit(bool(n[1]))

@@ -42,4 +42,12 @@ a = swim((6000., 0., -120.), dt=1 / 30., until=("drowned",))[1][-1][0]; b = swim
 s = W.Swimmer("Surface"); ok("no river, no swimming", s.tick(.016, 6000, 0, -300, (0, 0, 0)) == (None, []) and s.loud(0, 0) == 0)
 s = W.Swimmer("LanternRow"); ok("walking over the bridge is dry", s.tick(.016, 6000, -500, 10, (0, 0, 0)) == (None, []))
 ok("the steps down to knee depth are only wet feet", s.tick(.016, 5660, 700, -200, (0, 0, 0), -200)[0] is None)
+ok("a bullet meets the river, not the bed", abs(W.struck("LanternRow", (60., 0., 1.), (60., 0., -4.)) - 2.15) < 1e-6)
+ok("but not the quay, the bridge above, or anything on the surface", W.struck("LanternRow", (50., 0., 1.), (50., 0., -4.)) is None and W.struck("LanternRow", (60., 0., 3.), (60., 0., 0.)) is None and W.struck("Surface", (60., 0., 1.), (60., 0., -4.)) is None)
+import ballistics as B
+def shot(slope):
+    b = B.Bullet((58., 0., 0.), (0., 1., slope)); met = []
+    while b.alive and b.time < 1: met += b.fly(1 / 60., lambda a, c: (lambda d: d is not None and (d, (0., 0., 1.), "MI_Water", "river") or None)(W.struck("LanternRow", a, c)))
+    return [(q[0], q[1]) for q in met]
+ok("a steep shot stops in it", shot(-.5) == [("hit", "water")]); ok("a shallow one skips", shot(-.07)[:1] == [("glance", "water")])
 print(n[0], "checks,", n[1], "failed"); sys.exit(bool(n[1]))
