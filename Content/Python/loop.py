@@ -36,7 +36,8 @@ DYING = 3.
 STARTS = {0: (None, 12., 46., -14., 14.), 1: (None, -58., -14., -16., 16.), 2: (None, 47., 80., -30., 26.), 3: (None, 90., 134., -18., 24.), 4: (L.TUNNELS, -58., 60., -40., 40.), 5: (L.TUNNELS, -140., -60., -20., 80.),
           7: (L.STATION, 217., 262., -25., 60.), 8: (L.STATION, 256., 300., -25., 60.), 9: (L.TUNNELS, 66., 217., -60., 90.),
           10: (L.EXCHANGE, 331., 350., 87., 105.), 11: (L.EXCHANGE, 308., 329., 114., 136.), 12: (L.EXCHANGE, 288., 297., 145., 162.), 13: (L.EXCHANGE, 297., 306., 145., 162.),
-          14: (L.TERRACES, -999., 999., -999., 999.), 15: (L.TERRACES, -999., 999., -999., 999.), 16: (L.TERRACES, -999., 999., -999., 999.), 17: (L.TERRACES, -999., 999., -999., 999.)}   # the square, the arcade, and two on the trading floor
+          14: (L.TERRACES, -999., 999., -999., 999.), 15: (L.TERRACES, -999., 999., -999., 999.), 16: (L.TERRACES, -999., 999., -999., 999.), 17: (L.TERRACES, -999., 999., -999., 999.),
+          **{i: (L.INFIRMARY, -999., 999., -999., 999.) for i in (18, 19, 20, 21)}}   # the square, the arcade, and two on the trading floor
 SOUND = {}                                                             # the map of how sound travels, read once and kept until Unreal closes
 
 
