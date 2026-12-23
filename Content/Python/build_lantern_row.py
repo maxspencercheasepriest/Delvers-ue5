@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import guns
 import hud_layout as HL
 import menu_layout as ML
+import quests
 
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 ART, KIT = os.path.join(ROOT, "Art"), "/Game/Kit"
@@ -403,7 +404,7 @@ def menu(spawn, name):
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=candela, light_color=unreal.Color(r=colour[0], g=colour[1], b=colour[2], a=255), attenuation_radius=420., source_radius=18., cast_shadows=True).items():
             c.set_editor_property(k, v)
-    for n, order in [("Card%d" % i, 200 + i) for i in range(10)] + [("CardGlow", 230), ("CardPointer", 240)]:
+    for n, order in [("Card%d" % i, 200 + i) for i in range(ML.CARDS)] + [("CardGlow", 230), ("CardPointer", 240)]:
         a = tag(spawn(unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Menu_" + n, "Menu"), n)
         c = a.static_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
@@ -466,6 +467,36 @@ def hollowed(spawn):
             c.set_static_mesh(EAL.load_asset("/Engine/BasicShapes/Cylinder"))
             c.set_material(0, m)
             a.set_actor_scale3d(unreal.Vector(.42, .42, 1.8))
+
+
+def people(spawn):
+    """The ones in the square who want things fetched. Unreal's mannequins until they have faces of their own."""
+    man, woman, still = mannequins()
+    if not man:
+        return
+    for i, (name, (x, y, z), body) in enumerate(quests.PEOPLE):
+        a = spawn(unreal.SkeletalMeshActor, unreal.Vector(x * 100, y * 100, z * 100), unreal.Rotator(roll=0, pitch=0, yaw=(50 * i) % 360), name, "People")
+        a.set_editor_property("tags", ["KitBuilt", "Person%d" % i, "People"])
+        c = a.skeletal_mesh_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        ghost(c)
+        c.set_skinned_asset_and_update(woman if body else man)
+        if still:
+            c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+            c.override_animation_data(still, True, True, .8 * i, .92 + .04 * i)
+
+
+def asked(spawn):
+    """The things they want, parked out of sight until loop.py puts them somewhere."""
+    for i, q in enumerate(quests.QUESTS):
+        a = spawn(unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Quest_" + q.thing, "Quests")
+        a.set_editor_property("tags", ["KitBuilt", "Quest%d" % i, "Quest"])
+        a.set_editor_property("hidden", True)
+        c = a.static_mesh_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{q.model}"))
+        ghost(c)
+        a.set_actor_scale3d(unreal.Vector(*[q.size * SCALE] * 3))
 
 
 def hearing():
@@ -748,6 +779,9 @@ def level(layout, MAP, start, facing, daylight):
     attempt("The guns and display in " + layout, held, spawn)
     if layout == "lantern_row":
         attempt("What hunts you", hollowed, spawn)
+        attempt("The things people want", asked, spawn)
+    else:
+        attempt("The people in the square", people, spawn)
     attempt("The menu in " + layout, menu, spawn, MAP.split("/")[-1])
     if not les.save_current_level():
         raise RuntimeError("The level could not be saved.")

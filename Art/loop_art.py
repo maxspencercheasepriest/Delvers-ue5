@@ -2,7 +2,7 @@
   python3 Art/loop_art.py [FONT FOLDER]        overlay() lays them over a picture as the game would"""
 import math, os, random, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
-import hud_art as A, hud_layout as HL, loop_layout as LL
+import hud_art as A, hud_layout as HL, loop_layout as LL, guns as G, quests as Q, trip as T
 if len(sys.argv) > 1 and __name__ == "__main__": A.FONT = os.path.join(sys.argv[1], "CrimsonText-")
 S, SS, F, BONE, DIM, GOLD, RED = A.S, A.SS, A.F, A.BONE, A.DIM, A.GOLD, A.RED
 def size(pic): return next(c[4] for c in LL.CARDS if c[1] == pic)
@@ -22,6 +22,7 @@ def draw():
     at = lambda x, y: (w / 2 + x * S, h / 2 - (y - .020) * S)
     for x0, x1, y in ((-.42, .42, .256), (-.42, .42, -.222)): s.line([at(x0, y), at(x1, y)], (92, 80, 60), 1.6)
     s.line([at(.055, .232), at(.055, -.198)], (74, 62, 44), 1.4); s.text(*at(.065, .205), "Asked for", F(30), DIM, "lm", 1); s.save("Panel")
+    people()
     w, h = (round(v * S) for v in size("Purse")); s = A.Sheet(w, h); s.poly(A.notched(5, 5, w - 5, h - 5, 9), (9, 8, 8, 200), DIM, 2); s.art("Coins", (12, 8, 78, h - 8), bright=1.2); s.text(w - 24, h / 2 + 2, "s", semi(34), GOLD, "mm"); s.save("Purse")
     w, h = (round(v * S) for v in size("Bandages")); s = A.Sheet(w, h); s.poly(A.notched(5, 5, w - 5, h - 5, 8), (9, 8, 8, 195), DIM, 2); s.art("Bandage", (18, 20, w - 18, h - 30), bright=1.1); s.text(15, 21, "H", semi(23), BONE); s.save("Bandages")
     Image.new("RGBA", (8, 8), GOLD + (255,)).save(A.OUT + "T_Hud_Gold.png"); Image.new("RGBA", (8, 8), (8, 7, 7, 205)).save(A.OUT + "T_Hud_BarBack.png")
@@ -33,13 +34,32 @@ def draw():
     m = Image.new("L", (n, n), 0)
     for R, a, wd in ((118, 210, 5), (92, 130, 7), (60, 90, 9)): t = Image.new("L", (n, n), 0); ImageDraw.Draw(t).ellipse((128 - R, 128 - R, 128 + R, 128 + R), outline=a, width=wd); m = ImageChops.lighter(m, t)
     i = Image.new("RGBA", (n, n), (170, 185, 200, 255)); i.putalpha(m.filter(ImageFilter.GaussianBlur(3))); i.save(A.OUT + "T_Fx_Ripple.png")
+def wrapped(t, f, wide):
+    """Splits a line into as many as it takes."""
+    out = [""]
+    for q in t.split(): out = out[:-1] + [(out[-1] + " " + q).strip()] if f.getlength((out[-1] + " " + q).strip()) <= wide * SS else out + [q]
+    return out
+def people():
+    """What people say, one picture for each quest with a row each for asking, waiting and thanking; the gunsmith's list; and the panel behind them."""
+    w, h = (round(v * S) for v in size("Plain")); s = A.Sheet(w, h); s.poly(A.notched(8, 8, w - 8, h - 8, 26), (9, 8, 8, 232), DIM, 3); s.poly(A.notched(18, 18, w - 18, h - 18, 22), None, (74, 62, 44), 1.4)
+    for y in (.256, -.250): s.line([(w / 2 + x * S, h / 2 - (y - .020) * S) for x in (-.42, .42)], (92, 80, 60), 1.6)
+    s.save("Plain"); w, h = (round(v * S) for v in size("Talk_0")); f, g = F(42), F(33, "SemiBold")
+    for i, q in enumerate(Q.QUESTS):
+        s = A.Sheet(w, h * 3)
+        for k, says in enumerate(q.says):
+            for j, t in enumerate(wrapped(says, f, w - 80)): s.text(40, h * k + 48 + 54 * j, t, f, BONE, "lm")
+            for j, (a, b) in enumerate((("What", q.thing), ("Where", q.place), ("Room", "%g in your pack" % q.room), ("Pays", f"{q.pays}s")) if k < 2 else (("Pays", f"{q.pays}s"),)): y = h * (k + 1) - 48 * (4 if k < 2 else 1) + 48 * j - 6; s.text(40, y, a, F(33), DIM, "lm"); s.text(170, y, b, g, GOLD, "lm")
+        s.save(f"Talk_{i}", False)
+    def ware(s, w, y, q): n, mine = q; s.text(14, y, G.GUNS[n]["label"], F(31, "SemiBold"), DIM if mine else BONE, "lm"); s.text(400, y, G.BLURBS[n], F(28), DIM, "lm"); s.text(w - 14, y, "Yours" if mine else f"{T.GUN_COSTS[n]}s", F(30, "SemiBold"), DIM if mine else GOLD, "rm")
+    rows("Wares", [(n, m) for n in G.ORDER for m in (0, 1)], ware)
+    w, h = (round(v * S) for v in size("Mark")); s = A.Sheet(w, h); c = w / 2; s.poly([(c, 3), (w - 3, c), (c, h - 3), (3, c)], A.RED + (255,), BONE, 2.5); s.save("Mark")
 def overlay(path, loop, save, faint=0.):
     """loop: anything with loop.Loop's card()."""
     im = Image.open(path).convert("RGBA"); W, H = im.size
     for c in sorted(LL.CARDS, key=lambda c: c[5]):
         on, cell, sz, shift = loop.card(c[0])
         if not on: continue
-        t = Image.open(f"{A.OUT}T_Hud_{c[1]}.png").convert("RGBA"); x, y, w, h = HL.on_screen(c, sz, shift, W / H); t = t.crop((round(cell[0] * t.width), round(cell[1] * t.height), max(1, round((cell[0] + cell[2]) * t.width)), max(1, round((cell[1] + cell[3]) * t.height)))).resize((max(1, round(w * H)), max(1, round(h * H))), Image.LANCZOS)
+        t = Image.open(f"{A.OUT}T_Hud_{f'Talk_{loop.page}' if c[0] == 'Talk' else c[1]}.png").convert("RGBA"); x, y, w, h = HL.on_screen(c, sz, shift, W / H); t = t.crop((round(cell[0] * t.width), round(cell[1] * t.height), max(1, round((cell[0] + cell[2]) * t.width)), max(1, round((cell[1] + cell[3]) * t.height)))).resize((max(1, round(w * H)), max(1, round(h * H))), Image.LANCZOS)
         if c[0] == "Hurt": t.putalpha(t.getchannel("A").point(lambda v: int(v * faint)))
         im.alpha_composite(Image.new("RGBA", im.size), (0, 0)); lay = Image.new("RGBA", im.size); lay.paste(t, (round(W / 2 + (x - w / 2) * H), round(H / 2 - (y + h / 2) * H))); im.alpha_composite(lay)
     im.convert("RGB").save(save, quality=92)

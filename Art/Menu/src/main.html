@@ -31,15 +31,14 @@ button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:
 <div style="display: flex; gap: 36px; align-items: center">
 <a data-act="go:main" class="red" style="padding: 11px 22px" aria-current="page">PLAY</a>
 <a data-act="go:delvers">DELVERS</a>
-<button type="button" style="padding: 0">LOADOUT</button>
+<a data-act="go:loadout">LOADOUT</a>
 <button type="button" style="padding: 0">STASH</button>
 <button type="button" style="padding: 0">TRADERS</button>
 <a data-act="go:requests">REQUESTS</a>
 <button type="button" style="padding: 0">FACTIONS</button>
 </div>
 <div style="display: flex; gap: 24px; align-items: center; letter-spacing: 0">
-<span style="display: flex; gap: 9px; align-items: center"><img src="img/Coins.png" alt="Shillings" style="height: 34px">212s</span>
-<span style="display: flex; gap: 9px; align-items: center"><img src="img/Ichor.png" alt="Ichor" style="height: 38px">3</span>
+<span style="display: flex; gap: 9px; align-items: center"><img src="img/Coins.png" alt="Shillings" style="height: 34px"><i style="width: 58px"></i></span>
 </div>
 </nav>
 <div data-seg="top" class="cloth" style="position: absolute; left: 22px; top: -14px; width: 346px; height: 178px"></div>
@@ -49,7 +48,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:
 <button type="button" data-act="deploy" class="red" style="padding: 13px 22px">DEPLOY</button>
 <a data-act="go:requests" class="row" style="padding: 13px 22px; border-bottom: 1px solid #3f3021; ">REQUESTS</a>
 <a data-act="go:delvers" class="row" style="padding: 13px 22px; border-bottom: 1px solid #3f3021">DELVERS</a>
-<a data-act="go:delvers" class="row" style="padding: 13px 22px; border-bottom: 1px solid #3f3021">RECRUIT</a>
+<a data-act="go:loadout" class="row" style="padding: 13px 22px; border-bottom: 1px solid #3f3021">LOADOUT</a>
 <button type="button" class="row" style="padding: 13px 22px; border-bottom: 1px solid #3f3021">SETTINGS</button>
 <button type="button" data-act="exit" class="row" style="padding: 13px 22px">EXIT</button>
 </div>
@@ -63,8 +62,8 @@ button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:
 
 <section data-seg="kit" aria-label="" class="iron" style="position: absolute; right: 40px; top: 528px; width: 440px; box-sizing: border-box; padding: 22px 28px 24px">
 <h2 style="margin: 0 0 14px; font-weight: 400; font-size: 25px; letter-spacing: .07em; color: #dcb878">GOING DOWN WITH</h2>
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
-<div style="grid-column: 1 / 3; border: 1px solid #57402b; background: rgba(0,0,0,.45); padding: 12px 14px"><img src="img/Rifle.png" alt="" style="width: 100%; filter: brightness(1.5)"><div style="font-size: 18px; color: #c9baa0; margin-top: 6px">B.R.Co Mk II, 24 rounds</div></div>
+<div style="display: grid; grid-template-columns: 134px 134px 1fr; gap: 12px">
+<div style="border: 1px solid #57402b; background: rgba(0,0,0,.45)"></div><div style="border: 1px solid #57402b; background: rgba(0,0,0,.45)"></div>
 <div style="border: 1px solid #57402b; background: rgba(0,0,0,.45); padding: 10px; text-align: center"><img src="img/Lantern.png" alt="" style="height: 62px"><div style="font-size: 18px; color: #c9baa0">Lantern</div></div>
 </div>
 </section>
@@ -76,9 +75,8 @@ button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:
 </div>
 
 <div data-seg="rep" style="position: absolute; left: 40px; bottom: 40px; width: 310px">
-<div style="display: flex; justify-content: space-between; font-size: 20px"><span>Reputation</span><span style="color: #dca850">0 of 20</span></div>
-<div style="height: 10px; margin-top: 8px; background: #17110c; border: 1px solid #57402b"><div style="width: 0%; height: 100%; background: #c08a3a"></div></div>
-<div style="font-size: 18px; color: #c9baa0; margin-top: 8px">At 20, people start asking for the harder things.</div>
+<div style="display: flex; justify-content: space-between; font-size: 20px"><span>Reputation</span></div>
+<div style="font-size: 18px; color: #c9baa0; margin-top: 8px">Do people in the square a good turn and it goes up.</div>
 </div>
 
 <button type="button" data-act="deploy" data-seg="deploy" class="red" style="position: absolute; right: 40px; bottom: 40px; width: 440px; height: 96px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 44px; letter-spacing: .12em; border: 2px solid #57402b">DEPLOY</button>

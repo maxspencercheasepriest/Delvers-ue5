@@ -30,6 +30,7 @@ class Actor:
     def get_actor_location(s): return V(s.at.x, s.at.y, s.at.z)
     def set_actor_location(s, v, a, b): assert all(math.isfinite(c) for c in (v.x, v.y, v.z)); s.at = V(v.x, v.y, v.z)
     def set_actor_location_and_rotation(s, v, r, a, b): s.set_actor_location(v, a, b); s.rot = r
+    def set_actor_rotation(s, r, a): s.rot = r
     def set_actor_relative_location(s, v, a, b): assert math.isfinite(v.x + v.y + v.z)
     def set_actor_relative_rotation(s, r, a, b): pass
     def attach_to_actor(s, *a): pass
@@ -86,12 +87,13 @@ class StaticMeshActor(Actor): pass
 U.PointLight, U.StaticMeshActor, U.LinearColor, U.load_asset, U.is_editor, U.log_error = PointLight, StaticMeshActor, (lambda *a: a), (lambda p: p), (lambda: False), (lambda t: None)
 for k in ("AttachmentRule", "TraceTypeQuery", "DrawDebugTrace", "MovementMode", "PropertyAccessChangeNotifyMode", "EditorDialog", "AppMsgType", "QuitPreference"): setattr(U, k, MagicMock())
 sys.modules["unreal"] = U
-import guns as G, hud_layout as HL, hollowed as H, loop as LOOP, loot as L, trip as T, init_unreal as I
+import guns as G, hud_layout as HL, hollowed as H, loop as LOOP, loot as L, trip as T, init_unreal as I, quests as Q, menu_layout as ML
 def level(name):
     """What build_lantern_row.py leaves in a map."""
     g.level, g.opened, g.sounds, g.fade, g.actors = name, None, [], 0., []; held = list(G.meshes()) + ["Stuck%d" % i for i in range(6)] + ["Hud_" + c[0] for c in HL.CARDS] + ["Smoke", "Flash", "Lamp", "FlashLight"] + ["Dust%d" % i for i in range(10)] + ["Hole%d" % i for i in range(48)] + [k % i for i in range(12) for k in ("Spout%d", "Ripple%d")]
-    g.actors = [Actor(["KitBuilt", h, "Held"]) for h in held] + [Actor(["KitBuilt", "Card%d" % i if i < 10 else k, "Menu"]) for i, k in enumerate(["x"] * 10 + ["CardGlow", "CardPointer", "Camera", "Man0", "Man1", "Man2", "Key0", "Key1", "Key2", "Rim"])]
-    if name == "LanternRow": g.actors += [Actor(["KitBuilt", "Hollowed%d" % i, "Hollowed", "/a/Idle", "/a/Walk", "/a/Run"]) for i in range(4)]
+    g.actors = [Actor(["KitBuilt", h, "Held"]) for h in held] + [Actor(["KitBuilt", "Card%d" % i if i < ML.CARDS else k, "Menu"]) for i, k in enumerate(["x"] * ML.CARDS + ["CardGlow", "CardPointer", "Camera", "Man0", "Man1", "Man2", "Key0", "Key1", "Key2", "Rim"])]
+    if name == "LanternRow": g.actors += [Actor(["KitBuilt", "Hollowed%d" % i, "Hollowed", "/a/Idle", "/a/Walk", "/a/Run"]) for i in range(4)] + [Actor(["KitBuilt", "Quest%d" % i, "Quest"]) for i in range(len(Q.QUESTS))]
+    else: g.actors += [Actor(["KitBuilt", "Person%d" % i, "People"]) for i in range(len(Q.PEOPLE))]
     g.pawn = Character(V(-300, 40, 90) if name == "LanternRow" else V(-800, -200, 90)); g.look = Rot()
 WORLD = MagicMock(); W = I.walker
 def run(seconds, *keys, dt=1 / 30., until=None):
@@ -109,6 +111,18 @@ def down():
 def errors(): p = os.path.join(HOME, "Saved", "LanternRow-error.txt"); return open(p).read()[-1500:] if os.path.exists(p) else ""
 if __name__ == "__main__":
     level("Surface"); W.asked = True; run(1); ok("the square works", not broke(), errors()); q = W.loop; ok("nothing hunts you up top", q and not q.under and not q.bodies)
+    # somebody wants something, the gunsmith sells, the menu lets you choose
+    k = W.trip.kept; tell = lambda i: put(Q.PEOPLE[i][1][0] - 1.4, Q.PEOPLE[i][1][1], 0.); tell(0); run(.3); ok("you can talk to Mrs Pell", q.line == "E   Talk to Mrs Pell"); run(.1, "E"); run(.1); ok("she asks", q.page == 0 and q.card("Talk")[0]); run(.1, "E"); run(.1); ok("and you agree", k["quests"][0] == Q.ASKED and q.page is None); run(.1, "E"); put(-8, -2, 0); run(.2); ok("walking off ends it", q.page is None)
+    tell(1); run(.1); run(.1, "E"); run(.1); run(.1, "E"); run(.1); ok("two people can both be waiting", k["quests"][1] == Q.ASKED)
+    k["money"] = 100; put(3.4, -10.8, .14); run(.2); run(.1, "E"); run(.1); ok("the gunsmith shows you guns", q.page == "guns" and q.card("Ware3")[0] and q.card("Key3")[0]); run(.1, "Four"); run(.1); ok("but not on tick", "Volley" not in k["guns"] and "afford" in q.line); run(.1, "Three"); run(.1); ok("and sells you one", "Shotgun" in k["guns"] and k["money"] == 10 and W.held.name == "Rifle"); run(.1, "E")
+    run(.1, "M"); run(.3); m = W.menu; ok("the menu opens", m and not broke()); m.do("choose"); m.do("go:loadout"); m.dirty = True; run(.2); ok("on your guns", m.screen == "loadout" and {s[0] for s in m.now()["spots"] if s[0][:4] == "gun:"} == {"gun:Rifle", "gun:Revolver", "gun:Shotgun"}); m.do("gun:Turret"); ok("you can't take what you haven't bought", k["kit"] == ["Rifle", "Revolver"]); m.do("gun:Shotgun"); ok("two at most", k["kit"] == ["Revolver", "Shotgun"]); ok("the menu has room for all its pictures", max(len(ML.yours(m.screens, s.split("/")[0], v, G.ORDER, dict(k, money=99999, renown=9999))["cards"]) for s, v in m.screens.items() if s != "bits/all") <= ML.CARDS); run(.1, "M"); run(.5); ok("and you are holding them", W.menu is None and W.held.order == ["Revolver", "Shotgun"] and W.held.name in W.held.order, f"{W.menu} {W.held.order} {W.held.name} {g.level}" + errors())
+    q = down(); ok("what you were asked for is down there", set(q.goods) == {0, 1} and not q.props[0].hidden and q.props[2].hidden and L.place(*q.goods[0]) == L.HOMES and L.place(*q.goods[1]) == L.WORKS, str(q.goods)); at = q.goods[0]
+    for h in q.hunt.all: h.at = (-20. - h.i, 0., 0.); h.mind.think = lambda *a, h=h: H.Intent(h.at)
+    put(at[0] - .9, at[1], at[2]); run(.2); ok("you are told what it is", q.line == "E   Take it: brown suitcase", str(q.line)); ok("and the compass marks it", q.card("Mark")[0]); run(.1, "E"); run(.1); ok("you can take it", 0 not in q.goods and Q.FIRST in q.trip.pack.items and q.props[0].hidden)
+    ok("the menu won't change your guns down here", not [s for s in (run(.1, "M"), run(.2), W.menu.do("go:loadout"), W.menu.now()["spots"])[-1] if s[0][:4] == "gun:"]); W.menu.do("gun:Rifle"); ok("whatever you press", k["kit"] == ["Revolver", "Shotgun"]); run(.1, "M"); run(.2)
+    q.trip.health = 0.; run(6); q = W.loop; run(.5); q = W.loop; ok("dying costs you the bought gun and the suitcase", k["guns"] == ["Rifle", "Revolver"] and k["kit"] == ["Revolver"] and k["quests"][:2] == [1, 1], str(k)); run(1); run(.1, "E"); run(.1)
+    q = down(); ok("so it is down there again", set(q.goods) == {0, 1}); q.trip.pack.items = [Q.FIRST]; w = q.ways[0]; w.call(); w.left = .1; put(*w.at); run(8); run(1.5); q = W.loop; ok("carry it out", k["quests"][0] == Q.FOUND, str(k)); run(.1, "E"); run(.1); had = k["money"]; tell(0); run(.2); run(.1, "E"); run(.1); ok("she sees you have it", q.card("Foot")[1] == LOOP.LL.row(9, len(LOOP.LL.SUBS))); run(.1, "E"); run(.1); ok("and pays", k["quests"][0] == Q.DONE and k["money"] == had + 60); run(.1, "E"); run(.1); ok("then asks for something else", q.page == 5); run(.1, "E")
+    again = T.Trip(W.trip.path); ok("all of it is kept", again.kept == k, str(again.kept)); k["quests"][:] = [0] * len(Q.QUESTS); k["money"], k["renown"], k["bandages"], k["guns"], k["kit"] = 0, 0, 2, list(G.ORDER), list(G.ORDER)   # the rest is played with every gun
     q = down(); ok("the underground is ready", q and q.hunt and len(q.hunt.all) == 4 and not broke(), errors())
     if broke(): sys.exit(1)
     for h in q.hunt.all: h.at = (-20. - h.i, 0., 0.); h.mind.think = lambda *a, h=h: H.Intent(h.at)  # out of the way, and asleep

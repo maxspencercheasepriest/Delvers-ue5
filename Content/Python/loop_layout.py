@@ -1,16 +1,21 @@
 """Where the pack, the things you find and the prompts go on the screen, and every line of text they can show. Plain numbers and words, no Unreal.
 Art/loop_art.py draws each list as one picture with a row for each line; the game shows the row it wants. The cards are in the style of hud_layout.py."""
 import loot
+import quests
 
-ITEMS = ["%s|%ds" % (name, worth) for name, worth in zip(loot.NAMES, loot.WORTH)]  # name on the left, worth on the right
+ITEMS = ["%s|%s" % (name, "%ds" % worth if worth else "wanted") for name, worth in zip(loot.NAMES, loot.WORTH)]  # name on the left, worth on the right
 PROMPTS = ["E   Search the " + k for k in loot.KINDS + [loot.LEFT]] + [
     "Search homes and crates, then get out alive", "Nothing in it", "Your pack is full. Hold Tab and press a number to leave something", "You left it behind",
     "E   Ring for the lift", "The lift is coming. So is everything that heard it", "The lift is here. Get in", "The lift went up without you",
     "E   Signal the barge", "The barge is making ready. Everything heard that", "The barge is ready. Stand by it", "The barge went without you",
     "Bandaging", "You have no bandages", "H   Bandage yourself", "You are not hurt",
-    "E   Buy a bandage, 8s", "E   Buy a bigger pack, 40s", "E   Buy the biggest pack, 110s", "You can't afford that", "Bought", "You can't carry any more bandages", "They have nothing bigger than your pack"]
-TITLES = ["Your pack", "You got out alive", "You died down there", "You drowned"]
-SUBS = ["Press a number to leave one behind", "Handed over what was asked for and sold the rest", "Everything you were carrying is still down there", "Worth about", "Paid you", "Lost", "E   Carry on"]
+    "E   Buy a bandage, 8s", "E   Buy a bigger pack, 40s", "E   Buy the biggest pack, 110s", "You can't afford that", "Bought", "You can't carry any more bandages", "They have nothing bigger than your pack",
+    "E   Look at the guns", "Bought. Choose what you carry under Loadout in the menu, M", "You already have one", "Nothing more to ask of you just now"] \
+    + ["E   Talk to " + p[0] for p in quests.PEOPLE] + ["E   Take it: " + q.thing.lower().replace("nell", "Nell").replace("voss", "Voss").replace("francis", "Francis") for q in quests.QUESTS]
+TALK = [p for p in PROMPTS if p.startswith("E   Talk to")]
+TAKE = [p for p in PROMPTS if p.startswith("E   Take it")]
+TITLES = ["Your pack", "You got out alive", "You died down there", "You drowned", "Crowther & Vale"] + [p[0] for p in quests.PEOPLE]
+SUBS = ["Press a number to leave one behind", "Handed over what was asked for and sold the rest", "Everything you were carrying is still down there", "Worth about", "Paid you", "Lost", "E   Carry on", "Gunsmiths. Press a number to buy", "E   Say you'll look for it", "E   Hand it over", "E   Leave"]
 WANTS = loot.WANTS
 row = lambda i, n: (0., i / float(n), 1., 1. / n)                      # the slice of a picture that shows line i of n
 ROWS, FOUND = 9, 3
@@ -20,7 +25,7 @@ _y = lambda i: .205 - i * .043
 CARDS = [("Hurt",        "Hurt",     (0, 0),   (0., 0.),       (2.42, 1.02), -5),
          ("WindBack",    "BarBack",  (-1, -1), (.302, .066),   (.276, .012), 1),   # stamina, under your health
          ("Wind",        "Gold",     (-1, -1), (.302, .066),   (.270, .006), 2),
-         ("Prompt",      "Prompts",  (0, 0),   (0., -.245),    (.700, .038), 3),
+         ("Prompt",      "Prompts",  (0, 0),   (0., -.245),    (.700, .038), 14),
          ("BarBack",     "BarBack",  (0, 0),   (0., -.278),    (.246, .014), 3),
          ("Bar",         "Gold",     (0, 0),   (0., -.278),    (.240, .008), 4),
          ("Exit2",       "Diamond",  (0, 1),   (0., -.084),    (.024, .024), 1),
@@ -41,6 +46,10 @@ CARDS = [("Hurt",        "Hurt",     (0, 0),   (0., 0.),       (2.42, 1.02), -5)
     + [("Row%d" % i,     "Items",    (0, 0),   (-.190, _y(i)), (.400, .036), 12) for i in range(ROWS)] \
     + [("Count%d" % i,   "Digits",   (0, 0),   (.030, _y(i)),  (.018, .029), 13) for i in range(ROWS)] \
     + [("Want%d" % i,    "Wants",    (0, 0),   (.240, .150 - i * .062), (.360, .036), 12) for i in range(4)]
+CARDS += [("Mark",       "Mark",     (0, 1),   (0., -.084),    (.026, .026), 2),    # the nearest thing you were asked for, or somebody with something to say
+          ("Plain",      "Plain",    (0, 0),   (0., .020),     (.900, .760), 10),   # somebody talking, or a shop
+          ("Talk",       "Talk_0",   (0, 0),   (0., .020),     (.780, .420), 12)] \
+    + [("Ware%d" % i,    "Wares",    (0, 0),   (.020, _y(i)),  (.780, .036), 12) for i in range(ROWS)]
 NAMES = {c[0] for c in CARDS}
 
 

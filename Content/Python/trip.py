@@ -4,24 +4,36 @@ import json
 import math
 import os
 
+import guns
 import loot
+import quests
 
 HEAL, HEAL_TIME = 45., 2.6
 CARRY = 4                                                              # bandages you can have on you
 #         what the shops sell: (which shop, cost, what it does)
 PACKS = [(12., 0), (16., 40), (20., 110)]                              # room, and what the next size up costs
 BANDAGE_COST = 8
-START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0}
+#         what the gunsmith in the square asks for each. The two at 0 are the Company's: you always have them, and you can't lose them for good
+GUN_COSTS = {"Rifle": 0, "Revolver": 0, "Harmonica": 35, "Crank": 60, "Shotgun": 90, "Broomhandle": 120, "Harpoon": 140, "Turret": 190, "Volley": 260}
+CARRIED = 2                                                            # guns you can take down with you
+ISSUE = [n for n in guns.ORDER if not GUN_COSTS[n]]
+START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "quests": [0] * len(quests.QUESTS)}
 
 
 def read(path):
-    kept = dict(START)
+    kept = {k: list(v) if isinstance(v, list) else v for k, v in START.items()}
     try:
         with open(path) as f:
             old = json.load(f)
         for k in START:
-            if isinstance(old.get(k), (int, float)) and old[k] >= 0:
+            if not isinstance(START[k], list) and isinstance(old.get(k), (int, float)) and old[k] >= 0:
                 kept[k] = type(START[k])(old[k])
+        if isinstance(old.get("guns"), list):
+            kept["guns"] = [n for n in guns.ORDER if n in old["guns"] or n in ISSUE]
+        if isinstance(old.get("kit"), list):
+            kept["kit"] = [n for n in dict.fromkeys(old["kit"]) if n in kept["guns"]][:CARRIED] or ISSUE[:CARRIED]
+        for i, v in enumerate((old.get("quests") or [])[:len(quests.QUESTS)]):
+            kept["quests"][i] = v if v in (0, 1, 2, 3) else 0
     except Exception:
         pass                                                           # nothing kept yet, or not readable: start again
     return kept
@@ -116,10 +128,15 @@ class Trip:
         k["trips"] += 1
         if how == "out":
             paid, sold, renown, met = loot.settle(self.pack.items, self.taken)
+            for i in self.pack.items:
+                if i >= quests.FIRST:
+                    k["quests"][i - quests.FIRST] = quests.FOUND
             k["money"], k["renown"], k["bandages"], k["out"] = k["money"] + paid + sold, k["renown"] + renown, self.bandages, k["out"] + 1
         else:                                                          # everything you carried stays down there, the pack itself too
             paid = sold = 0
             met = []
+            k["guns"] = [n for n in k["guns"] if n in ISSUE or n not in k["kit"]]
+            k["kit"] = [n for n in k["kit"] if n in ISSUE] or ISSUE[:CARRIED]
             k["room"], k["bandages"], k["lost"] = START["room"], 0, k["lost"] + 1
         self.result = {"how": how, "paid": paid, "sold": sold, "met": met, "rows": self.pack.rows(), "items": list(self.pack.items), "taken": self.taken}
         write(self.path, k)
@@ -153,3 +170,40 @@ class Trip:
             k["room"] = room
         write(self.path, k)
         return "bought"
+
+    def buy_gun(self, name):
+        """Returns bought, poor or full (you have one)."""
+        k = self.kept
+        if name in k["guns"]:
+            return "full"
+        if k["money"] < GUN_COSTS[name]:
+            return "poor"
+        k["money"] -= GUN_COSTS[name]
+        k["guns"] = [n for n in guns.ORDER if n in k["guns"] or n == name]
+        if len(k["kit"]) < CARRIED:
+            k["kit"] = k["kit"] + [name]
+        write(self.path, k)
+        return "bought"
+
+    def pick(self, name):
+        """The loadout: takes a gun you own, or leaves it behind. With both hands full it swaps for the one you chose longest ago."""
+        k = self.kept
+        if name not in k["guns"]:
+            return False
+        if name in k["kit"]:
+            if len(k["kit"]) < 2:                                      # you don't go down with nothing
+                return False
+            k["kit"] = [n for n in k["kit"] if n != name]
+        else:
+            k["kit"] = (k["kit"] + [name])[-CARRIED:]
+        write(self.path, k)
+        return True
+
+    def agree(self, i):
+        self.kept["quests"][i] = quests.ASKED
+        write(self.path, self.kept)
+
+    def hand_over(self, i):
+        k, q = self.kept, quests.QUESTS[i]
+        k["quests"][i], k["money"], k["renown"] = quests.DONE, k["money"] + q.pays, k["renown"] + q.thanks
+        write(self.path, k)

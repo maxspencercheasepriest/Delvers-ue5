@@ -19,6 +19,16 @@ LOOT = [("Tin of beef",             4,  .5,  .4, HOMES | PUB | SHOPS), ("Bottle 
 NAMES = [l[0] for l in LOOT]
 WORTH, ROOM, RATTLE, WHERE = ([l[k] for l in LOOT] for k in (1, 2, 3, 4))
 BANDAGE = NAMES.index("Clean bandage")
+
+
+def also(things):
+    """Adds things that are never lying about by chance: quests.py's. They have no price, because nobody else wants them."""
+    for name, worth, room, rattle, where in things:
+        if name not in NAMES:
+            for column, v in zip((NAMES, WORTH, ROOM, RATTLE, WHERE), (name, worth, room, rattle, where)):
+                column.append(v)
+
+
 #            what, how many, pays, reputation: the four on the noticeboard (Art/Menu/src/requests.html), in its order
 REQUESTS = [(NAMES.index("Family photograph"), 1, 19, 6), (NAMES.index("Flask of ichor"), 2, 91, 2), (NAMES.index("Tin of beef"), 3, 19, 2), (NAMES.index("Pressure gauge"), 1, 29, 2)]
 WANTS = ["A family photograph", "Two flasks of ichor", "Three tins of beef", "A pressure gauge"]

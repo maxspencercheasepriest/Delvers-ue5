@@ -3,10 +3,14 @@ Each panel is shot once for every way it can look, and identical ones are shared
 import glob, hashlib, io, itertools, json, os
 from PIL import Image
 from playwright.sync_api import sync_playwright
-HERE = os.path.dirname(os.path.abspath(__file__)); OUT = HERE + "/Menu/"; W, H, SHARP, PAD = 1600, 900, 1.35, 46
+import sys
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(HERE), "Content", "Python")); import guns, trip
+GUNS = [dict(id=n, label=guns.GUNS[n]["label"], blurb=guns.BLURBS[n], price=f"{trip.GUN_COSTS[n]}s at the gunsmith") for n in guns.ORDER]
+OUT = HERE + "/Menu/"; W, H, SHARP, PAD = 1600, 900, 1.35, 46
 NAMES = ("baker", "marine", "explorer"); BITS = list(itertools.product((0, 1), repeat=4))
 STATES = [("choose", k, dict(who=k)) for k in NAMES] + [("main", f"{w}:{''.join(map(str, b))}", dict(who=w, taken=list(b))) for w in NAMES + ("scrapper",) for b in BITS] \
-    + [("delvers", f"{o}:{w}", dict(own=o, who=w)) for o in NAMES for w in NAMES + ("scrapper",)] + [("requests", f"{s}:{''.join(map(str, b))}", dict(sel=s, taken=[bool(x) for x in b])) for s in range(4) for b in BITS]
+    + [("delvers", f"{o}:{w}", dict(own=o, who=w)) for o in NAMES for w in NAMES + ("scrapper",)] + [("requests", f"{s}:{''.join(map(str, b))}", dict(sel=s, taken=[bool(x) for x in b])) for s in range(4) for b in BITS] \
+    + [("loadout", f"{v}{k}", dict(guns=GUNS, v=v, above=k == "a")) for v in range(3) for k in "ab"] + [("bits", "all", dict(guns=GUNS))]
 JS = r"""
 class DCLogic { setState() {} }
 const src = document.querySelector('script[data-dc-script]').textContent, holder = document.querySelector('x-dc'), helmet = holder.querySelector('helmet'); document.head.append(...helmet.childNodes); helmet.remove();

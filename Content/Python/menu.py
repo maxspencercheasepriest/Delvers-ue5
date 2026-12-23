@@ -7,18 +7,20 @@ import os
 
 import unreal
 
+import guns as G
 import menu_layout as ML
 
 S, V, R = unreal.GameplayStatics, unreal.Vector, unreal.Rotator
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 SAVE = os.path.join(ROOT, "Saved", "Menu.json")
-SCREEN, CARDS = 14., 10       # cm in front of the camera that the panels are drawn, and how many there can be
+SCREEN, CARDS = 14., ML.CARDS  # cm in front of the camera that the panels are drawn, and how many there can be
 SPEED = 14.                   # how far the pointer goes for a given push of the mouse
 DOWN_THERE = "/Game/Maps/LanternRow"
 
 
 class Menu:
-    def __init__(self, world, pc, pawn, name):
+    def __init__(self, world, pc, pawn, name, trip):
+        self.trip = trip
         self.world, self.pc, self.pawn, self.name = world, pc, pawn, name
         self.parts = {str(a.get_editor_property("tags")[1]): a for a in S.get_all_actors_with_tag(world, "Menu")}
         for a in self.parts.values():
@@ -38,6 +40,7 @@ class Menu:
             pass                                                       # nothing kept yet, or not readable: start again
         self.screen, self.look, self.sel = "main" if self.kept["own"] else "choose", self.kept["who"], 0
         self.x, self.y, self.over, self.key_on, self.was, self.shown, self.clock, self.step = 0., 0., -1, False, True, {}, 0., [0.] * 3
+        self.above = name == "Surface"                                 # what you carry is settled before you go down
         self.view, self.settle, self.dirty, self.textures, self.placed = None, 0, True, {}, {}
         cam = S.get_player_camera_manager(world, 0)
         snap, keep = unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.KEEP_WORLD
@@ -72,7 +75,12 @@ class Menu:
 
     def now(self):
         k = self.kept
-        return self.screens[ML.state(self.screen, self.look if self.screen in ("choose", "delvers") else k["who"], k["own"] or "baker", k["taken"], self.sel)]
+        mine = self.trip.kept
+        if self.screen == "loadout":
+            shown = ML.loadout(self.screens, G.ORDER, mine["guns"], mine["kit"], self.above)
+        else:
+            shown = self.screens[ML.state(self.screen, self.look if self.screen in ("choose", "delvers") else k["who"], k["own"] or "baker", k["taken"], self.sel)]
+        return ML.yours(self.screens, self.screen, shown, G.ORDER, mine)
 
     # ---- every frame
     def tick(self, dt, down, dx, dy):
@@ -86,7 +94,8 @@ class Menu:
         if dx or dy:
             self.key_on = False
         self.x, self.y = max(-wide, min(wide, self.x + dx * SPEED / 900.)), max(-.5, min(.5, self.y + dy * SPEED / 900.))
-        spots = self.now()["spots"]
+        now = self.now()
+        spots = now["spots"]
         boxes = [ML.on_screen(*s[1:], self.view[0]) for s in spots]
         press = {n: down(*k) for n, k in (("click", ("LeftMouseButton",)), ("next", ("Down", "Right", "S", "D")), ("back", ("Up", "Left", "W", "A")), ("go", ("Enter", "SpaceBar")), ("shut", ("M",)))}
         hit = {n: v and not (self.was is True or self.was.get(n)) for n, v in press.items()}
@@ -127,6 +136,10 @@ class Menu:
             self.sel = int(which)
         elif what == "take":
             k["taken"][self.sel] = not k["taken"][self.sel]
+        elif what == "gun":
+            if self.above:
+                self.trip.pick(which)
+            return "stay"
         elif what in ("deploy", "exit"):
             return what
         if k["own"]:

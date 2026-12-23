@@ -30,7 +30,7 @@ KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "
 
 def fingerprint():
     h = hashlib.md5()
-    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py"), os.path.join(ROOT, "Content", "Python", "hud_layout.py"), os.path.join(ROOT, "Content", "Python", "menu_layout.py"), os.path.join(ROOT, "Content", "Python", "guns.py"), os.path.join(ROOT, "Content", "Python", "loop_layout.py")):
+    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py"), os.path.join(ROOT, "Content", "Python", "hud_layout.py"), os.path.join(ROOT, "Content", "Python", "menu_layout.py"), os.path.join(ROOT, "Content", "Python", "guns.py"), os.path.join(ROOT, "Content", "Python", "loop_layout.py"), os.path.join(ROOT, "Content", "Python", "quests.py")):
         with open(f, "rb") as g:
             h.update(g.read())
     for d in ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds", "Menu", "MySounds"):
@@ -89,7 +89,7 @@ def first_open():
             f.write(now)
         if os.path.exists(ERRORS):
             os.remove(ERRORS)
-        tell("Delvers is ready.\n\nPress Play and the menu opens in the square: choose a Delver, then Deploy takes you straight underground. Or press M to close it and walk: go down the stone stair in the middle of the square to the lift at the bottom, and stand in it. It brings you out at the bottom of the pit.\n\nSomething down there hunts by sound: creep, keep to the dark, or shoot it. Hold E to search, hold Tab to see your pack, H to bandage. To get out, press E by the lift or by the barge near the Minster, then stay alive until it comes. Die and you lose what you are carrying.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop. The river by the Minster is deep and it runs: WASD swims, get to the steps before your coat pulls you under.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 to 9 to change gun, Q for the one you had before, X to look it over, F for your lantern, U if you get stuck, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
+        tell("Delvers is ready.\n\nPress Play and the menu opens in the square: choose a Delver, then Deploy takes you straight underground. Loadout is where you pick your two guns. Or press M to close it and walk: people in the square have things they want fetched, the gunsmith's is across from the apothecary, and to go down on foot take the stone stair in the middle of the square to the lift at the bottom and stand in it. It brings you out at the bottom of the pit.\n\nSomething down there hunts by sound: creep, keep to the dark, or shoot it. Hold E to search, hold Tab to see your pack, H to bandage. To get out, press E by the lift or by the barge near the Minster, then stay alive until it comes. Die and you lose what you are carrying.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop. The river by the Minster is deep and it runs: WASD swims, get to the steps before your coat pulls you under.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 and 2 for the guns you brought, X to look it over, F for your lantern, U if you get stuck, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
     except Exception:
         text = report("The build stopped.", traceback.format_exc())
         tell("NOT FINISHED. The street didn't finish building. Send Claude this:\n\n" + text[-900:] + "\n\nIt is also saved in Saved/LanternRow-error.txt.")
@@ -239,7 +239,9 @@ class Walker:
         self.asked = True
         try:
             import menu
-            m = menu.Menu(world, pc, pawn, name)
+            import trip
+            self.trip = self.trip or trip.Trip(os.path.join(ROOT, "Saved", "Delver.json"))
+            m = menu.Menu(world, pc, pawn, name, self.trip)
             self.menu = m if m.ok else None
             if not m.ok:
                 on_screen(world, "no menu in this map, because the build didn't finish. Send Claude Saved/LanternRow-error.txt")

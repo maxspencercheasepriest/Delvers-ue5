@@ -12,6 +12,7 @@ import hollowed as H
 import hud_layout as HL
 import loop_layout as LL
 import loot as L
+import quests as Q
 import sound_map as SM
 import trip as T
 
@@ -20,7 +21,7 @@ ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 MENU = os.path.join(ROOT, "Saved", "Menu.json")
 UNDER = "LanternRow"
 LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "Crank": 75., "Shotgun": 85., "Turret": 90., "Rifle": 95., "Volley": 120.}   # how far each gun is heard, m
-SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14)}}   # the counters at the apothecary and the outfitter
+SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun": (3.4, -12.2, .14)}}   # the counters at the apothecary and the outfitter
 SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant")
 DYING = 3.
 #         where they start: (least x, most x, least y, most y) in m. One in the street, one in The Works, one in the close, one in the Minster
@@ -63,6 +64,9 @@ class Loop:
         self.wind, self.pant = T.Wind(), 0.
         self.bodies, self.doing, self.r = {}, {}, random.Random()
         self.near = unreal.load_asset("/Game/Kit/Sounds/ATT_Near")
+        self.page, self.goods, self.face, self.person = None, {}, None, None   # page: "guns", or the number of the quest somebody is telling you about; goods: things you were asked for, {quest: place}
+        self.props = {int(str(a.get_editor_property("tags")[1])[5:]): a for a in S.get_all_actors_with_tag(world, "Quest")}
+        self.people = {int(str(a.get_editor_property("tags")[1])[6:]): a for a in S.get_all_actors_with_tag(world, "People")}
         self.sounds = {n: unreal.load_asset("/Game/Kit/Sounds/" + n) for n in SOUNDS}
         for a in S.get_all_actors_with_tag(world, "Hollowed"):
             a.set_actor_hidden_in_game(True)
@@ -71,6 +75,7 @@ class Loop:
             self.bodies[int(t[1][8:])] = (a, [unreal.load_asset(q) if q.startswith("/") else None for q in t[3:6]])
         held.extra, held.hits, held.bangs, held.sorting = self.card, self.bullet, [], False
         held.health = 100
+        held.carry(trip.kept["kit"])
         if self.under:
             trip.begin(taken())
             self.ways = T.ways()
@@ -92,6 +97,12 @@ class Loop:
         self.spots = L.spots(os.path.join(ROOT, "Art", "lantern_row.tsv"), m)
         L.fill(self.spots, self.trip.taken, self.r)
         yield
+        self.goods = yield from Q.hide(m, self.trip.kept["quests"], self.r)
+        for i, at in self.goods.items():
+            if i in self.props:
+                a = self.props[i]
+                a.set_actor_location_and_rotation(V(at[0] * 100., at[1] * 100., (at[2] + Q.QUESTS[i].lift) * 100.), R(roll=0., pitch=0., yaw=self.r.uniform(0., 360.)), False, True)
+                a.set_actor_hidden_in_game(False)
         self.hunt = H.Hunt(m, self, self.r.randrange(1 << 30))
         me, starts = self.feet(), []
         for (x0, x1, y0, y1), _ in zip(HOMES, self.bodies):
@@ -170,8 +181,9 @@ class Loop:
             if self.hunt:
                 self.hunt.noise(self.feet(), 9.)
         if not self.under:
-            if tap:
-                self.shop()
+            if self.held.order != t.kept["kit"]:                       # you changed it in the menu
+                self.held.carry(t.kept["kit"])
+            self.square(tap, down)
             self.tint()
             return None
         if self.reading:
@@ -185,7 +197,8 @@ class Loop:
         if out:
             return out
         self.bind(dt, heal, sprint)
-        self.rummage(dt, use and not self.binding)
+        if not self.grab(tap):
+            self.rummage(dt, use and not self.binding)
         if self.hunt:
             self.hunted(dt, yaw, sprint, crouch)
         self.held.health = t.health
@@ -424,6 +437,92 @@ class Loop:
                 self.say("You left it behind", 2.)
                 return
 
+    def grab(self, tap):
+        """The thing somebody asked you for, when you are standing over it."""
+        me = self.feet()
+        i = next((i for i, at in self.goods.items() if math.hypot(at[0] - me[0], at[1] - me[1]) < 1.7 and abs(at[2] - me[2]) < 1.2), None)
+        if i is None or self.swimming:
+            return False
+        self.spot = None
+        if not tap:
+            if not self.said or self.line in (LL.PROMPTS[len(L.KINDS) + 1],):
+                self.say(LL.TAKE[i], .05)
+        elif self.trip.pack.add(Q.FIRST + i):
+            del self.goods[i]
+            if i in self.props:
+                self.props[i].set_actor_hidden_in_game(True)
+            self.found = [[Q.FIRST + i, 4.5]] + self.found[:LL.FOUND - 1]
+            self.play("Take", .9, .9)
+            if self.hunt:
+                self.hunt.noise(me, 4. + 10. * Q.QUESTS[i].rattle)
+        else:
+            self.say("Your pack is full. Hold Tab and press a number to leave something", 5.)
+        return True
+
+    def square(self, tap, down):
+        """Up top: the shops, and the people who want things fetched."""
+        t, me = self.trip, self.feet()
+        near = lambda at, far: math.hypot(at[0] - me[0], at[1] - me[1]) < far and abs(at[2] - me[2]) < 1.5
+        who = next((i for i, p in enumerate(Q.PEOPLE) if near(p[1], 2.3)), None)
+        for i, a in self.people.items():                               # they turn to you when you come up to them
+            at = Q.PEOPLE[i][1]
+            if near(at, 6.):
+                a.set_actor_rotation(R(roll=0., pitch=0., yaw=math.degrees(math.atan2(me[1] - at[1], me[0] - at[0])) - 90.), True)
+        if self.page is not None:
+            if who != self.person or self.person is None and self.counter() != "gun":
+                self.page = None                                       # you walked off
+            elif self.page == "guns":
+                self.buy(down)
+                if tap:
+                    self.page = None
+            elif tap:
+                i, state = self.page, t.kept["quests"][self.page]
+                self.page = None
+                if state == Q.NOT:
+                    t.agree(i)
+                    self.play("Take", .6)
+                elif state == Q.FOUND:
+                    t.hand_over(i)
+                    self.play("Coins", .9)
+            self.held.sorting = self.page is not None or bool(t.result)
+            return
+        self.person = who
+        if who is not None:
+            i = Q.next_for(who, t.kept["quests"])
+            if i is None:
+                if not self.said:
+                    self.say("Nothing more to ask of you just now", .05)
+            elif tap:
+                self.page = i
+            elif not self.said:
+                self.say(LL.TALK[who], .05)
+        elif tap and self.counter() == "gun":
+            self.page = "guns"
+            for k in NUMBERS:                                          # a number already held down doesn't buy anything
+                self.was["buy" + k] = True
+        elif tap:
+            self.shop()
+        self.held.sorting = self.page is not None or bool(t.result)
+
+    def buy(self, down):
+        for k, n in zip(NUMBERS, G.ORDER):
+            if self.pressed("buy" + k, down(k)):
+                said = self.trip.buy_gun(n)
+                if said == "bought":
+                    self.play("Coins", .8)
+                self.say({"bought": "Bought. Choose what you carry under Loadout in the menu, M", "poor": "You can't afford that", "full": "You already have one"}[said], 3.)
+
+    def mark(self):
+        """Where the red mark on the compass points, or None: a thing you were asked for within 45 m, or somebody up top you have business with."""
+        me, k = self.feet(), self.trip.kept["quests"]
+        if self.under:
+            at = [p for p in self.goods.values() if math.dist(p, me) < 45.]
+        else:
+            says = [(i, Q.next_for(i, k)) for i in range(len(Q.PEOPLE))]
+            says = [(k[q] != Q.FOUND, Q.PEOPLE[i][1]) for i, q in says if q is not None and k[q] != Q.ASKED]
+            at = [p for later, p in says if later == min(s[0] for s in says)]   # whoever you owe something comes first
+        return min(at, key=lambda p: math.dist(p, me)) if at else None
+
     def shop(self):
         at = self.counter()
         if not at:
@@ -450,10 +549,12 @@ class Loop:
         ink = self.held.ink.get("Hurt")
         if ink and self.red > .01:
             ink.set_scalar_parameter_value("Faint", float(self.red))
-        if not self.under and not self.said and not self.trip.result:
+        if not self.under and not self.said and not self.trip.result and self.page is None:
             at = self.counter()
             if at == "bandage":
                 self.say("E   Buy a bandage, 8s", .05)
+            elif at == "gun":
+                self.say("E   Look at the guns", .05)
             elif at:
                 bigger = self.trip.bigger()
                 self.say("They have nothing bigger than your pack" if not bigger else "E   Buy a bigger pack, 40s" if bigger[1] == 40 else "E   Buy the biggest pack, 110s", .05)
@@ -480,7 +581,7 @@ class Loop:
                 k = max(.001, self.wind.left / 100.)
                 size, shift = (.270 * k, .006), (-.135 * (1. - k), 0.)
         elif n == "Prompt":
-            on = self.said > 0. and self.line in LL.PROMPTS and not self.open
+            on = self.said > 0. and self.line in LL.PROMPTS and not self.open and (self.page is None or self.page == "guns")
             cell = LL.row(LL.PROMPTS.index(self.line), len(LL.PROMPTS)) if on else cell
         elif n in ("Bar", "BarBack"):
             on = self.bar is not None and not self.open
@@ -492,6 +593,29 @@ class Loop:
             if on:
                 at, me = self.ways[1].at, self.feet()
                 shift = (HL.exit_mark(self.pc.get_control_rotation().yaw, at[0] - me[0], at[1] - me[1]), 0.)
+        elif n == "Mark":
+            at, me = self.mark(), self.feet()
+            on = at is not None
+            if on:
+                shift = (HL.exit_mark(self.pc.get_control_rotation().yaw, at[0] - me[0], at[1] - me[1]), 0.)
+        elif self.page is not None and not self.open and n in ("Plain", "Title", "Sub", "Foot", "Talk") + PAGE:
+            guns, on = self.page == "guns", True
+            if n == "Title":
+                cell = LL.row(4 if guns else 5 + self.person, len(LL.TITLES))
+            elif n == "Sub":
+                on, cell = guns, LL.row(7, len(LL.SUBS))
+            elif n == "Foot":
+                cell = LL.row(10 if guns else (8, 6, 9)[min(2, t.kept["quests"][self.page])], len(LL.SUBS))
+            elif n == "Talk":
+                on = not guns
+                if on:
+                    cell = LL.row(min(2, t.kept["quests"][self.page]), 3)
+                    if self.face != self.page and "Talk" in self.held.ink:
+                        self.face = self.page
+                        self.held.ink["Talk"].set_texture_parameter_value("Picture", unreal.load_asset("/Game/Kit/Hud/T_Hud_Talk_%d" % self.page))
+            elif n != "Plain":
+                on = guns
+                cell = HL.digit(i + 1) if n.startswith("Key") else LL.row(2 * i + (G.ORDER[i] in t.kept["guns"]), 2 * LL.ROWS)
         elif n in ("Bandages", "BandagesN"):
             on, cell = True, HL.digit(t.bandages if self.under else t.kept["bandages"]) if n[-1] == "N" else cell
         elif n in self.figures:
@@ -535,3 +659,4 @@ class Loop:
 
 
 NUMBERS = ("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")
+PAGE = tuple(k % i for i in range(LL.ROWS) for k in ("Key%d", "Ware%d"))

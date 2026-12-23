@@ -1,0 +1,66 @@
+<!-- the menu screens as the game uses them. Art/menu_art.py turns them into pictures; edit here, then run it again -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loadout: Delvers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:none}
+a{color:#e2d6be;text-decoration:none}a:hover{color:#fff3d6}
+a:focus-visible,button:focus-visible{outline:2px solid #d6a24a;outline-offset:3px}
+.scene{background:none}
+.iron{background:#1a1512 url(img/iron2.jpg);background-blend-mode:multiply;border:2px solid #57402b;box-shadow:inset 0 0 0 4px #0b0908,inset 0 0 0 5px #3a2c1f,inset 0 0 60px #000c,0 14px 40px #000b}
+.cloth{background:url(img/Cloth.png) center top/100% 100% no-repeat}
+.red{background:linear-gradient(#7d1c18,#4c0f0d);box-shadow:inset 0 0 0 1px #a8392c,inset 0 0 26px #1d0403}
+.red:hover{background:linear-gradient(#96241d,#5e1411)}
+.row:hover{background:#ffffff0d}
+button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;cursor:pointer;text-align:left}
+</style>
+</helmet>
+<div class="scene" style="position: relative; width: 1600px; height: 900px; overflow: hidden; font-family: 'Crimson Text', Georgia, serif; color: #e2d6be; font-size: 20px; line-height: 1.3">
+<div data-seg="shade" style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,6,5,.8), rgba(8,6,5,.3) 45%, rgba(8,6,5,.82))"></div>
+<nav data-seg="top" aria-label="Main" class="iron" style="position: absolute; left: 0; right: 0; top: 0; height: 80px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 0 32px 0 392px; border-width: 0 0 2px; letter-spacing: .08em">
+<div style="display: flex; gap: 36px; align-items: center">
+<a data-act="go:main">PLAY</a>
+<a data-act="go:delvers">DELVERS</a>
+<a data-act="go:loadout" class="red" style="padding: 11px 22px" aria-current="page">LOADOUT</a>
+<button type="button" style="padding: 0">STASH</button>
+<button type="button" style="padding: 0">TRADERS</button>
+<a data-act="go:requests">REQUESTS</a>
+<button type="button" style="padding: 0">FACTIONS</button>
+</div>
+<div style="display: flex; gap: 24px; align-items: center; letter-spacing: 0">
+<span style="display: flex; gap: 9px; align-items: center"><img src="img/Coins.png" alt="Shillings" style="height: 34px"><i style="width: 58px"></i></span>
+</div>
+</nav>
+<div data-seg="top" class="cloth" style="position: absolute; left: 22px; top: -14px; width: 346px; height: 178px"></div>
+<img data-seg="top" src="img/Logo.png" alt="Delvers" style="position: absolute; left: 44px; top: 18px; width: 302px; filter: brightness(1.45) drop-shadow(0 3px 6px #000)">
+<section data-seg="heading" class="iron" style="position: absolute; left: 40px; top: 190px; width: 310px; box-sizing: border-box; padding: 24px 24px 22px">
+<h2 style="margin: 0 0 8px; font-weight: 400; font-size: 25px; letter-spacing: .07em; color: #dcb878">YOUR GUNS</h2>
+<div style="color: #d3c5a9">{{ note }}</div>
+<div style="color: #b7a88c; font-size: 18px; margin-top: 14px; border-top: 1px solid #3f3021; padding-top: 12px">Die down there and any gun you bought and took with you is gone. The rifle and the revolver are the Company's, and you will always be handed another.</div>
+</section>
+<sc-for list="{{ tiles }}" as="g"><button type="button" data-act="{{ g.act }}" data-seg="{{ g.seg }}" style="{{ g.box }}">
+<img src="{{ g.img }}" alt="" style="{{ g.pic }}">
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px"><span style="font-size: 23px; {{ g.name }}">{{ g.label }}</span><span style="font-size: 18px; {{ g.tone }}">{{ g.tag }}</span></div>
+<div style="font-size: 18px; line-height: 1.2; color: #b7a88c">{{ g.blurb }}</div>
+</button></sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":900}}'>
+class Component extends DCLogic {
+state = { guns: [], v: 0, above: true };
+renderVals() { const v = this.state.v, up = this.state.above;
+return { note: up ? 'Pick two to take down. New guns are sold at Crowther & Vale, in the square.' : 'You chose before you came down. You can change them when you are back up.',
+tiles: this.state.guns.map((g, i) => ({ ...g, act: 'gun:' + g.id, seg: 'gun' + i, img: '../../Hud/T_Hud_Gun_' + g.id + '.png',
+box: `position: absolute; left: ${400 + 392 * (i % 3)}px; top: ${122 + 254 * Math.floor(i / 3)}px; width: 368px; height: 234px; box-sizing: border-box; padding: 16px 20px; ` + (v === 2 ? 'border: 2px solid #d6a24a; background: linear-gradient(#4a1412f5, #2c0a09f5)' : 'border: 1px solid #57402b; background: rgba(9,7,6,.93)'),
+pic: 'display: block; width: 100%; ' + (['Revolver', 'Broomhandle', 'Harmonica', 'Crank'].includes(g.id) ? 'margin-left: -21%; ' : '') + (v ? 'filter: brightness(1.25)' : 'filter: brightness(.35) grayscale(.6)'), name: v ? '' : 'color: #8d8069', tone: v === 2 ? 'color: #dca850' : 'color: #b7a88c', tag: v === 2 ? 'Taking' : v ? 'Yours' : g.price })) }; }
+}
+</script>
+</body>
+</html>

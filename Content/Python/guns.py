@@ -360,3 +360,8 @@ def turning(clip, t):
     """How far through turning on to the next chamber, 0 to 1."""
     a, b = clip.get("turns", (0., 0.)) if clip else (0., 0.)
     return smooth((t - a) / (b - a)) if b > a else 0.
+
+# what the gunsmith says about each
+BLURBS = {"Rifle": "One round at a time. True at any range.", "Turret": "Nine rounds and a long wait. A lot of lead.", "Shotgun": "Both barrels, close up.",
+          "Volley": "All seven at once, then load all seven.", "Harpoon": "Nearly silent, and it stops things dead.", "Revolver": "Six weak shots, quick to load.",
+          "Broomhandle": "Ten quick ones, off a stripper clip.", "Harmonica": "Nine slow, light bullets. Quickest to load.", "Crank": "A new cylinder every time. Steady."}

@@ -44,6 +44,7 @@ class Held:
         self.lungs, self.wet = 1., False                               # breath left, 0 to 1; wet: swimming, so the gun is put away
         self.guns = {n: {"loaded": g["holds"], "spare": g["carry"] - g["holds"], "turned": 0} for n, g in G.GUNS.items()}
         self.name, self.want, self.last, self.up = "Rifle", "Rifle", "Revolver", 1.  # in your hands, being fetched, the one before; up: 1 raised, 0 put away
+        self.order = list(G.ORDER)                                     # what you brought with you, in the order of the number keys
         self.aim = self.run = self.wall = self.kick = self.trigger = self.bob = self.sway_x = self.sway_y = 0.
         self.clip, self.t, self.cue, self.flash, self.smoke, self.stride, self.step, self.hole = None, 0., 0, 0., 9., 0., 0, 0
         self.push = self.back = 0.                                     # how far the last shot is still throwing your view up, and how far it has to come back
@@ -136,9 +137,19 @@ class Held:
         self.t = max(self.t, each[2])
         self.skip()
 
+    def carry(self, names):
+        """Only these, from now on."""
+        self.order = [n for n in names if n in self.guns] or list(G.ORDER)
+        if self.name not in self.order:
+            self.name = self.want = self.order[0]
+            self.clip = None
+            self.draw()
+        self.want = self.want if self.want in self.order else self.name
+        self.last = next((n for n in self.order if n != self.name), self.name)
+
     def switch(self, down):
         """Number keys fetch a gun, Q the one you had before."""
-        for key, n in zip(NUMBERS, G.ORDER):
+        for key, n in zip(NUMBERS, self.order):
             if self.pressed(key, down(key)) and n != self.want and not self.sorting:   # with your pack open the numbers are for that
                 self.want = n
         if self.pressed("swap", down("Q")) and self.want == self.name:
