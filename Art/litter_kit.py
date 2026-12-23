@@ -12,16 +12,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SIDE = 32.                                                                  # metres across one square
 FLOORS = {"lantern_row": HERE + "/../Content/Data/underground_sound.tsv", "surface": HERE + "/surface_floor.tsv"}
 WET = ("Water", "Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Works_Water")
-AIR = ("Te_Washing", "In_Litter", "In_Growth", "In_Sacs", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast", "Fx_", "Ooze_", "Litter_", "Papers", "Cobble_Back", "Sky_Dome", "Cave_Veins", "Cave_Sacs", "Cave_Webs", "Cave_Ribs", "Blackout")
+AIR = ("Te_Washing", "In_Litter", "In_Growth", "In_Sacs", "Ga_Litter", "Ga_Sacs", "Ga_Pond", "Ga_Lily", "Ga_Growth", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast", "Fx_", "Ooze_", "Litter_", "Papers", "Cobble_Back", "Sky_Dome", "Cave_Veins", "Cave_Sacs", "Cave_Webs", "Cave_Ribs", "Blackout")
 #        what the floor is made of says where you are; the first that fits
 LITTER = {"Int_": "house", "Minster_": "church", "Works_": "works", "Hall_": "house", "Depot": "works", "Bridge": "bare", "Gantry": "bare", "Stair": "bare", "Lift": "bare", "Railing": "bare", "Catwalk": "bare",
           "Mine_": "mine", "Heart": "mine", "Sewer_": "sewer", "Cave_": "cave", "Ex_Cave": "cave", "St_Cave": "cave", "St_Tunnel": "line", "St_": "station", "Ex_": "street",
-          "Te_House": "house", "Te_Shack": "house", "Te_Doss": "house", "Te_Bridge": "bare", "Te_Steps": "bare", "Te_Shaft": "bare", "Te_Cave": "cave", "Te_": "street", "In_Cave": "cave", "In_Ground": "street", "In_Way": "station", "In_": "ward"}
+          "Te_House": "house", "Te_Shack": "house", "Te_Doss": "house", "Te_Bridge": "bare", "Te_Steps": "bare", "Te_Shaft": "bare", "Te_Cave": "cave", "Te_": "street", "In_Cave": "cave", "In_Ground": "street", "In_Way": "station", "In_": "ward", "Ga_Cave": "cave", "Ga_House": "glass", "Ga_Boilers": "works", "Ga_": "park"}
 #        how much, and of what: (thing, how often)
 MIX = {"street": (2.3, dict(brick=8, slate=6, stone=5, splinter=5, paper=11, tin=2, bottle=3, rag=2, dirt=9, straw=5, growth=2, coal=3)),
        "square": (.8, dict(paper=9, straw=9, dirt=8, stone=5, splinter=3, tin=2, bottle=3, rag=1, coal=2, brick=1)),
        "house": (.9, dict(paper=9, plaster=9, splinter=6, bottle=3, tin=2, rag=3, dirt=6, brick=1, growth=1)),
        "ward": (.6, dict(paper=10, plaster=9, bottle=5, rag=5, dirt=7, tin=1, growth=2, splinter=2)),
+       "park": (.8, dict(dirt=9, straw=8, paper=6, splinter=5, growth=5, stone=3, bottle=2, rag=1)),
+       "glass": (.7, dict(dirt=9, growth=8, straw=5, bottle=3, brick=2, paper=2)),
        "church": (1.1, dict(plaster=9, stone=8, slate=4, paper=5, splinter=6, dirt=7, rag=2, growth=3)),
        "works": (1.2, dict(coal=9, scrap=8, dirt=8, splinter=4, rag=3, tin=3, paper=3, brick=4, bottle=1)),
        "mine": (1.3, dict(rock=14, dirt=8, splinter=5, coal=5, tin=2, rag=1, growth=4, bottle=1)),

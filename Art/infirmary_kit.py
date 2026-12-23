@@ -99,6 +99,7 @@ def add(k):
         for i in range(n):
             z = z0 + (z1 - z0) * (i + 1) / n; a, b = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n; p.box(((x0 + x1) / 2, (a + b) / 2, z - .14), (x1 - x0, b - a + .03, .28), mat, bev=.012, shade=p.rnd.uniform(.6, .9))
     def pipe(p, *pts): p.tube(list(pts), .045, "Iron", 8, .8)
+    k.built = dict(wall=wall, flat=flat, window=window, roof=roof, steps=steps, stack=stack, pipe=pipe)  # for the districts after this one
 
     # ---------------------------------------------------------------- the front, and what is upstairs (nobody can get up there)
     WIN = lambda x: (x - .65, x + .65, 1.3, 4.1)
