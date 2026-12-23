@@ -80,18 +80,25 @@ def glove(name, fingers, thumb, wrist, elbow, r=.0096, sheet=None, core=None, ed
     q.tube(pts, [.0475 + .021 * i / n + .0030 * math.sin(i * 2.3) + (.004 if i == 0 else 0) for i in range(n + 1)], "Growth", 22); q.tube([pts[0], pts[0] + d * .022], [.0530, .0530], "Growth", 22)
     return join(name, [hand, e.mesh(), S.mesh(), fuse(q, "Wool", .0045, .35)])
 
+def bare(name, fingers, thumb, wrist, elbow, **_):
+    """Flick's arm, bare to the wrist, in a wool sleeve with the leather strap buckled over its end."""
+    import arms
+    hand, w = arms.hand(name, fingers, thumb, wrist, elbow, left=name == "Hand_L"); wr, el = V(tuple(w)), V(elbow); d = (el - wr).normalized(); q = P(name + "_Sleeve"); n = 14; L = (el - wr).length; a = .040; pts = [wr + d * (a + (L - a) * i / n) for i in range(n + 1)]
+    q.tube(pts, [.0385 + .028 * i / n + .0026 * math.sin(i * 2.3) + (.003 if i == 0 else 0) for i in range(n + 1)], "Growth", 22); q.tube([pts[0], pts[0] + d * .024], [.0430, .0440], "Growth", 22)
+    return join(name, [hand, fuse(q, "Wool", .0040, .35)])
+
 def hand_l():  # under the fore-end: thumb your side, fingers round the far side
     ring = [(.014, -.001), (-.008, .001), (-.0235, .009), (-.0295, .025), (-.0285, .041), (-.0215, .051)]
-    return glove("Hand_L", [[(x + .004 * i, y, z - .001 * j) for i, (y, z) in enumerate(ring)] for j, x in enumerate((.262, .241, .220, .200))], [(.205, .031, .000), (.225, .0325, .018), (.248, .0305, .032), (.268, .0290, .039)], (.182, .050, -.040), (.035, .165, -.27))
+    return bare("Hand_L", [[(x + .004 * i, y, z - .001 * j) for i, (y, z) in enumerate(ring)] for j, x in enumerate((.262, .241, .220, .200))], [(.205, .031, .000), (.225, .0325, .018), (.248, .0305, .032), (.268, .0290, .039)], (.182, .050, -.040), (.035, .165, -.27))
 def hand_r():  # round the wrist of the stock, first finger on the trigger, thumb over the top
     ring = [(-.029, .030), (-.0325, .010), (-.0245, -.009), (-.006, -.0165), (.012, -.0115), (.0255, .003), (.0275, .016), (.0265, .029), (.0220, .038)]
     f = [[(x - .002 * i, y, z - .001 * j) for i, (y, z) in enumerate(ring)] for j, x in enumerate((.000, -.021, -.041))]
-    return glove("Hand_R", [[(.004, -.029, .034), (.028, -.0305, .020), (.050, -.0265, .000), (.0605, -.012, -.0125), (.0600, .000, -.0135)]] + f, [(-.070, -.029, .030), (-.050, -.028, .043), (-.028, -.0235, .0475), (-.008, -.0225, .0455)], (-.084, -.044, .006), (-.28, -.14, -.19))
+    return bare("Hand_R", [[(.004, -.029, .034), (.028, -.0305, .020), (.050, -.0265, .000), (.0605, -.012, -.0125), (.0600, .000, -.0135)]] + f, [(-.070, -.029, .030), (-.050, -.028, .043), (-.028, -.0235, .0475), (-.008, -.0225, .0455)], (-.084, -.044, .006), (-.28, -.14, -.19))
 def hand_p():
     """Round a pistol grip that leans back 15 degrees; its centre passes through 0,0 at the top. First finger on a trigger 48 mm ahead."""
     cx = lambda z: .004 + z * .30; f = []; A, W2 = .0165 + .0085, .0145 + .0085
     for z, k in ((-.004, 1.0), (-.0255, 1.0), (-.0460, .93)): f.append([(cx(z) + A * k * math.cos(math.radians(t)), W2 * k * math.sin(math.radians(t)), z + .002 * (i > 4)) for i, t in enumerate((-138, -105, -72, -38, -5, 28, 62, 92))])
-    return glove("Hand_Pistol", [[(-.012, -.0270, .016), (.012, -.0265, .0175), (.033, -.0225, .0175), (.048, -.0110, .0165), (.0500, .0010, .0160)]] + f, [(-.030, -.020, .006), (-.031, .004, .021), (-.013, .0245, .0225), (.010, .0245, .0215)], (-.072, -.022, -.030), (-.29, -.085, -.17), r=.0088, sheet="Hand_R", core=lambda o: V((o.x - cx(o.z), o.y, 0)), edge=(.52, .55))
+    return bare("Hand_Pistol", [[(-.012, -.0270, .016), (.012, -.0265, .0175), (.033, -.0225, .0175), (.048, -.0110, .0165), (.0500, .0010, .0160)]] + f, [(-.030, -.020, .006), (-.031, .004, .021), (-.013, .0245, .0225), (.010, .0245, .0215)], (-.072, -.022, -.030), (-.29, -.085, -.17), r=.0088, sheet="Hand_R", core=lambda o: V((o.x - cx(o.z), o.y, 0)), edge=(.52, .55))
 def case():
     p = P("Case_577"); p.sheet = .0002; p.lathe((0, 0, 0), [(.0096, 0), (.0096, .0016), (.0083, .002), (.0083, .034), (.0077, .037), (.0076, .044), (.0070, .044), (.0072, .010)], "Brass", 18); return p.mesh()
 def card():
@@ -104,6 +111,7 @@ PARTS = {"Hand_Pistol": hand_p, "Hand_L": hand_l, "Hand_R": hand_r, "Case_577": 
 def export():
     sc = kit.scene()
     for n, f in PARTS.items():
+        if len(sys.argv) > 2 and n not in sys.argv: continue              # export Hand_L Hand_R: only those
         o = bpy.data.objects.new("SM_" + n, f()); sc.collection.objects.link(o); bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.ops.export_scene.fbx(filepath=f"{HERE}/Held/SM_{n}.fbx", use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", colors_type="LINEAR", bake_anim=False, path_mode="STRIP"); print(n, len(o.data.polygons)); bpy.data.objects.remove(o)
 
 def ue(x, y, z, pitch=0, yaw=0, roll=0):
