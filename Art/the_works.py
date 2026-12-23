@@ -52,7 +52,7 @@ for n, u, v, z, a, s in (("Crate", 5.4, 10.8, 0, 12, 1), ("Crate", 6.6, 11.0, 0,
 C, H = 47, 12  # centre along u, half width
 for k, d in enumerate((-8, 0, 8)):
     for n, u, v, yaw in (("near", C - H, d, 90), ("far", C + H, d, -90), ("left", C + d, H, 0), ("right", C + d, -H, 180)):
-        put("Viaduct", u, v, -8, yaw); put({("near", 1): "Arch_Gate", ("far", 1): "Arch_Gate", ("left", 0): "Arch_Bricked", ("right", 2): "Arch_Bricked", ("far", 0): "Arch_Bricked"}.get((n, k), "Arch_Alcove"), u, v, -8, yaw)
+        put("Viaduct", u, v, -8, yaw); (n, k) in (("near", 2), ("right", 0)) or put({("near", 1): "Arch_Gate", ("far", 1): "Arch_GateOpen", ("left", 0): "Arch_Bricked", ("right", 2): "Arch_Bricked", ("far", 0): "Arch_Bricked"}.get((n, k), "Arch_Alcove"), u, v, -8, yaw)
 for u in (C - 13.5, C + 13.5):
     for v in (-13.5, 13.5): put("Works_Deck3", u, v)
 for u, v in ((C - 14, -15), (C - 14, 15), (C + 15, 15), (C + 15, -15)): put("Works_Corner", u + (0 if u < C else .6), v + (.6 if v > 0 else -.6))
@@ -66,7 +66,9 @@ for z in (0, 12):
         put("Works_Fill", C - 15 if z else 32, a * 13.4, z, 90)
 # floor and shaft, running on into the arches
 for q in range(-10, 12, 4):
-    for u, v in ((C + q, 14), (C + q, -14), (C - 14, q), (C + 14, q)): put("Ground_Cobble", u, v, -8, 90 * (q % 4))
+    for u, v in ((C + q, 14), (C + q, -14), (C - 14, q), (C + 14, q)):
+        du, dv = (0, 1) if v == -14 and q < -5 else (1, 0) if u == C - 14 and q > 5 else (-1, 0) if u == C + 14 and abs(q) < 4 else (0, 0)  # pulled back where a tunnel carries on: undercity.py
+        put("Ground_Cobble", u + du, v + dv, -8.01 if du or dv else -8, 90 * (q % 4))
 for u in range(C - 10, C + 12, 4):
     for v in range(-10, 12, 4):
         if not (abs(u - C) < 4 and abs(v) < 4): put("Ground_Damaged" if (u + v) % 5 == 0 else "Ground_Cobble", u, v, -8, 90 * ((u + v) // 4 % 4))
@@ -103,7 +105,7 @@ put("Column_Iron", 34.6, 7.6, 0, 0, 1.075); put("Column_Iron", 34.6, 11, 0, 0, 1
 put("Lift_Cage", C + 7.0, 6.0, -8, -90); light(C + 6.4, 6.0, -5.5, WARM, 170, .1); light(C + 3.6, 6.0, -4.6, WARM, 60, .1)
 for n, u, v, z, a, s_ in (("Minecart", C - 7, 3.4, -8.07, 30, 1), ("Crate", C - 9.0, 9.0, -8, 10, 1.1), ("Crate", C - 7.6, 9.2, -8, 40, .9), ("Barrel", C + 9.6, -5.0, -8, 0, 1), ("Barrel", C + 8.8, -5.6, -8, 0, 1), ("Coal_Bin", C - 1.0, 9.4, -8, 6, 1), ("Coal_Bin", C + 1.5, -7.2, -8, 80, 1), ("Rubble", C - 6.4, -6.4, -8, 0, 1.4), ("Rubble", C + 6.6, .6, -8, 50, 1.2), ("Rubble", C + 2, 7.4, -8, 0, 1), ("Wall_Broken", C - 6.6, -2.6, -8, 80, 1), ("Wall_Broken", C + 6.0, -4.8, -8, 20, 1), ("Planks_Fallen", C - 4.4, 7.4, -7.98, 30, 1), ("Tools_Dropped", C + 5.6, -8.0, -7.98, 0, 1), ("Tank_Large", C - 5.2, -9.4, -8, 180, 1),
     ("Barrel", 61, 3.0, 0, 0, 1), ("Crate", 60.6, -5, 0, 20, 1), ("Crate", 61.0, 9.6, 0, 6, 1.1), ("Barrel", 38.6, -14.2, 0, 0, 1), ("Crate", 41.0, 14.0, 0, 0, 1)): put(n, u, v, z, a, s_)
-put("Growth_Root", C + 3.5, H - .35, -8, 0); put("Growth_Root", C - H + .35, 9.6, -8, 90); put("Growth_Root", C - 8.6, -H + .35, -8, 180); put("Growth_Facade", C + 6, 15.0, 9); put("Growth_Facade", C + 14.8, 5, 13, -90); put("Growth_Root", 31.9, 4.2, 0, -90); put("Growth_Facade", 31.9, 4.0, 10, -90); put("Growth_Facade", 9.4, 5.3, 11.4); put("Growth_Root", -6, 2.3, 0, 0, .7)
+put("Growth_Root", C + 3.5, H - .35, -8, 0); put("Growth_Root", C - 8.6, -H + .35, -8, 180); put("Growth_Facade", C + 6, 15.0, 9); put("Growth_Facade", C + 14.8, 5, 13, -90); put("Growth_Root", 31.9, 4.2, 0, -90); put("Growth_Facade", 31.9, 4.0, 10, -90); put("Growth_Facade", 9.4, 5.3, 11.4); put("Growth_Root", -6, 2.3, 0, 0, .7)
 put("Pit_Roof", C, 0, 24); put("Chain_Long", C - 7, 3, 24.1); put("Crane_Hook", C - 7, 3, 13.2, 0, 1.4); put("Pipe_Straight", C - 2, 15.0, 10); put("Pipe_Straight", C - 6, 15.0, 10); put("Pipe_Straight", C - 10, 15.0, 10)
 # --- light: pools of it, with dark between
 def wall_lamp(u, v, z, yaw, du, dv, on=1, w=200):

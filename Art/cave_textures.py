@@ -56,5 +56,12 @@ def sac():
     c = mix((.55, .065, .010), (1., .36, .055), ease(.3, .75, cloud)); c = mix(c, (1., .52, .14), (1 - ease(.1, .5, cell)) * .5); c = mix(c, (.13, .008, .004), np.maximum(vein * .92, small * .6)); save("CaveSac", c, m.soft(.3 * cloud + .3 * vein + .12 * small, .8), .16 + .14 * cloud + .1 * vein, 20)
 
 
+def rock():
+    """Wet black slate, split in layers, with thin seams of ichor in it."""
+    m = Maker(2048, 53); n = m.n / 2048; bed = m.warp(m.noise(9, 1.5, sx=.6, sy=1.3), .06); chip = 1 - m.warp(m.dots(900), .05, 14); fine = m.noise(90, 1.0); lump = m.noise(6, 1.6); split = ease(.5, 1, m.warp(m.ridge(5, 20, fall=2.2), .04, 9)); seam = ease(.62, 1, m.warp(m.ridge(4, 20, fall=2.4), .07, 8)) * ease(.52, .7, m.noise(3))
+    h = .7 * lump + .40 * bed + .42 * m.soft(np.floor(chip * 4 + bed * 3 + lump * 3) / 5, 2.2) + .08 * fine - .35 * split; deep = ease(-.10, .12, h - m.soft(h, 22 * n)); c = mix((.028, .027, .030), (.150, .142, .140), deep * (.5 + .5 * fine)); c = mix(c, (.10, .055, .035), ease(.55, .8, m.noise(4, 1.5)) * .5); c = mix(c, (.75, .17, .03), seam * .8); c = mix(c, (.006, .005, .005), split * .8)
+    wet = ease(.45, .7, m.noise(5, 1.5)); save("CaveRock", c, m.soft(h, .8), .72 - .42 * wet + .1 * fine - .25 * seam, 26)
+
+
 if __name__ == "__main__":
-    flesh(); bone(); sac()
+    flesh(); bone(); sac(); rock()

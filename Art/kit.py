@@ -10,7 +10,7 @@ pi, sin, cos = math.pi, math.sin, math.cos
 #        metres per tile, metal, glow, tint
 MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
         "Cobble": (2, 0, 0), "Flesh": (2, 0, 0), "Growth": (2, 0, 0), "Earth": (2, 0, 0), "BoneWeb": (2, 0, 0), "BrickFlesh": (2, 0, 0), "IchorRock": (2, 0, 0), "Iron": (1, .35, 0), "Cloth": (2, 0, 0),
-        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6),
+        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6),
         "Blued": (.25, .9, 0), "Bright": (.25, .95, 0), "OldBrass": (.25, .9, 0), "GunWood": (.35, 0, 0), "RifleArt": (1, .35, 0), "Vial": (1, 0, 1.1), "Walnut": (.35, 0, 0), "Gunmetal": (.3, .85, 0), "Brass": (.3, .85, 0)}
 
 def cull(m):
@@ -1621,7 +1621,7 @@ def Cave_Shell(p):
 @piece
 def Cave_Floor(p):
     """The ground outside the streets, running up into the walls. Left open where the pit and the river go down."""
-    s = 3.; (cx, cy) = CAVE["at"]; rects = ((-91, -9, -18, 14), (-9, 46, -20, 20), (46, 141, -29, 38)); holes = ((-92, -58, -19, 15), (55, 65, -30, 34)); g = {}
+    s = 3.; (cx, cy) = CAVE["at"]; rects = ((-91, -9, -18, 14), (-9, 46, -20, 20), (46, 141, -29, 38)); holes = ((-92, -58, -19, 15), (55, 65, -30, 34), (49.4, 52.6, 9.5, 18.6)); g = {}
     for i in range(-56, 57):
         for j in range(-34, 35):
             x, y = cx + i * s, cy + j * s; far = min(math.hypot(max(a - x, 0, x - b), max(c - y, 0, y - d)) for a, b, c, d in rects); k = smooth01(far / 26); big, small = cave_noise(x, y, 0, 17.), cave_noise(x, y, 5, 6.)
@@ -1722,8 +1722,161 @@ def Cave_Shaft(p):
     """The lift's brick shaft, from the roof of the pit hall up to the top of the cave, with growth climbing it. Origin on the lift's line at z = 0."""
     for i in range(4): M = Matrix.Rotation(i * pi / 2, 3, "Z"); p.face([M @ V(q) for q in ((-2.2, -2.2, 28), (2.2, -2.2, 28), (2.2, -2.2, 78), (-2.2, -2.2, 78))], "Brick", .7, out=(0, 0, 50), both=False); [p.box(M @ V((0, -2.2, z)), (4.9, .4, .5) if i % 2 == 0 else (.4, 4.9, .5), "Iron", bev=.03) for z in range(33, 74, 8)]
     for i in range(7): a = i * .9; cord(p, [(cos(a + k * .55) * (2.7 + (k > 6) * (k - 6) * 1.6), sin(a + k * .55) * (2.7 + (k > 6) * (k - 6) * 1.6), 76 - (9 - k) * r_) for k in range(10) for r_ in (4.6 + (i % 3) * .3,)][::-1], [.95, .25], n=8)
+# ---------------------------------------------------------------- below: the sewer and the mine (undercity.py lays them out)
+def vault_ring(r, spring, n=18): return [(-r, 0), (-r, spring)] + [(-r * cos(pi * i / n), spring + r * sin(pi * i / n)) for i in range(1, n)] + [(r, spring), (r, 0)]
+def bore(p, A, half, low, high, split, shade=.8):
+    """The inside of a length of tunnel along X. low and high: what it is lined with below and above the height split."""
+    run = 0
+    for (a, b), (c, d) in zip(A, A[1:]):
+        w = math.hypot(c - a, d - b); m = low if max(b, d) <= split + .01 else high; T = MATS[m][0]; o = V((0, (a + c) * 5, 1.5 + ((b + d) / 2 - 1.5) * 9)); g = lambda z: shade * (.55 + .45 * smooth01(z / 1.6))
+        for k in range(2): x0, x1 = -half + k * half, k * half; p.face([(x0, a, b), (x1, a, b), (x1, c, d), (x0, c, d)], m, [g(b), g(b), g(d), g(d)], True, [(x0 / T, run / T), (x1 / T, run / T), (x1 / T, (run + w) / T), (x0 / T, (run + w) / T)], out=o)
+        run += w
+@piece
+def Sewer_Main(p):
+    """4 m of the great sewer along X: 5.4 m wide, a ledge each side and a channel down the middle. Origin at the ledges."""
+    bore(p, vault_ring(2.7, 1.3), 2, "MossStone", "Brick", 1.3)
+    for q in (-1, 1):
+        p.box((0, q * 1.8, -.3), (4, 1.8, .6), "MossStone", bev=.03, shade=.75); [p.box((-1.5 + i, q * .98, -.03), (.98, .24, .14), "Stone", bev=.03, wob=.008) for i in range(4)]
+    p.box((0, 0, -.68), (4, 2.0, .2), "MossStone", bev=.01, shade=.35)
+    for i in range(15): a = pi * (i + .5) / 15; p.box((-1.75, cos(a) * 2.64, 1.3 + sin(a) * 2.64), (.42, .56, .22), "Stone", (math.degrees(a) - 90, 0, 0), .02, wob=.006)
+    for q in (-1, 1): [p.box((-1.75, q * 2.64, .22 + i * .44), (.42, .22, .43), "Stone", bev=.02, wob=.006) for i in range(3)]
+    p.tube([(-2, 2.42, 2.35), (2, 2.42, 2.35)], .10, "Plate", 12, cap=False); p.box((.6, 2.45, 2.35), (.1, .28, .28), "Iron"); p.tube([(.9, -2.72, 1.0), (.9, -2.5, 1.0)], .2, "Iron", 16); p.tube([(.9, -2.52, .96), (.92, -2.44, .7), (.95, -2.42, .02)], [.10, .07, .16], "Growth", 9)
+@piece
+def Sewer_Water(p): p.face([(-2, -.92, 0), (2, -.92, 0), (2, .92, 0), (-2, .92, 0)], "IchorFluid", .55, False, [(-.5, 0), (.5, 0), (.5, .46), (-.5, .46)], both=False)
+@piece
+def Sewer_Pool(p): p.face([(-2.4, -2.4, 0), (2.4, -2.4, 0), (2.4, 2.4, 0), (-2.4, 2.4, 0)], "IchorFluid", .55, False, [(0, 0), (1.2, 0), (1.2, 1.2), (0, 1.2)], both=False)
+@piece
+def Sewer_Pipe(p):
+    """4 m of side tunnel along X, 2.6 m wide and as high."""
+    bore(p, vault_ring(1.3, 1.3, 14), 2, "Brick", "Brick", 0, .7); p.box((0, 0, -.1), (4, 2.7, .2), "MossStone", bev=.01, shade=.55)
+    for i in range(11): a = pi * (i + .5) / 11; p.box((-1.8, cos(a) * 1.3, 1.3 + sin(a) * 1.3), (.3, .36, .16), "Stone", (math.degrees(a) - 90, 0, 0), .015)
+def vault(p, spring, top, wet):
+    """One 6 m bay: floor, four quarter piers and a groined roof."""
+    a, n = 3., 12; f = lambda t: math.sqrt(max(0., 1 - (t / a) ** 2)); h = lambda x, y: spring + (top - spring) * max(f(x), f(y)); g = [-a * cos(pi * i / n) for i in range(n + 1)]; T = MATS["Brick"][0]
+    for i in range(n):
+        for j in range(n):
+            x0, x1, y0, y1 = g[i], g[i + 1], g[j], g[j + 1]; q = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]; along = abs((x0 + x1) / 2) < abs((y0 + y1) / 2)
+            for t in ((0, 1, 2), (0, 2, 3)) if (i < n / 2) == (j < n / 2) else ((0, 1, 3), (1, 2, 3)):
+                pts = [(*q[k], h(*q[k])) for k in t]; p.face(pts, "Brick", [.42 + .4 * (1 - (c[2] - spring) / (top - spring)) for c in pts], True, [((c[1], c[0] * 1.3) if along else (c[0], c[1] * 1.3)) and ((c[1] if along else c[0]) / T, (c[0] if along else c[1]) * 1.3 / T) for c in pts], out=(sum(c[0] for c in pts) / 3, sum(c[1] for c in pts) / 3, 99))
+    for x in (-1, 1):
+        for y in (-1, 1):
+            c = lambda w: (x * (a - w / 2), y * (a - w / 2)); p.box((*c(.46), spring / 2), (.46, .46, spring), "MossStone", bev=.02, shade=.8); p.box((*c(.58), .2), (.58, .58, .4), "Stone", bev=.03); p.box((*c(.58), spring - .1), (.58, .58, .22), "Stone", bev=.03)
+    for s in (-1, 1):
+        for i in range(17):
+            t = pi * (i + .5) / 17; u, z = cos(t) * a, spring + sin(t) * (top - spring); L = pi * a / 17 * 1.02; r = math.degrees(math.atan2((top - spring) * cos(t), a * sin(t))); p.box((u, s * (a - .14), z - .09), (L, .28, .24), "Stone", (0, r, 0), .02); p.box((s * (a - .14), u, z - .09), (.28, L, .24), "Stone", (-r, 0, 0), .02)
+    if wet:
+        for x, y, w, d in ((0, -2.7, 6, .6), (0, 2.7, 6, .6), (-2.7, 0, .6, 4.8), (2.7, 0, .6, 4.8)): p.box((x, y, -.3), (w, d, .6), "MossStone", bev=.03, shade=.75)
+        p.box((0, 0, -.68), (4.9, 4.9, .2), "MossStone", bev=.01, shade=.35)
+    else: p.face([(-3, -3, 0), (3, -3, 0), (3, 3, 0), (-3, 3, 0)], "MossStone", .7, both=False); [p.box((p.rnd.uniform(-2.2, 2.2), p.rnd.uniform(-2.2, 2.2), .01), (p.rnd.uniform(.1, .25), .1, .06), "Brick", (0, 0, p.rnd.uniform(0, 180)), .008) for _ in range(6)]
+def sewer_wall(p, h, hole):
+    p.wall(6, h, hole, "Brick" if h < 6 else "MossStone", .6)
+    if hole: p.arch(0, hole[1] / 2, hole[3], .4, .08, .45, 17 if hole[1] > 4 else 11); p.box((0, .3, -.3), (hole[1] + .1, .62, .6), "MossStone", bev=.01, shade=.7)
+    if hole and hole[1] > 4: [p.box((q * 1.8, .2, .05), (.5, .3, .1), "Iron", bev=.02) for q in (-1, 1)]
+MAIN_HOLE, PIPE_HOLE = (0, 5.3, 0, 1.3, True), (0, 2.54, 0, 1.3, True)
+@piece
+def Sewer_Vault(p): vault(p, 2.5, 4.7, False)
+@piece
+def Sewer_VaultWet(p): vault(p, 2.5, 4.7, True)
+@piece
+def Cistern_Vault(p): vault(p, 3.9, 6.4, False)
+@piece
+def Cistern_VaultWet(p): vault(p, 3.9, 6.4, True)
+@piece
+def Sewer_WallBlind(p): sewer_wall(p, 4.9, None)
+@piece
+def Sewer_WallMain(p): sewer_wall(p, 4.9, MAIN_HOLE)
+@piece
+def Sewer_WallPipe(p): sewer_wall(p, 4.9, PIPE_HOLE)
+@piece
+def Cistern_WallBlind(p): sewer_wall(p, 6.6, None)
+@piece
+def Cistern_WallMain(p): sewer_wall(p, 6.6, MAIN_HOLE)
+@piece
+def Cistern_WallPipe(p): sewer_wall(p, 6.6, PIPE_HOLE)
+@piece
+def Sewer_Stair(p):
+    """Stone stair up from the sewer to the street: 8 m up over 12.8 m along +X, 2.6 m wide, roofed until it nears the top."""
+    n, run, w = 40, .32, 1.3; [p.box(((i + .5) * run, 0, (i + 1) * .2 - .13), (run + .04, 2 * w, .26), "Stone", bev=.02, shade=p.rnd.uniform(.75, 1), wob=.004) for i in range(n)]
+    end = 8.0; roof = lambda x: 2.6 + max(0, x - .6) * .625; T = MATS["Brick"][0]
+    for i in range(16):
+        x0, x1 = i * .8, (i + 1) * .8; z0, z1 = x0 * .625 - .3, x1 * .625 - .3; t0, t1 = (min(roof(x), 7.98) if x <= end + .01 else 7.98 for x in (x0, x1))
+        for q in (-1, 1): p.face([(x0, q * w, z0), (x1, q * w, z1), (x1, q * w, t1), (x0, q * w, t0)], "Brick", .72, False, [(x0 / T, z0 / T), (x1 / T, z1 / T), (x1 / T, t1 / T), (x0 / T, t0 / T)], out=(x0, q * 99, 0))
+        if x1 <= end + .01: p.face([(x0, -w, t0), (x1, -w, t1), (x1, w, t1), (x0, w, t0)], "Brick", .6, out=(x0, 0, 99))
+    p.face([(end, -w, roof(end)), (end, w, roof(end)), (end, w, 7.98), (end, -w, 7.98)], "Brick", .7, out=(0, 0, 7.6)); p.face([(12.8, -w, 7.4), (12.8, w, 7.4), (12.8, w, 7.98), (12.8, -w, 7.98)], "Stone", .8, out=(99, 0, 7.6))
+    for q in (-1, 1): p.tube([(.9, q * 1.22, 1.5), (12.4, q * 1.22, 8.7)], .035, "Iron", 9); [p.beam((x, q * 1.3, x * .625 + .92), (x, q * 1.22, x * .625 + .95), .04, "Iron") for x in (1, 4, 7)]
+@piece
+def Sewer_Exit(p):
+    """8 m square of paving with the sewer stair coming up through it, walled on three sides. The stair climbs towards +Y. Origin in the middle, at street level."""
+    x0, x1, y0, y1 = -2.3, .3, -2.4, 2.4
+    for a, b, c, d in ((-4, x0, -4, 4), (x1, 4, -4, 4), (x0, x1, -4, y0), (x0, x1, y1, 4)): p.face([(a, c, 0), (b, c, 0), (b, d, 0), (a, d, 0)], "Cobble", .85, both=False)
+    for x in (x0 - .16, x1 + .16): p.box((x, 0, .42), (.32, 5.1, 1.0), "Stone", bev=.03); p.box((x, 0, .98), (.44, 5.2, .14), "Stone", bev=.03); [p.box((x, y, .6), (.46, .46, 1.36), "Stone", bev=.04) for y in (-2.45, 2.45)]
+    p.box((-1, y0 - .16, .42), (2.6, .32, 1.0), "Stone", bev=.03); p.box((-1, y0 - .16, .98), (3.0, .44, .14), "Stone", bev=.03); p.box((-1, y1 + .14, -.05), (2.6, .34, .16), "Stone", bev=.03)
+    p.text("SEWERS", (-1, y0 - .36, .5), .34)
+@piece
+def Sewer_Pump(p):
+    """A steam pump that has not run for years. 1.6 m wide, back to the wall."""
+    p.box((0, 0, .15), (1.6, 1.4, .3), "Stone", bev=.03); p.lathe((0, .1, .3), [(.5, 0), (.5, .1), (.38, .14), (.38, 1.3), (.46, 1.34), (.46, 1.44), (.2, 1.6), (.12, 1.9), (.12, 2.3)], "Plate", 26); [p.box((cos(a) * .44, .1 + sin(a) * .44, .43), (.06, .06, .08), "Iron", bev=.01) for a in (i * pi / 5 for i in range(10))]
+    p.tube([(-.36, .1, .8), (-.95, .1, .8), (-.95, .1, 2.6), (-.95, 1.2, 2.6)], .14, "Plate", 14); p.tube([(-.95, .1, 1.5), (-.95, .1, 1.62)], .21, "Iron", 16); p.tube([(-.95, -.12, 1.56), (-.95, -.3, 1.56)], .03, "Iron", 8); p.tube([(-.95 + cos(a) * .2, -.3, 1.56 + sin(a) * .2) for a in (i * pi / 8 for i in range(17))], .022, "Iron", 7)
+    p.beam((0, .1, 2.3), (.62, -.1, 2.5), .1, "Iron", .14); p.beam((.62, -.1, 2.5), (.62, -.1, .3), .06, "Iron"); p.tube([(.1, -.36, 1.1), (.1, -.42, 1.1)], .12, "Gilt", 18)
+def mine_prop(p, broken):
+    r = p.rnd
+    for q in (-1, 1): p.beam((q * 1.38, 0, -.15), (q * 1.22, 0, 2.62), .24, "Planks", .24, bev=.03)
+    if broken: p.beam((-1.5, 0, 2.74), (.35, .06, 2.6), .24, "Planks", .26, bev=.03); p.beam((1.5, 0, 2.74), (.7, -.1, 2.24), .24, "Planks", .26, bev=.03)
+    else: p.beam((-1.62, 0, 2.74), (1.62, 0, 2.74), .26, "Planks", .28, bev=.03)
+    for q in (-1, 1): p.beam((q * 1.24, 0, 2.05), (q * .72, 0, 2.62), .13, "Planks", .14, bev=.02); p.box((q * 1.24, -.14, 2.5), (.18, .02, .3), "Iron", bev=.005)
+    for i in range(3 if broken else 5): x = -1.1 + i * .55 + r.uniform(-.08, .08); p.box((x, r.uniform(-.3, .3), 2.91), (.24, r.uniform(1.5, 2.3), .05), "Planks", (r.uniform(-2, 2), 0, r.uniform(-4, 4)), .01)
+@piece
+def Mine_Prop(p): mine_prop(p, False)
+@piece
+def Mine_PropBroken(p): mine_prop(p, True)
+@piece
+def Heart_Sacs(p):
+    """Glowing sacs on the walls and floor round the great heart, and in its roots."""
+    from mathutils.bvhtree import BVHTree
+    r = p.rnd; rock = get("Mine_Rock"); rock = BVHTree.FromPolygons([v.co for v in rock.vertices], [tuple(f.vertices) for f in rock.polygons]); mid = V((-98, -50, -25))  # where undercity.py puts it
+    for k in range(9):
+        a = k * 2 * pi / 9 + r.uniform(-.2, .2); d = V((cos(a), sin(a), 0)); up = k % 3 != 0; at = d * (r.uniform(12.6, 13.6) if up else r.uniform(4.2, 5.4)) + V((0, 0, r.uniform(2.6, 5.5) if up else .4))
+        if up: hit = rock.ray_cast(mid + V((0, 0, at.z)) + d * 6, d)[0]; at = hit - mid - d * .2 if hit else at
+        for _ in range(r.randint(3, 6)): s = r.uniform(.28, .85); sac(p, at + V((r.uniform(-1.2, 1.2), r.uniform(-1.2, 1.2), r.uniform(-.2, 1.1) if up else s * .3 - .3)), s)
+@piece
+def Heart_Great(p):
+    """What the mine was following. 6 m across, hung between floor and roof on its own veins."""
+    r = p.rnd; N = mathutils.noise.noise
+    for x, y, z, w, l in ((0, 0, 7.0, 2.9, 1.15), (1.5, .5, 8.2, 2.0, 1.0), (-1.3, -.4, 5.6, 2.1, 1.2), (.4, -1.2, 5.0, 1.7, 1.1)):
+        n = 26; p.tube([V((x, y, z - w * l * cos(pi * i / n))) for i in range(n + 1)], [max(.03, w * sin(pi * i / n)) for i in range(n + 1)], "CaveFlesh", 30)
+    for k in range(11): a = k * 2 * pi / 11 + r.uniform(-.2, .2); d = V((cos(a), sin(a), 0)); cord(p, [d * 1.0 + V((0, 0, 8.4)), d * 2.6 + V((0, 0, 10.2)), d * r.uniform(3.4, 6) + V((0, 0, 12.4)), d * r.uniform(5, 8.5) + V((0, 0, 14.4))], [.8, .5, .45, .8], "CaveFlesh", 14, step=.4)
+    for k in range(9): a = k * 2 * pi / 9 + r.uniform(-.2, .2); d = V((cos(a), sin(a), 0)); cord(p, [d * .9 + V((0, 0, 4.2)), d * 1.4 + V((0, 0, 2.4)), d * 2.5 + V((0, 0, .8)), d * r.uniform(4, 5.6) + V((0, 0, .05)), d * r.uniform(6, 7.4) + V((0, 0, -.4))], [.7, .45, .4, .28, .12], "CaveFlesh", 14, step=.4)
+    for k in range(26): a, b = r.uniform(0, 2 * pi), r.uniform(-.9, 1.1); q = [V((cos(a + t * .5) * cos(b - t * .5), sin(a + t * .5) * cos(b - t * .5), sin(b - t * .5) * 1.12)) * (2.86 + .1 * sin(t * 3)) + V((0, 0, 7.0)) for t in (i / 5 for i in range(6))]; cord(p, q, [.05, .16, .13, .04], "CaveFlesh", 8, step=.3)
+def hew():
+    """The mine: every chamber and tunnel in undercity.py as one skin of rock, seen from inside, with a floor you can walk on."""
+    import undercity as U
+    from mathutils.kdtree import KDTree
+    N = mathutils.noise.noise; p = P("Mine_Rock"); floor = []
+    for n, (r, q) in U.LINES.items():
+        c = [V((x, y, z + r * .62)) for x, y, z in q]; mouth = lambda v: max([0] + [(w - r) * (1 - smooth01((math.hypot(v.x - m[0], v.y - m[1]) - .4) / 3.2)) for m, w in U.MOUTHS.items()])
+        wide = [r + mouth(v) + .22 * N(v / 3) for v in c]; c = [v + V((0, 0, .3 * mouth(v))) for v in c]; p.tube([c[0] + (c[0] - c[1])] + c + [c[-1] + (c[-1] - c[-2])], [wide[0]] + wide + [wide[-1]], "CaveRock", 20); floor += [(V(v), v[2]) for v in q]
+    for x, y, z, r, h in U.CAVES.values():
+        n = 20
+        for a, b, s in [(0, 0, 1)] + [(cos(k * 1.7 + x) * r * .45, sin(k * 1.7 + x) * r * .45, .62) for k in range(4)]: k = h * (1 if s == 1 else .8) / 1.35; p.tube([V((x + a, y + b, z + k * .35 - k * cos(pi * i / n))) for i in range(n + 1)], [max(.04, (r / .94) * s * sin(pi * i / n)) for i in range(n + 1)], "CaveRock", 36)
+        floor += [(V((x + r * f * cos(a), y + r * f * sin(a), z)), z) for f in (0, .25, .5, .75, .95) for a in (i * pi / 9 for i in range(18))]
+    me = p.mesh(); o = bpy.data.objects.new("x", me); bpy.context.scene.collection.objects.link(o); m = o.modifiers.new("r", "REMESH"); m.mode = "VOXEL"; m.voxel_size = .30; s = o.modifiers.new("s", "SMOOTH"); s.factor = .5; s.iterations = 2
+    bpy.context.view_layer.update(); new = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); bpy.data.meshes.remove(me)
+    T = KDTree(len(floor)); [T.insert(q, i) for i, (q, z) in enumerate(floor)]; T.balance(); out, normal = [], [v.normal.copy() for v in new.vertices]
+    for v, nm in zip(new.vertices, normal):
+        q = v.co.copy(); near = T.find_n(q, 6); w = [1 / (.15 + d) ** 2 for _, _, d in near]; z = sum(floor[i][1] * k for (_, i, _), k in zip(near, w)) / sum(w); up = smooth01((q.z - z) / 1.0)
+        rough = .55 * N(q / 2.6) + .26 * abs(N(q / 1.1 + V((5, 0, 0)))) * 2 + .10 * N(q / .45) + .16 * sin(q.z * 3.2 + N(q / 3) * 4); hold = min([1.] + [smooth01((math.hypot(q.x - m[0], q.y - m[1]) - .5) / 2.5) for m in U.MOUTHS]); q2 = q + nm * (rough * .62 - .02) * up * hold
+        if q.z < z + .02: q2 = V((q.x, q.y, z + .05 * N(q / .9) * hold))
+        out.append((q2, z))
+    b = P("Mine_Rock"); b.v = [q for q, _ in out]; faces = []
+    for f in new.polygons:
+        c = f.center
+        if any(abs(c.x - x) < w and abs(c.y - y) < d and abs(c.z - z) < 8 for x, y, z, w, d in ((-85.6, -2, -8, 4.0, 5), (-67, 9.05, -8, 5, 4.0), (-45, -9.4, -8, 3, 4.0))): continue
+        k = tuple(f.vertices)[::-1]; q = [b.v[i] for i in k]; mid = sum(q, V()) / len(q); z = out[k[0]][1]; deep = smooth01((-13 - mid.z) / 7) * .72 + .75 * N(mid / 5) + .25 * N(mid / 1.7) - (.25 if mid.z < z + .3 else 0); mat = "CaveFlesh" if deep > .62 else "CaveRock"; tile = 4. if mat == "CaveFlesh" else 3.5
+        nm = (q[1] - q[0]).cross(q[2] - q[0]); ax = max(range(3), key=lambda i: abs(nm[i])); b.f.append(k); b.m.append(mat); b.sm.append(True); b.c.append([(.50 + .5 * smooth01(.5 + .9 * N(w / 1.6)) ) * (.62 + .38 * smooth01((w.z - z) / 1.2 if ax < 2 else 1)) for w in q]); b.uv.append([((w.y, w.z) if ax == 0 else (w.x, w.z) if ax == 1 else (w.x, w.y)) for w in q]); b.uv[-1] = [(u / tile, v / tile) for u, v in b.uv[-1]]
+    bpy.data.meshes.remove(new); return b.mesh()
+K["Mine_Rock"] = None  # made by hew()
 for _n in ("Shopfront_Dark", "Shopdoor", "Shopdoor_Boarded", "Door_Boarded", "Door_Recessed", "Wall_ArchSmashed", "Wall_ArchBoarded", "Shopfront", "Shopdoor_Open", "Shopfront_Boarded", "Wall_ArchWindow", "Wall_ArchDark", "Wall_SashDark", "Wall_SashSmashed", "Wall_SashBoarded", "Wall_SashLit", "Door_Open"): K[_n + "_Clear"] = K[_n]
-MELT = {"Growth_Facade": (.07, .5), "Growth_Root": (.06, .5), "Growth_Span": (.055, .5), "Growth_Shaft": (.07, .5), "Growth_Minster": (.10, .45), "Cave_Veins": (.38, .33, 3.2), "Cave_Trunks": (.42, .4, 3.2), "Statue_Delver": (.035, .35)}
+MELT = {"Growth_Facade": (.07, .5), "Growth_Root": (.06, .5), "Growth_Span": (.055, .5), "Growth_Shaft": (.07, .5), "Growth_Minster": (.10, .45), "Cave_Veins": (.38, .33, 3.2), "Cave_Trunks": (.42, .4, 3.2), "Heart_Great": (.11, .5, 2.4), "Statue_Delver": (.035, .35)}
 BOTH = {"Warehouse": "Brick", "Warehouse_Shut": "Brick", "Depot_Bay": "Ashlar", "Depot_Centre": "Ashlar", "Minster_Bay": "GreatStone", "Minster_BayBroken": "GreatStone", "Minster_Front": "GreatStone", "Minster_Tower": "GreatStone", "Minster_TowerB": "GreatStone", "Boiler": "Iron"}
 def lined(p, n):
     """Big hollow pieces you can get inside or behind: every face of their main stuff gets a back."""
@@ -1733,7 +1886,8 @@ def lined(p, n):
             if d.length > 1e-9: d = d.normalized() * -.004; u, c = p.uv[i], p.c[i]; p._add([a + d for a in q][::-1], p.m[i], c[::-1] if isinstance(c, list) else c, p.sm[i], u[::-1] if u else u)
 _cache = {}
 def get(n):
-    if n not in _cache: p = P(n); K[n](p); lined(p, n); me = p.mesh(); _cache[n] = melt(me, *MELT[n], mat="Gunmetal" if n.startswith("Statue") else "CaveVein" if n.startswith("Cave") else "Growth") if n in MELT else me
+    if n == "Mine_Rock" and n not in _cache: _cache[n] = hew()
+    if n not in _cache: p = P(n); K[n](p); lined(p, n); me = p.mesh(); _cache[n] = melt(me, *MELT[n], mat="Gunmetal" if n.startswith("Statue") else "CaveVein" if n.startswith("Cave") else "CaveFlesh" if n == "Heart_Great" else "Growth") if n in MELT else me
     return _cache[n]
 
 # ---------------------------------------------------------------- assemble, export, render

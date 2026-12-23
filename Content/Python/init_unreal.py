@@ -64,7 +64,54 @@ def on_screen(world, text):
     unreal.SystemLibrary.print_string(world, "DELVERS: " + text, True, True, unreal.LinearColor(1, .45, .2, 1), 25.)
 
 
+def newer_inside():
+    """A download copied in whole, so it sits in a folder inside this one and nothing was replaced: (folder, its version), or None."""
+    for d in sorted(os.listdir(ROOT)):
+        f = os.path.join(ROOT, d, "Content", "Python", "init_unreal.py")
+        if os.path.isfile(os.path.join(ROOT, d, "Delvers.uproject")) and os.path.isfile(f):
+            with open(f, encoding="utf-8") as g:
+                n = [int(l.split("=")[1].split("#")[0]) for l in g if l.startswith("VERSION =")]
+            if n and n[0] > VERSION:
+                return d, n[0]
+    return None
+
+
+def behind():
+    """If this folder comes from GitHub Desktop: what stops you having the newest version, in words, or None. It only reads what Desktop has already written down."""
+    git = os.path.join(ROOT, ".git")
+    def ref(name):
+        f = os.path.join(git, *name.split("/"))
+        if os.path.isfile(f):
+            with open(f) as g:
+                return g.read().strip()
+        f = os.path.join(git, "packed-refs")
+        if os.path.isfile(f):
+            with open(f) as g:
+                for line in g:
+                    if line.strip().endswith(" " + name):
+                        return line.split()[0]
+        return None
+    try:
+        on = ref("HEAD")
+        if not on:
+            return None
+        if on != "ref: refs/heads/gameplay":
+            return "GitHub Desktop is on another branch, so you won't get new versions. Close Unreal, set Current branch at the top to gameplay, then press Fetch origin and Pull origin."
+        mine, theirs = ref("refs/heads/gameplay"), ref("refs/remotes/origin/gameplay")
+        if mine and theirs and mine != theirs:
+            return "GitHub Desktop has found a newer version but hasn't brought it in. Close Unreal, press Pull origin at the top of GitHub Desktop, then open Delvers again."
+    except Exception:
+        pass
+    return None
+
+
 def first_open():
+    late = behind()
+    if late:
+        tell("This is version %d.\n\n%s" % (VERSION, late))
+    inside = newer_inside()
+    if inside:
+        tell("This is version %d, but version %d is sitting in a folder inside it:\n\n%s\n\nClose Unreal, open that folder, select everything in it and copy it into the folder above, replacing what is there. Then open Delvers again." % (VERSION, inside[1], inside[0]))
     exists, now = all(unreal.EditorAssetLibrary.does_asset_exist(m) for m in (MAP, "/Game/Maps/LanternRow")), fingerprint()
     old = open(STAMP).read() if os.path.exists(STAMP) else ""
     build = not exists

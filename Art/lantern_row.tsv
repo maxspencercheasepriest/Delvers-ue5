@@ -940,17 +940,15 @@ mesh	Arch_Bricked	-8700.0	-600.0	-800.0	-90.00	1.000
 mesh	Viaduct	-6700.0	1400.0	-800.0	-180.00	1.000
 mesh	Arch_Bricked	-6700.0	1400.0	-800.0	-180.00	1.000
 mesh	Viaduct	-6700.0	-1000.0	-800.0	-360.00	1.000
-mesh	Arch_Alcove	-6700.0	-1000.0	-800.0	-360.00	1.000
 mesh	Viaduct	-6300.0	200.0	-800.0	-270.00	1.000
 mesh	Arch_Gate	-6300.0	200.0	-800.0	-270.00	1.000
 mesh	Viaduct	-8700.0	200.0	-800.0	-90.00	1.000
-mesh	Arch_Gate	-8700.0	200.0	-800.0	-90.00	1.000
+mesh	Arch_GateOpen	-8700.0	200.0	-800.0	-90.00	1.000
 mesh	Viaduct	-7500.0	1400.0	-800.0	-180.00	1.000
 mesh	Arch_Alcove	-7500.0	1400.0	-800.0	-180.00	1.000
 mesh	Viaduct	-7500.0	-1000.0	-800.0	-360.00	1.000
 mesh	Arch_Alcove	-7500.0	-1000.0	-800.0	-360.00	1.000
 mesh	Viaduct	-6300.0	1000.0	-800.0	-270.00	1.000
-mesh	Arch_Alcove	-6300.0	1000.0	-800.0	-270.00	1.000
 mesh	Viaduct	-8700.0	1000.0	-800.0	-90.00	1.000
 mesh	Arch_Alcove	-8700.0	1000.0	-800.0	-90.00	1.000
 mesh	Viaduct	-8300.0	1400.0	-800.0	-180.00	1.000
@@ -1007,28 +1005,28 @@ mesh	Works_Fill	-8840.0	-1320.0	1200.0	-360.00	1.000
 mesh	Works_Fill	-9020.0	1540.0	1200.0	-90.00	1.000
 mesh	Works_Fill	-6000.0	1540.0	1200.0	-270.00	1.000
 mesh	Ground_Cobble	-6500.0	1600.0	-800.0	-360.00	1.000
-mesh	Ground_Cobble	-6500.0	-1200.0	-800.0	-360.00	1.000
+mesh	Ground_Cobble	-6500.0	-1100.0	-801.0	-360.00	1.000
 mesh	Ground_Cobble	-6100.0	-800.0	-800.0	-360.00	1.000
 mesh	Ground_Cobble	-8900.0	-800.0	-800.0	-360.00	1.000
 mesh	Ground_Cobble	-6900.0	1600.0	-800.0	-360.00	1.000
-mesh	Ground_Cobble	-6900.0	-1200.0	-800.0	-360.00	1.000
+mesh	Ground_Cobble	-6900.0	-1100.0	-801.0	-360.00	1.000
 mesh	Ground_Cobble	-6100.0	-400.0	-800.0	-360.00	1.000
 mesh	Ground_Cobble	-8900.0	-400.0	-800.0	-360.00	1.000
 mesh	Ground_Cobble	-7300.0	1600.0	-800.0	-360.00	1.000
 mesh	Ground_Cobble	-7300.0	-1200.0	-800.0	-360.00	1.000
 mesh	Ground_Cobble	-6100.0	0.0	-800.0	-360.00	1.000
-mesh	Ground_Cobble	-8900.0	0.0	-800.0	-360.00	1.000
+mesh	Ground_Cobble	-8800.0	0.0	-801.0	-360.00	1.000
 mesh	Ground_Cobble	-7700.0	1600.0	-800.0	-360.00	1.000
 mesh	Ground_Cobble	-7700.0	-1200.0	-800.0	-360.00	1.000
 mesh	Ground_Cobble	-6100.0	400.0	-800.0	-360.00	1.000
-mesh	Ground_Cobble	-8900.0	400.0	-800.0	-360.00	1.000
+mesh	Ground_Cobble	-8800.0	400.0	-801.0	-360.00	1.000
 mesh	Ground_Cobble	-8100.0	1600.0	-800.0	-360.00	1.000
 mesh	Ground_Cobble	-8100.0	-1200.0	-800.0	-360.00	1.000
-mesh	Ground_Cobble	-6100.0	800.0	-800.0	-360.00	1.000
+mesh	Ground_Cobble	-6200.0	800.0	-801.0	-360.00	1.000
 mesh	Ground_Cobble	-8900.0	800.0	-800.0	-360.00	1.000
 mesh	Ground_Cobble	-8500.0	1600.0	-800.0	-360.00	1.000
 mesh	Ground_Cobble	-8500.0	-1200.0	-800.0	-360.00	1.000
-mesh	Ground_Cobble	-6100.0	1200.0	-800.0	-360.00	1.000
+mesh	Ground_Cobble	-6200.0	1200.0	-801.0	-360.00	1.000
 mesh	Ground_Cobble	-8900.0	1200.0	-800.0	-360.00	1.000
 mesh	Ground_Cobble	-6500.0	-800.0	-800.0	-360.00	1.000
 mesh	Ground_Cobble	-6500.0	-400.0	-800.0	-450.00	1.000
@@ -1254,7 +1252,6 @@ mesh	Crate	-8900.0	1160.0	0.0	-186.00	1.100
 mesh	Barrel	-6660.0	-1220.0	0.0	-180.00	1.000
 mesh	Crate	-6900.0	1600.0	0.0	-180.00	1.000
 mesh	Growth_Root	-7850.0	1365.0	-800.0	-180.00	1.000
-mesh	Growth_Root	-6335.0	1160.0	-800.0	-270.00	1.000
 mesh	Growth_Root	-6640.0	-965.0	-800.0	-360.00	1.000
 mesh	Growth_Facade	-8100.0	1700.0	900.0	-180.00	1.000
 mesh	Growth_Facade	-8980.0	700.0	1300.0	-90.00	1.000
@@ -1316,8 +1313,6 @@ mesh	Ground_Cobble	5000.0	200.0	0.0	0.00	1.000
 mesh	Ground_Cobble	5000.0	-200.0	0.0	0.00	1.000
 mesh	Ground_Cobble	5000.0	-600.0	0.0	0.00	1.000
 mesh	Ground_Cobble	5000.0	-1000.0	0.0	-270.00	1.000
-mesh	Ground_Cobble	5000.0	-1400.0	0.0	-90.00	1.000
-mesh	Ground_Cobble	5000.0	-1800.0	0.0	-180.00	1.000
 mesh	Ground_Cobble	5000.0	-2200.0	0.0	-180.00	1.000
 mesh	Ground_Cobble	5000.0	-2600.0	0.0	-270.00	1.000
 mesh	Ground_Cobble	5000.0	-3000.0	0.0	0.00	1.000
@@ -1331,8 +1326,6 @@ mesh	Ground_Cobble	5400.0	200.0	0.0	-270.00	1.000
 mesh	Ground_Damaged	5400.0	-200.0	0.0	-270.00	1.000
 mesh	Ground_Cobble	5400.0	-600.0	0.0	0.00	1.000
 mesh	Ground_Cobble	5400.0	-1000.0	0.0	-180.00	1.000
-mesh	Ground_Cobble	5400.0	-1400.0	0.0	0.00	1.000
-mesh	Ground_Cobble	5400.0	-1800.0	0.0	-270.00	1.000
 mesh	Ground_Cobble	5400.0	-2200.0	0.0	0.00	1.000
 mesh	Ground_Damaged	5400.0	-2600.0	0.0	-90.00	1.000
 mesh	Ground_Cobble	5400.0	-3000.0	0.0	-180.00	1.000
@@ -2220,6 +2213,299 @@ mesh	Crate	7800.0	2240.0	0.0	-16.00	1.100
 mesh	Barrel	7640.0	2280.0	0.0	0.00	1.000
 mesh	IchorLamp_Post	9700.0	1340.0	500.0	0.00	1.000
 mesh	IchorLamp_PostDead	11700.0	1360.0	500.0	0.00	1.000
+mesh	Mine_Rock	0.0	0.0	0.0	0.00	1.000
+mesh	Mine_Prop	-9491.9	207.9	-800.0	84.34	1.000
+mesh	Ichor_Ceiling	-9491.9	207.9	-548.0	174.34	1.000
+mesh	Mine_Prop	-9949.6	259.0	-800.0	86.91	1.000
+mesh	Mine_PropBroken	-11428.0	-766.0	-822.1	-209.78	1.000
+mesh	Mine_PropBroken	-11637.1	-1150.9	-866.8	-203.93	1.000
+mesh	Ichor_Ceiling	-11637.1	-1150.9	-614.8	-113.93	1.000
+mesh	Mine_Prop	-11689.5	-1585.7	-927.0	-172.59	1.000
+mesh	Mine_PropBroken	-11579.3	-1973.2	-989.7	-159.54	1.000
+mesh	Mine_Prop	-11400.0	-2400.0	-1060.0	-156.98	1.000
+mesh	Ichor_Ceiling	-11400.0	-2400.0	-808.0	-66.98	1.000
+mesh	Mine_Prop	-11204.8	-2767.2	-1124.2	-148.90	1.000
+mesh	Mine_PropBroken	-10966.1	-3166.0	-1186.8	-151.26	1.000
+mesh	Mine_Prop	-9653.2	-4524.0	-1198.2	-117.15	1.000
+mesh	Ichor_Ceiling	-9653.2	-4524.0	-946.2	-27.15	1.000
+mesh	Mine_PropBroken	-9300.0	-4787.5	-1176.2	-129.18	1.000
+mesh	Mine_Prop	-8900.0	-5000.0	-1140.0	-100.00	1.000
+mesh	Mine_Prop	-8474.3	-4910.4	-1091.7	-67.89	1.000
+mesh	Ichor_Ceiling	-8474.3	-4910.4	-839.7	22.11	1.000
+mesh	Mine_Prop	-8091.0	-4735.5	-1048.2	-66.51	1.000
+mesh	Mine_Prop	-11205.3	-940.1	-833.0	-112.47	1.000
+mesh	Mine_Prop	-10778.9	-1103.4	-845.3	-111.93	1.000
+mesh	Ichor_Ceiling	-10778.9	-1103.4	-593.3	-21.93	1.000
+mesh	Mine_Prop	-10400.0	-1300.0	-860.0	-122.78	1.000
+mesh	Mine_Prop	-10025.0	-1599.9	-882.9	-131.86	1.000
+mesh	Mine_Prop	-9725.0	-1883.6	-904.3	-134.06	1.000
+mesh	Ichor_Ceiling	-9725.0	-1883.6	-652.3	-44.06	1.000
+mesh	Mine_PropBroken	-9391.4	-2203.4	-927.5	-133.71	1.000
+mesh	Mine_Prop	-9098.6	-2489.1	-948.6	-134.75	1.000
+mesh	Mine_Prop	-8773.6	-2818.4	-970.6	-135.89	1.000
+mesh	Ichor_Ceiling	-8773.6	-2818.4	-718.6	-45.89	1.000
+mesh	Mine_PropBroken	-8493.8	-3115.2	-984.6	-137.78	1.000
+mesh	Mine_Prop	-8181.2	-3475.0	-993.8	-139.47	1.000
+mesh	Mine_Prop	-7889.7	-3806.6	-998.7	-137.35	1.000
+mesh	Ichor_Ceiling	-7889.7	-3806.6	-746.7	-47.35	1.000
+mesh	Mine_Prop	-6805.6	-3509.0	-995.1	6.69	1.000
+mesh	Mine_Prop	-6987.2	-3077.0	-960.6	26.89	1.000
+mesh	Mine_PropBroken	-7094.5	-2652.9	-914.1	-6.61	1.000
+mesh	Ichor_Ceiling	-7094.5	-2652.9	-662.1	83.39	1.000
+mesh	Mine_Prop	-6918.8	-2285.0	-855.0	-33.33	1.000
+mesh	Mine_Prop	-6700.0	-1900.0	-800.0	-18.08	1.000
+mesh	Mine_PropBroken	-11712.0	1055.2	-884.1	37.07	1.000
+mesh	Mine_PropBroken	-11972.0	1382.4	-1010.2	38.48	1.000
+mesh	Mine_Prop	-12227.7	1746.7	-1171.2	30.71	1.000
+mesh	Ichor_Ceiling	-12227.7	1746.7	-919.2	120.71	1.000
+mesh	Mine_PropBroken	-12393.8	2062.5	-1338.1	24.69	1.000
+mesh	Mine_Prop	-12733.5	4263.6	-1951.2	-15.45	1.000
+mesh	Ichor_Ceiling	-12733.5	4263.6	-1699.2	74.55	1.000
+mesh	Mine_Prop	-12346.9	5004.3	-2241.3	-40.46	1.000
+mesh	Mine_Prop	-11616.4	5428.9	-2489.9	-88.14	1.000
+mesh	Mine_PropBroken	-11046.8	3071.2	-1917.8	-62.09	1.000
+mesh	Ichor_Ceiling	-11046.8	3071.2	-1665.8	27.91	1.000
+mesh	Mine_Prop	-8006.1	5339.7	-2341.9	-109.74	1.000
+mesh	Mine_PropBroken	-7618.1	5170.5	-2179.2	-117.21	1.000
+mesh	Ichor_Ceiling	-7618.1	5170.5	-1927.2	-27.21	1.000
+mesh	Mine_PropBroken	-7271.1	4972.9	-2013.8	-121.20	1.000
+mesh	Mine_Prop	-6953.9	4768.4	-1856.8	-124.44	1.000
+mesh	Mine_Prop	-6632.5	4504.9	-1676.6	-131.96	1.000
+mesh	Ichor_Ceiling	-6632.5	4504.9	-1424.6	-41.96	1.000
+mesh	Mine_Prop	-5156.2	3468.8	-1347.2	-134.35	1.000
+mesh	Mine_Prop	-4906.2	3168.8	-1211.6	-144.67	1.000
+mesh	Mine_Prop	-4693.8	2783.9	-1052.3	-156.18	1.000
+mesh	Ichor_Ceiling	-4693.8	2783.9	-800.3	-66.18	1.000
+mesh	Mine_Prop	-4556.0	2406.1	-905.6	-162.61	1.000
+mesh	Mine_Prop	-4478.4	1975.0	-803.4	-180.51	1.000
+mesh	Rail_Track	-9200.0	210.0	-800.0	0.00	1.000
+mesh	Rail_Track	-9600.0	210.0	-800.0	0.00	1.000
+mesh	Rail_Track	-11000.0	220.0	-800.0	0.00	1.000
+mesh	Rail_Track	-11400.0	220.0	-800.0	0.00	1.000
+mesh	Rail_Track	-10600.0	220.0	-800.0	0.00	1.000
+mesh	Minecart	-11040.0	220.0	-789.0	0.00	1.000
+mesh	Minecart	-11460.0	220.0	-789.0	0.00	1.000
+mesh	Workbench	-11250.0	-360.0	-800.0	0.00	1.000
+mesh	Crate	-10840.0	-180.0	-800.0	-20.00	1.100
+mesh	Crate	-10890.0	600.0	-800.0	-50.00	0.900
+mesh	Barrel	-11700.0	460.0	-800.0	0.00	1.000
+mesh	Barrel	-11720.0	360.0	-800.0	-60.00	1.000
+mesh	Coal_Bin	-11560.0	-180.0	-800.0	-35.00	1.000
+mesh	Tools_Dropped	-11080.0	-60.0	-798.0	-40.00	1.000
+mesh	Ichor_Portable	-10760.0	-100.0	-800.0	0.00	1.000
+mesh	Ichor_Ceiling	-11200.0	-40.0	-290.0	0.00	1.000
+mesh	Ichor_Tank	-11420.0	-320.0	-800.0	0.00	1.000
+mesh	Crate	-11060.0	-4560.0	-1200.0	-10.00	1.100
+mesh	Crate	-11140.0	-4420.0	-1200.0	-60.00	0.800
+mesh	Coal_Bin	-10340.0	-3660.0	-1200.0	20.00	1.000
+mesh	Minecart	-10660.0	-4140.0	-1207.0	-24.00	1.000
+mesh	Minecart	-10160.0	-4700.0	-1207.0	-80.00	1.000
+mesh	Barrel	-10920.0	-4720.0	-1200.0	0.00	1.000
+mesh	Tools_Dropped	-10500.0	-4400.0	-1198.0	-100.00	1.000
+mesh	Suitcase_Open	-11080.0	-4020.0	-1198.0	-200.00	1.000
+mesh	Ichor_Portable	-11040.0	-4240.0	-1200.0	0.00	1.000
+mesh	Bed_Iron	-7560.0	-4620.0	-1004.0	-30.00	1.000
+mesh	Bed_Iron	-7360.0	-4840.0	-1000.0	-10.00	1.000
+mesh	Table	-6960.0	-4700.0	-1000.0	-15.00	1.000
+mesh	Suitcase_Open	-7240.0	-4660.0	-998.0	-80.00	1.000
+mesh	Crate	-6760.0	-4480.0	-1000.0	-5.00	1.000
+mesh	Wardrobe	-7700.0	-4240.0	-1000.0	-100.00	1.000
+mesh	Chair_Fallen	-7060.0	-4540.0	-1000.0	-60.00	1.000
+mesh	Ichor_Portable	-6960.0	-4700.0	-921.0	0.00	1.000
+mesh	Crate	-12060.0	3200.0	-1600.0	-30.00	1.000
+mesh	Barrel	-12160.0	3360.0	-1600.0	0.00	1.000
+mesh	Suitcase_Open	-12740.0	3060.0	-1598.0	-40.00	1.000
+mesh	Crate	-5740.0	4280.0	-1500.0	-12.00	1.100
+mesh	Crate	-5870.0	4380.0	-1500.0	-40.00	0.800
+mesh	Coal_Bin	-6340.0	3900.0	-1500.0	-80.00	1.000
+mesh	Barrel	-6160.0	4300.0	-1500.0	0.00	1.000
+mesh	Ichor_Portable	-5880.0	4160.0	-1500.0	0.00	1.000
+mesh	Heart_Great	-9800.0	5000.0	-2500.0	0.00	1.000
+mesh	Heart_Sacs	-9800.0	5000.0	-2500.0	0.00	1.000
+mesh	Crate	-8940.0	4240.0	-2500.0	-25.00	1.100
+mesh	Crate	-8860.0	4360.0	-2500.0	-60.00	0.800
+mesh	Tomb	-10760.0	5840.0	-2500.0	-40.00	1.000
+mesh	Barrel	-9000.0	5860.0	-2500.0	0.00	1.000
+mesh	Suitcase_Open	-10520.0	4360.0	-2498.0	-130.00	1.000
+mesh	Minecart	-8760.0	4800.0	-2510.0	-100.00	1.000
+mesh	Ichor_Portable	-9040.0	4320.0	-2500.0	0.00	1.000
+mesh	Cistern_WallMain	-6000.0	1000.0	-800.0	90.00	1.000
+mesh	Sewer_Main	-5800.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	-5800.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Main	-5400.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	-5400.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Main	-5000.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	-5000.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Vault	-4500.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_WallPipe	-4500.0	1300.0	-800.0	-180.00	1.000
+mesh	Sewer_WallBlind	-4500.0	700.0	-800.0	0.00	1.000
+mesh	Sewer_WallMain	-4800.0	1000.0	-800.0	-90.00	1.000
+mesh	Sewer_WallMain	-4200.0	1000.0	-800.0	90.00	1.000
+mesh	Sewer_Main	-4000.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	-4000.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Main	-3600.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	-3600.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Main	-3200.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	-3200.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Main	-2800.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	-2800.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Main	-2400.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	-2400.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Main	-2000.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	-2000.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Main	-1600.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	-1600.0	1000.0	-822.0	0.00	1.000
+mesh	Cistern_Vault	-1100.0	1600.0	-800.0	0.00	1.000
+mesh	Cistern_Vault	-1100.0	1000.0	-800.0	0.00	1.000
+mesh	Cistern_Vault	-1100.0	400.0	-800.0	0.00	1.000
+mesh	Cistern_VaultWet	-1100.0	-200.0	-800.0	0.00	1.000
+mesh	Sewer_Pool	-1100.0	-200.0	-820.0	0.00	1.000
+mesh	Cistern_VaultWet	-500.0	1600.0	-800.0	0.00	1.000
+mesh	Sewer_Pool	-500.0	1600.0	-820.0	0.00	1.000
+mesh	Cistern_Vault	-500.0	1000.0	-800.0	0.00	1.000
+mesh	Cistern_VaultWet	-500.0	400.0	-800.0	0.00	1.000
+mesh	Sewer_Pool	-500.0	400.0	-820.0	0.00	1.000
+mesh	Cistern_Vault	-500.0	-200.0	-800.0	0.00	1.000
+mesh	Cistern_VaultWet	100.0	1600.0	-800.0	0.00	1.000
+mesh	Sewer_Pool	100.0	1600.0	-820.0	0.00	1.000
+mesh	Cistern_Vault	100.0	1000.0	-800.0	0.00	1.000
+mesh	Cistern_VaultWet	100.0	400.0	-800.0	0.00	1.000
+mesh	Sewer_Pool	100.0	400.0	-820.0	0.00	1.000
+mesh	Cistern_VaultWet	100.0	-200.0	-800.0	0.00	1.000
+mesh	Sewer_Pool	100.0	-200.0	-820.0	0.00	1.000
+mesh	Cistern_Vault	700.0	1600.0	-800.0	0.00	1.000
+mesh	Cistern_Vault	700.0	1000.0	-800.0	0.00	1.000
+mesh	Cistern_VaultWet	700.0	400.0	-800.0	0.00	1.000
+mesh	Sewer_Pool	700.0	400.0	-820.0	0.00	1.000
+mesh	Cistern_Vault	700.0	-200.0	-800.0	0.00	1.000
+mesh	Cistern_WallBlind	-1100.0	1900.0	-800.0	-180.00	1.000
+mesh	Cistern_WallBlind	-500.0	1900.0	-800.0	-180.00	1.000
+mesh	Cistern_WallBlind	100.0	1900.0	-800.0	-180.00	1.000
+mesh	Cistern_WallBlind	700.0	1900.0	-800.0	-180.00	1.000
+mesh	Cistern_WallBlind	-1100.0	-500.0	-800.0	0.00	1.000
+mesh	Cistern_WallBlind	-500.0	-500.0	-800.0	0.00	1.000
+mesh	Cistern_WallPipe	100.0	-500.0	-800.0	0.00	1.000
+mesh	Cistern_WallBlind	700.0	-500.0	-800.0	0.00	1.000
+mesh	Cistern_WallBlind	-1400.0	1600.0	-800.0	-90.00	1.000
+mesh	Cistern_WallMain	-1400.0	1000.0	-800.0	-90.00	1.000
+mesh	Cistern_WallBlind	-1400.0	400.0	-800.0	-90.00	1.000
+mesh	Cistern_WallBlind	-1400.0	-200.0	-800.0	-90.00	1.000
+mesh	Cistern_WallBlind	1000.0	1600.0	-800.0	90.00	1.000
+mesh	Cistern_WallMain	1000.0	1000.0	-800.0	90.00	1.000
+mesh	Cistern_WallBlind	1000.0	400.0	-800.0	90.00	1.000
+mesh	Cistern_WallBlind	1000.0	-200.0	-800.0	90.00	1.000
+mesh	Sewer_Main	1200.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	1200.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Main	1600.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	1600.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Main	2000.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	2000.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Main	2400.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	2400.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Pipe	100.0	-700.0	-800.0	-90.00	1.000
+mesh	Sewer_Pipe	100.0	-1100.0	-800.0	-90.00	1.000
+mesh	Sewer_Pipe	100.0	-1500.0	-800.0	-90.00	1.000
+mesh	Sewer_Vault	100.0	-2000.0	-800.0	0.00	1.000
+mesh	Sewer_Vault	100.0	-2600.0	-800.0	0.00	1.000
+mesh	Sewer_Vault	700.0	-2000.0	-800.0	0.00	1.000
+mesh	Sewer_Vault	700.0	-2600.0	-800.0	0.00	1.000
+mesh	Sewer_WallPipe	100.0	-1700.0	-800.0	-180.00	1.000
+mesh	Sewer_WallBlind	700.0	-1700.0	-800.0	-180.00	1.000
+mesh	Sewer_WallBlind	100.0	-2900.0	-800.0	0.00	1.000
+mesh	Sewer_WallBlind	700.0	-2900.0	-800.0	0.00	1.000
+mesh	Sewer_WallBlind	-200.0	-2000.0	-800.0	-90.00	1.000
+mesh	Sewer_WallBlind	-200.0	-2600.0	-800.0	-90.00	1.000
+mesh	Sewer_WallPipe	1000.0	-2000.0	-800.0	90.00	1.000
+mesh	Sewer_WallBlind	1000.0	-2600.0	-800.0	90.00	1.000
+mesh	Sewer_Pipe	1200.0	-2000.0	-800.0	0.00	1.000
+mesh	Sewer_Pipe	1600.0	-2000.0	-800.0	0.00	1.000
+mesh	Sewer_Pipe	2000.0	-2000.0	-800.0	0.00	1.000
+mesh	Sewer_Pipe	2400.0	-2000.0	-800.0	0.00	1.000
+mesh	Sewer_Vault	2900.0	-2000.0	-800.0	0.00	1.000
+mesh	Sewer_WallPipe	2900.0	-1700.0	-800.0	-180.00	1.000
+mesh	Sewer_WallBlind	2900.0	-2300.0	-800.0	0.00	1.000
+mesh	Sewer_WallPipe	2600.0	-2000.0	-800.0	-90.00	1.000
+mesh	Sewer_WallBlind	3200.0	-2000.0	-800.0	90.00	1.000
+mesh	Sewer_Pipe	2900.0	500.0	-800.0	-90.00	1.000
+mesh	Sewer_Pipe	2900.0	100.0	-800.0	-90.00	1.000
+mesh	Sewer_Pipe	2900.0	-300.0	-800.0	-90.00	1.000
+mesh	Sewer_Pipe	2900.0	-700.0	-800.0	-90.00	1.000
+mesh	Sewer_Pipe	2900.0	-1100.0	-800.0	-90.00	1.000
+mesh	Sewer_Pipe	2900.0	-1500.0	-800.0	-90.00	1.000
+mesh	Sewer_Vault	2900.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_WallBlind	2900.0	1300.0	-800.0	-180.00	1.000
+mesh	Sewer_WallPipe	2900.0	700.0	-800.0	0.00	1.000
+mesh	Sewer_WallMain	2600.0	1000.0	-800.0	-90.00	1.000
+mesh	Sewer_WallMain	3200.0	1000.0	-800.0	90.00	1.000
+mesh	Sewer_Main	3400.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	3400.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Main	3800.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	3800.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Main	4200.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	4200.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Main	4600.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_Water	4600.0	1000.0	-822.0	0.00	1.000
+mesh	Sewer_Vault	5100.0	1000.0	-800.0	0.00	1.000
+mesh	Sewer_WallBlind	5100.0	1300.0	-800.0	-180.00	1.000
+mesh	Sewer_WallMain	5100.0	700.0	-800.0	0.00	1.000
+mesh	Sewer_WallMain	4800.0	1000.0	-800.0	-90.00	1.000
+mesh	Sewer_WallBlind	5400.0	1000.0	-800.0	90.00	1.000
+mesh	Sewer_Main	5100.0	500.0	-800.0	-90.00	1.000
+mesh	Sewer_Water	5100.0	500.0	-822.0	-90.00	1.000
+mesh	Sewer_Main	5100.0	100.0	-800.0	-90.00	1.000
+mesh	Sewer_Water	5100.0	100.0	-822.0	-90.00	1.000
+mesh	Sewer_Main	5100.0	-300.0	-800.0	-90.00	1.000
+mesh	Sewer_Water	5100.0	-300.0	-822.0	-90.00	1.000
+mesh	Sewer_WallPipe	5100.0	-500.0	-800.0	0.00	1.000
+mesh	Sewer_Stair	5100.0	-560.0	-800.0	-90.00	1.000
+mesh	Sewer_Exit	5200.0	-1600.0	0.0	0.00	1.000
+mesh	IchorLamp_Post	5340.0	-1920.0	0.0	-180.00	1.000
+mesh	IchorLamp_WallDead	-5600.0	732.0	-570.0	0.00	1.000
+mesh	IchorLamp_Wall	-5000.0	732.0	-570.0	0.00	1.000
+mesh	IchorLamp_WallDead	-3600.0	732.0	-570.0	0.00	1.000
+mesh	IchorLamp_Wall	-3000.0	732.0	-570.0	0.00	1.000
+mesh	IchorLamp_WallDead	-2000.0	732.0	-570.0	0.00	1.000
+mesh	IchorLamp_Wall	1400.0	732.0	-570.0	0.00	1.000
+mesh	IchorLamp_WallDead	2200.0	732.0	-570.0	0.00	1.000
+mesh	IchorLamp_Wall	3600.0	732.0	-570.0	0.00	1.000
+mesh	IchorLamp_WallDead	4300.0	732.0	-570.0	0.00	1.000
+mesh	Ichor_Ceiling	-4500.0	1000.0	-338.0	0.00	1.000
+mesh	Ichor_CeilingDead	2900.0	1000.0	-338.0	0.00	1.000
+mesh	Ichor_Ceiling	5100.0	1000.0	-338.0	0.00	1.000
+mesh	Ichor_Ceiling	2900.0	-2000.0	-338.0	0.00	1.000
+mesh	Ichor_CeilingDead	100.0	-2000.0	-338.0	0.00	1.000
+mesh	Ichor_Ceiling	700.0	-2600.0	-338.0	0.00	1.000
+mesh	Ichor_Ceiling	-500.0	1000.0	-170.0	0.00	1.000
+mesh	Ichor_Ceiling	700.0	1000.0	-170.0	0.00	1.000
+mesh	Ichor_Ceiling	100.0	-200.0	-170.0	0.00	1.000
+mesh	Sewer_Pump	700.0	-2740.0	-800.0	0.00	1.000
+mesh	Sewer_Pump	300.0	-2740.0	-800.0	0.00	1.000
+mesh	Workbench	-60.0	-2240.0	-800.0	-90.00	1.000
+mesh	Crate	880.0	-2200.0	-800.0	-10.00	1.100
+mesh	Coal_Bin	-40.0	-2600.0	-800.0	-90.00	1.000
+mesh	Barrel	890.0	-2360.0	-800.0	0.00	1.000
+mesh	Crate	3060.0	-2160.0	-800.0	-15.00	1.000
+mesh	Suitcase_Open	2740.0	-2170.0	-798.0	-30.00	1.000
+mesh	Barrel	3080.0	-1840.0	-800.0	0.00	1.000
+mesh	Bed_Iron	5020.0	1190.0	-800.0	-90.00	1.000
+mesh	Suitcase_Open	4940.0	1020.0	-798.0	-160.00	1.000
+mesh	Crate	5280.0	1170.0	-800.0	-8.00	1.000
+mesh	Table	5300.0	900.0	-800.0	-90.00	1.000
+mesh	Crate	-4690.0	820.0	-800.0	-12.00	1.000
+mesh	Barrel	-4320.0	1190.0	-800.0	0.00	1.000
+mesh	Crate	900.0	1800.0	-800.0	-20.00	1.100
+mesh	Crate	890.0	1670.0	-800.0	-50.00	0.800
+mesh	Barrel	-1280.0	1780.0	-800.0	0.00	1.000
+mesh	Barrel	-1290.0	1680.0	-800.0	-40.00	1.000
+mesh	Coal_Bin	-1100.0	520.0	-800.0	0.00	1.000
+mesh	Crate	860.0	-390.0	-800.0	-5.00	1.000
+mesh	Wardrobe	660.0	-420.0	-800.0	0.00	1.000
+mesh	Bed_Iron	880.0	-60.0	-800.0	0.00	1.000
+mesh	Suitcase_Open	620.0	-120.0	-798.0	-50.00	1.000
+mesh	Growth_Root	-4760.0	1280.0	-800.0	-180.00	0.900
+mesh	Growth_Root	-1350.0	-360.0	-800.0	-90.00	1.000
+mesh	Growth_Root	360.0	-2870.0	-800.0	0.00	0.800
+mesh	Growth_Root	2700.0	1280.0	-800.0	-180.00	0.900
 mesh	Cave_Shell	0.0	0.0	0.0	0.00	1.000
 mesh	Cave_Floor	0.0	0.0	0.0	0.00	1.000
 mesh	Cave_Ribs	0.0	0.0	0.0	0.00	1.000
@@ -2710,6 +2996,61 @@ light	Growth	6000.0	100.0	-40.0	1	0.09	0.05	45	50.0
 light	Growth	6000.0	-1400.0	-40.0	1	0.09	0.05	70	50.0
 light	Growth	6000.0	-2300.0	-40.0	1	0.09	0.05	40	50.0
 light	Lamp	9700.0	1432.0	780.0	1	0.47	0.17	230	9.0
+light	Inside	-9491.9	207.9	-640.0	1	0.47	0.17	120	8.0
+light	Inside	-11637.1	-1150.9	-706.8	1	0.47	0.17	120	8.0
+light	Inside	-11400.0	-2400.0	-900.0	1	0.47	0.17	120	8.0
+light	Inside	-9653.2	-4524.0	-1038.2	1	0.47	0.17	120	8.0
+light	Inside	-8474.3	-4910.4	-931.7	1	0.47	0.17	120	8.0
+light	Inside	-10778.9	-1103.4	-685.3	1	0.47	0.17	120	8.0
+light	Inside	-9725.0	-1883.6	-744.3	1	0.47	0.17	120	8.0
+light	Inside	-8773.6	-2818.4	-810.6	1	0.47	0.17	120	8.0
+light	Inside	-7889.7	-3806.6	-838.7	1	0.47	0.17	120	8.0
+light	Inside	-7094.5	-2652.9	-754.1	1	0.47	0.17	120	8.0
+light	Inside	-12227.7	1746.7	-1011.2	1	0.47	0.17	120	8.0
+light	Inside	-12733.5	4263.6	-1791.2	1	0.47	0.17	120	8.0
+light	Inside	-11046.8	3071.2	-1757.8	1	0.47	0.17	120	8.0
+light	Inside	-7618.1	5170.5	-2019.2	1	0.47	0.17	120	8.0
+light	Inside	-6632.5	4504.9	-1516.6	1	0.47	0.17	120	8.0
+light	Inside	-4693.8	2783.9	-892.3	1	0.47	0.17	120	8.0
+light	Inside	-10760.0	-86.0	-750.0	1	0.47	0.17	60	6.0
+light	Lamp	-11200.0	-40.0	-385.0	1	0.47	0.17	300	12.0
+light	Inside	-11040.0	-4226.0	-1150.0	1	0.47	0.17	60	6.0
+light	Growth	-10300.0	-4500.0	-840.0	1	0.09	0.05	170	60.0
+light	Lamp	-10800.0	-4000.0	-740.0	1	0.47	0.17	150	50.0
+light	Inside	-6960.0	-4686.0	-871.0	1	0.47	0.17	90	6.0
+light	Lamp	-7200.0	-4400.0	-660.0	1	0.47	0.17	140	40.0
+light	Growth	-12400.0	3000.0	-1320.0	1	0.09	0.05	210	70.0
+light	Inside	-5880.0	4174.0	-1450.0	1	0.47	0.17	60	6.0
+light	Lamp	-6000.0	4000.0	-1160.0	1	0.47	0.17	130	40.0
+light	Growth	-9118.4	4711.8	-2240.0	1	0.47	0.17	90	80.0
+light	Growth	-9708.8	4265.6	-1980.0	1	0.3	0.12	260	80.0
+light	Growth	-10390.4	4553.8	-2240.0	1	0.47	0.17	90	80.0
+light	Growth	-10481.6	5288.2	-1980.0	1	0.3	0.12	260	80.0
+light	Growth	-9891.2	5734.4	-2240.0	1	0.47	0.17	90	80.0
+light	Growth	-9209.6	5446.2	-1980.0	1	0.3	0.12	260	80.0
+light	Cave	-9800.0	5000.0	-1320.0	1	0.22	0.1	500	200.0
+light	Ambient	-10400.0	4400.0	-1450.0	0.42	0.58	0.72	420	300.0
+light	Inside	-9040.0	4334.0	-2450.0	1	0.47	0.17	60	6.0
+light	Lamp	5100.0	-1100.0	-340.0	1	0.47	0.17	90	10.0
+light	Lamp	5100.0	-1880.0	190.0	1	0.47	0.17	110	10.0
+light	Lamp	-5000.0	810.0	-560.0	1	0.47	0.17	130	9.0
+light	Lamp	-3000.0	810.0	-560.0	1	0.47	0.17	120	9.0
+light	Lamp	1400.0	810.0	-560.0	1	0.47	0.17	120	9.0
+light	Lamp	3600.0	810.0	-560.0	1	0.47	0.17	110	9.0
+light	Lamp	-4500.0	1000.0	-430.0	1	0.47	0.17	170	8.0
+light	Lamp	5100.0	1000.0	-430.0	1	0.47	0.17	170	8.0
+light	Lamp	2900.0	-2000.0	-430.0	1	0.47	0.17	120	8.0
+light	Lamp	700.0	-2600.0	-430.0	1	0.47	0.17	190	8.0
+light	Lamp	-500.0	1000.0	-262.0	1	0.47	0.17	240	8.0
+light	Lamp	700.0	1000.0	-262.0	1	0.47	0.17	240	8.0
+light	Lamp	100.0	-200.0	-262.0	1	0.47	0.17	240	8.0
+light	Growth	-500.0	1600.0	-730.0	0.55	0.8	0.42	90	50.0
+light	Growth	100.0	400.0	-730.0	0.55	0.8	0.42	90	50.0
+light	Growth	-1100.0	-200.0	-720.0	1	0.09	0.05	60	50.0
+light	Lamp	5100.0	-300.0	-560.0	1	0.47	0.17	60	10.0
+light	Growth	100.0	-1100.0	-610.0	1	0.09	0.05	16	30.0
+light	Lamp	2900.0	-500.0	-610.0	1	0.47	0.17	22	10.0
+light	Lamp	2000.0	-2000.0	-610.0	1	0.47	0.17	26	10.0
 light	Cave	14495.6	-2012.1	1980.3	1	0.3	0.15	26000	500.0
 light	Cave	8403.6	-5570.0	2399.3	1	0.3	0.15	26000	500.0
 light	Cave	-2174.1	-5943.9	2582.3	1	0.3	0.15	26000	500.0
