@@ -63,14 +63,14 @@ def _material(n):
     L(N.outputs[0], s.inputs[0]); L(s.outputs[0], c.inputs[0]); L(s.outputs[1], inv.inputs[1]); L(inv.outputs[0], c.inputs[1]); L(s.outputs[2], c.inputs[2]); L(c.outputs[0], nm.inputs["Color"]); L(nm.outputs[0], b.inputs["Normal"])
     if src == "Pane":  # dirty glass you can see through: thicker grime where the texture is lighter
         bw = t.nodes.new("ShaderNodeRGBToBW"); mr = t.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value = .008; mr.inputs[2].default_value = .09; mr.inputs[3].default_value = .10; mr.inputs[4].default_value = .62; L(B.outputs[0], bw.inputs[0]); L(bw.outputs[0], mr.inputs[0]); L(mr.outputs[0], b.inputs["Alpha"])
-    if n in ("Growth", "CaveVein"): b.inputs["Coat Weight"].default_value = .6; b.inputs["Coat Roughness"].default_value = .12
+    if n in ("Growth", "CaveVein"): b.inputs["Coat Weight"].default_value = .3; b.inputs["Coat Roughness"].default_value = .2
     if glow: L(mx.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = glow
     return m
 
 class P:
     """Collects faces for one piece."""
     sheet = .001
-    def __init__(s, name): s.clear = name.endswith("_Clear"); s.name, s.v, s.f, s.m, s.c, s.sm, s.uv, s.rnd = name, [], [], [], [], [], [], random.Random(name)
+    def __init__(s, name): s.clear = name.endswith("_Clear"); s.name, s.v, s.f, s.m, s.c, s.sm, s.uv, s.rnd = name, [], [], [], [], [], [], random.Random(name); s.ropes, s.fine = [], []
     def big(s):
         """The stone for large plain surfaces: great blocks for the cathedral, mossy below ground and by the water, pale everywhere else."""
         n = s.name; return "GreatStone" if n.startswith(("Minster", "Cathedral")) else "MossStone" if n.startswith(("Canal", "Tunnel", "Delve", "Shaft", "Cut_", "Pend", "Viaduct", "Arch_")) else "Ashlar"
@@ -123,8 +123,9 @@ class P:
             u = t.cross(ref).normalized(); w = u.cross(t).normalized(); ref = w; run += (p - pts[i - 1]).length if i else 0
             rings.append(([p + (u * cos(2 * pi * k / n) + w * sin(2 * pi * k / n)) * rad[i] for k in range(n)], run))
         T = MATS[mat][0] or 1; around = max(1, round(2 * pi * max(rad) / T * 2)) / 2
+        if mat in ("Growth", "CaveVein"): s.ropes.append(([sum(ring, V()) / n for ring, _ in rings], [(ring[0] - pts[i]).normalized() if rad[i] > 1e-6 else V((1, 0, 0)) for i, (ring, _) in enumerate(rings)], [r_ for _, r_ in rings], sorted(rad)[len(rad) // 2]))
         for i, ((A, ra), (B, rb)) in enumerate(zip(rings, rings[1:])):
-            for k in range(n): j = (k + 1) % n; s.face([A[k], B[k], B[j], A[j]], mat, shade, smooth, [(ra / T, k / n * around), (rb / T, k / n * around), (rb / T, (k + 1) / n * around), (ra / T, (k + 1) / n * around)], out=(pts[i] + pts[i + 1]) / 2)
+            for k in range(n): j = (k + 1) % n; s.face([A[k], B[k], B[j], A[j]], mat, shade, smooth, [q[::-1] if mat in ("Growth", "CaveVein") else q for q in ((ra / T, k / n * around), (rb / T, k / n * around), (rb / T, (k + 1) / n * around), (ra / T, (k + 1) / n * around))], out=(pts[i] + pts[i + 1]) / 2)
         if cap and (pts[0] - pts[-1]).length > 1e-6: s.face(rings[0][0], mat, shade, out=pts[1]); s.face(rings[-1][0], mat, shade, out=pts[-2])
         elif not cap:
             for i, ((A, ra), (B, rb)) in enumerate(zip(rings, rings[1:])):  # open-ended pipe: you can see inside
@@ -721,11 +722,28 @@ def strand(p, a, b, r0, r1, sag, rnd, twist=.5, rad=.3, kids=3):
     for i_ in range(n + 1):
         t = i_ / n; e = sin(pi * t); pts.append(a + (b - a) * t + (u * (cos(ph + i_ * twist * .5) * .5 + 1.5 * k(.55, 3)) + w * (sin(ph + i_ * twist * .37) * .5 + 1.5 * k(.55, 40))) * rad * e * 1.25 - V((0, 0, sag * e)))
         rr.append((r0 + (r1 - r0) * t) * (fat + (1 - fat) * (1 - e) ** 3) * min(2., max(.35, 1 + .9 * k(.8, 9) + .35 * k(2.6, 17) + sum(s * math.exp(-((i_ - c) / wd) ** 2) for c, s, wd in knots))))
-    p.tube(pts, rr, "Growth", 10)
+    twine(p, pts, rr, own, ph)
     for _ in range(kids): i, j = sorted(rnd.sample(range(n + 1), 2)); q = V((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * r0 * 3; m = (pts[i] + pts[j]) / 2 + q; p.tube([pts[i], (pts[i] + m) / 2 + q * .3, m, (pts[j] + m) / 2 + q * .3, pts[j]], [r0 * .3, r0 * .2, r0 * .16, r0 * .2, r0 * .3], "Growth", 7)
     if kids and own.random() < .45:  # a torn end, hanging free
         i = own.randint(2, n - 2); L_ = own.uniform(.25, 1.1); q = V((own.uniform(-.3, .3), own.uniform(-.25, .05), -1)); x = max(.035, r0 * .32); p.tube([pts[i] + q * L_ * s + V((.05 * N(V((s * 5, ph, 0))), 0, 0)) for s in (0, .25, .5, .75, .92, 1)], [x * 1.4, x, x * .7, x * .6, x * 1.2, x * .3], "Growth", 7)
     return pts
+def twine(p, pts, rr, own, ph):
+    """A rope made of sinews: a few that wind round each other, sit proud and part here and there, with loose fibres along it."""
+    N = mathutils.noise.noise; n = len(pts) - 1; big = sorted(rr)[len(rr) // 2]; many = 1 if big < .07 else own.choice((3, 4, 4, 5)); side = []
+    for i in range(n + 1): t = (pts[min(i + 1, n)] - pts[max(i - 1, 0)]).normalized(); u = t.cross(side[-1][1] if side else (V((0, 0, 1)) if abs(t.z) < .9 else V((1, 0, 0)))).normalized(); side.append((u, u.cross(t).normalized()))
+    turn = own.uniform(.10, .24) * own.choice((-1, 1)); out = lambda i, a: side[i][0] * cos(a) + side[i][1] * sin(a)
+    p.tube(pts, [r * (.62 if many > 1 else 1) for r in rr], "Growth", 9)
+    if many > 1:
+        for k in range(many):
+            a0 = ph + 2 * pi * k / many + own.uniform(-.4, .4); w = own.uniform(.30, .52); q = [pts[i] + out(i, a0 + i * turn + .9 * N(V((i * .25, k, ph)))) * rr[i] * (.68 + .5 * max(0, N(V((i * .3, k + 20, ph))) )) for i in range(n + 1)]
+            p.tube(q, [r * w * (1 + .7 * N(V((i * .4, k + 40, ph)))) for i, r in enumerate(rr)], "Growth", 7)
+    L = sum((b - a).length for a, b in zip(pts, pts[1:]))
+    for k in range(max(1, int(L * (1.1 if big > .07 else .5)))):  # too fine to melt into the rest: laid over it afterwards
+        i = own.randint(0, max(0, n - 4)); m = own.randint(3, min(12, n - i)) if n - i >= 3 else 0
+        if not m: continue
+        a, lift, torn = own.uniform(0, 2 * pi), own.uniform(.05, .55) ** 1.5 + .02, own.random() < .35; q = []
+        for e in range(m + 1): t = e / m; h = lift * (t if torn else sin(pi * t)); q.append(pts[i + e] + out(i + e, a + (i + e) * turn + .5 * N(V((e * .4, k, ph)))) * (rr[i + e] * .98 + h * min(.5, rr[i + e] * 2 + .06)) - V((0, 0, h * .35 if torn else 0)))
+        r = own.uniform(.005, .016); p.fine.append((q, [r * (1.5 if e in (0, m) and not torn else 1 - .75 * e / m if torn else 1) for e in range(m + 1)]))
 def blob(p, c, r, sq=1.):
     """A swelling: lopsided, sagging, and never the size you asked for. Some have burst and fallen in."""
     c = V(c); own = random.Random(repr([round(v, 5) for v in (*c, r)])); r *= own.choice((.35, .45, .6, .7, .85, 1.05)); n = 11; m = 14; N = mathutils.noise.noise; o = V((own.uniform(0, 90), 0, 0)); sx, sy, lean = own.uniform(.75, 1.3), own.uniform(.8, 1.15), V((own.uniform(-.4, .4), own.uniform(-.2, .1), 0)); burst = own.random() < .25; tear = V((own.uniform(-1, 1), -1, own.uniform(-.8, .5))).normalized(); g = []
@@ -733,18 +751,31 @@ def blob(p, c, r, sq=1.):
         b = pi * j / n
         for i in range(m): a = 2 * pi * i / m; d = V((cos(a) * sin(b), sin(a) * sin(b), -cos(b))); w = r * (1 + .75 * N(d * 1.3 + o) + .38 * N(d * 2.8 + o)); w *= 1 - (.62 * smooth01((d.dot(tear) - .55) / .3) if burst else 0); g.append(c + V((d.x * w * sx, d.y * w * sy, d.z * w * sq * (1.25 if d.z < 0 else .9))) + lean * r * (1 - d.z) * .5)
     [p.face([g[j * m + i], g[j * m + (i + 1) % m], g[(j + 1) * m + (i + 1) % m], g[(j + 1) * m + i]] if 0 < j < n - 1 else [g[j * m + i], g[j * m + (i + 1) % m], g[(j + 1) * m + i]] if j else [g[i], g[m + (i + 1) % m], g[m + i]], "Growth", 1, True, both=False, out=c) for j in range(n) for i in range(m)]
-def melt(me, vox=.075, keep=.45, wide=1.6, mat="Growth"):
+def melt(me, vox=.075, keep=.45, wide=1.6, mat="Growth", ropes=(), fine=(), smooth=7):
     """Fuse overlapping tubes into one wet mass, then lay fresh UVs and mottled shading on it."""
     o = bpy.data.objects.new("x", me); bpy.context.scene.collection.objects.link(o)
-    m = o.modifiers.new("r", "REMESH"); m.mode = "VOXEL"; m.voxel_size = vox; s = o.modifiers.new("s", "SMOOTH"); s.factor = .5; s.iterations = 7; d = o.modifiers.new("d", "DECIMATE"); d.ratio = keep
+    m = o.modifiers.new("r", "REMESH"); m.mode = "VOXEL"; m.voxel_size = vox; s = o.modifiers.new("s", "SMOOTH"); s.factor = .5; s.iterations = smooth; d = o.modifiers.new("d", "DECIMATE"); d.ratio = keep
     bpy.context.view_layer.update(); new = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); new.name = me.name; bpy.data.objects.remove(o); bpy.data.meshes.remove(me)
     new.materials.clear(); new.materials.append(material(mat)); uv = (new.uv_layers.active or new.uv_layers.new(name="UVMap")).data; 
     while new.color_attributes: new.color_attributes.remove(new.color_attributes[0])
     col = new.color_attributes.new("Col", "BYTE_COLOR", "CORNER").data
     for f in new.polygons:
         f.use_smooth = True; f.material_index = 0; ax = max(range(3), key=lambda i: abs(f.normal[i]))
-        for li in f.loop_indices: w = new.vertices[new.loops[li].vertex_index].co; uv[li].uv = ((w.y, w.z) if ax == 0 else (w.x, w.z) if ax == 1 else (w.x, w.y))[0] / wide, ((w.z if ax < 2 else w.y)) / wide; v = .55 + .45 * sin(w.x * 2.1 + sin(w.z * 1.7) * 2) * sin(w.y * 1.9 + w.z * .8); col[li].color = (v, v, v, 1)
+        for li in f.loop_indices: w = new.vertices[new.loops[li].vertex_index].co; uv[li].uv = ((w.y, w.z) if ax == 0 else (w.x, w.z) if ax == 1 else (w.x, w.y))[0] / wide, ((w.z if ax < 2 else w.y)) / wide; col[li].color = (1, 1, 1, 1); v = .55 + .45 * sin(w.x * 2.1 + sin(w.z * 1.7) * 2) * sin(w.y * 1.9 + w.z * .8); col[li].color = (v, v, v, 1)
+    if ropes: along(new, uv, ropes, wide)
+    if fine:
+        import bmesh; q = P("fine"); [q.tube(a, r, mat, 4, .9) for a, r in fine]; q = q.mesh(); b = bmesh.new(); b.from_mesh(new); b.from_mesh(q); b.to_mesh(new); b.free(); bpy.data.meshes.remove(q)
     return new
+def along(me, uv, ropes, wide):
+    """Turns the picture on every face so that its fibres run the way the nearest rope does. Up the picture is along the rope."""
+    from mathutils.kdtree import KDTree
+    ropes = [q for q in ropes if len(q[0]) > 2]; T = KDTree(sum(len(q[0]) for q in ropes)); own = []
+    for k, q in enumerate(ropes):
+        for i, c in enumerate(q[0]): T.insert(c, len(own)); own.append((k, i))
+    T.balance(); turns = [max(1, round(2 * pi * q[3] / wide * 1.6)) for q in ropes]
+    for f in me.polygons:
+        c = f.center; best = min(((d - ropes[own[i][0]][3] * .6, i) for _, i, d in T.find_n(c, 6)))[1]; k, i = own[best]; q, us, run, _ = ropes[k]; t = (q[min(i + 1, len(q) - 1)] - q[max(i - 1, 0)]).normalized(); u = (us[i] - t * us[i].dot(t)).normalized(); w = t.cross(u); a0 = math.atan2((c - q[i]).dot(w), (c - q[i]).dot(u))
+        for li in f.loop_indices: v = me.vertices[me.loops[li].vertex_index].co - q[i]; a = math.atan2(v.dot(w), v.dot(u)); a += 2 * pi * round((a0 - a) / (2 * pi)); uv[li].uv = (a / (2 * pi) * turns[k] + k * .37, (run[i] + v.dot(t)) / wide)
 @piece
 def Growth_Facade(p):
     """Pours over a parapet and down two storeys. Origin at the parapet."""
@@ -1786,6 +1817,10 @@ def sac(p, c, r, long=1.35):
             g[i, j] = q, max(.05, (.12 + .88 * smooth01(.62 - z * .62) * (.7 + .8 * N(d * 2 + V((0, 0, ph))))) * lit * (1 - .55 * crease) * (1 - .7 * hole)), (i / n * 2, j / m)
     for j in range(m):
         for i in range(n): k = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; k = k[:3] if j == 0 else k; k = [k[0], k[1], k[3]] if j == m - 1 else k; p.face([g[q][0] for q in k], "SacGlow", [g[q][1] for q in k], True, [g[q][2] for q in k], out=c + lean * .25)
+    for k in range(own.randint(6, 11)):  # sinews over the top of it, letting go lower down
+        i = own.uniform(0, n); a = own.uniform(-.35, .35); e = int(m * own.uniform(.35, .85)); q = []
+        for j in range(1, e): x = i + a * j + 1.6 * N(V((j * .3, k, ph))); f = int(x) % n; at = g[f, j][0].lerp(g[f + 1, j][0], x - int(x)) if x > 0 else g[f, j][0]; q.append(c + lean * .25 + (at - c - lean * .25) * 1.015)
+        w = r * own.uniform(.012, .034); p.tube([q[0] + V((0, 0, r * .25))] + q, [w * 1.8] + [w * (1.5 - 1.2 * j / len(q)) for j in range(len(q))], "Growth", 5)
 def sac_places():
     """Clutches of every size: one or two alone, great heaps, and trails that straggle off down the wall."""
     r = random.Random(77)
@@ -2075,7 +2110,7 @@ import litter_kit; litter_kit.add(sys.modules[__name__])  # what lies about unde
 _cache = {}
 def get(n):
     if n == "Mine_Rock" and n not in _cache: _cache[n] = hew()
-    if n not in _cache: p = P(n); K[n](p); lined(p, n); me = p.mesh(); _cache[n] = melt(me, *MELT[n], mat="Gunmetal" if n.startswith("Statue") else "CaveVein" if n.startswith("Cave") else "CaveFlesh" if n == "Heart_Great" else "Growth") if n in MELT else me
+    if n not in _cache: p = P(n); K[n](p); lined(p, n); me = p.mesh(); _cache[n] = melt(me, *MELT[n], mat="Gunmetal" if n.startswith("Statue") else "CaveVein" if n.startswith("Cave") else "CaveFlesh" if n == "Heart_Great" else "Growth", ropes=() if n in ("Heart_Great", "Statue_Delver") else p.ropes, fine=p.fine, smooth=3 if n.startswith(("Growth", "St_Growth")) else 7) if n in MELT else me
     return _cache[n]
 
 # ---------------------------------------------------------------- assemble, export, render

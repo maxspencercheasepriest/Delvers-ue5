@@ -47,8 +47,7 @@ from_art("Plate", lin(SRC + "Plate.png"), .25, 9, .55)
 from_art("Corrugated", lin(SRC + "Corrugated.png"), .25, 9, .55)
 from_art("Cobble", lin(SRC + "Cobble.png"), .42, 13, .52, .9)
 from_art("Flesh", lin(SRC + "Flesh.png"), .16, 10, .30, .8)
-g = lin(SRC + "Growth.png"); red = np.clip(g[..., 0] - g[..., 1:].mean(2), 0, 1)[..., None]
-from_art("Growth", g * 1.1 + red * np.array([3.2, .08, .06]), .1, 11, .24, .5)
+# (T_Growth is made by cave_textures.py: sinew, with this painting's colours)
 from_art("Earth", lin(SRC + "Earth.png") * 1.1, .32, 11, .62, .4)
 # Brick and mortar are close in tone, so the joints are found by position and by their flatter, greyer colour, then sunk
 b = lin(SRC + "Brick.png"); y = np.arange(S)[:, None] * 1254 / S; tops = [4, 67, 129, 193, 256, 319, 383, 448, 513, 578, 643, 709, 775, 840, 903, 968, 1034, 1099, 1164, 1230]

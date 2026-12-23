@@ -52,8 +52,16 @@ def bone():
 
 
 def sac():
-    m = Maker(1024, 37); vein = ease(.35, 1, m.warp(m.ridge(4, 15, fall=2.4), .06, 6)); small = ease(.4, 1, m.warp(m.ridge(11, 13, fall=2.4), .04, 9)); cloud = m.warp(m.noise(4, 1.6), .08); cell = m.dots(420)
-    c = mix((.55, .065, .010), (1., .36, .055), ease(.3, .75, cloud)); c = mix(c, (1., .52, .14), (1 - ease(.1, .5, cell)) * .5); c = mix(c, (.13, .008, .004), np.maximum(vein * .92, small * .6)); save("CaveSac", c, m.soft(.3 * cloud + .3 * vein + .12 * small, .8), .16 + .14 * cloud + .1 * vein, 20)
+    m = Maker(1024, 37); vein = ease(.35, 1, m.warp(m.ridge(4, 15, fall=2.4), .06, 6)); small = ease(.4, 1, m.warp(m.ridge(11, 13, fall=2.4), .04, 9)); cloud = m.warp(m.noise(4, 1.6), .08); cell = m.dots(420); fibre = m.warp(m.noise(34, 1.1, sy=9), .05, 4); sinew = ease(.55, 1, m.warp(m.ridge(8, 9, fall=2., sy=6), .05, 4))
+    c = mix((.55, .065, .010), (1., .36, .055), ease(.3, .75, cloud)); c = mix(c, (1., .52, .14), (1 - ease(.1, .5, cell)) * .5); c = c * (.55 + .8 * fibre)[..., None]; c = mix(c, (.13, .008, .004), np.maximum(vein * .92, np.maximum(small * .6, sinew * .7))); save("CaveSac", c, m.soft(.3 * cloud + .3 * vein + .12 * small + .3 * sinew + .22 * fibre, .8), .24 + .14 * cloud + .1 * vein + .12 * fibre, 22)
+
+
+def growth():
+    """Sinew: long fibres running up the picture, bundled, split apart in places, with wet dark between. Coloured like the painted growth it takes the place of."""
+    m = Maker(1024, 71); art = cv2.imread(os.path.join(OUT, "..", "Source", "Growth.png")); art = cv2.resize(art, (m.n, m.n), interpolation=cv2.INTER_AREA)[..., ::-1].astype(f32) / 255; art = art ** 2.2; red = np.clip(art[..., 0] - art[..., 1:].mean(2), 0, 1)[..., None]; art = art * 1.1 + red * np.array([3.2, .08, .06], f32); art = np.dstack([m.soft(art[..., i], 9) for i in range(3)])
+    bend = lambda q: m.warp(q, .035, 3); bundle = bend(m.ridge(9, 2.6, fall=1.4, sy=7)); thread = bend(m.noise(38, 1.1, sy=14)); hair = bend(m.noise(95, 1., sy=18)); split = ease(.62, 1, bend(m.ridge(7, 12, fall=2., sy=5))) * ease(.4, .62, m.noise(4)); knot = ease(.66, .85, m.noise(7, 1.5, sy=2))
+    h = .62 * bundle + .42 * thread + .20 * hair + .3 * knot - .75 * split; deep = ease(-.16, .2, h - m.soft(h, 14)); c = art * (.35 + 1.1 * deep)[..., None]; c = c * np.array([1.12, .78, .86], f32); c = mix(c, (.24, .040, .042), ease(.55, .95, thread) * deep * .42); c = mix(c, (.012, .003, .004), split * .85)
+    wet = ease(.45, .7, m.noise(5, 1.5)); save("Growth", c, m.soft(h, .6), .44 - .24 * wet + .16 * (1 - deep) + .10 * hair, 20)
 
 
 def rock():
@@ -69,4 +77,4 @@ def cloud():
 
 
 if __name__ == "__main__":
-    flesh(); bone(); sac(); rock(); cloud()
+    flesh(); bone(); sac(); growth(); rock(); cloud()
