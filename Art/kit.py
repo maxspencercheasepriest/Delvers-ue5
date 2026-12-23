@@ -8,7 +8,7 @@ from mathutils import Vector as V, Matrix, Euler
 HERE = os.path.dirname(os.path.abspath(__file__)); TEX = HERE + "/Textures/"
 pi, sin, cos = math.pi, math.sin, math.cos
 #        metres per tile, metal, glow, tint
-MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "CarriageWood": (2, 0, 0), "Posters": (1, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
+MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "TileWhite": (2, 0, 0), "TileGreen": (2, 0, 0), "TileFloor": (2, 0, 0), "Enamel": (2, 0, 0), "CarriageWood": (2, 0, 0), "Posters": (1, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
         "Cobble": (2, 0, 0), "Flesh": (2, 0, 0), "Growth": (2, 0, 0), "Earth": (2, 0, 0), "BoneWeb": (2, 0, 0), "BrickFlesh": (2, 0, 0), "IchorRock": (2, 0, 0), "Iron": (1, .35, 0), "Cloth": (2, 0, 0),
         "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "SacCore": (3, 0, 1.5), "SacSkin": (3, 0, .1), "HeartFlesh": (2.4, 0, .04), "BadVein": (0, 0, 0), "HeartVein": (0, 0, 0), "Gut": (1.6, 0, 0), "Pus": (0, 0, 0), "Slime": (0, 0, 0), "OozeDark": (1.2, 0, 0), "OozeHot": (1.2, 0, 1.), "FxPlume": (0, 0, 0), "FxSteam": (0, 0, 0), "FxMist": (0, 0, 0), "FxCeiling": (0, 0, 0), "FxAsh": (0, 0, 0), "FxEmber": (0, 0, 0), "FxDrip4": (0, 0, 0), "FxDrip40": (0, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6),
         "Blued": (.25, .9, 0), "Bright": (.25, .95, 0), "OldBrass": (.25, .9, 0), "GunWood": (.35, 0, 0), "RifleArt": (1, .35, 0), "Vial": (1, 0, 1.1), "Walnut": (.35, 0, 0), "Gunmetal": (.3, .85, 0), "Brass": (.3, .85, 0)}
@@ -2238,6 +2238,7 @@ def lined(p, n):
 import station_kit; station_kit.add(sys.modules[__name__])  # Lowgate Station and the Circle Line
 import exchange_kit; exchange_kit.add(sys.modules[__name__])  # the Exchange
 import terraces_kit; terraces_kit.add(sys.modules[__name__])  # and the Terraces
+import infirmary_kit; infirmary_kit.add(sys.modules[__name__])  # and the Infirmary
 import litter_kit; litter_kit.add(sys.modules[__name__])  # what lies about underfoot, everywhere
 def _skins(n):
     def one(p): p.rnd = random.Random(n); K[n](p)
