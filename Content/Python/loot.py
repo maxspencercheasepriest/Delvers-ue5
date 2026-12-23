@@ -80,7 +80,7 @@ def place(x, y, z):
     return HOMES if y < -5. or y > 5. or x > 66. else SHOPS            # crates in the road fell off somebody's cart
 
 
-SPARSE = {TERRACES: .30}                                               # how likely each thing is to be there at all, where it isn't the usual .55
+SPARSE = {TERRACES: .30, INFIRMARY: .35}                                               # how likely each thing is to be there at all, where it isn't the usual .55
 
 
 def pick(where, r, kind=None):
