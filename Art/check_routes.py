@@ -27,7 +27,7 @@ def walk(start):
         c = q.popleft(); z = seen[c][0]
         for i, d in enumerate(DIRS):
             nx, ny = c[0] + int(d.x), c[1] + int(d.y); X, Y = nx * G, ny * G
-            if not ((-96 if SURFACE else -140) < X < (80 if SURFACE else 142) and (-32 if SURFACE else -72) < Y < (40 if SURFACE else 60)): continue
+            if not ((-96 if SURFACE else -140) < X < (80 if SURFACE else 340) and (-32 if SURFACE else -100) < Y < (40 if SURFACE else 60)): continue
             f = floor_at(X, Y, z)
             if f is None:  # two short steps of a stair in one stride
                 m = floor_at((c[0] + d.x / 2) * G, (c[1] + d.y / 2) * G, z); f = None if m is None else floor_at(X, Y, m)
@@ -37,12 +37,12 @@ def walk(start):
             seen[n] = (f, c); q.append(n)
     return seen
 PLACES = LR.PLACES if SURFACE else {"pub, bar": (6.5, 9.5, .14), "pub, first floor": (4, 8, 4), "pub, second floor": (8.5, 8, 8), "Merrick, second floor": (13, 8, 8), "Merrick, first floor": (15.6, 8.2, 4), "lodging house, ground": (21, 8.2, .14), "lodging house, first floor": (22, 7.8, 4),
-          "footbridge": (18, 0, 8), "viaduct deck, near end": (2, -7.5, 8), "viaduct deck, far end": (40, -7.5, 8), "iron stair, half way": (39.8, -3.6, 4), "lodging balcony": (22, 5.4, 4), "pub balcony": (2, 5.4, 8), "street, far end": (41, 1, 0), "street, near end": (-6, 0, 0), "back alley, near end": (-5, -10.5, 0), "back alley, far end": (39, -10.5, 0), "lookout": (45.5, 4, 8), **LR.TW.PLACES, **LR.TM.PLACES, **LR.UC.PLACES}
+          "footbridge": (18, 0, 8), "viaduct deck, near end": (2, -7.5, 8), "viaduct deck, far end": (40, -7.5, 8), "iron stair, half way": (39.8, -3.6, 4), "lodging balcony": (22, 5.4, 4), "pub balcony": (2, 5.4, 8), "street, far end": (41, 1, 0), "street, near end": (-6, 0, 0), "back alley, near end": (-5, -10.5, 0), "back alley, far end": (39, -10.5, 0), "lookout": (45.5, 4, 8), **LR.TW.PLACES, **LR.TM.PLACES, **LR.UC.PLACES, **LR.LG.PLACES}
 def reached(seen, p): return any(abs(k[0] * G - p[0]) < .8 and abs(k[1] * G - p[1]) < .8 and abs(v[0] - p[2]) < .5 for k, v in seen.items())
 if __name__ == "__main__":
     seen = walk((*LR.START[:3],) if SURFACE else (0, 1, .1)); bad = [n for n, p in PLACES.items() if not reached(seen, p)]
     for n in PLACES: print(("  reached  " if n not in bad else "  BLOCKED  ") + n)
-    out = [(round(k[0] * G, 1), round(k[1] * G, 1), round(v[0], 1)) for k, v in seen.items() if any(abs(k[0] * G - c[0]) < s[0] / 2 and abs(k[1] * G - c[1]) < s[1] / 2 and abs(v[0] - c[2]) < s[2] / 2 for c, s in LR.BLOCK) or (not LR.inside(k[0] * G, k[1] * G, v[0]) if SURFACE else not (-9 < k[0] * G < 47.2 and -13.6 < k[1] * G < 13 or -90.4 < k[0] * G <= -9 and -17.4 < k[1] * G < 13.4 or LR.UC.inside(k[0] * G, k[1] * G, v[0]) or LR.TM.inside(k[0] * G, k[1] * G, v[0])))]
+    out = [(round(k[0] * G, 1), round(k[1] * G, 1), round(v[0], 1)) for k, v in seen.items() if any(abs(k[0] * G - c[0]) < s[0] / 2 and abs(k[1] * G - c[1]) < s[1] / 2 and abs(v[0] - c[2]) < s[2] / 2 for c, s in LR.BLOCK) or (not LR.inside(k[0] * G, k[1] * G, v[0]) if SURFACE else not (-9 < k[0] * G < 47.2 and -13.6 < k[1] * G < 13 or -90.4 < k[0] * G <= -9 and -17.4 < k[1] * G < 13.4 or LR.UC.inside(k[0] * G, k[1] * G, v[0]) or LR.TM.inside(k[0] * G, k[1] * G, v[0]) or LR.LG.inside(k[0] * G, k[1] * G, v[0])))]
     print(len(seen), "standing spots;", len(out), "outside the map", out[:6]); bad += ["ESCAPE"] if out else []
     print("could not get to:", bad) if bad else None
     if len(sys.argv) > 1 and sys.argv[1].endswith("npz"): import numpy as np; np.savez(sys.argv[1], p=np.array([(k[0] * G, k[1] * G, v[0]) for k, v in seen.items()]))

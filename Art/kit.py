@@ -1995,6 +1995,7 @@ def lined(p, n):
         if p.m[i] == BOTH[n]:
             q = [p.v[k] for k in p.f[i]]; d = (q[1] - q[0]).cross(q[2] - q[0])
             if d.length > 1e-9: d = d.normalized() * -.004; u, c = p.uv[i], p.c[i]; p._add([a + d for a in q][::-1], p.m[i], c[::-1] if isinstance(c, list) else c, p.sm[i], u[::-1] if u else u)
+import station_kit; station_kit.add(sys.modules[__name__])  # Lowgate Station and the Circle Line
 _cache = {}
 def get(n):
     if n == "Mine_Rock" and n not in _cache: _cache[n] = hew()

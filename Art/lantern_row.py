@@ -147,6 +147,8 @@ P += TM.P; L += TM.L; CAMS.update(TM.CAMS); CAMS.update({"cave_west": ((63, 9, 9
 import undercity as UC  # the sewer and the mine underneath
 P[:] = [p for p in P if not (p[0].startswith("Ground_") and p[1] in (50, 54) and p[2] in (14, 18) and p[3] == 0)] + UC.P; L += UC.L; CAMS.update(UC.CAMS)  # the sewer stair comes up in the close
 import breath; P += breath.P  # smoke, ash, drips and ooze
+import lowgate as LG  # the station, along the ring
+P += LG.P; L += LG.L; CAMS.update(LG.CAMS)
 import kit, closed  # backs, ends and roofs for every house, so you never see behind a front
 FOG = (.0085, .0052, .0045)  # the air down here is warm and thick
 for n in ("Cave_Shell", "Cave_Floor", "Cave_Ribs", "Cave_Veins", "Cave_Trunks", "Cave_Sacs", "Cave_Webs"): put(n, 0, 0)  # the living cave the whole city stands in
