@@ -25,8 +25,9 @@ LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "C
 SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun": (3.4, -12.2, .14)}}   # the counters at the apothecary and the outfitter
 SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water")
 DYING = 3.
-#         where they start: (least x, most x, least y, most y) in m. One in the street, one in The Works, one in the close, one in the Minster
-HOMES = ((12., 46., -14., 14.), (-58., -14., -16., 16.), (47., 80., -30., 26.), (90., 134., -18., 24.))
+#         where they start: (least x, most x, least y, most y) in m. One in the street, one in The Works, one in the close, one in the Minster, then one in the sewers and one in the mine (nobody, until the map has them)
+HOMES = ((12., 46., -14., 14.), (-58., -14., -16., 16.), (47., 80., -30., 26.), (90., 134., -18., 24.), (-58., 60., -40., 40.), (-140., -60., -20., 80.))
+DEEP = 4                                                               # from here on they start in the tunnels
 SOUND = {}                                                             # the map of how sound travels, read once and kept until Unreal closes
 
 
@@ -117,8 +118,8 @@ class Loop:
                 a.set_actor_hidden_in_game(False)
         self.hunt = H.Hunt(m, self, self.r.randrange(1 << 30))
         me, starts = self.feet(), []
-        for (x0, x1, y0, y1), _ in zip(HOMES, self.bodies):
-            able = [p for p in (m.at[n] for n in m.main_list) if x0 < p[0] < x1 and y0 < p[1] < y1 and math.dist(p, me) > 26.]
+        for i, ((x0, x1, y0, y1), _) in enumerate(zip(HOMES, self.bodies)):
+            able = [p for p in (m.at[n] for n in m.main_list) if x0 < p[0] < x1 and y0 < p[1] < y1 and (L.place(*p) == L.TUNNELS) == (i >= DEEP) and math.dist(p, me) > 26.]
             if able:
                 starts.append(self.r.choice(able))
         self.hunt.release(starts)

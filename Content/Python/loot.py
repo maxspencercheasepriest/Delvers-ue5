@@ -2,20 +2,20 @@
 import math
 import random
 
-HOMES, PUB, SHOPS, WORKS, PIT, CATHEDRAL, GRAVEYARD, CANAL = (1 << i for i in range(8))
+HOMES, PUB, SHOPS, WORKS, PIT, CATHEDRAL, GRAVEYARD, CANAL, TUNNELS = (1 << i for i in range(9))
 #        name                      worth (shillings), room in the pack, rattle (metres on every step), where
 LOOT = [("Tin of beef",             4,  .5,  .4, HOMES | PUB | SHOPS), ("Bottle of brandy",       12,  .5,  .9, HOMES | PUB), ("Tin of tea",               9, .25,  .2, HOMES | SHOPS),
         ("Sack of flour",           7,  2.,  0., SHOPS | PUB), ("Jar of honey",           10,  .5,  .5, HOMES | SHOPS), ("Bag of salt",              6,  1.,  0., HOMES | PUB | SHOPS),
         ("Bottle of laudanum",     14, .25,  .5, HOMES | SHOPS), ("Clean bandage",           5, .25,  0., HOMES | SHOPS | CATHEDRAL), ("Surgeon's case",          45, 1.5,  .8, SHOPS | CATHEDRAL),
-        ("Wedding ring",           20,  .1,  0., HOMES | GRAVEYARD), ("Pocket watch",           24,  .1,  .3, HOMES | PUB | WORKS), ("String of pearls",        60,  .1,  .1, HOMES | CATHEDRAL),
-        ("Silver spoon",            8,  .1,  .5, HOMES | PUB), ("Gold sovereign",         25,  .1,  .3, HOMES | PUB | CANAL), ("Mourning brooch",         30,  .1,  0., HOMES | GRAVEYARD),
+        ("Wedding ring",           20,  .1,  0., HOMES | GRAVEYARD | TUNNELS), ("Pocket watch",           24,  .1,  .3, HOMES | PUB | WORKS), ("String of pearls",        60,  .1,  .1, HOMES | CATHEDRAL),
+        ("Silver spoon",            8,  .1,  .5, HOMES | PUB), ("Gold sovereign",         25,  .1,  .3, HOMES | PUB | CANAL | TUNNELS), ("Mourning brooch",         30,  .1,  0., HOMES | GRAVEYARD),
         ("Family photograph",       2,  .1,  0., HOMES), ("Bundle of letters",       2,  .1,  0., HOMES | PUB), ("Child's toy",              3, .25,  .3, HOMES),
         ("Parish register",        35,  1.,  0., CATHEDRAL), ("Silver chalice",         70,  .5,  .6, CATHEDRAL), ("Altar candlestick",       28,  1.,  .5, CATHEDRAL),
-        ("Relic",                 160,  1.,  0., CATHEDRAL | GRAVEYARD), ("Coil of good rope",       6,  1.,  0., WORKS | PIT | CANAL), ("Lantern glass",            7, .25,  .7, WORKS | SHOPS | HOMES),
-        ("Box of cartridges",      11,  .5,  .5, SHOPS | WORKS | PIT), ("Lathe tool",             16,  .5,  .6, WORKS), ("Pressure gauge",          18,  .5,  .3, WORKS | PIT),
-        ("Engine drawings",        55, .25,  0., WORKS), ("Surveyor's map",         40,  .1,  0., WORKS | PIT | SHOPS), ("Dead delver's tag",       15,  .1,  .1, PIT | WORKS | CANAL | GRAVEYARD),
-        ("Flask of ichor",         30,  .5,  .5, CANAL | PIT | WORKS), ("Red-veined ichor",       85,  1.,  0., PIT | CATHEDRAL), ("Cutting of the growth",   95,  1.,  0., CATHEDRAL | PIT | HOMES),
-        ("Sealed strongbox",      140,  4., 1.5, SHOPS | WORKS)]
+        ("Relic",                 160,  1.,  0., CATHEDRAL | GRAVEYARD), ("Coil of good rope",       6,  1.,  0., WORKS | PIT | CANAL | TUNNELS), ("Lantern glass",            7, .25,  .7, WORKS | SHOPS | HOMES | TUNNELS),
+        ("Box of cartridges",      11,  .5,  .5, SHOPS | WORKS | PIT | TUNNELS), ("Lathe tool",             16,  .5,  .6, WORKS), ("Pressure gauge",          18,  .5,  .3, WORKS | PIT),
+        ("Engine drawings",        55, .25,  0., WORKS), ("Surveyor's map",         40,  .1,  0., WORKS | PIT | SHOPS | TUNNELS), ("Dead delver's tag",       15,  .1,  .1, PIT | WORKS | CANAL | GRAVEYARD | TUNNELS),
+        ("Flask of ichor",         30,  .5,  .5, CANAL | PIT | WORKS | TUNNELS), ("Red-veined ichor",       85,  1.,  0., PIT | CATHEDRAL | TUNNELS), ("Cutting of the growth",   95,  1.,  0., CATHEDRAL | PIT | HOMES | TUNNELS),
+        ("Sealed strongbox",      140,  4., 1.5, SHOPS | WORKS | TUNNELS)]
 NAMES = [l[0] for l in LOOT]
 WORTH, ROOM, RATTLE, WHERE = ([l[k] for l in LOOT] for k in (1, 2, 3, 4))
 BANDAGE = NAMES.index("Clean bandage")
@@ -42,12 +42,14 @@ LEFT = "things you left"                                               # what yo
 
 def place(x, y, z):
     """What part of the underground somewhere is."""
+    if 54. < x < 66. and -7. < z < 3.:                                 # (right down to the river bed)
+        return CANAL
+    if z < -3.:                                                        # the pit is open to the sky of The Works; anything else that deep is sewer or mine
+        return PIT if -90. < x < -60. and -12.6 < y < 16.6 and z > -9. else TUNNELS
     if x < -9.:
-        return PIT if z < -3. else WORKS
+        return WORKS
     if x > 80.:
         return CATHEDRAL if x > 84. and -18.5 < y < 8.5 else GRAVEYARD
-    if 54. < x < 66. and z < 3.:
-        return CANAL
     if x < 12. and y < -5. and z < 3.:
         return PUB
     return HOMES if y < -5. or y > 5. or x > 66. else SHOPS            # crates in the road fell off somebody's cart
@@ -79,7 +81,8 @@ def spots(layout, sound):
             n = sound.nearest(at, 2.6)
             if n is None or math.hypot(sound.at[n][0] - at[0], sound.at[n][1] - at[1]) > 2. or abs(sound.at[n][2] - at[2]) > 1.3:
                 continue
-            here = Spot(kind, at, where or place(*at), seconds, loud, [])
+            part = place(*at)
+            here = Spot(kind, at, part if part == TUNNELS else where or part, seconds, loud, [])
             if all(math.dist(here.at, o.at) > .9 for o in out):       # a stack of crates is one thing to search
                 here.most = SEARCH[q[1]][3]
                 out.append(here)
@@ -93,7 +96,7 @@ def fill(places, taken, r):
     for (item, many, _, _), on in zip(REQUESTS, taken):
         if not on:
             continue
-        able = [s for s in places if s.where & WHERE[item]]
+        able = [s for s in places if s.where & WHERE[item] & ~TUNNELS]   # where the noticeboard says to look
         short = many + 1 - sum(s.inside.count(item) for s in places)
         for s in r.sample(able, min(len(able), max(0, short))):
             s.inside.append(item)

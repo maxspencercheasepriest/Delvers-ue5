@@ -609,7 +609,7 @@ class Held:
                 if on:
                     shift = (HL.exit_mark(look.yaw, self.exit[0] - at.x, self.exit[1] - at.y), 0.)
             elif n == "Place":
-                cell = (0., HL.place(name, at.x) / float(len(HL.PLACES)), 1., 1. / len(HL.PLACES))
+                cell = (0., HL.place(name, at.x, at.y, at.z) / float(len(HL.PLACES)), 1., 1. / len(HL.PLACES))
             elif n == "Dot":
                 on = self.aim < .5 and self.load is None and self.clip is not G.LOOK and self.up > .5 and self.wall < .5 and self.run < .5
             elif n == "LampLit":

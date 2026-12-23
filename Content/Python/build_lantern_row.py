@@ -460,7 +460,7 @@ def hollowed(spawn):
     EAL.save_loaded_asset(m)
     man, _, still = mannequins()
     does = moves() if man else ("", "", "")
-    for i in range(4):
+    for i in range(6):
         a = spawn(unreal.SkeletalMeshActor if man else unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Hollowed_%d" % i, "Hollowed")
         a.set_editor_property("tags", ["KitBuilt", "Hollowed%d" % i, "Hollowed"] + [d or "none" for d in does])   # loop.py reads the names of the animations from here
         a.set_editor_property("hidden", True)

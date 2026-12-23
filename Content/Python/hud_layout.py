@@ -105,7 +105,7 @@ def pose(w, load=None, trigger=0.):
 # ---- screen -------------------------------------------------------------------------------------------------------------
 GLYPHS = "0123456789"
 SPAN = 130.                                                            # degrees of the compass you see at once
-PLACES = ["The Delve, above ground", "Lantern Row", "The Works", "The Minster"]
+PLACES = ["The Delve, above ground", "Lantern Row", "The Works", "The Minster", "The Tunnels"]
 #        name            picture     anchor       offset          size          draw order
 CARDS = [("Vitals",      "Vitals",   (-1, -1), (.262, .098), (.460, .150), 0),
          ("Blood",       "Blood",    (-1, -1), (.302, .101), (.312, .024), 1),
@@ -148,9 +148,11 @@ def exit_mark(yaw, dx, dy):
     return max(-.29, min(.29, off / SPAN * .600))
 
 
-def place(level, x, z=0.):
+def place(level, x, y=0., z=0.):
     if level == "Surface":
         return 0
+    if loop_layout.loot.place(x / 100., y / 100., z / 100.) == loop_layout.loot.TUNNELS:
+        return 4
     return 2 if x < -900. else 3 if x > 6100. else 1
 
 
