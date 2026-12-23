@@ -238,8 +238,8 @@ def add(k):
             o = [(-4.2, -1), (-4.2, 6.4), (4.2, 6.4), (4.2, -1)]
             for a, b in ((-4.2, -w), (w, 4.2)): p.box(((a + b) / 2, y, 2.4), (b - a, .4, 7), "MossStone", bev=.004, shade=.8)
             for a, b in zip(arc[1:-1], arc[2:-1]): p.box(((a[0] + b[0]) / 2, y, (min(a[1], b[1]) + 5.9) / 2), (abs(b[0] - a[0]) + .002, .4, 5.9 - min(a[1], b[1])), "MossStone", bev=.001, shade=.8)
-            for q in (-1, 1): p.box((q * 4.0, 3.0, 2.7), (.4, 5.2, 7.4), "MossStone", bev=.004, shade=.8)  # and the block it stands in, back into the wall of the cave
-        p.box((0, 3.0, 6.2), (8.4, 5.8, .4), "MossStone", bev=.01, shade=.6)
+            for q in (-1, 1): p.box((q * 4.0, 2.425, 2.7), (.4, 6.35, 7.4), "MossStone", bev=.004, shade=.8)  # and the block it stands in, back into the wall of the cave
+        p.box((0, 2.425, 6.2), (8.4, 6.35, .4), "MossStone", bev=.01, shade=.6)
         face(5.7, 1); k.turned(p, lambda: k.board(p, 2.6, (("THE TERRACES", .26),), "Slate"), 180, (0, 5.98, 3.3))
     @piece
     def Te_Ground(p):

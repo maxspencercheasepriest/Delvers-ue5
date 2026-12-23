@@ -404,8 +404,8 @@ def add(k):
         p.face([(-w, -.3, 0), (w, -.3, 0), (w, 5.9, 0), (-w, 5.9, 0)], "TileFloor", .7, both=False)
         for a, b in ((-4.2, -w), (w, 4.2)): p.box(((a + b) / 2, 5.7, 2.4), (b - a, .4, 7), "MossStone", bev=.004, shade=.8)
         for a, b in zip(arc[2:-2], arc[3:-2]): p.box(((a[0] + b[0]) / 2, 5.7, (min(a[1], b[1]) + 5.9) / 2), (abs(b[0] - a[0]) + .002, .4, 5.9 - min(a[1], b[1])), "MossStone", bev=.001, shade=.8)
-        for q in (-1, 1): p.box((q * 4.0, 2.6, 2.7), (.4, 6.0, 7.4), "MossStone", bev=.004, shade=.8)
-        p.box((0, 2.75, 6.2), (8.4, 6.3, .4), "MossStone", bev=.01, shade=.6)
+        for q in (-1, 1): p.box((q * 4.0, 2.425, 2.7), (.4, 6.35, 7.4), "MossStone", bev=.004, shade=.8)
+        p.box((0, 2.425, 6.2), (8.4, 6.35, .4), "MossStone", bev=.01, shade=.6)
     @piece
     def In_Ground(p):
         """The forecourt and the yards. Same origin as the building."""

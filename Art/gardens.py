@@ -19,7 +19,7 @@ for k in range(N): tput("St_TunnelDoor" if k == DOOR else "St_Tunnel", k, yaw=18
 tput("St_TunnelEnd", N - 1, 0, 3.4, yaw=-90); tput("Rubble", N - 1, 1.4, 1.6, s=1.8, yaw=30); tput("Rubble", N - 1, -1.6, 2.2, s=1.5); tput("Growth_Root", N - 1, 0, 3.0, yaw=-90, s=1.2); tlight(N - 1, 0, -.4, 1.7, RED, 70, .5, "Growth")
 for k, on in ((1, 1), (3, 1), (5, 0), (7, 1), (10, 0)): tput("IchorLamp_Wall" if on else "IchorLamp_WallDead", k, 3.72, 2., BED + 2.3); (tlight(k, 2.95, 2., 2.4, WARM, 240) if on else None)
 tput("St_CarriageDead", 3, -2.15, 1.0); tlight(3, -2.3, 1, 2.4, RED, 26, .3, "Growth"); tput("Ga_Growth_Fern", 7, 2.7, 0); tput("Ga_Growth_Fern_B", 8, -2.6, 1); tput("Ga_Growth_Fern_B", 8, 2.7, -2, s=.8); tput("Ga_Bloom", 8, 1.7, 1.6, s=.7); tlight(8, 1.7, 1.4, .9, AMBER, 22, .15, "Growth"); tput("Ga_Growth_Vine", 9, -3.5, 0, yaw=180, s=.6)
-tput("Ga_Barrow", 6, .4, 0, yaw=60); tput("Ga_Litter_A", 8, 0, 0); tput("Ga_Litter_A", 7, .5, -1); tput("St_Litter_A", 4, .6, 2); tput("Crate", 5, 2.5, 0, yaw=12)
+tput("Ga_Barrow", 6, .4, 0, yaw=60); tput("Ga_Litter_A", 8, 0, 0); tput("Ga_Litter_A", 7, .5, -1); tput("St_Litter_A", 4, .6, 2); tput("Crate", 5, 2.0, 0, yaw=12)
 for k in (0, 3, 6, 9, 11): tput("Fx_Mist", k, 0, 0, BED, k * 47 % 180, .75)
 for k in (1, 5): tput("St_Ballast", k, 0, 0, BED + .01)
 
@@ -40,7 +40,7 @@ put("Ga_Way", 0, 4.8 - GAP); light(0, 7.4 - GAP, 1.9, WARM, 60, .1)
 
 # ---------------------------------------------------------------- the gates, and the park
 put("In_Gate", 0, 6.4); put("Ga_Turnstile", 1.1, 5.4, 0, 0); put("Te_House_OpenB", -18.4, 8.6, 0, 0); put("Bench", 7, 5.5, 0, 0); put("Pram", 4.6, 3.6, 0, 50); put("Papers", -3, 3.4, .004)
-light(-17.6, 11.6, 2.0, WARM, 50, .15, "Inside"); put("Table", -18, 11.4, .08, 12); put("Ichor_Portable", -18, 11.4, .86); put("Bed_Iron", -18.8, 14.0, 3.01, 90); put("Wardrobe", -17.4, 14.5, .08, 0)
+light(-17.6, 11.6, 2.0, WARM, 50, .15, "Inside"); put("Table", -18, 11.4, .08, 12); put("Ichor_Portable", -18, 11.4, .86); put("Bed_Iron", -18.8, 14.0, 3.01, 90); put("Wardrobe", -17.6, 14.2, .08, 0)
 for x, y, on in ((-2.9, 10, 1), (2.9, 15, 0), (-9.2, 25.2, 1), (9.2, 27, 1), (-2.9, 38.6, 0), (2.9, 38.6, 1), (-20, 39.6, 1), (22, 39.6, 0)): post(x, y, 0, on)
 put("Ga_Fountain", POND[0], POND[1]); put("Ga_Pond", POND[0], POND[1], .10); light(0, 23.4, 1.7, AMBER, 260, .8, "Growth"); light(0, 28.8, 1.7, AMBER, 220, .8, "Growth")
 for x, y, s, a in ((-3.6, 23.6, 1, 0), (2.6, 29.6, 1.2, 80), (4.2, 25.0, .8, 200), (-2.4, 30.0, .7, 140), (.6, 21.6, .9, 300)): put("Ga_Lily", x, y, .11, a, s)
@@ -67,7 +67,7 @@ for j, row in enumerate(MAZE):
         if bush(i, j + 1): put("Ga_Hedge", x, y + G / 2, 0, 90, .575)
 put("Statue_Plinth", MX + 3 * G, MY + 3.2 * G, 0, 0, .5); bloom("Ga_Blooms", MX + 4.2 * G, MY + 5 * G, 0, 20, .8, 40); put("In_Body", MX + 10 * G, MY + 5.4 * G, 0, 10); put("Ga_Case", MX + 7.4 * G, MY + 3 * G, 0, 10); bloom("Ga_Bloom", MX + 1 * G, MY + 4 * G, 0, 0, .7, 20)
 for n, x, y, a, s in (("Ga_Tree", -9.6, 12.8, 20, 1.2), ("Ga_Tree_B", -31, 17, 90, 1.3), ("Ga_Tree", -36.6, 30, 200, 1.4), ("Ga_Tree_B", 10.4, 11.2, 250, 1.1), ("Ga_Tree", -13.4, 34.8, 130, 1.1), ("Ga_Tree_B", 42, 30, 10, 1.4), ("Ga_Tree", 11.0, 37.2, 300, 1.0)): put(n, x, y, 0, a, s); light(x, y, 3.6 * s, AMBER, 60, .5, "Growth")
-for n, x, y, a, s in (("Ga_Growth_Stalk", -29, 34.6, 0, 1), ("Ga_Growth_Stalk", -38.4, 22, 80, 1.2), ("Ga_Growth_Fern", -11.6, 15.6, 0, 1), ("Ga_Growth_Fern_B", -33, 20.6, 0, 1.1), ("Ga_Growth_Fern", 10.6, 33.8, 50, .9), ("Ga_Growth_Fern_B", -10.8, 37.4, 10, 1), ("Growth_Root_C", -42, 36, 60, 1.5), ("Growth_Root", 45, 22, -70, 1.5), ("Rubble", -30, 10, 0, 1.6), ("Rubble", 34, 9.4, 40, 1.6), ("Ga_Barrow", -8.6, 33.0, 200, 1), ("Tent_Plain", -27.6, 14.0, 30, 1), ("Suitcase_Open", -25.2, 13.2, 80, 1), ("Crate", -14.2, 9.2, 20, 1)): put(n, x, y, 0, a, s)
+for n, x, y, a, s in (("Ga_Growth_Stalk", -29, 34.6, 0, 1), ("Ga_Growth_Stalk", -38.4, 22, 80, 1.2), ("Ga_Growth_Fern", -11.6, 15.6, 0, 1), ("Ga_Growth_Fern_B", -33, 20.6, 0, 1.1), ("Ga_Growth_Fern", 10.6, 33.8, 50, .9), ("Ga_Growth_Fern_B", -10.8, 37.4, 10, 1), ("Growth_Root_C", -42, 36, 60, 1.5), ("Growth_Root", 45, 22, -70, 1.5), ("Rubble", -30, 10, 0, 1.6), ("Rubble", 34, 9.4, 40, 1.6), ("Ga_Barrow", -8.6, 33.0, 200, 1), ("Tent_Plain", -27.6, 14.0, 30, 1), ("Suitcase_Open", -24.2, 11.6, 80, 1), ("Crate", -14.2, 9.2, 20, 1)): put(n, x, y, 0, a, s)
 light(-27.4, 13.8, 1.7, FIRE, 40, .2); light(-41, 34.8, 1.8, RED, 90, .5, "Growth"); light(43.6, 21.6, 1.8, RED, 90, .5, "Growth")
 for x, y, s, a in ((-7.4, 17.8, .9, 0), (-30.6, 36.8, 1.1, 40), (-39.6, 26.4, 1, 0), (6.8, 12.0, .8, 100)): bloom("Ga_Blooms", x, y, 0, a, s, 46)
 
@@ -77,7 +77,7 @@ for a, b in ((-29.6, -5.4), (5.4, 29.6), (-41.4, -33.4), (33.4, 41.4)):
     for i in range(m): put("Ga_Balustrade", a + (b - a) * (i + .5) / m, EDGE - .1, UP + .08)
 for x in (-5.2, 5.2, -29.8, 29.8): put("Ga_Urn", x, EDGE + .7, UP); light(x, EDGE + .5, UP + 2.0, AMBER, 34, .15, "Growth")
 for x, on in ((-14, 1), (14, 1), (-26, 0), (26, 1)): post(x, 49.4, UP, on)
-put("Bench", -9, 50.6, UP); put("Bench", 19, 52.6, UP); put("Statue_Plinth", -20, 49.6, UP, 0, .6); bloom("Ga_Bloom", -20, 49.6, UP + .9, 0, 1, 30)
+put("Bench", -9, 50.6, UP); put("Bench", 19, 51.7, UP); put("Statue_Plinth", -20, 49.6, UP, 0, .6); bloom("Ga_Bloom", -20, 49.6, UP + .9, 0, 1, 30)
 for x, y, a in ((-25.4, 53.5, 0), (13.8, 53.5, 0), (24, 53.5, 0), (-15, 53.6, 0)): put("Ga_Growth_Vine", x, y, UP, a, .9)
 
 # ---------------------------------------------------------------- the glasshouse

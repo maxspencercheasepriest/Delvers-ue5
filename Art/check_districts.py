@@ -8,10 +8,10 @@ from mathutils.bvhtree import BVHTree
 vs, fs, who = [], [], []
 for n, x, y, z, a, s in LR.P:
     if n.startswith(("Fx_", "Ooze_", "Litter_", "Water", "Cobble_Back")): continue
-    me = kit.get(n); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(a), 4, "Z") @ Matrix.Scale(s, 4); b = len(vs); vs += [M @ v.co for v in me.vertices]; w = (D.of(x, -y, z), n)
+    me = kit.get(n); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(a), 4, "Z") @ Matrix.Scale(s, 4); b = len(vs); vs += [(M @ v.co).to_tuple() for v in me.vertices]; w = (D.of(x, -y, z), n)
     for f in me.polygons:
         if f.material_index < len(me.materials) and me.materials[f.material_index].name.startswith("M_Pane"): continue
-        fs.append([b + i for i in f.vertices]); who.append(w)
+        fs.append(tuple(b + i for i in f.vertices)); who.append(w)
 T = BVHTree.FromPolygons(vs, fs); r = random.Random(5); spots = {}
 for l in open(HERE + "/../Content/Data/underground_sound.tsv"):
     q = l.split("\t")

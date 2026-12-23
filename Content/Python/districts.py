@@ -28,7 +28,7 @@ DOORS = [("OldTown", "Line1", (29., -36., -8.), 60., 60.), ("Line1", "Lowgate", 
          ("Line2", "Line3", (371.2, 90.1, -8.), 175., 175.), ("Lowgate", "Line3", (371.2, 90.1, -8.), 999., 60.),  # (the last looks right down the line into the station)
          ("Line3", "Terraces", (425.8, 143.6, -8.), 60., 85.),
          ("Line3", "Line4", (433.7, 162.5, -8.), 175., 175.), ("Line2", "Line4", (433.7, 162.5, -8.), 115., 40.), ("Exchange", "Line3", (371.2, 90.1, -8.), 28., 0.), ("Line4", "Infirmary", (456.1, 217.7, -8.), 60., 85.),
-         ("Line4", "Line5", (467.6, 234.7, -8.), 175., 175.), ("Line3", "Line5", (467.6, 234.7, -8.), 115., 40.), ("Line5", "Gardens", (487.1, 308.7, -8.), 60., 85.)]
+         ("Line4", "Line5", (467.6, 234.7, -8.), 175., 175.), ("Line3", "Line5", (467.6, 234.7, -8.), 145., 60.), ("Line5", "Gardens", (487.1, 308.7, -8.), 60., 110.)]
 SPREAD = 150                                                           # how many things are switched in one frame, so that it never stutters
 
 
