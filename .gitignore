@@ -12,5 +12,16 @@ __pycache__/
 Content/Characters/
 
 # Recordings and bought models that belong to other people: they stay on your machine
-Art/MySounds/
+# recordings stay out unless named here (these are Flick's own, shared on purpose)
+Art/MySounds/*
+!Art/MySounds/Case_Drop.wav
+!Art/MySounds/Lever_Open.wav
+!Art/MySounds/Lever_Shut.wav
+!Art/MySounds/Shot.wav
+!Art/MySounds/Shot_b.wav
+!Art/MySounds/Shot_c.wav
+!Art/MySounds/Step_0.wav
+!Art/MySounds/Step_1.wav
+!Art/MySounds/Step_2.wav
+!Art/MySounds/Step_3.wav
 Art/MyModels/
