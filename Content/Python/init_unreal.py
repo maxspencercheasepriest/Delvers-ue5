@@ -9,6 +9,7 @@ import traceback
 import unreal
 
 import cave_life
+import crowd
 import districts
 import guns as G
 import hud_layout as HL
@@ -256,6 +257,7 @@ class River:
 class Walker:
     def __init__(self):
         self.city = None                                               # which districts are drawn
+        self.crowd = None                                              # who casts a shadow
         self.lit = None                                                # the lights that swell with the ichor
         self.pawn, self.jumping, self.crouching, self.held = None, False, False, None
         self.wrong_body, self.rode, self.wait = 0, False, False  # rode: you left the last map in the lift; wait: step out before it will take you again
@@ -418,7 +420,7 @@ class Walker:
         if pawn != self.pawn:
             self.tidy(world, pawn)
             self.setup(pawn, pc)
-            self.menu, self.lit, self.city = None, None, None
+            self.menu, self.lit, self.city, self.crowd = None, None, None, None
         if pawn.get_actor_location().z < -3400.:  # fell through something: back to the start. The bottom of the mine is at -2500
             pawn.set_actor_location(self.start, False, True)
         try:  # the ichor swells and dies
@@ -438,6 +440,15 @@ class Walker:
         except Exception:
             self.city = False
             report("Districts stopped switching on and off.", traceback.format_exc())
+        try:  # only the people near you cast shadows
+            if self.crowd is None:
+                self.crowd = crowd.Crowd(world, unreal)
+            if self.crowd:
+                at = pawn.get_actor_location()
+                self.crowd.tick(dt, (at.x / 100., at.y / 100., at.z / 100. - .9))
+        except Exception:
+            self.crowd = False
+            report("The people's shadows stopped switching on and off.", traceback.format_exc())
         name = str(unreal.GameplayStatics.get_current_level_name(world, True))
         raw = lambda *names: any(pc.is_input_key_down(KEYS[n]) for n in names)
         down = lambda *names: raw(*[k for k in map(settings.key, names) if k])   # wherever you have moved it to in Settings

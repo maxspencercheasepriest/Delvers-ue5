@@ -12,6 +12,7 @@ import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bodies
+import crowd
 import cave_life as CL
 import districts
 import guns
@@ -641,6 +642,7 @@ def people(spawn):
         c = a.skeletal_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         ghost(c)
+        attempt("Standing still out of sight", crowd.thrifty, c, unreal)
         if who:
             bodies.dress(c, who, 1.3 * i)
             continue
@@ -677,6 +679,7 @@ def women(spawn):
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         ghost(c)
         bodies.dress(c, who, 1.7 * i)
+        attempt("Standing still out of sight", crowd.thrifty, c, unreal)
         solid(spawn, at, name)
 
 
@@ -960,6 +963,11 @@ def ghost(c):
 UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Open", "Chair_Fallen", "Ichor_Portable", "Rail_Track", "Rail_Wide", "Gun_", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast")
 
 
+# The square is wide open, so its lamps overlap: at the reach they have underground, over 40 with shadows met in one spot, and Unreal is set up for 32.
+# They stop where you can hardly see them any more, and the unshadowed light makes up for part of it. The sun is too faint for its shadow to show, and that shadow is as big as the map.
+REACH, FILL = 6., 1.4
+
+
 def spare(spawn):
     """A second body, out of sight. If Unreal starts you off as its flying camera instead of a person, init_unreal.py puts you in this one."""
     a = spawn(unreal.Character, unreal.Vector(0, 0, -5600), None, "Spare player", "Gameplay")
@@ -1047,7 +1055,7 @@ def level(layout, MAP, start, facing, daylight):
             c.set_editor_property("intensity", w * .29)
             c.set_editor_property("light_color", unreal.Color(r=srgb(q[5]), g=srgb(q[6]), b=srgb(q[7]), a=255))
             c.set_editor_property("source_radius", float(q[9]))
-            c.set_editor_property("attenuation_radius", 100 * max(6, min(90, (w * 12) ** .5)))
+            c.set_editor_property("attenuation_radius", 100 * max(6, min(90, (w * (12 if layout == "lantern_row" or q[1] == "Ambient" else REACH)) ** .5)))
             c.set_editor_property("cast_shadows", q[1] not in ("Ambient", "Cave") and w >= 60)
             if q[1] not in ("Ambient", "Cave") and w < 1000:  # far-off lamps fade out, to keep the frame rate up
                 c.set_editor_property("max_draw_distance", 7000. if w >= 60 else 4000.)
@@ -1055,7 +1063,7 @@ def level(layout, MAP, start, facing, daylight):
             if q[1] == "Cave":  # cave_life.py makes these swell and die with the sacs beside them
                 a.set_editor_property("tags", ["KitBuilt", "CaveLight"])
             if q[1] in ("Ambient", "Cave"):  # stands in for bounced light, so it must not light the fog or leave highlights
-                c.set_editor_property("intensity", w * .29 * .45)
+                c.set_editor_property("intensity", w * .29 * .45 * (1. if layout == "lantern_row" else FILL))
                 c.set_editor_property("volumetric_scattering_intensity", 0.)
                 c.set_editor_property("source_radius", 600.)
         if layout == "lantern_row" and q[0] in ("mesh", "light") and q[1] not in ("Ooze_City", "Fx_Drips"):  # districts.py draws only the parts of the city you are near (those two are spread over all of it)
@@ -1077,7 +1085,7 @@ def level(layout, MAP, start, facing, daylight):
         d = spawn(unreal.DirectionalLight, unreal.Vector(0, 0, 3000), unreal.Rotator(roll=0., pitch=-50., yaw=35.), "Sun behind cloud", "Lighting")
         sun = d.get_editor_property("directional_light_component") or d.light_component
         sun.set_mobility(unreal.ComponentMobility.MOVABLE)
-        for k, v in dict(intensity=.12, light_color=unreal.Color(r=190, g=210, b=235, a=255), light_source_angle=25.).items():
+        for k, v in dict(cast_shadows=False, intensity=.12, light_color=unreal.Color(r=190, g=210, b=235, a=255), light_source_angle=25.).items():
             sun.set_editor_property(k, v)
     if daylight:
         attempt("The daylight in " + layout, dusk)
