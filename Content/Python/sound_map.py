@@ -1,6 +1,7 @@
 """How sound, light and feet travel through the underground. The rules are Core/DelveSound.h's; the map is Content/Data/underground_sound.tsv.
 Plain numbers, no Unreal. Places are metres in Unreal's directions, so (x, y, z) here is (x, y, z) * 100 in the level.
 Anything slow is a generator: Jobs runs a little of it each frame, so the game never stops to think."""
+import array
 import heapq
 import math
 import time
@@ -29,13 +30,47 @@ class Heard:
         self.level, self.seems, self.doubt, self.dull = level, seems, doubt, dull   # dull: through floors or walls, so the storey is unknown
 
 
+class Links:
+    """Who is next to whom, and how far: links[k] gives (place, metres) pairs. Kept as plain numbers in three long rows, because a list of pairs for each place takes ten times the memory, and the map is still growing."""
+    def __init__(self, many=0):
+        self.first, self.to, self.long = array.array("i", bytes(4 * (many + 1))), array.array("i"), array.array("f")
+
+    def fill(self, a, b, d):
+        """A generator. a[i] and b[i] are the two ends of a link and d[i] its length."""
+        first, n = self.first, len(self.first) - 1
+        for part in (a, b):
+            for i, k in enumerate(part):
+                first[k + 1] += 1
+                if i % 6000 == 0:
+                    yield
+        for k in range(n):
+            first[k + 1] += first[k]
+        self.to, self.long = array.array("i", bytes(8 * len(a))), array.array("f", bytes(8 * len(a)))
+        put, to, long = array.array("i", first), self.to, self.long
+        for i, (p, q, l) in enumerate(zip(a, b, d)):
+            j = put[p]
+            to[j], long[j], put[p] = q, l, j + 1
+            j = put[q]
+            to[j], long[j], put[q] = p, l, j + 1
+            if i % 3000 == 0:
+                yield
+
+    def __getitem__(self, k):
+        a, b = self.first[k], self.first[k + 1]
+        return zip(self.to[a:b], self.long[a:b])
+
+    def __len__(self):
+        return len(self.first) - 1
+
+
 class SoundMap:
     def __init__(self):
-        self.at, self.under, self.echo, self.air, self.walk = [], [], [], [], []    # places; links through open air; links you can walk
+        self.at, self.under, self.echo, self.air, self.walk = [], [], [], Links(), Links()    # places; links through open air; links you can walk
         self.machines, self.lamps, self.cells, self.lit = [], [], {}, []
 
     def load(self, path):
         """A generator. The file has y the other way round, as the layouts in Art do."""
+        air, walk = [[array.array(t) for t in "iif"] for _ in range(2)]
         with open(path) as f:
             for i, line in enumerate(f):
                 q = line.split("\t")
@@ -43,15 +78,13 @@ class SoundMap:
                     self.at.append((float(q[1]), -float(q[2]), float(q[3])))
                     self.under.append(int(q[4]))
                     self.echo.append(float(q[5]))
-                    self.air.append([])
-                    self.walk.append([])
                 elif q[0] == "l":
                     a, b, d = int(q[1]), int(q[2]), float(q[3])
-                    self.air[a].append((b, d))
-                    self.air[b].append((a, d))
+                    for row, v in zip(air, (a, b, d)):
+                        row.append(v)
                     if d < 2.2 and abs(self.at[a][2] - self.at[b][2]) < .9 and ICHOR not in (self.under[a], self.under[b]):   # they won't go in the river
-                        self.walk[a].append((b, d))
-                        self.walk[b].append((a, d))
+                        for row, v in zip(walk, (a, b, d)):
+                            row.append(v)
                 elif q[0] == "m":
                     self.machines.append(((float(q[1]), -float(q[2]), float(q[3])), float(q[4]), float(q[5])))
                 elif q[0] == "a":
@@ -59,6 +92,9 @@ class SoundMap:
                     self.lit.append(True)
                 if i % 1500 == 0:
                     yield
+        self.air, self.walk = Links(len(self.at)), Links(len(self.at))
+        yield from self.air.fill(*air)
+        yield from self.walk.fill(*walk)
         for i, p in enumerate(self.at):
             self.cells.setdefault((int(p[0] // 2), int(p[1] // 2)), []).append(i)
         yield from self.whole()
