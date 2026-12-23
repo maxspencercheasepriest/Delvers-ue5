@@ -1038,10 +1038,10 @@ def level(layout, MAP, start, facing, daylight):
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
                     attempt("How far off litter is drawn", c.set_cull_distance, 6500.)
-                if q[1].startswith("Ooze_"):
+                if q[1].startswith(("Ooze_", "Te_Washing")):
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
-                if q[1].startswith(("Cave_", "St_Cave", "Ex_Cave")):  # far too big to be worth a shadow; bullets still hit it
+                if q[1].startswith(("Cave_", "St_Cave", "Ex_Cave", "Te_Cave")):  # far too big to be worth a shadow; bullets still hit it
                     c.set_editor_property("cast_shadow", False)
                 if q[1].startswith(UNDERFOOT):
                     own_collision(c)

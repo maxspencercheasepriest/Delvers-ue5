@@ -151,6 +151,8 @@ import lowgate as LG  # the station, along the ring
 P += LG.P; L += LG.L; CAMS.update(LG.CAMS)
 import exchange as EX  # and the Exchange, further round
 P += EX.P; L += EX.L; CAMS.update(EX.CAMS)
+import terraces as TE  # and the Terraces after that
+P += TE.P; L += TE.L; CAMS.update(TE.CAMS)
 import kit, closed  # backs, ends and roofs for every house, so you never see behind a front
 FOG = (.0085, .0052, .0045)  # the air down here is warm and thick
 for n in ("Cave_Shell", "Cave_Floor", "Cave_Ribs", "Cave_Veins", "Cave_Trunks", "Cave_Sacs", "Cave_Webs"): put(n, 0, 0)  # the living cave the whole city stands in

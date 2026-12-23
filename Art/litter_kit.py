@@ -12,10 +12,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SIDE = 32.                                                                  # metres across one square
 FLOORS = {"lantern_row": HERE + "/../Content/Data/underground_sound.tsv", "surface": HERE + "/surface_floor.tsv"}
 WET = ("Water", "Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Works_Water")
-AIR = ("St_Litter", "Ex_Litter", "St_Coal", "St_Ballast", "Fx_", "Ooze_", "Litter_", "Papers", "Cobble_Back", "Sky_Dome", "Cave_Veins", "Cave_Sacs", "Cave_Webs", "Cave_Ribs", "Blackout")
+AIR = ("Te_Washing", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast", "Fx_", "Ooze_", "Litter_", "Papers", "Cobble_Back", "Sky_Dome", "Cave_Veins", "Cave_Sacs", "Cave_Webs", "Cave_Ribs", "Blackout")
 #        what the floor is made of says where you are; the first that fits
 LITTER = {"Int_": "house", "Minster_": "church", "Works_": "works", "Hall_": "house", "Depot": "works", "Bridge": "bare", "Gantry": "bare", "Stair": "bare", "Lift": "bare", "Railing": "bare", "Catwalk": "bare",
-          "Mine_": "mine", "Heart": "mine", "Sewer_": "sewer", "Cave_": "cave", "Ex_Cave": "cave", "St_Cave": "cave", "St_Tunnel": "line", "St_": "station", "Ex_": "street"}
+          "Mine_": "mine", "Heart": "mine", "Sewer_": "sewer", "Cave_": "cave", "Ex_Cave": "cave", "St_Cave": "cave", "St_Tunnel": "line", "St_": "station", "Ex_": "street",
+          "Te_House": "house", "Te_Shack": "house", "Te_Doss": "house", "Te_Bridge": "bare", "Te_Steps": "bare", "Te_Shaft": "bare", "Te_Cave": "cave", "Te_": "street"}
 #        how much, and of what: (thing, how often)
 MIX = {"street": (2.3, dict(brick=8, slate=6, stone=5, splinter=5, paper=11, tin=2, bottle=3, rag=2, dirt=9, straw=5, growth=2, coal=3)),
        "square": (.8, dict(paper=9, straw=9, dirt=8, stone=5, splinter=3, tin=2, bottle=3, rag=1, coal=2, brick=1)),

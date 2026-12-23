@@ -2106,6 +2106,7 @@ def lined(p, n):
             if d.length > 1e-9: d = d.normalized() * -.004; u, c = p.uv[i], p.c[i]; p._add([a + d for a in q][::-1], p.m[i], c[::-1] if isinstance(c, list) else c, p.sm[i], u[::-1] if u else u)
 import station_kit; station_kit.add(sys.modules[__name__])  # Lowgate Station and the Circle Line
 import exchange_kit; exchange_kit.add(sys.modules[__name__])  # the Exchange
+import terraces_kit; terraces_kit.add(sys.modules[__name__])  # and the Terraces
 import litter_kit; litter_kit.add(sys.modules[__name__])  # what lies about underfoot, everywhere
 _cache = {}
 def get(n):
