@@ -8,6 +8,7 @@ import traceback
 
 import unreal
 
+import hud_layout as HL
 import tuning as settings
 
 MAP = "/Game/Maps/Surface"  # opened first; the lift at the foot of The Delve goes down to LanternRow
@@ -18,7 +19,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 13  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 14  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -28,6 +29,7 @@ def key(name):
     return k
 
 
+FOUND, SENT = {}, {}  # how Unreal had each graphics setting before you changed it here, and what it was last told
 settings.now = settings.Settings(os.path.join(ROOT, "Saved", "Settings.json"))
 KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "U", "Enter", "Q", "X", "E", "H", "V", "J", "Tab", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "B", "G", "I", "K", "L", "N", "O", "P", "Y", "Z", "LeftAlt", "CapsLock", "MiddleMouseButton", "ThumbMouseButton", "ThumbMouseButton2")}
 
@@ -253,7 +255,7 @@ class Walker:
         self.pawn, self.jumping, self.crouching, self.held = None, False, False, None
         self.wrong_body, self.rode, self.wait = 0, False, False  # rode: you left the last map in the lift; wait: step out before it will take you again
         self.loop, self.trip = None, None  # the hunt, the loot and the ways out; and what you have to your name, which lasts from map to map
-        self.adjusted, self.graphics = None, []                        # what the Settings screen has been obeyed on
+        self.adjusted = None                        # what the Settings screen has been obeyed on
         self.menu, self.asked = None, False  # asked: the menu has had its turn since you pressed Play
 
     def tidy(self, world, pawn):
@@ -297,19 +299,26 @@ class Walker:
     def adjust(self, world, pc):
         """Does as the Settings screen says, whenever that changes and in every new map."""
         level = unreal.GameplayStatics.get_current_level_name(world, True)
-        if self.adjusted == (str(level), settings.now.changed):
+        high = pc.get_viewport_size()[1]
+        if self.adjusted == (str(level), settings.now.changed, high):
             return
-        first, self.adjusted = self.adjusted is None or self.adjusted[0] != str(level), (str(level), settings.now.changed)
+        first, self.adjusted = self.adjusted is None or self.adjusted[0] != str(level), (str(level), settings.now.changed, high)
         try:
             for a in unreal.GameplayStatics.get_all_actors_of_class(world, unreal.PostProcessVolume):
                 s = a.get_editor_property("settings")
                 s.set_editor_property("override_auto_exposure_bias", True)
                 s.set_editor_property("auto_exposure_bias", settings.now.exposure)
                 a.set_editor_property("settings", s)
-            if self.graphics != settings.now.commands():
-                self.graphics = settings.now.commands()
-                for c in self.graphics:
-                    unreal.SystemLibrary.execute_console_command(world, c, pc)
+            HL.FOV = settings.now.fov
+            for name, to in settings.now.commands(high).items():
+                if to is None and name not in FOUND:                   # never touched
+                    continue
+                if name not in FOUND:
+                    FOUND[name] = unreal.SystemLibrary.get_console_variable_float_value(name)
+                to = FOUND[name] if to is None else to
+                if SENT.get(name, FOUND[name]) != to:
+                    SENT[name] = to
+                    unreal.SystemLibrary.execute_console_command(world, "%s %g" % (name, to), pc)
             if self.river and self.river.hum:
                 self.river.hum.set_volume_multiplier(max(.001, settings.now.loud))
         except Exception:

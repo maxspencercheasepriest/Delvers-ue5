@@ -9,7 +9,7 @@ import trip
 SEE, FAR, TALL = 51., 395., 2 * 395. * math.tan(math.radians(51. / 2)) * 9 / 16   # field of view, how far off people stand, how much height you see there
 #              camera x, y, z          pitch, yaw
 VIEW = {"Surface": ((-750., -60., 104.), (3.5, 3.5)), "LanternRow": ((-340., 40., 104.), (3.5, 1.5))}
-STAND = {"main": [-.178], "delvers": [-.067], "choose": [-.52, 0., .52], "requests": [], "loadout": [], "stash": [], "traders": [], "settings": []}   # across the screen, in screen heights from the middle
+STAND = {"main": [-.178], "delvers": [-.067], "choose": [-.52, 0., .52], "requests": [], "loadout": [], "stash": [], "traders": [], "settings": [], "graphics": []}   # across the screen, in screen heights from the middle
 WHO = ("baker", "marine", "explorer")
 CARDS = 84                                                             # pictures the menu can have up at once
 KEY, RIM = 3.6, 9.                                                     # candela
@@ -66,7 +66,7 @@ def figure(screens, number, x, y, right=False):
 def yours(screens, screen, shown, order, kept):
     """Adds what depends on you: your money, your reputation, and the guns you have picked."""
     cards = list(shown["cards"])
-    if screen in ("main", "delvers", "requests", "loadout", "stash", "traders", "settings"):
+    if screen in ("main", "delvers", "requests", "loadout", "stash", "traders", "settings", "graphics"):
         cards += figure(screens, min(99999, kept["money"]), 1510., 24.)
     if screen == "main":
         cards += figure(screens, kept["renown"], 350., 777., True)
@@ -79,8 +79,10 @@ def yours(screens, screen, shown, order, kept):
 
 # ---- the stash, the traders and the settings. Rows, key names and so on are pictures of their own (more.html), moved to where they are wanted
 STUFF = loot.NAMES[:len(loot.LOOT)] + [t[0] for t in belt.THINGS]      # what a stash can hold
-MORE = [("item", n, "%ds" % loot.WORTH[loot.NAMES.index(n)]) for n in STUFF] + [("key", settings.LABELS[k], "") for k in settings.ORDER] + [("quality", q, "") for q in settings.QUALITY] \
+CHOICES = list(dict.fromkeys(c for p in settings.PICKS for c in p[2]))
+MORE = [("item", n, "%ds" % loot.WORTH[loot.NAMES.index(n)]) for n in STUFF] + [("key", settings.LABELS[k], "") for k in settings.ORDER] + [("quality", q, "") for q in CHOICES] \
     + [("bar", "", ""), ("key", "Press a key", ""), ("word", "Nothing in it yet", ""), ("word", "More, on the next page", "")]
+GRID = lambda i: (30., 82. + 66. * i) if i < 5 else (770., 82. + 66. * (i - 5))   # where each graphics setting is on its panel
 BAR, PRESS, EMPTY, NEXT = (len(MORE) - 4 + i for i in range(4))
 ROWS, COLUMNS = 10, 2                                                  # of the stash that fit on a page
 _pack = lambda room, cost: {"name": "%s pack" % ("Bigger" if room == 16 else "Biggest"), "what": "Room for %d" % room, "price": cost}
@@ -145,8 +147,16 @@ def setting(screens, s, waiting):
     cards = list(base["cards"])
     for i, (n, (least, most, _)) in enumerate(settings.SLIDES.items()):
         cards.append(more(screens, BAR, 40. + 2. + 264., 190. + 2. + 82. + 82. * i + 14., (getattr(s, n) - least) / float(most - least)))
-    cards.append(more(screens, len(STUFF) + len(settings.ORDER) + s.quality, 304., 190. + 2. + 82. * 4 + 8.))
     for i, (a, _, _) in enumerate(settings.ACTIONS):
         x, y = 690. + 2. + 30. + 414. * (i // 10), 122. + 2. + 110. + 52. * (i % 10)
         cards.append(more(screens, PRESS if a == waiting else len(STUFF) + settings.ORDER.index(s.keys[a]), x + 216., y + 11.))
+    return {"cards": cards, "spots": base["spots"]}
+
+
+def graphics(screens, s):
+    base = screens["graphics/all"]
+    cards = list(base["cards"])
+    for i, (n, _, can, _) in enumerate(settings.PICKS):
+        x, y = GRID(i)
+        cards.append(more(screens, len(STUFF) + len(settings.ORDER) + CHOICES.index(can[s.picks[n]]), 42. + x + 282., 124. + y + 8.))
     return {"cards": cards, "spots": base["spots"]}

@@ -4,9 +4,17 @@ import json
 import os
 
 #          what, least, most, to begin with
-SLIDES = {"mouse": (1, 20, 10), "volume": (0, 10, 10), "bright": (0, 10, 5)}
+SLIDES = {"mouse": (1, 20, 10), "volume": (0, 10, 10), "bright": (0, 10, 5), "wide": (14, 22, 18)}   # wide: how much you see, in fives of degrees
 QUALITY = ["As Unreal is set", "Low", "Medium", "High", "Epic"]        # the first leaves Unreal's own settings alone
 SHOWN = ("ViewDistance", "AntiAliasing", "Shadow", "GlobalIllumination", "Reflection", "PostProcess", "Texture", "Effects", "Foliage", "Shading")
+LINES = [0, 0, 720, 900, 1080, 1440, 2160]                             # what the sizes under Resolution draw, top to bottom
+SCALES = [50, 60, 70, 80, 90, 100, 125, 150]
+LIMITS = [0, 30, 60, 90, 120, 144, 240]
+_own = ["Same as overall"] + QUALITY[1:]
+#          what, what you read, the choices, which to begin with. The ones named after something in SHOWN go their own way from the overall one
+PICKS = [("quality", "Overall quality", QUALITY, 0), ("size", "Resolution", ["As Unreal is set", "Same as the window", "1280 x 720", "1600 x 900", "1920 x 1080", "2560 x 1440", "3840 x 2160"], 0),
+         ("scale", "Resolution scale", ["%d%%" % s for s in SCALES], SCALES.index(100)), ("limit", "Frame rate limit", ["As Unreal is set"] + ["%d" % n for n in LIMITS[1:]], 0), ("sync", "VSync", ["As Unreal is set", "Off", "On"], 0)] \
+    + [(n, t, _own, 0) for n, t in (("ViewDistance", "View distance"), ("Shadow", "Shadows"), ("GlobalIllumination", "Bounced light"), ("Reflection", "Reflections"), ("Texture", "Textures"), ("Effects", "Smoke and effects"), ("AntiAliasing", "Smooth edges"), ("PostProcess", "Blur and glow"))]
 #          what the game calls it, what you read, the key it starts on
 ACTIONS = [("W", "Forward", "W"), ("S", "Back", "S"), ("A", "Left", "A"), ("D", "Right", "D"), ("LeftShift", "Run", "LeftShift"), ("LeftControl", "Creep", "LeftControl"), ("SpaceBar", "Jump", "SpaceBar"), ("E", "Use and search", "E"), ("Tab", "Your pack", "Tab"),
            ("R", "Reload", "R"), ("Q", "Swap guns", "Q"), ("X", "Look the gun over", "X"), ("F", "Lantern", "F"), ("V", "Knife", "V"), ("H", "Bandage", "H"), ("Throw", "Dynamite", "Three"), ("Mend", "Medkit", "Four"), ("Drink", "Tonic", "Five"), ("J", "Journal", "J")]
@@ -18,7 +26,7 @@ ORDER = list(LABELS)
 
 class Settings:
     def __init__(self, path=None):
-        self.path, self.quality, self.keys, self.changed = path, 0, {}, 0   # changed goes up with every change, so whoever cares can look again
+        self.path, self.picks, self.keys, self.changed = path, {p[0]: p[3] for p in PICKS}, {}, 0   # changed goes up with every change, so whoever cares can look again
         for k, (_, _, v) in SLIDES.items():
             setattr(self, k, v)
         self.clear_keys()
@@ -27,7 +35,8 @@ class Settings:
                 old = json.load(f)
             for k, (least, most, v) in SLIDES.items():
                 setattr(self, k, max(least, min(most, int(old.get(k, v)))))
-            self.quality = max(0, min(len(QUALITY) - 1, int(old.get("quality", 0))))
+            for k, _, can, v in PICKS:
+                self.picks[k] = max(0, min(len(can) - 1, int(old.get("picks", {}).get(k, old.get(k, v)))))
             mine = {a: k for a, k in old.get("keys", {}).items() if a in self.keys and k in LABELS}
             if len(set({**self.keys, **mine}.values())) == len(self.keys):
                 self.keys.update(mine)
@@ -42,11 +51,14 @@ class Settings:
         if self.path:
             os.makedirs(os.path.dirname(self.path), exist_ok=True)
             with open(self.path, "w") as f:
-                json.dump({**{k: getattr(self, k) for k in SLIDES}, "quality": self.quality, "keys": self.keys}, f)
+                json.dump({**{k: getattr(self, k) for k in SLIDES}, "picks": self.picks, "keys": self.keys}, f)
 
     def nudge(self, what, by):
-        if what == "quality":
-            self.quality = max(0, min(len(QUALITY) - 1, self.quality + by))
+        if what in self.picks:
+            many = next(len(p[2]) for p in PICKS if p[0] == what)
+            self.picks[what] = max(0, min(many - 1, self.picks[what] + by))
+            if what == "quality":                                      # the overall one takes the others with it
+                self.picks.update({n: 0 for n in SHOWN if n in self.picks})
         else:
             least, most, _ = SLIDES[what]
             setattr(self, what, max(least, min(most, getattr(self, what) + by)))
@@ -65,7 +77,7 @@ class Settings:
     def back(self):
         for k, (_, _, v) in SLIDES.items():
             setattr(self, k, v)
-        self.quality = 0
+        self.picks = {p[0]: p[3] for p in PICKS}
         self.clear_keys()
         self.keep()
 
@@ -79,9 +91,22 @@ class Settings:
     turn = property(lambda self: self.mouse / 10.)
     exposure = property(lambda self: -1. + (self.bright - 5) * .3)
 
-    def commands(self):
-        """What to tell Unreal about graphics."""
-        return ["sg.%sQuality %d" % (n, self.quality - 1) for n in SHOWN] if self.quality else []
+    fov = property(lambda self: self.wide * 5.)
+
+    def commands(self, high):
+        """What to tell Unreal about graphics: {its name for it: the number, or None to have it as it was}. high: how tall the picture on the screen is, in dots.
+        While you play inside the editor the window is the editor's, so Resolution is how many dots are drawn before they are stretched to fill it."""
+        p, out = self.picks, {}
+        for n in SHOWN:
+            q = p.get(n) or p["quality"]
+            out["sg.%sQuality" % n] = q - 1 if q else None
+        lines, scale = LINES[p["size"]], SCALES[p["scale"]]
+        own = p["size"] > 0 or scale != 100
+        out["r.Editor.Viewport.OverridePIEScreenPercentage"] = 0 if own else None   # or the editor's own idea of it wins
+        out["r.ScreenPercentage"] = max(25, min(200, round((100. * lines / high if lines and high else 100.) * scale / 100.))) if own else None
+        out["t.MaxFPS"] = LIMITS[p["limit"]] or None
+        out["r.VSync"] = out["r.VSyncEditor"] = p["sync"] - 1 if p["sync"] else None
+        return out
 
 
 now = Settings()                                                       # init_unreal.py puts the real one here

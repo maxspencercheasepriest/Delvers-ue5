@@ -11,7 +11,7 @@ NAMES = ("baker", "marine", "explorer"); BITS = list(itertools.product((0, 1), r
 STATES = [("choose", k, dict(who=k)) for k in NAMES] + [("main", f"{w}:{''.join(map(str, b))}", dict(who=w, taken=list(b))) for w in NAMES + ("scrapper",) for b in BITS] \
     + [("delvers", f"{o}:{w}", dict(own=o, who=w)) for o in NAMES for w in NAMES + ("scrapper",)] + [("requests", f"{s}:{''.join(map(str, b))}", dict(sel=s, taken=[bool(x) for x in b])) for s in range(4) for b in BITS] \
     + [("loadout", f"{v}{k}", dict(guns=GUNS, v=v, above=k == "a")) for v in range(3) for k in "ab"] + [("bits", "all", dict(guns=GUNS)), ("more", "all", dict(more=ML.MORE))] \
-    + [("stash", k, dict(above=k == "a", belt=["Bandages", "Dynamite", "Medkits", "Tonics", "Keys"])) for k in "ab"] + [("traders", f"{v}{p}{k}", dict(goods=ML.TILES, v=v, p=p, above=k == "a")) for k in "ab" for v in range(3) for p in range(3)] + [("settings", "all", dict(actions=[a[:2] for a in settings.ACTIONS]))]
+    + [("stash", k, dict(above=k == "a", belt=["Bandages", "Dynamite", "Medkits", "Tonics", "Keys"])) for k in "ab"] + [("traders", f"{v}{p}{k}", dict(goods=ML.TILES, v=v, p=p, above=k == "a")) for k in "ab" for v in range(3) for p in range(3)] + [("settings", "all", dict(actions=[a[:2] for a in settings.ACTIONS])), ("graphics", "all", dict(picks=[[p[0], p[1], *ML.GRID(i)] for i, p in enumerate(settings.PICKS)]))]
 JS = r"""
 class DCLogic { setState() {} }
 const src = document.querySelector('script[data-dc-script]').textContent, holder = document.querySelector('x-dc'), helmet = holder.querySelector('helmet'); document.head.append(...helmet.childNodes); helmet.remove();

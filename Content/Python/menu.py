@@ -85,6 +85,8 @@ class Menu:
             shown = ML.traders(self.screens, mine, self.above)
         elif self.screen == "settings":
             shown = ML.setting(self.screens, settings.now, self.binding)
+        elif self.screen == "graphics":
+            shown = ML.graphics(self.screens, settings.now)
         elif self.screen == "loadout":
             shown = ML.loadout(self.screens, G.ORDER, mine["guns"], mine["kit"], self.above)
         else:

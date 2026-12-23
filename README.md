@@ -22,7 +22,7 @@ You only need Unreal. No Visual Studio, nothing to compile.
 - Get out and you are paid for anything asked for on the noticeboard. The rest goes in your stash: sell it, or put things from your belt away safely, under Stash in the menu (M). Die and you lose what you carried, along with your bandages, what was on your belt and any bigger pack.
 - People in the square want things fetched. A red mark on the compass points at whoever has something to say: press E to hear them out and E again to agree. What they want is hidden somewhere in the part of the Delve they name, and the red mark shows it once you are within 45 m. Carry it out and take it back to them.
 - You take two guns down, picked under Loadout in the menu. You start with the rifle and the constable's revolver; the rest are sold at Crowther & Vale in the square (press E at the counter). Die and a gun you bought and took with you is gone.
-- Traders in the menu sells bandages, medkits, tonics, keys and packs. Guns and dynamite are only sold over the counter in the square. Settings has mouse speed, volume, brightness, graphics and keys.
+- Traders in the menu sells bandages, medkits, tonics, keys and packs. Guns and dynamite are only sold over the counter in the square. Settings has mouse speed, volume, brightness, field of view and keys, and a second page for resolution, frame limit, VSync and each graphics setting on its own.
 - Up top, press E at the apothecary's counter for bandages, medkits and tonics, and at the outfitter's for dynamite, keys and a bigger pack. Your money is kept in `Saved/Delver.json`; delete that file to start again.
 
 If it goes wrong, the message says what to send. More detail is in `Docs/Vertical-slice.md`.
