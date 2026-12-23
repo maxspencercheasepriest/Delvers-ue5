@@ -588,6 +588,14 @@ def asked(spawn):
         c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{q.model}"))
         ghost(c)
         a.set_actor_scale3d(unreal.Vector(*[q.size * SCALE] * 3))
+        if q.trail:                                                    # pages somebody missing left behind them
+            b = spawn(unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Clue_" + q.thing, "Quests")
+            b.set_editor_property("tags", ["KitBuilt", "Clue%d" % i, "Clue"])
+            b.set_editor_property("hidden", True)
+            b.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+            b.static_mesh_component.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Papers"))
+            ghost(b.static_mesh_component)
+            b.set_actor_scale3d(unreal.Vector(*[.3 * SCALE] * 3))
 
 
 def about(spawn):

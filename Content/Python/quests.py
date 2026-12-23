@@ -8,7 +8,8 @@ NOT, ASKED, FOUND, DONE = range(4)                                     # not ask
 
 
 class Quest:
-    def __init__(self, who, thing, room, rattle, model, size, lift, where, place, pays, thanks, ask, wait, end):
+    def __init__(self, who, thing, room, rattle, model, size, lift, where, place, pays, thanks, ask, wait, end, trail=(), many=1):
+        self.trail, self.many = trail, many                            # trail: what somebody missing left behind, in order: (where, what it says, what the journal says then); many: how many are wanted
         self.who, self.thing, self.room, self.rattle, self.model, self.size, self.lift = who, thing, room, rattle, model, size, lift
         self.where, self.place, self.pays, self.thanks, self.says = where, place, pays, thanks, (ask, wait, end)
 
@@ -55,14 +56,34 @@ QUESTS = [
           "The last pay chest went down to the pit and never came up. It's heavy and there's a lot of men still owed. Bring it to me, not to the Company.",
           "The pit floor. You'll want a near empty pack for it.",
           "All there. I'll see it goes to the right doors. This is your share."),
+    Quest(3, "Bell ringer's key", .1, .1, "Corpse", 1., 0., loot.TUNNELS, "Lodgings in the houses on Lantern Row", 130, 8,
+          "Tom Ansell rang our bell for thirty years. He went down after the gate was shut, and nobody has seen him. He had a room on Lantern Row. Find out what became of him.",
+          "Start with his room on Lantern Row. If the worst has happened, bring me the key he wore. Then I can stop wondering.",
+          "So that's where he was going. He'd have heard it from up here, you know. Thank you for looking. Nobody else would.",
+          trail=((loot.HOMES, "A note: They said the bell was rung from The Works. I'm going to see.", "He went to The Works to find who rang the bell"),
+                 (loot.WORKS, "Chalked on the floor: It's under us. The ringing is under us. T.A.", "He followed the ringing down, to the tunnels"))),
+    Quest(4, "Hale's whistle", .1, .2, "Corpse", 1., 0., loot.GRAVEYARD, "Her beat, the shops on Lantern Row", 120, 6,
+          "Constable Mary Hale was on the Lantern Row beat when the gate shut. I wrote her down as lost. I never looked, and I should have. Will you?",
+          "Her beat was the shops. She wrote everything down, so look for pages. Bring her whistle back if she can't blow it.",
+          "She got them as far as the Minster, then. All of them. I'll change what I wrote.",
+          trail=((loot.SHOPS, "Her notebook: Eleven people with me. Making for the canal.", "She took eleven people to the canal"),
+                 (loot.CANAL, "Her notebook: No boat. They can swim no better than I can. The Minster.", "No boat came, so she made for the Minster"))),
+    Quest(2, "Ichor sample", .5, .4, "Ichor_Portable", 1., 0., loot.WORKS, "Any tank or stand of ichor", 140, 5,
+          "I need three samples of ichor, each from a different place. Not a bottle somebody left lying about. Drawn fresh, by you. The tanks and stands will do. It takes a moment, and it hisses.",
+          "Three, each from a different tank or stand. Stay close and hold on until it stops.",
+          "Three samples, three places, and they are all moving the same way. Look at them. No, don't. Take your money.", many=3),
 ]
 FIRST = len(loot.LOOT)                                                 # in your pack, quest things are numbered on from the loot
 loot.also([(q.thing, 0, q.room, q.rattle, 0) for q in QUESTS])
 
 
+FIRSTS = [0, 1, 12, 10, 11]                                           # what each of them asks for first
+
+
 def next_for(who, kept):
     """What this person has to say to you: the number of a quest, or None when they have nothing more to ask."""
-    return next((i for i, q in enumerate(QUESTS) if q.who == who and kept[i] != DONE), None)
+    mine = [i for i in FIRSTS + [i for i in range(len(QUESTS)) if i not in FIRSTS] if QUESTS[i].who == who and kept[i] != DONE]
+    return next((i for i in mine if kept[i] != NOT), mine[0] if mine else None)   # what you have already taken on comes first
 
 
 def level(m, n):
@@ -76,20 +97,24 @@ def level(m, n):
 
 
 def hide(m, kept, r):
-    """Where each thing you have been asked for is this time: {quest: place}. A generator, so the level doesn't freeze."""
+    """Where each thing you have been asked for is this time: {quest: place}, and {quest: every place on the trail} for people who are missing. A generator, so the level doesn't freeze."""
     homes = {}
     for n in m.main_list:
         homes.setdefault(loot.place(*m.at[n]), []).append(n)
     yield
-    out = {}
+    out, trails = {}, {}
     for i, q in enumerate(QUESTS):
-        if kept[i] != ASKED:
+        if kept[i] != ASKED or q.many > 1:
             continue
-        able = homes.get(q.where) or m.main_list
-        for _ in range(60):
-            n = r.choice(able)
-            if level(m, n) and all(sum((a - b) ** 2 for a, b in zip(m.at[n], p)) > 4. for p in out.values()):
-                break
-        out[i] = m.at[n]
-        yield
-    return out
+        for where in [t[0] for t in q.trail] + [q.where]:
+            able = homes.get(where) or m.main_list
+            for _ in range(60):
+                n = r.choice(able)
+                if level(m, n) and all(sum((a - b) ** 2 for a, b in zip(m.at[n], p)) > 4. for p in list(out.values()) + sum(trails.values(), [])):
+                    break
+            if q.trail:
+                trails.setdefault(i, []).append(m.at[n])
+            else:
+                out[i] = m.at[n]
+            yield
+    return out, trails

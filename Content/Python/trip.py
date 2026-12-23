@@ -18,7 +18,7 @@ BANDAGE_COST = 8
 GUN_COSTS = {"Rifle": 0, "Revolver": 0, "Harmonica": 35, "Crank": 60, "Shotgun": 90, "Broomhandle": 120, "Harpoon": 140, "Turret": 190, "Volley": 260}
 CARRIED = 2                                                            # guns you can take down with you
 ISSUE = [n for n in guns.ORDER if not GUN_COSTS[n]]
-START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "belt": belt.START, "stash": {}, "quests": [0] * len(quests.QUESTS)}
+START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "belt": belt.START, "stash": {}, "clues": {}, "quests": [0] * len(quests.QUESTS)}
 
 
 def read(path):
@@ -38,6 +38,9 @@ def read(path):
         for n, v in (old.get("stash") or {}).items():
             if n in loot.NAMES and int(v) > 0:
                 kept["stash"][n] = int(v)
+        for i, v in (old.get("clues") or {}).items():
+            if int(i) < len(quests.QUESTS) and quests.QUESTS[int(i)].trail:
+                kept["clues"][i] = max(0, min(len(quests.QUESTS[int(i)].trail), int(v)))
         for i, v in enumerate((old.get("quests") or [])[:len(quests.QUESTS)]):
             kept["quests"][i] = v if v in (0, 1, 2, 3) else 0
     except Exception:
@@ -150,7 +153,7 @@ class Trip:
             for i in left:
                 k["stash"][loot.NAMES[i]] = k["stash"].get(loot.NAMES[i], 0) + 1
             for i in self.pack.items:
-                if quests.FIRST <= i < belt.FIRST:
+                if quests.FIRST <= i < belt.FIRST and self.pack.items.count(i) >= quests.QUESTS[i - quests.FIRST].many:
                     k["quests"][i - quests.FIRST] = quests.FOUND
             k["money"], k["renown"], k["bandages"], k["belt"], k["out"] = k["money"] + paid, k["renown"] + renown, self.bandages, list(self.belt), k["out"] + 1
         else:                                                          # everything you carried stays down there, the pack itself too

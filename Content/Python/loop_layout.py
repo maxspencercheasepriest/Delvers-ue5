@@ -19,7 +19,8 @@ PROMPTS = ["E   Search the " + k for k in loot.KINDS + [loot.LEFT]] + [
     "E   Look at the guns", "Bought. Choose what you carry under Loadout in the menu, M", "You already have one", "Nothing more to ask of you just now", "People here have work for you. Follow the red mark",
     "E   Search the Verger", "Something is asleep in front of the altar", "The Verger is awake", "It has gone back to the altar", "The Verger is dead. What it kept is yours",
     "E   Put out the lamp", "E   Light the lamp", "E   Ask what they have heard"] \
-    + ["E   Unlock the " + k for k in belt.LOCKED] + ["E   Talk to " + p[0] for p in quests.PEOPLE] + ["E   Take it: " + q.thing.lower().replace("nell", "Nell").replace("voss", "Voss").replace("francis", "Francis") for q in quests.QUESTS]
+    + ["E   Look at what they left", "E   Draw off some ichor", "That's all it will give you. Find another", "That's enough ichor. Get it out"] \
+    + [t[1] for q in quests.QUESTS for t in q.trail] + ["E   Unlock the " + k for k in belt.LOCKED] + ["E   Talk to " + p[0] for p in quests.PEOPLE] + ["E   Take it: " + q.thing.lower().replace("nell", "Nell").replace("voss", "Voss").replace("francis", "Francis").replace("hale", "Hale") for q in quests.QUESTS]
 RUMOURS = ["The Verger was only ever a big quiet man. He still keeps the candles.", "Put the lamps out behind you. They like to see where you've been.", "My cousin brought up a relic. Bought a house. Won't sleep in it.",
            "Never run in the Minster. Anywhere else, run.", "Hear one overhead? Stand still. It can't tell which floor you're on.", "They won't go in the river. Neither should you.",
            "Somebody rings that barge bell most nights. Nobody gets off it.", "Best things are behind locks. Buy a key before you go, not after.", "Make it charge a pillar, the last one told me. He was the last one."]
@@ -79,6 +80,7 @@ GOODS = [("Bandage", "Stops the worst of it", 8), ("Medkit", "Good as new, if yo
 #       the journal: three lines for each quest (looking, got it on you, got it home), two for each noticeboard request, and one for nothing
 NOTES = [n for q in quests.QUESTS for n in ((q.thing, q.place), (q.thing, "In your pack. Get it out"), (q.thing, "Take it to " + quests.PEOPLE[q.who][0]))] \
     + [n for w, p in zip(WANTS, ("Homes", "The canal, the pit, The Works", "Homes, pubs, shops", "The Works, the pit")) for n in ((w, p), (w, "In your pack. Get out with it"))] \
+    + [(q.thing, t[2]) for q in quests.QUESTS for t in q.trail] \
     + [("Nothing yet", "People in the square have work for you")]
 #       the keys, drawn apart because Settings can move them: on the lantern, the bandages and the belt, and in front of a line of words
 CAPS = [("F", .6445), ("H", .750), ("Throw", .842), ("Mend", .934), ("Drink", 1.026), ("V", 1.210), ("J", 1.302)]

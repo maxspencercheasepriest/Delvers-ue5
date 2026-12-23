@@ -9,6 +9,7 @@ import unreal
 
 import belt as B
 import boss as BO
+import contracts
 import dark
 import guns as G
 import hollowed as H
@@ -74,6 +75,7 @@ class Loop:
         self.near = unreal.load_asset("/Game/Kit/Sounds/ATT_Near")
         self.page, self.goods, self.face, self.person = None, {}, None, None   # page: "guns", or the number of the quest somebody is telling you about; goods: things you were asked for, {quest: place}
         self.props = {int(str(a.get_editor_property("tags")[1])[5:]): a for a in S.get_all_actors_with_tag(world, "Quest")}
+        self.jobs = contracts.Contracts(self, {int(str(a.get_editor_property("tags")[1])[4:]): a for a in S.get_all_actors_with_tag(world, "Clue")})
         self.people = {int(str(a.get_editor_property("tags")[1])[6:]): a for a in S.get_all_actors_with_tag(world, "People")}
         self.signs = {int(str(a.get_editor_property("tags")[1])[4:]): a for a in S.get_all_actors_with_tag(world, "Signs")}
         self.sounds = {n: unreal.load_asset("/Game/Kit/Sounds/" + n) for n in SOUNDS}
@@ -124,12 +126,10 @@ class Loop:
         B.scatter(self.spots, self.r)
         BO.hoard(self.spots, self.r)
         yield
-        self.goods = yield from Q.hide(m, self.trip.kept["quests"], self.r)
-        for i, at in self.goods.items():
-            if i in self.props:
-                a = self.props[i]
-                a.set_actor_location_and_rotation(V(at[0] * 100., at[1] * 100., (at[2] + Q.QUESTS[i].lift) * 100.), R(roll=0., pitch=0., yaw=self.r.uniform(0., 360.)), False, True)
-                a.set_actor_hidden_in_game(False)
+        self.goods, trails = yield from Q.hide(m, self.trip.kept["quests"], self.r)
+        self.goods.update(self.jobs.place(m, trails, os.path.join(ROOT, "Art", "lantern_row.tsv")))
+        for i in self.goods:
+            self.show(i)
         yield from self.loose.place(m)
         self.hunt = H.Hunt(m, self, self.r.randrange(1 << 30))
         me, starts = self.feet(), []
@@ -143,6 +143,19 @@ class Loop:
         for h in self.hunt.all:                                        # a model of your own can say how it is built
             h.shape = self.shapes.get(h.i) or h.shape
         self.held.targets, self.held.landed = self.hunt.all, self.dark.shot
+
+    def show(self, i):
+        """Puts a thing you were asked for, or what somebody missing left behind, where it is this time."""
+        clue, at = self.jobs.clue(i), self.goods[i]
+        for a, on in ((self.props.get(i), not clue), (self.jobs.clues.get(i), clue)):
+            if a:
+                if on:
+                    a.set_actor_location_and_rotation(V(at[0] * 100., at[1] * 100., (at[2] + (.01 if clue else Q.QUESTS[i].lift)) * 100.), R(roll=0., pitch=0., yaw=self.r.uniform(0., 360.)), False, True)
+                a.set_actor_hidden_in_game(not on)
+
+    def open_to_say(self):
+        """Is there nothing on the screen that a line about what is in front of you would cover?"""
+        return not self.said or self.line in LL.OPENERS
 
     def feet(self):
         p = self.pawn.get_actor_location()
@@ -240,9 +253,10 @@ class Loop:
             return out
         self.bind(dt, heal, sprint, self.pressed("mend", down("Mend")) and len(self.held.order) < 3 and not self.open)
         if not self.grab(tap):
-            self.rummage(dt, use and not self.binding)
-            if self.hunt:
-                self.dark.tick(tap)
+            if not (self.hunt and self.jobs.tick(dt, use)):
+                self.rummage(dt, use and not self.binding)
+                if self.hunt:
+                    self.dark.tick(tap)
         if self.hunt:
             self.hunted(dt, yaw, sprint, crouch)
         self.held.health = t.health
@@ -539,7 +553,9 @@ class Loop:
         k, pack, out = self.trip.kept["quests"], self.trip.pack.items if self.under else [], []
         for i, state in enumerate(k):
             if state in (Q.ASKED, Q.FOUND):
-                out.append(3 * i + (2 if state == Q.FOUND else 1 if Q.FIRST + i in pack else 0))
+                have = pack.count(Q.FIRST + i) >= Q.QUESTS[i].many
+                known = self.jobs.notes().get(i)
+                out.append(3 * i + 2 if state == Q.FOUND else 3 * i + 1 if have else LL.NOTES.index((Q.QUESTS[i].thing, known)) if known else 3 * i)
         for i, on in enumerate(self.trip.taken if self.under else taken()):
             if on:
                 item, many = L.REQUESTS[i][:2]
@@ -571,10 +587,12 @@ class Loop:
         self.spot = None
         if not tap:
             if not self.said or self.line in LL.OPENERS:
-                self.say(LL.TAKE[i], .05)
+                self.say("E   Look at what they left" if self.jobs.clue(i) else LL.TAKE[i], .05)
+        elif self.jobs.clue(i):
+            self.jobs.read(i)
         elif self.trip.pack.add(Q.FIRST + i):
             del self.goods[i]
-            if i in self.props:
+            if i in self.props and not Q.QUESTS[i].trail:              # (a body stays where it is)
                 self.props[i].set_actor_hidden_in_game(True)
             self.found = [[Q.FIRST + i, 4.5]] + self.found[:LL.FOUND - 1]
             self.play("Take", .9, .9)
@@ -660,7 +678,7 @@ class Loop:
         """Where the red mark on the compass points, or None: a thing you were asked for within 45 m, or somebody up top you have business with."""
         me, k = self.feet(), self.trip.kept["quests"]
         if self.under:
-            at = [p for p in self.goods.values() if math.dist(p, me) < 45.]
+            at = [p for p in list(self.goods.values()) + (self.jobs.left if self.jobs.short() else []) if math.dist(p, me) < 45.]
         else:
             says = [(i, Q.next_for(i, k)) for i in range(len(Q.PEOPLE))]
             says = [(k[q] != Q.FOUND, Q.PEOPLE[i][1]) for i, q in says if q is not None and k[q] != Q.ASKED]
