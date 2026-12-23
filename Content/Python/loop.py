@@ -8,6 +8,7 @@ import random
 import unreal
 
 import belt as B
+import boss as BO
 import guns as G
 import hollowed as H
 import hud_layout as HL
@@ -23,7 +24,7 @@ MENU = os.path.join(ROOT, "Saved", "Menu.json")
 UNDER = "LanternRow"
 LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "Crank": 75., "Shotgun": 85., "Turret": 90., "Rifle": 95., "Volley": 120.}   # how far each gun is heard, m
 SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun": (3.4, -12.2, .14)}}   # the counters at the apothecary and the outfitter
-SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water")
+SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water")
 DYING = 3.
 #         where they start: (least x, most x, least y, most y) in m. One in the street, one in The Works, one in the close, one in the Minster, then one in the sewers and one in the mine (nobody, until the map has them)
 HOMES = ((12., 46., -14., 14.), (-58., -14., -16., 16.), (47., 80., -30., 26.), (90., 134., -18., 24.), (-58., 60., -40., 40.), (-140., -60., -20., 80.))
@@ -64,7 +65,8 @@ class Loop:
         self.spot, self.search, self.binding, self.was, self.open, self.shut = None, 0., 0., {}, False, .7
         self.hurt, self.beat, self.clock, self.dying, self.rung = 0., 0., 0., 0., 0.
         self.wind, self.pant = T.Wind(), 0.
-        self.bodies, self.doing, self.r = {}, {}, random.Random()
+        self.bodies, self.shapes, self.doing, self.busy, self.r = {}, {}, {}, {}, random.Random()
+        self.boss, self.warned = None, False
         self.near = unreal.load_asset("/Game/Kit/Sounds/ATT_Near")
         self.page, self.goods, self.face, self.person = None, {}, None, None   # page: "guns", or the number of the quest somebody is telling you about; goods: things you were asked for, {quest: place}
         self.props = {int(str(a.get_editor_property("tags")[1])[5:]): a for a in S.get_all_actors_with_tag(world, "Quest")}
@@ -75,7 +77,8 @@ class Loop:
             a.set_actor_hidden_in_game(True)
             a.set_actor_enable_collision(False)
             t = [str(q) for q in a.get_editor_property("tags")]
-            self.bodies[int(t[1][8:])] = (a, [unreal.load_asset(q) if q.startswith("/") else None for q in t[3:6]])
+            self.bodies[int(t[1][8:])] = (a, [unreal.load_asset(q) if q.startswith("/") else None for q in (t[3:10] + ["none"] * 7)[:7]])   # idle, walk, run, strike, roar, die, search
+            self.shapes[int(t[1][8:])] = next((H.SHAPES[q[6:]] for q in t if q.startswith("shape:") and q[6:] in H.SHAPES), None)
         held.extra, held.hits, held.bangs, held.sorting = self.card, self.bullet, [], False
         self.mending, self.notes, self.bag = False, [], None           # mending: it is the medkit, not a bandage
         try:
@@ -109,6 +112,7 @@ class Loop:
         self.spots = L.spots(os.path.join(ROOT, "Art", "lantern_row.tsv"), m)
         L.fill(self.spots, self.trip.taken, self.r)
         B.scatter(self.spots, self.r)
+        BO.hoard(self.spots, self.r)
         yield
         self.goods = yield from Q.hide(m, self.trip.kept["quests"], self.r)
         for i, at in self.goods.items():
@@ -123,6 +127,10 @@ class Loop:
             if able:
                 starts.append(self.r.choice(able))
         self.hunt.release(starts)
+        if BO.BODY in self.bodies:
+            self.boss = BO.wake_up(self.hunt)
+        for h in self.hunt.all:                                        # a model of your own can say how it is built
+            h.shape = self.shapes.get(h.i) or h.shape
         self.held.targets = self.hunt.all
 
     def feet(self):
@@ -264,16 +272,24 @@ class Loop:
             self.hunt.noise(p.at, LOUD.get(gun, 75.))
         self.held.bangs = []
         for what, at, who in self.hunt.tick(dt, p):
-            if what == "strike":
-                self.trip.health = max(0., self.trip.health - H.STRIKE * self.r.uniform(.85, 1.15))
+            if what in ("strike", "ram"):
+                self.trip.health = max(0., self.trip.health - (BO.RAM if what == "ram" else who.harm) * self.r.uniform(.85, 1.15))
                 self.hurt, self.binding = 1., 0.
-                self.held.push -= 4.
+                self.held.push -= 14. if what == "ram" else 8. if who.boss else 4.
                 self.play("Hollow_Strike", 1., self.r.uniform(.94, 1.06))
             elif what == "douse":
                 self.douse(at)
                 self.play_at("Search_1", at, .7, .8)
             else:
-                self.play_at("Hollow_" + what.capitalize(), at, {"breath": .7, "wind": .9}.get(what, 1.), self.r.uniform(.9, 1.08))
+                if what == "roar":                                     # everything for a long way round comes to see
+                    self.hunt.noise(at, 70., who)
+                    if not who.mind.angry:
+                        self.say("The Verger is awake", 3.)
+                self.play_at("Hollow_" + {"tell": "wind"}.get(what, what).capitalize(), at, {"breath": .7, "wind": .9, "roar": 1.6, "crash": 1.4}.get(what, 1.), self.r.uniform(.9, 1.08) * (.62 if who.boss and what not in ("roar", "crash") else 1.))
+        b = self.boss
+        if b and not self.warned and not b.awake and b.alive and math.dist(b.at, p.at) < 24. and BO.home(p.at):
+            self.warned = True
+            self.say("Something is asleep in front of the altar", 5.)
         for h in self.hunt.all:
             self.stand(h)
 
@@ -294,21 +310,41 @@ class Loop:
             f, c, s = (math.cos(h.yaw), math.sin(h.yaw)), math.cos(k), math.sin(k)
             up, ahead = V(-f[0] * s, -f[1] * s, c), V(f[0] * c, f[1] * c, s)
             a.set_actor_location_and_rotation(V(x, y, z + lift * c + 12. * s), ML.make_rot_from_yz(ahead, up), False, True)
+            if moves[5]:
+                if self.doing[h.i] != "dying":
+                    self.doing[h.i] = "dying"
+                    a.set_actor_location_and_rotation(V(x, y, z), R(roll=0., pitch=0., yaw=math.degrees(h.yaw) - 90.), False, True)
+                    a.skeletal_mesh_component.play_animation(moves[5], False)
+                    a.skeletal_mesh_component.set_play_rate(1.)
+                return
             if moves[0] and self.doing[h.i] != "down":
                 a.skeletal_mesh_component.set_play_rate(0.)
             if h.dead > 1. or not moves[0]:
                 self.doing[h.i] = "down"
             return
-        a.set_actor_location_and_rotation(V(x, y, z + lift), R(roll=0., pitch=0., yaw=math.degrees(h.yaw) - 90.), False, True)   # the model faces its own +Y
+        lean = {"charge": -.38, "tell": .2, "dazed": -.5, "roar": .12}.get(h.act, .15 if h.boss and h.wind > 0. else 0.)
+        if lean and not moves[4]:                                      # a stand-in with no roar of its own shows what it is about by how it leans
+            f, c, s = (math.cos(h.yaw), math.sin(h.yaw)), math.cos(lean), math.sin(lean)
+            a.set_actor_location_and_rotation(V(x, y, z + lift * c), ML.make_rot_from_yz(V(f[0] * c, f[1] * c, s), V(-f[0] * s, -f[1] * s, c)), False, True)
+        else:
+            a.set_actor_location_and_rotation(V(x, y, z + lift), R(roll=0., pitch=0., yaw=math.degrees(h.yaw) - 90.), False, True)   # the model faces its own +Y
         if not moves[0]:
             return
         do = 0 if h.pace < .12 else 1 if h.pace < 3. or not moves[2] else 2
-        do = do if moves[do] else 0
         c = a.skeletal_mesh_component
+        once = 3 if h.wind > 0. else 4 if h.act in ("roar", "tell") else None
+        if once and moves[once] and self.doing[h.i] != once:
+            self.doing[h.i], self.busy[h.i] = once, self.clock + (1.3 if h.boss else .9)
+            c.play_animation(moves[once], False)
+            c.set_play_rate(1.)
+        if self.busy.get(h.i, 0.) > self.clock and h.act not in ("charge", "dazed"):
+            return
+        do = 6 if not do and h.mind.mood == H.SEARCH and moves[6] else do
+        do = do if moves[do] else 0
         if self.doing[h.i] != do:
             self.doing[h.i] = do
             c.play_animation(moves[do], True)
-        c.set_play_rate((.7, max(.35, h.pace / 1.9), max(.6, h.pace / 5.))[do])
+        c.set_play_rate((.7, max(.35, h.pace / 1.9), max(.6, h.pace / 5.), 1., 1., 1., 1.)[do])
 
     def douse(self, at):
         """Puts a lamp out: its light, and the glow of the glass."""
@@ -330,8 +366,15 @@ class Loop:
     def bullet(self, b, h, at, metres):
         """held.py says a bullet went into one of them."""
         gun = G.GUNS[b.name]
-        if self.hunt.hurt(h, H.damage(gun, metres, at[2] - h.at[2])):
+        if self.hunt.hurt(h, H.damage(gun, metres, at[2] - h.at[2], h.shape)):
             self.say("", 0.)
+            self.felled(h)
+
+    def felled(self, h):
+        """The big one leaves something behind."""
+        if h.boss and self.spots is not None:
+            self.spots.append(BO.remains(h.at, self.r))
+            self.say("The Verger is dead. What it kept is yours", 6.)
 
     # ---- what you can do
     def leave(self, dt, tap):
@@ -659,6 +702,14 @@ class Loop:
             if n == "Bar" and on:
                 k = max(.001, min(1., self.bar))
                 size, shift = (.240 * k, .008), (-.120 * (1. - k), 0.)
+        elif n.startswith("Boss"):
+            b = self.boss
+            on = bool(b and b.awake and not self.open and self.page is None and math.dist(b.at, self.feet()) < 60.)
+            if n == "BossName":
+                cell = LL.row(LL.TITLES.index(BO.NAME), len(LL.TITLES))
+            elif n == "BossBar" and on:
+                k = max(.001, b.health / b.full)
+                size, cell, shift = (.480 * k, .009), (0., 0., k, 1.), (-.240 * (1. - k), 0.)
         elif n == "Exit2":
             on = self.under
             if on:

@@ -37,6 +37,7 @@ def scatter(places, r):
 
 # ---- the knife
 STAB_REACH, STAB_HARM, STAB_WIND, STAB_AGAIN = 1.9, 45., 8., .75       # how far, what it does to one that knows you are there, stamina, seconds between
+STAB_BIG = 120.                                                        # what it does to the big one in the church in its sleep
 
 
 def stab(everyone, me, yaw):
@@ -47,7 +48,7 @@ def stab(everyone, me, yaw):
         d = math.hypot(dx, dy)
         if h.alive and d < STAB_REACH and abs(dz) < 1.3 and (d < .4 or (dx * math.cos(yaw) + dy * math.sin(yaw)) / d > .55) and (best is None or d < best[0]):
             best = (d, h)
-    return best and (best[1], STAB_HARM if best[1].sees is not None else best[1].health)
+    return best and (best[1], STAB_HARM if best[1].sees is not None else min(best[1].health, STAB_BIG if best[1].boss else 9999.))
 
 
 # ---- dynamite

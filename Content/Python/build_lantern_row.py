@@ -460,9 +460,10 @@ def hollowed(spawn):
     EAL.save_loaded_asset(m)
     man, _, still = mannequins()
     does = moves() if man else ("", "", "")
-    for i in range(6):
+    for i in range(7):                                                 # the last is the big one in the church (boss.py)
+        big = 1.42 if i == 6 else 1.
         a = spawn(unreal.SkeletalMeshActor if man else unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Hollowed_%d" % i, "Hollowed")
-        a.set_editor_property("tags", ["KitBuilt", "Hollowed%d" % i, "Hollowed"] + [d or "none" for d in does])   # loop.py reads the names of the animations from here
+        a.set_editor_property("tags", ["KitBuilt", "Hollowed%d" % i, "Hollowed"] + [d or "none" for d in does] + ["none"] * 4)   # idle, walk, run, strike, roar, die, search: loop.py reads the names of the animations from here
         a.set_editor_property("hidden", True)
         c = a.skeletal_mesh_component if man else a.static_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
@@ -474,11 +475,11 @@ def hollowed(spawn):
                 c.override_animation_data(still, True, True, .7 * i, 1.)
             for k in range(c.get_num_materials()):
                 c.set_material(k, m)
-            a.set_actor_scale3d(unreal.Vector(.88, .88, 1.07))
+            a.set_actor_scale3d(unreal.Vector(.88 * big, .88 * big, 1.07 * big))
         else:
             c.set_static_mesh(EAL.load_asset("/Engine/BasicShapes/Cylinder"))
             c.set_material(0, m)
-            a.set_actor_scale3d(unreal.Vector(.42, .42, 1.8))
+            a.set_actor_scale3d(unreal.Vector(.42 * big, .42 * big, 1.8 * big))
 
 
 def people(spawn):

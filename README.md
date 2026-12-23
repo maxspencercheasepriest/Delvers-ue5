@@ -10,6 +10,7 @@ You only need Unreal. No Visual Studio, nothing to compile.
 ### A trip down
 - Something hunts you by sound and sight. Creep, keep out of the light, or shoot it. Running, searching and shooting are all heard.
 - Hold E to search homes, crates and the dead. Hold Tab to see your pack, and press a number to leave something behind. H uses a bandage.
+- Something much bigger sleeps in front of the altar in the Minster, the Verger, with the best things in the Delve behind it. Creep and you can get past. Noise, a bullet, or coming too close wakes it. It gathers itself before it charges: step aside so it runs into a pillar, and shoot it while it reels. Hurt it and it will follow you outside.
 - V is your knife. It is quiet, and it kills a Hollowed that hasn't noticed you in one go. One that has only gets cut.
 - 3 lights a stick of dynamite and throws it. It goes off after about three seconds, hurts you too, and everything for a long way hears it. The river puts it out.
 - 4 is the medkit: all your health back, but you have to go without running for five and a half seconds. 5 is a tonic: you don't tire for half a minute.

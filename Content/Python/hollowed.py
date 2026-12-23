@@ -11,7 +11,9 @@ MOODS = ("Dormant", "Wander", "Listen", "Investigate", "Search", "Stalk", "Rush"
 HEALTH = 130.                                                          # one rifle round to the head, two to the body
 STRIKE, REACH, WINDUP, AGAIN = 26., 1.9, .35, 1.3                      # what a blow costs you, how near it must be, how long you have to step back, and the gap between blows
 THINK = .1
-EYES, TALL, WIDE = 1.62, 1.78, .25                                     # its size, for being shot at
+EYES, WIDE = 1.62, .25
+#         its size, for being shot at: the body from low to high, how thick, how far forward it leans at the top; the head's height, how far forward, how thick
+SHAPES = {"Hollowed": (.25, 1.36, WIDE, 0., EYES, 0., .14), "Boss": (.35, 1.95, .42, 0., 2.35, 0., .22)}
 
 
 class Prey:
@@ -147,6 +149,9 @@ class Mind:
 
 
 class Hollowed:
+    boss, act, shape = False, None, SHAPES["Hollowed"]
+    reach, windup, again, harm = REACH, WINDUP, AGAIN, STRIKE
+
     def __init__(self, i, at, seed):
         self.i, self.at, self.yaw, self.health, self.mind = i, at, random.Random(seed).uniform(-math.pi, math.pi), HEALTH, Mind(seed, at)
         self.heard, self.stung, self.sees, self.dead = None, False, None, 0.   # dead: seconds since it fell
@@ -164,9 +169,12 @@ class Hollowed:
         if L < 1e-9:
             return None
         w = tuple((q - p) / L for p, q in zip(a, b))
-        for low, high, r in ((.25, 1.36, WIDE), (EYES, EYES, .14)):
+        low_, high_, thick, lean, eyes, ahead, skull = self.shape
+        fx, fy = math.cos(self.yaw), math.sin(self.yaw)
+        for low, high, r in ((low_, high_, thick), (eyes, eyes, skull)):
             c = max(low, min(high, a[2] + w[2] * ((x - a[0]) * w[0] + (y - a[1]) * w[1]) - z))   # the height the line passes it at
-            o = (a[0] - x, a[1] - y, a[2] - z - c)
+            on = ahead if low == high else lean * (c - low) / (high - low)
+            o = (a[0] - x - fx * on, a[1] - y - fy * on, a[2] - z - c)
             h = sum(p * q for p, q in zip(o, w))
             q = h * h - sum(p * p for p in o) + r * r
             if q <= 0. or sum(p * p for p in o) < r * r:               # missed, or started inside it
@@ -175,6 +183,12 @@ class Hollowed:
             if 0. <= d <= L and (best is None or d < best[0]):
                 best = (d, tuple((p + v * d) / r for p, v in zip(o, w)), "MI_Flesh", self)
         return best
+
+    def takes(self, much):
+        return much
+
+    def special(self, hunt, dt, prey):
+        return False
 
 
 class Hunt:
@@ -189,7 +203,7 @@ class Hunt:
             if n is not None:
                 self.all.append(Hollowed(len(self.all), self.map.at[n], self.r.randrange(1 << 30)))
 
-    def noise(self, at, carry):
+    def noise(self, at, carry, by=None):
         """Something made a sound. Each one that could hear it works out where it seemed to come from."""
         source = self.map.nearest(at)
         if source is None:
@@ -197,7 +211,7 @@ class Hunt:
         if len(self.jobs.todo) > 24 and carry < 40.:                   # never fall behind for the sake of a footstep
             return
         for h in self.all:
-            ear = self.map.nearest(h.at) if h.alive and far(h.at, at) < carry * 1.5 else None
+            ear = self.map.nearest(h.at) if h.alive and h is not by and far(h.at, at) < carry * 1.5 else None
             if ear is not None:
                 self.jobs.ask(self.map.hear(source, ear, carry), lambda what, h=h: self.catch(h, what))
 
@@ -209,7 +223,7 @@ class Hunt:
         """Returns True if that killed it."""
         if not h.alive:
             return False
-        h.health -= much
+        h.health -= h.takes(much)
         h.stung = True
         self.said.append(("hurt" if h.alive else "die", h.at, h))
         return not h.alive
@@ -230,15 +244,16 @@ class Hunt:
                 self.think(h, prey)
             if h.wind > 0.:
                 h.wind -= dt
-                if h.wind <= 0. and not prey.gone and far(h.at, prey.at) < REACH and h.sees is not None:
+                if h.wind <= 0. and not prey.gone and far(h.at, prey.at) < h.reach and h.sees is not None:
                     self.said.append(("strike", h.at, h))
-                    if h.mind.r.random() < .4:                         # hits and runs
+                    if not h.boss and h.mind.r.random() < .4:          # hits and runs
                         h.mind.go(RETREAT, 4. + 5. * h.mind.r.random())
             if h.breath <= 0.:
                 h.breath = 5. + 9. * h.mind.r.random()
                 if h.mind.mood not in (DORMANT, LISTEN):
                     self.said.append(("breath", h.at, h))
-            self.move(h, dt, prey)
+            if not h.special(self, dt, prey):
+                self.move(h, dt, prey)
         said, self.said = self.said, []
         return said
 
@@ -253,7 +268,7 @@ class Hunt:
             reach *= 1. if math.cos(to - h.yaw) > -.1 else .3
         if d > reach:
             return None
-        eye = (h.at[0], h.at[1], h.at[2] + EYES)
+        eye = (h.at[0], h.at[1], h.at[2] + h.shape[4])
         tall = 1.0 if prey.gait == SM.CROUCH else 1.5
         x, y, z = prey.at
         return d if self.world.sees(eye, (x, y, z + tall)) or self.world.sees(eye, (x, y, z + .7)) else None
@@ -270,15 +285,17 @@ class Hunt:
             if near:
                 h.mind.clue = self.map.at[near[0]]
         if i.call:
-            self.said.append(("call", h.at, h))
+            self.said.append(("roar" if h.boss else "call", h.at, h))
+            if h.boss:
+                h.begin("roar", h.bellow)
         if i.douse:
             lamps = [(far(at, h.at), k) for k, (at, _, can) in enumerate(self.map.lamps) if can and self.map.lit[k]]
             if lamps and min(lamps)[0] < 9.:
                 k = min(lamps)[1]
                 self.map.lit[k] = False
                 self.said.append(("douse", self.map.lamps[k][0], k))
-        if i.attack and h.wind <= 0. and h.cool <= 0.:
-            h.wind, h.cool = WINDUP, WINDUP + AGAIN
+        if i.attack and not h.act and h.wind <= 0. and h.cool <= 0.:
+            h.wind, h.cool = h.windup, h.windup + h.again
             self.said.append(("wind", h.at, h))
         h.since += THINK
         goal = self.away(h, i.goal) if i.speed < 0. else i.goal
@@ -351,7 +368,13 @@ class Hunt:
         return self.world.sees((a[0], a[1], a[2] + 1.), (b[0], b[1], b[2] + 1.))
 
 
-def damage(gun, metres, height):
+def part(shape, height):
+    """How much worse than a body shot it is to be hit this far above its feet."""
+    _, high, _, _, eyes, _, skull = shape
+    return 2.5 if height > eyes - skull - .02 else 1. if height > high * .515 else .6
+
+
+def damage(gun, metres, height, shape=SHAPES["Hollowed"]):
     """What a bullet does to one: gun is its entry in guns.py, height is how far above its feet it went in."""
     fade = max(0., min(1., (metres - gun["reach"] * .4) / (gun["reach"] * 1.2)))
-    return gun["damage"] * (1. - .65 * fade) * (2.5 if height > 1.46 else 1. if height > .7 else .6)
+    return gun["damage"] * (1. - .65 * fade) * part(shape, height)

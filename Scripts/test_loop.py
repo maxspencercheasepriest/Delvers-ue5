@@ -3,7 +3,7 @@
 import math, os, random, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, "Content", "Python"))
-import guns as G, hollowed as H, loot as L, sound_map as SM, trip as T
+import boss as BO, guns as G, hollowed as H, loot as L, sound_map as SM, trip as T
 n = [0, 0]
 def ok(name, good, note=""): n[0] += 1; n[1] += not good; print(("ok    " if good else "FAIL  ") + name, note)
 def load():
@@ -73,6 +73,27 @@ if __name__ == "__main__":
         q = every[i * goes:(i + 1) * goes]; rate.append(sum(a[0] is not None for a in q) / goes); soon.append(sum(a[0] is not None and a[0] < 45 for a in q) / goes)
         print(f"      {c[0]:24s} stalked {100 * sum(a[4] for a in q) // goes:3d}%   struck in four minutes {100 * rate[-1]:.0f}%   in the first 45 s {100 * soon[-1]:.0f}%")
     ok("creeping is safer than walking", rate[2] < rate[0] - .15); ok("walking is risky but not instant death", rate[0] > .3 and soon[0] < .45); ok("running is worse", soon[3] > soon[0]); ok("they never move faster than you can run", max(a[2] for a in every) < 5.6, f"{max(a[2] for a in every):.1f} m/s")
+    # the big one in the church
+    M = m; w = World(m)
+    def fight(at, gait=0, to=None, hurt=0., every=0., seconds=40.):
+        """What it does about somebody standing somewhere, or walking from one place to another: (when it woke, what it did, it)."""
+        h = H.Hunt(m, w, 3); b = BO.wake_up(h); p = H.Prey(); way = [m.nearest(at, main=True)]; way = now(m.way(way[0], m.nearest(to, main=True), walk=True))[1] if to else way; p.at, woke, did, dt, step = m.at[way[0]], None, [], 1 / 30., 0.
+        for k in range(int(seconds / dt)):
+            go = (0, 1.7, 3.4, 6.)[gait] * dt; p.moving = bool(gait and len(way) > 1); p.gait = gait if p.moving else 0
+            while len(way) > 1 and go > 0.:
+                d = math.dist(p.at, m.at[way[1]]); f = min(1., go / max(d, 1e-6)); p.at = tuple(x + (y - x) * f for x, y in zip(p.at, m.at[way[1]])); go -= d * f
+                if f >= 1.: way.pop(0)
+            p.light = m.light(p.at); step -= dt
+            if p.moving and step <= 0.: step = .35 if gait == SM.SPRINT else .55; h.noise(p.at, SM.step_carry(gait, m.under[m.nearest(p.at)]))
+            if hurt and (k == 30 or every and k % int(every / dt) == 30): h.hurt(b, hurt)
+            did += [what for what, _, _ in h.tick(dt, p, 1.) if what in ("roar", "ram", "strike", "tell", "crash")]
+            if b.awake and woke is None: woke = k * dt
+            if not b.alive: break
+        return woke, did, b
+    aisle = dict(at=(87, -5, 5.06), to=(118, -13, 5.06)); ok("you can creep past what sleeps in the church", fight(gait=1, **aisle)[0] is None); a, b = fight(gait=2, **aisle), fight(gait=3, **aisle); ok("walking wakes it, running sooner", a[0] and b[0] is not None and b[0] < a[0], f"{a[0]} {b[0]}"); ok("then it comes for you", "strike" in a[1] and a[1][0] == "roar")
+    for name, at in (("nave", (100, 5, 5.06)), ("gallery", (110, -15.4, 11.96)), ("terrace outside", (79, -5, 5.))): a = fight(at, hurt=66., every=6., seconds=60.); ok("shooting it from the " + name + " is not safe", bool({"strike", "ram"} & set(a[1])), str(a[1][:4]))
+    a = fight((79, -5, 5.), hurt=100., seconds=1.5); a[2].mind.grudge = 0.; b = fight((20, 0, 0), hurt=100., seconds=150.); ok("it goes home when it loses you, and mends", not b[2].awake and b[2].health == b[2].full and math.dist(b[2].at, BO.LAIR) < 2.5, f"{b[2].health:.0f} {b[2].at}")
+    big = {k: math.ceil(BO.HEALTH / (load_(g) * H.damage(g, 9., 1.2, H.SHAPES["Boss"]))) for k, g in G.GUNS.items()}; print("      body shots to drop the big one:", big); ok("it takes some killing, but not for ever", 9 <= big["Rifle"] <= 14)
     # loot
     spots = L.spots(os.path.join(ROOT, "Art", "lantern_row.tsv"), m); ok("plenty to search", len(spots) > 90, str(len(spots))); values = []
     for s in range(200):

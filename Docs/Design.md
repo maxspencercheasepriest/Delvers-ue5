@@ -74,6 +74,7 @@ Python, played in the editor. `hollowed.py`, `loot.py`, `trip.py` and `sound_map
 - One Hollowed to start with in each quarter of the map, up to four. 130 health; a blow takes about 26 of your 100.
 - Two ways out: the lift and the barge. 25 seconds to come, and the bell carries 60 m. Each waits 40 seconds.
 - Checked by `Scripts/test_loop.py` (rules on the real map) and `Scripts/test_play.py` (a whole trip against a stand-in for Unreal).
+- **The Verger:** the boss, in `boss.py`: how it wakes, charges, gives up and what it keeps. Its body is the seventh from `hollowed()` in `build_lantern_row.py`; `SHAPES` in `hollowed.py` says where it can be hit.
 - **On your belt:** knife, dynamite, medkit, tonic, keys and journal. `belt.py` has the prices, how many you can carry and how each works; `kitbag.py` does it in the editor; `Art/tools.py` makes the models.
 - **Quests:** `quests.py` has five people in the square with two each: what they say, what they want, where it can be and what it pays. Stand-in bodies for now.
 - **Guns are bought only at Crowther & Vale in the square**, never in the menu. How many you carry (`CARRIED`) and prices (`GUN_COSTS`) are in `trip.py`. The two Company guns can't be lost for good.

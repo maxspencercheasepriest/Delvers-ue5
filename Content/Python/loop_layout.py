@@ -13,12 +13,13 @@ PROMPTS = ["E   Search the " + k for k in loot.KINDS + [loot.LEFT]] + [
     "You can't afford that", "Bought", "You can't carry any more of those", "They have nothing bigger than your pack",
     "E   See what the apothecary has", "E   See what the outfitter has", "You have no dynamite", "Not up here", "You have no tonic", "Save it for the Delve", "You won't tire for half a minute", "You are too tired",
     "The river put it out", "You have no medkit", "Using the medkit", "It's locked, and you have no key", "Unlocking it",
-    "E   Look at the guns", "Bought. Choose what you carry under Loadout in the menu, M", "You already have one", "Nothing more to ask of you just now", "People here have work for you. Follow the red mark"] \
+    "E   Look at the guns", "Bought. Choose what you carry under Loadout in the menu, M", "You already have one", "Nothing more to ask of you just now", "People here have work for you. Follow the red mark",
+    "E   Search the Verger", "Something is asleep in front of the altar", "The Verger is awake", "It has gone back to the altar", "The Verger is dead. What it kept is yours"] \
     + ["E   Unlock the " + k for k in belt.LOCKED] + ["E   Talk to " + p[0] for p in quests.PEOPLE] + ["E   Take it: " + q.thing.lower().replace("nell", "Nell").replace("voss", "Voss").replace("francis", "Francis") for q in quests.QUESTS]
 TALK = [p for p in PROMPTS if p.startswith("E   Talk to")]
 TAKE = [p for p in PROMPTS if p.startswith("E   Take it")]
 WELCOME = "People here have work for you. Follow the red mark"
-TITLES = ["Your pack", "You got out alive", "You died down there", "You drowned", "Crowther & Vale"] + [p[0] for p in quests.PEOPLE] + ["The apothecary", "The outfitter", "Journal"]
+TITLES = ["Your pack", "You got out alive", "You died down there", "You drowned", "Crowther & Vale"] + [p[0] for p in quests.PEOPLE] + ["The apothecary", "The outfitter", "Journal", "The Verger"]
 SUBS = ["Press a number to leave one behind", "Handed over what was asked for and sold the rest", "Everything you were carrying is still down there", "Worth about", "Paid you", "Lost", "E   Carry on", "Gunsmiths. Press a number to buy", "E   Say you'll look for it", "E   Hand it over", "E   Leave", "Press a number to buy", "J   Put it away", "What you have been asked for"]
 WANTS = loot.WANTS
 row = lambda i, n: (0., i / float(n), 1., 1. / n)                      # the slice of a picture that shows line i of n
@@ -54,6 +55,9 @@ CARDS += [("Mark",       "Mark",     (0, 1),   (0., -.084),    (.026, .026), 2),
           ("Plain",      "Plain",    (0, 0),   (0., .020),     (.900, .760), 10),   # somebody talking, or a shop
           ("Talk",       "Talk_0",   (0, 0),   (0., .020),     (.780, .420), 12)] \
     + [("Ware%d" % i,    "Wares",    (0, 0),   (.020, _y(i)),  (.780, .036), 12) for i in range(ROWS)]
+CARDS += [("BossName",   "Titles",   (0, 1),   (0., -.128),    (.520, .046), 2),    # while the big one is after you
+          ("BossBack",   "BarBack",  (0, 1),   (0., -.160),    (.486, .014), 1),
+          ("BossBar",    "Blood",    (0, 1),   (0., -.160),    (.480, .009), 2)]
 SHELF = ["Knife", "Journal"]                                          # always yours
 BELT = ["Dynamite", "Medkit", "Tonic", "Key"]
 CARDS += [(n, n, (-1, -1), (.842 + .092 * i, .098), (.084, .092), 0) for i, n in enumerate(BELT + SHELF)] \
