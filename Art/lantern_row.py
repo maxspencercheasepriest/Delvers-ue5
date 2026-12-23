@@ -158,4 +158,5 @@ FOG = (.0085, .0052, .0045)  # the air down here is warm and thick
 for n in ("Cave_Shell", "Cave_Floor", "Cave_Ribs", "Cave_Veins", "Cave_Trunks", "Cave_Sacs", "Cave_Webs"): put(n, 0, 0)  # the living cave the whole city stands in
 put("Cave_Shaft", -82, -8)
 for u, h in kit.CAVE_SACS[::2]: q = kit.cave_skin(u, h)[0]; m = (kit.V((26, 2, 26)) - q).normalized() * 24; light(*(q + m), (1, .27, .11), 34000, 5, "Cave")
+P += [(p[0] + "_Skins", *p[1:]) for p in P if p[0] in kit.SACS]
 kit.vary(P); closed.windows(P, kit.K); P += closed.houses(P); kit.litter_kit.lay(P, "lantern_row")

@@ -58,7 +58,7 @@ things(("Crate", -57.4, -42.8, -15, 12, 1.1), ("Crate", -58.7, -43.8, -15, 40, .
 # the bottom of it all: something the size of a house, still beating
 put("Heart_Great", -98, -50, -25)
 for i in range(6): a = i * math.pi / 3 + .4; light(-98 + math.cos(a) * 7.4, -50 + math.sin(a) * 7.4, -22.4 + 2.6 * (i % 2), (1, .30, .12) if i % 2 else (1, .47, .17), (90, 260)[i % 2], .8, "Growth")
-light(-98, -50, -13.2, (1, .22, .10), 500, 2, "Cave"); light(-104, -44, -14.5, COLD, 420, 3, "Ambient"); [put("Heart_Sacs", -98, -50, -25)]
+light(-98, -50, -13.2, (1, .22, .10), 500, 2, "Cave"); light(-104, -44, -14.5, COLD, 420, 3, "Ambient"); [put("Heart_Sacs", -98, -50, -25), put("Heart_Veins", -98, -50, -25)]
 things(("Crate", -89.4, -42.4, -25, 25, 1.1), ("Crate", -88.6, -43.6, -25, 60, .8), ("Tomb", -107.6, -58.4, -25, 40, 1), ("Barrel", -90.0, -58.6, -25, 0, 1), ("Suitcase_Open", -105.2, -43.6, -24.98, 130, 1), ("Minecart", -87.6, -48.0, -25.1, 100, 1)); lamp(-90.4, -43.2, -25)
 
 # ---------------------------------------------------------------- the sewer: floor at -8, 4 m lengths, 6 m vaults

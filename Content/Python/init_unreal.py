@@ -23,7 +23,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 30  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 31  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -259,6 +259,7 @@ class Walker:
         self.city = None                                               # which districts are drawn
         self.crowd = None                                              # who casts a shadow
         self.lit = None                                                # the lights that swell with the ichor
+        self.beat = None                                               # the great heart, heard through the tunnels
         self.pawn, self.jumping, self.crouching, self.held = None, False, False, None
         self.wrong_body, self.rode, self.wait = 0, False, False  # rode: you left the last map in the lift; wait: step out before it will take you again
         self.loop, self.trip = None, None  # the hunt, the loot and the ways out; and what you have to your name, which lasts from map to map
@@ -420,7 +421,7 @@ class Walker:
         if pawn != self.pawn:
             self.tidy(world, pawn)
             self.setup(pawn, pc)
-            self.menu, self.lit, self.city, self.crowd = None, None, None, None
+            self.menu, self.lit, self.beat, self.city, self.crowd = None, None, None, None, None
         if pawn.get_actor_location().z < -3400.:  # fell through something: back to the start. The bottom of the mine is at -2500
             pawn.set_actor_location(self.start, False, True)
         try:  # the ichor swells and dies
@@ -431,6 +432,18 @@ class Walker:
         except Exception:
             self.lit = False
             report("The cave lights stopped changing.", traceback.format_exc())
+        try:  # the great heart beats, and you hear it before you find it
+            if self.beat is None:
+                sounds = {n: unreal.load_asset("/Game/Kit/Sounds/" + n) for n in ("Beat_Near", "Beat_Far")}
+                self.beat = cave_life.Beat(lambda n, v: sounds[n] and unreal.GameplayStatics.play_sound2d(world, sounds[n], v * settings.now.loud, 1.))
+            lp = self.loop
+            if self.beat and lp and lp.under and lp.hunt and lp.dying <= 0.:
+                way = lp.line_out
+                busy = max(.7 if lp.trip.health < 40. else 0., .6 if way and way.state in ("coming", "leaving") else 0.)
+                self.beat.tick(unreal.GameplayStatics.get_time_seconds(world), lp.feet(), lp.hunt.map, busy)
+        except Exception:
+            self.beat = False
+            report("The heartbeat stopped.", traceback.format_exc())
         try:  # only the districts you are near are drawn
             if self.city is None:
                 self.city = districts.Switch(world, unreal)

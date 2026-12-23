@@ -56,6 +56,13 @@ def sac():
     c = mix((.55, .065, .010), (1., .36, .055), ease(.3, .75, cloud)); c = mix(c, (1., .52, .14), (1 - ease(.1, .5, cell)) * .5); c = c * (.55 + .8 * fibre)[..., None]; c = mix(c, (.13, .008, .004), np.maximum(vein * .92, np.maximum(small * .6, sinew * .7))); save("CaveSac", c, m.soft(.3 * cloud + .3 * vein + .12 * small + .3 * sinew + .22 * fibre, .8), .24 + .14 * cloud + .1 * vein + .12 * fibre, 22)
 
 
+def sacskin():
+    """The skin of a sac: thin, milky and wet, with veins branching in it. Its R picture is how much you can't see through it."""
+    m = Maker(1024, 61); vein = ease(.42, 1, m.warp(m.ridge(4, 13, fall=2.4), .06, 6)); small = ease(.45, 1, m.warp(m.ridge(10, 14, fall=2.4), .04, 9)); net = ease(.5, 1, m.warp(m.ridge(26, 9, fall=2.2), .02, 11)); cloud = m.warp(m.noise(4, 1.5), .08); fibre = m.warp(m.noise(30, 1.1, sy=7), .05, 4)
+    c = mix((.46, .20, .085), (.60, .36, .19), ease(.3, .75, cloud)); c = c * (.7 + .5 * fibre)[..., None]; c = mix(c, (.30, .045, .025), net * .4); c = mix(c, (.095, .018, .022), np.maximum(vein * .95, small * .75))
+    save("SacSkin", c, m.soft(.3 * cloud + .14 * fibre + .5 * vein + .26 * small + .06 * net, .8), np.clip(.06 + .20 * ease(.45, .8, cloud) + .10 * fibre + .12 * net + .42 * small + .62 * vein, 0, .92), 16)
+
+
 def growth():
     """Sick sinew: long fibres running up the picture, and over a good part of them a thin wet skin with swollen veins under it, pink, bruised and shot with blood."""
     m = Maker(2048, 71); n = m.n / 1024; bend = lambda q: m.warp(q, .035, 3)
@@ -84,4 +91,4 @@ def cloud():
 
 
 if __name__ == "__main__":
-    flesh(); bone(); sac(); growth(); rock(); cloud()
+    flesh(); bone(); sac(); sacskin(); growth(); rock(); cloud()

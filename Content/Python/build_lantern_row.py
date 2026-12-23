@@ -328,18 +328,39 @@ def cave_materials():
         MEL.recompile_material(m)
         EAL.save_loaded_asset(m)
 
-    def glow():
-        """Veined sacs whose light swells and dies, one after another down the cave."""
-        m = new_material("MI_SacGlow")
-        b, n, r = (picture(m, "T_CaveSac_" + k, s, uv(m)) for k, s in (("B", S.SAMPLERTYPE_COLOR), ("N", S.SAMPLERTYPE_NORMAL), ("R", S.SAMPLERTYPE_MASKS)))
-        base = two(m, MUL, b, add(m, E.MaterialExpressionVertexColor))
+    def swelling(m):
+        """How bright the ichor is here and now: cave_life.swell."""
         x = part(m, add(m, E.MaterialExpressionWorldPosition), "r")
         s = two(m, ADD, two(m, MUL, wave(m, two(m, SUB, two(m, MUL, clock(m), 1. / CL.BEAT), two(m, MUL, x, 1. / CL.WAVE))), .5), .5)
-        s = two(m, ADD, two(m, MUL, power(m, s, CL.SHARP), 1. - CL.REST), CL.REST)
+        return two(m, ADD, two(m, MUL, power(m, s, CL.SHARP), 1. - CL.REST), CL.REST)
+    def facing(m, n):
+        """1 where a surface looks straight at you, 0 at its edge."""
+        e = add(m, E.MaterialExpressionFresnel, exponent=float(n), base_reflect_fraction=0.)
+        return one(m, E.MaterialExpressionOneMinus, e)
+
+    def yolk():
+        """What glows inside a sac: thick, cloudy, brightest in the middle and gone by its edge, so you never see where it stops."""
+        m = new_material("MI_SacCore")
+        b = two(m, MUL, picture(m, "T_CaveSac_B", S.SAMPLERTYPE_COLOR, uv(m)), add(m, E.MaterialExpressionVertexColor))
+        glow = two(m, MUL, add(m, E.MaterialExpressionConstant3Vector, constant=T(*CL.AMBER, 1)), part(m, add(m, E.MaterialExpressionVertexColor), "r"))
+        soft = two(m, ADD, two(m, MUL, b, .25), two(m, MUL, glow, .75))
+        MEL.connect_material_property(two(m, MUL, b, .3), "", P.MP_BASE_COLOR)
+        MEL.connect_material_property(num(m, .6), "", P.MP_ROUGHNESS)
+        MEL.connect_material_property(two(m, MUL, soft, two(m, MUL, two(m, MUL, two(m, ADD, two(m, MUL, swelling(m), .65), .35), power(m, facing(m, 1.), 2.4)), CL.YOLK)), "", P.MP_EMISSIVE_COLOR)
+        finish(m)
+
+    def skin():
+        """The skin of a sac: wet, thin enough to see into where it faces you, milky towards its edge, and dark along its veins."""
+        m = new_material("MI_SacSkin")
+        for k, v in dict(used_with_nanite=False, blend_mode=B.BLEND_TRANSLUCENT, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING).items():
+            m.set_editor_property(k, v)
+        b, n, r = (picture(m, "T_SacSkin_" + k, s, uv(m)) for k, s in (("B", S.SAMPLERTYPE_COLOR), ("N", S.SAMPLERTYPE_NORMAL), ("R", S.SAMPLERTYPE_MASKS)))
+        base, thin = two(m, MUL, b, add(m, E.MaterialExpressionVertexColor)), facing(m, 1.6)
         MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
         MEL.connect_material_property(n, "RGB", P.MP_NORMAL)
-        MEL.connect_material_property(r, "R", P.MP_ROUGHNESS)
-        MEL.connect_material_property(two(m, MUL, base, two(m, MUL, s, 3.)), "", P.MP_EMISSIVE_COLOR)
+        MEL.connect_material_property(num(m, .16), "", P.MP_ROUGHNESS)
+        MEL.connect_material_property(two(m, MUL, two(m, MUL, base, power(m, facing(m, 1.), 1.5)), two(m, MUL, swelling(m), CL.SKIN)), "", P.MP_EMISSIVE_COLOR)
+        MEL.connect_material_property(one(m, E.MaterialExpressionSaturate, two(m, SUB, two(m, ADD, part(m, r, "r"), CL.MILK), two(m, MUL, thin, CL.MILK))), "", P.MP_OPACITY)
         finish(m)
 
     def ooze(name, tint, light, speed):
@@ -397,8 +418,8 @@ def cave_materials():
         MEL.connect_material_property(num(m, rough), "", P.MP_ROUGHNESS)
         MEL.connect_material_property(two(m, MUL, c, light), "", P.MP_EMISSIVE_COLOR)
         finish(m)
-    def throb(name, look, far, beat, double, light):
-        """Flesh and veins that swell with a slow pulse, which travels along them."""
+    def throb(name, look, far, heart, light):
+        """The heart swells with each beat. Everything else stands a little full and tightens just after, later the farther off it is. cave_life.thump is the curve."""
         m = new_material("MI_Live" + name)
         if isinstance(look, str):
             b, n, r = (picture(m, f"T_{look}_{k}", s, uv(m)) for k, s in (("B", S.SAMPLERTYPE_COLOR), ("N", S.SAMPLERTYPE_NORMAL), ("R", S.SAMPLERTYPE_MASKS)))
@@ -411,15 +432,19 @@ def cave_materials():
         MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
         if light:
             MEL.connect_material_property(two(m, MUL, base, light), "", P.MP_EMISSIVE_COLOR)
-        t = two(m, MUL, clock(m), 1. / beat)
-        if not double:  # a heart beats all at once
-            where = add(m, E.MaterialExpressionWorldPosition)
-            t = two(m, SUB, t, two(m, ADD, two(m, MUL, two(m, ADD, part(m, where, "r"), part(m, where, "g")), 1. / 1100.), two(m, MUL, part(m, where, "b"), 1. / 500.)))
-        pulse = lambda q, sharp: power(m, two(m, ADD, two(m, MUL, wave(m, q), .5), .5), sharp)
-        s = two(m, ADD, pulse(t, 10.), two(m, MUL, pulse(two(m, SUB, t, .17), 10.), .6)) if double else pulse(t, 3.)
+        t = two(m, ADD, two(m, MUL, clock(m), 1. / CL.PULSE), .25)     # (a sine is fullest a quarter of the way round)
+        if not heart:
+            d = two(m, E.MaterialExpressionDistance, add(m, E.MaterialExpressionWorldPosition), add(m, E.MaterialExpressionConstant3Vector, constant=T(*CL.HEART, 1)))
+            t = two(m, SUB, t, two(m, ADD, two(m, MUL, d, 1. / (CL.SPEED * CL.PULSE)), CL.LATE / CL.PULSE))
+        one_ = lambda q: power(m, two(m, ADD, two(m, MUL, wave(m, q), .5), .5), 8.)
+        s = one(m, E.MaterialExpressionSaturate, two(m, ADD, one_(t), two(m, MUL, one_(two(m, SUB, t, CL.SECOND / CL.PULSE)), .55)))
+        if not heart:                                                  # near the heart they answer three times as hard
+            close = one(m, E.MaterialExpressionSaturate, two(m, SUB, 1., two(m, MUL, d, 1. / CL.NEAR)))
+            s = two(m, MUL, one(m, E.MaterialExpressionOneMinus, s), two(m, ADD, two(m, MUL, close, 2.), 1.))
         MEL.connect_material_property(two(m, MUL, add(m, E.MaterialExpressionVertexNormalWS), two(m, MUL, s, far)), "", P.MP_WORLD_POSITION_OFFSET)
         finish(m)
-    attempt("The ichor's glow", glow)
+    attempt("The glow inside the sacs", yolk)
+    attempt("The skin of the sacs", skin)
     for n, q in CL.THROB.items():
         attempt("Throbbing: " + n, throb, n, *q)
     attempt("Oozing ichor", ooze, "OozeDark", (.30, .34, .55), .0, .035)
@@ -931,7 +956,7 @@ def meshes():
             mi = EAL.load_asset(f"{KIT}/Materials/MI_{slot[2:]}") if slot.startswith("M_") else None
             if slot[2:] in CL.THROB and not f.startswith("SM_Litter_") and EAL.does_asset_exist(f"{KIT}/Materials/MI_Live{slot[2:]}"):
                 mi = EAL.load_asset(f"{KIT}/Materials/MI_Live{slot[2:]}")  # it throbs. The plain one stands in if that couldn't be made
-            see_through |= slot in ("M_Pane", "M_Hud") or slot.startswith("M_Fx")
+            see_through |= slot in ("M_Pane", "M_Hud", "M_SacSkin") or slot.startswith("M_Fx")
             if slot == "M_Hud":  # each card gets its own picture when it is placed
                 mesh.set_material(i, EAL.load_asset(f"{KIT}/Materials/M_Hud"))
             elif mi:

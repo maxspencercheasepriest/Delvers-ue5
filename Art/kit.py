@@ -10,14 +10,14 @@ pi, sin, cos = math.pi, math.sin, math.cos
 #        metres per tile, metal, glow, tint
 MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "CarriageWood": (2, 0, 0), "Posters": (1, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
         "Cobble": (2, 0, 0), "Flesh": (2, 0, 0), "Growth": (2, 0, 0), "Earth": (2, 0, 0), "BoneWeb": (2, 0, 0), "BrickFlesh": (2, 0, 0), "IchorRock": (2, 0, 0), "Iron": (1, .35, 0), "Cloth": (2, 0, 0),
-        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "SacGlow": (3, 0, 3.), "HeartFlesh": (2.4, 0, .04), "BadVein": (0, 0, 0), "HeartVein": (0, 0, 0), "Gut": (1.6, 0, 0), "Pus": (0, 0, 0), "Slime": (0, 0, 0), "OozeDark": (1.2, 0, 0), "OozeHot": (1.2, 0, 1.), "FxPlume": (0, 0, 0), "FxSteam": (0, 0, 0), "FxMist": (0, 0, 0), "FxCeiling": (0, 0, 0), "FxAsh": (0, 0, 0), "FxEmber": (0, 0, 0), "FxDrip4": (0, 0, 0), "FxDrip40": (0, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6),
+        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "SacCore": (3, 0, 1.5), "SacSkin": (3, 0, .1), "HeartFlesh": (2.4, 0, .04), "BadVein": (0, 0, 0), "HeartVein": (0, 0, 0), "Gut": (1.6, 0, 0), "Pus": (0, 0, 0), "Slime": (0, 0, 0), "OozeDark": (1.2, 0, 0), "OozeHot": (1.2, 0, 1.), "FxPlume": (0, 0, 0), "FxSteam": (0, 0, 0), "FxMist": (0, 0, 0), "FxCeiling": (0, 0, 0), "FxAsh": (0, 0, 0), "FxEmber": (0, 0, 0), "FxDrip4": (0, 0, 0), "FxDrip40": (0, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6),
         "Blued": (.25, .9, 0), "Bright": (.25, .95, 0), "OldBrass": (.25, .9, 0), "GunWood": (.35, 0, 0), "RifleArt": (1, .35, 0), "Vial": (1, 0, 1.1), "Walnut": (.35, 0, 0), "Gunmetal": (.3, .85, 0), "Brass": (.3, .85, 0)}
 
 def cull(m):
     t = m.node_tree; o = next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL"); l = o.inputs["Surface"].links
     if not l: return m
     src = l[0].from_socket; g, tr, mx = t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeBsdfTransparent"), t.nodes.new("ShaderNodeMixShader"); t.links.new(g.outputs["Backfacing"], mx.inputs[0]); t.links.new(src, mx.inputs[1]); t.links.new(tr.outputs[0], mx.inputs[2]); t.links.new(mx.outputs[0], o.inputs["Surface"]); return m
-BORROWS = {"CaveVein": "Growth", "HeartFlesh": "Growth", "Gut": "CaveFlesh", "SacGlow": "CaveSac"}  # uses pictures something else already has, with its own size and glow
+BORROWS = {"CaveVein": "Growth", "HeartFlesh": "Growth", "Gut": "CaveFlesh", "SacCore": "CaveSac"}  # uses pictures something else already has, with its own size and glow
 def material(n):
     m = bpy.data.materials.get("M_" + n)
     return m or (_material(n) if n in ("Pane", "Water") or n.startswith("Fx") else cull(_material(n)))
@@ -51,6 +51,19 @@ def _material(n):
         return m
     def img(k, cs):
         i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TEX}T_{BORROWS.get(n, n)}_{k}.png", check_existing=True); i.image.colorspace_settings.name = cs; return i
+    if n in ("SacCore", "SacSkin"):  # a see-through skin round a soft glow that is gone by its edge: the same sums as build_lantern_row.yolk and skin
+        import importlib.util; q = importlib.util.spec_from_file_location("cave_life", HERE + "/../Content/Python/cave_life.py"); CL = importlib.util.module_from_spec(q); q.loader.exec_module(CL)
+        node = lambda k, **v: (lambda x: [setattr(x, a, w) for a, w in v.items()] and x or x)(t.nodes.new("ShaderNode" + k))
+        def sum_(op, a, c):
+            x = node("Math", operation=op); [L(q, x.inputs[i]) if hasattr(q, "node") else setattr(x.inputs[i], "default_value", q) for i, q in enumerate((a, c))]; return x.outputs[0]
+        face = lambda e: sum_("SUBTRACT", 1., sum_("POWER", node("LayerWeight").outputs["Facing"], e)); vc = node("VertexColor", layer_name="Col"); mx = node("VectorMath", operation="MULTIPLY"); L(img("B", "sRGB").outputs[0], mx.inputs[0]); L(vc.outputs[0], mx.inputs[1])
+        L(mx.outputs[0], b.inputs["Base Color"]); L(mx.outputs[0], b.inputs["Emission Color"])
+        if n == "SacCore":
+            b.inputs["Roughness"].default_value = .6
+            c = node("Mix", data_type="RGBA"); am = node("VectorMath", operation="SCALE"); am.inputs[0].default_value = CL.AMBER; sp = node("SeparateColor"); L(vc.outputs[0], sp.inputs[0]); L(sp.outputs[0], am.inputs["Scale"]); c.inputs[0].default_value = .75; L(mx.outputs[0], c.inputs[6]); L(am.outputs[0], c.inputs[7]); L(c.outputs[2], b.inputs["Emission Color"])
+            L(sum_("MULTIPLY", sum_("POWER", face(1.), 2.4), CL.YOLK), b.inputs["Emission Strength"]); return m
+        b.inputs["Roughness"].default_value = .16; L(sum_("MULTIPLY", sum_("POWER", face(1.), 1.5), CL.SKIN), b.inputs["Emission Strength"]); nm = node("NormalMap"); L(img("N", "Non-Color").outputs[0], nm.inputs["Color"]); L(nm.outputs[0], b.inputs["Normal"])
+        a = sum_("SUBTRACT", sum_("ADD", img("R", "Non-Color").outputs[0], CL.MILK), sum_("MULTIPLY", face(1.6), CL.MILK)); L(sum_("MINIMUM", sum_("MAXIMUM", a, 0.), 1.), b.inputs["Alpha"]); return m
     src = n; n = "Glass" if n == "Pane" else n
     run = None
     if n in ("Ashlar", "MossStone", "GreatStone"):  # the pattern runs on from one piece to the next: each is shifted by where it stands (place() works that out)
@@ -1880,8 +1893,9 @@ def Cave_Trunks(p):
             for i in range(9): t = i / 8; a = ph + k * pi / 3 + t * 2.6; out = (3.6 * (1 - t) ** 3 + 1.0 + 5.5 * max(0, t - .55) ** 1.6 * 3) * fat * r.uniform(.8, 1.2); q.append(at + lean * smooth01(t) + V((cos(a) * out, sin(a) * out, -2 + (top + 2) * t))); w.append(fat * (1.5 * (1 - t) ** 2 + .62 + 1.7 * max(0, t - .5) ** 2 * 4) * r.uniform(.8, 1.2))
             cord(p, q, w, n=12)
             if k % 2: a = ph + k; cord(p, [q[1], at + V((cos(a) * 7, sin(a) * 7, 2.2)) * fat, at + V((cos(a) * 12, sin(a) * 12, -1.5)) * fat], [fat, .6, .3], n=10)
+SACS = ("Cave_Sacs", "Heart_Sacs", "St_Sacs")  # their skins are models of their own, _Skins: Unreal draws what you can see through a slower way, so only the skins go that way
 def sac(p, c, r, long=1.35):
-    """One veined, half-clear sac: brightest in the belly, dark where it grows out of the wall. No two hang alike: some are drawn out, some pinched in two, some have burst and gone dark."""
+    """One veined sac: a skin you can see into, and something soft and glowing inside it, dark where it grows out of the wall. No two hang alike: some are drawn out, some pinched in two, some have burst and gone dark."""
     N = mathutils.noise.noise; n, m = 28, 22; ph = p.rnd.uniform(0, 90); own = random.Random(repr(round(ph, 6))); g = {}; c = V(c); o = V((ph, 0, 0))
     kind = own.choices(("full", "long", "waist", "burst", "dry"), (5, 3, 2, 2, 2))[0]; turn = own.uniform(0, 2 * pi); flat = own.uniform(.68, 1.); tear = V((cos(turn * 3), sin(turn * 3), own.uniform(-.5, .2))).normalized()
     long *= {"full": own.uniform(.7, 1.05), "long": own.uniform(1.2, 1.6), "waist": own.uniform(1.15, 1.5), "burst": own.uniform(.7, 1.1), "dry": own.uniform(.8, 1.4)}[kind]; lean = V((cos(turn), sin(turn), 0)) * r * own.uniform(.05, .5); lit = {"burst": .30, "dry": .22}.get(kind, own.uniform(.55, 1.1)); wide = {"long": .72, "dry": .62}.get(kind, 1.)
@@ -1893,8 +1907,15 @@ def sac(p, c, r, long=1.35):
             if kind == "waist": f *= 1 - .45 * math.exp(-((z - .15) / .2) ** 2)
             w = r * wide * f * (1 - .68 * hole); x, y = d.x * w, d.y * w * flat; q = c + V((x * cos(turn) - y * sin(turn), x * sin(turn) + y * cos(turn), d.z * w * long * (1.05 if z < 0 else .9) / wide)) + lean * ((1 - z) / 2) ** 2
             g[i, j] = q, max(.05, (.12 + .88 * smooth01(.62 - z * .62) * (.7 + .8 * N(d * 2 + V((0, 0, ph))))) * lit * (1 - .55 * crease) * (1 - .7 * hole)), (i / n * 2, j / m)
-    for j in range(m):
-        for i in range(n): k = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; k = k[:3] if j == 0 else k; k = [k[0], k[1], k[3]] if j == m - 1 else k; p.face([g[q][0] for q in k], "SacGlow", [g[q][1] for q in k], True, [g[q][2] for q in k], out=c + lean * .25)
+    for j in range(m if p.name not in SACS else 0):
+        for i in range(n): k = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; k = k[:3] if j == 0 else k; k = [k[0], k[1], k[3]] if j == m - 1 else k; p.face([g[q][0] for q in k], "SacSkin", [.45 + .5 * min(1., g[q][1]) for q in k], True, [g[q][2] for q in k], out=c + lean * .25)
+    if p.name.endswith("_Skins"): return
+    if kind != "burst":  # what is inside: smaller, lumpier, sunk towards the bottom
+        mid = c + lean * .25; size = {"dry": .42, "waist": .66}.get(kind, own.uniform(.62, .74)); I, J = list(range(n)), list(range(m + 1)); y = {}
+        for j in J:
+            for i in I + [n]: q, sh, uv = g[i, j]; d = (q - mid).normalized(); y[i, j] = mid + (q - mid) * size * (1 + .22 * N(d * 1.3 + o)) + V((0, 0, -.07 * r)), sh, uv
+        for j, j2 in zip(J, J[1:]):
+            for i, i2 in zip(I, I[1:] + [n]): k = [(i, j), (i, j2), (i2, j2), (i2, j)]; k = k[:3] if j == 0 else k; k = [k[0], k[1], k[3]] if j2 == m else k; p.face([y[q][0] for q in k], "SacCore", [y[q][1] for q in k], True, [y[q][2] for q in k], out=mid + V((0, 0, -.07 * r)))
     for k in range(own.randint(6, 11)):  # sinews over the top of it, letting go lower down
         i = own.uniform(0, n); a = own.uniform(-.35, .35); e = int(m * own.uniform(.35, .85)); q = []
         for j in range(1, e): x = i + a * j + 1.6 * N(V((j * .3, k, ph))); f = int(x) % n; at = g[f, j][0].lerp(g[f + 1, j][0], x - int(x)) if x > 0 else g[f, j][0]; q.append(c + lean * .25 + (at - c - lean * .25) * 1.015)
@@ -2154,6 +2175,29 @@ def Heart_Great(p):
     for k in range(5): a, b = r.uniform(0, 2 * pi), r.uniform(-1.2, 1.1); boils(p, V((cos(a) * cos(b) * 3, sin(a) * cos(b) * 3, 7 + 3.3 * sin(b))), r.uniform(.3, .8), own)
     for k in range(26): a, d = r.uniform(0, 2 * pi), r.uniform(.3, 2.4); l = r.uniform(.4, 2.2); q = V((cos(a) * d, sin(a) * d, 4.6 + d * .35)); w = r.uniform(.008, .022); p.fine.append(("lie", "Slime", [q, q - V((0, 0, l * .15)), q - V((0, 0, l * .8)), q - V((0, 0, l * .94)), q - V((0, 0, l))], [w * 3, w, w * .6, w * 2.4, w * .4]))
     guts(p, (1.2, -2.4, .1), 1.3, .20, 5, own); guts(p, (-1.9, 1.2, .1), 1.0, .16, 4, own); guts(p, (0, -1.6, 4.4), 1.3, .15, 4, own, 1.7)
+@piece
+def Heart_Veins(p):
+    """Veins from the great heart's roots, over the floor and up the walls of its chamber, forking as they go. They tighten after each beat."""
+    from mathutils.bvhtree import BVHTree
+    r = p.rnd; N = mathutils.noise.noise; rock = get("Mine_Rock"); rock = BVHTree.FromPolygons([v.co for v in rock.vertices], [tuple(f.vertices) for f in rock.polygons]); mid = V((-98, -50, -25))
+    def on(a, out, up):
+        """A place on the rock: along the floor while up is 0, then up the wall."""
+        d = V((cos(a), sin(a), 0))
+        if up <= 0:
+            wall = rock.ray_cast(mid + V((0, 0, .8)), d)[3] or 14; h = rock.ray_cast(mid + d * min(out, wall - .1) + V((0, 0, 1.6)), V((0, 0, -1)))[0]; return h and h - mid
+        h = rock.ray_cast(mid + V((0, 0, .5 + up)), d)[0]; return h and h - mid
+    def run(a, out, up, w, n, far=0):
+        q, ws, bend = [], [], r.uniform(-1, 1); ph = r.uniform(0, 90)
+        for i in range(n):
+            a += (.045 * bend + .10 * N(V((i * .22, ph, 0)))) * 5 / max(4, out); edge = rock.ray_cast(mid + V((0, 0, .8)), V((cos(a), sin(a), 0)))[3] or 14
+            if out < edge - .3: out += .34
+            else: up += .30
+            at = on(a, out, up)
+            if at is None or q and (at - q[-1]).length > 1.6: break
+            q.append(at); ws.append(w * (1 - .8 * i / n) * (1 + .35 * N(V((i * .5, ph, 7)))))
+            if far < 2 and i > 3 and r.random() < (.12, .09)[far]: run(a + r.choice((-1, 1)) * .05, out, up, ws[-1] * r.uniform(.45, .75), int((n - i) * r.uniform(.4, .9)) + 4, far + 1)
+        if len(q) > 3: p.tube(q, ws, "BadVein" if w < .05 or r.random() < .3 else "Growth", 9 if w > .06 else 6)
+    for k in range(22): run(k * 2 * pi / 22 + r.uniform(-.12, .12), r.uniform(4.2, 6.2), 0, r.choice((.05, .07, .09, .13, .17)), r.randint(26, 58))
 def hew():
     """The mine: every chamber and tunnel in undercity.py as one skin of rock, seen from inside, with a floor you can walk on."""
     import undercity as U
@@ -2179,7 +2223,7 @@ def hew():
         c = f.center
         if any(abs(c.x - x) < w and abs(c.y - y) < d and abs(c.z - z) < 8 for x, y, z, w, d in ((-85.6, -2, -8, 4.0, 5), (-67, 9.05, -8, 5, 4.0), (-45, -9.4, -8, 3, 4.0))): continue
         k = tuple(f.vertices)[::-1]; q = [b.v[i] for i in k]; mid = sum(q, V()) / len(q); z = out[k[0]][1]; deep = smooth01((-13 - mid.z) / 7) * .72 + .75 * N(mid / 5) + .25 * N(mid / 1.7) - (.25 if mid.z < z + .3 else 0); mat = "CaveFlesh" if deep > .62 else "CaveRock"; tile = 4. if mat == "CaveFlesh" else 3.5
-        nm = (q[1] - q[0]).cross(q[2] - q[0]); ax = max(range(3), key=lambda i: abs(nm[i])); b.f.append(k); b.m.append(mat); b.sm.append(True); b.c.append([(.50 + .5 * smooth01(.5 + .9 * N(w / 1.6)) ) * (.62 + .38 * smooth01((w.z - z) / 1.2 if ax < 2 else 1)) for w in q]); b.uv.append([((w.y, w.z) if ax == 0 else (w.x, w.z) if ax == 1 else (w.x, w.y)) for w in q]); b.uv[-1] = [(u / tile, v / tile) for u, v in b.uv[-1]]
+        nm = (q[1] - q[0]).cross(q[2] - q[0]); ax = max(range(3), key=lambda i: abs(nm[i])); b.f.append(k); b.m.append(mat); b.sm.append(True); rim = lambda w: smooth01(abs(smooth01((-13 - w.z) / 7) * .72 + .75 * N(w / 5) + .25 * N(w / 1.7) - .62) / .16); b.c.append([(.12 + .88 * rim(w)) * (.50 + .5 * smooth01(.5 + .9 * N(w / 1.6)) ) * (.62 + .38 * smooth01((w.z - z) / 1.2 if ax < 2 else 1)) for w in q]); b.uv.append([((w.y, w.z) if ax == 0 else (w.x, w.z) if ax == 1 else (w.x, w.y)) for w in q]); b.uv[-1] = [(u / tile, v / tile) for u, v in b.uv[-1]]
     bpy.data.meshes.remove(new); return b.mesh()
 K["Mine_Rock"] = None  # made by hew()
 for _n in ("Shopfront_Dark", "Shopdoor", "Shopdoor_Boarded", "Door_Boarded", "Door_Recessed", "Wall_ArchSmashed", "Wall_ArchBoarded", "Shopfront", "Shopdoor_Open", "Shopfront_Boarded", "Wall_ArchWindow", "Wall_ArchDark", "Wall_SashDark", "Wall_SashSmashed", "Wall_SashBoarded", "Wall_SashLit", "Door_Open"): K[_n + "_Clear"] = K[_n]
@@ -2195,6 +2239,10 @@ import station_kit; station_kit.add(sys.modules[__name__])  # Lowgate Station an
 import exchange_kit; exchange_kit.add(sys.modules[__name__])  # the Exchange
 import terraces_kit; terraces_kit.add(sys.modules[__name__])  # and the Terraces
 import litter_kit; litter_kit.add(sys.modules[__name__])  # what lies about underfoot, everywhere
+def _skins(n):
+    def one(p): p.rnd = random.Random(n); K[n](p)
+    one.__name__ = n + "_Skins"; piece(one)
+for _n in SACS: _skins(_n)
 _cache = {}
 def get(n):
     if n == "Mine_Rock" and n not in _cache: _cache[n] = hew()

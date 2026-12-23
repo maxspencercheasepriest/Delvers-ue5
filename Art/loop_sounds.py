@@ -44,3 +44,8 @@ if __name__ == "__main__":
     for k in range(2): t = T(.62); x = (high(low(noise(.62), 2100 + 300 * k), 160) * 1.6 + low(noise(.62), 240) * 4) * np.minimum(1, t * 60) * np.exp(-t * (8.5 + k)); save("Train_Chuff_%d" % k, x, .75)
     t = T(4.8); f = 2350 - 260 * t / 4.8 + 30 * low(noise(4.8), 9) * 8; p = 2 * np.pi * np.cumsum(f) / R; x = (np.sin(p) + .6 * np.sin(1.503 * p) + .35 * np.sin(2.01 * p)) * (.6 + .4 * low(np.abs(noise(4.8)), 18)) * .5 + high(low(noise(4.8), 5200), 1500) * .3 + low(noise(4.8), 140) * 3; x = x * swell(len(x), .3, .12); at(x, low(noise(.3), 160) * np.exp(-T(.3) * 14) * 9, 4.4); save("Train_Brakes", hall(x, 1.4, .3), .65)
     t = T(2.8); x = high(noise(2.8), 1400) * np.minimum(1, t * 25) * np.exp(-t * 1.5) + low(noise(2.8), 500) * np.exp(-t * 3) * 1.2; save("Train_Steam", x * np.minimum(1, (2.8 - t) * 2), .5)
+    # the great heart: one slow thump and a softer one, close and wet, and then the bottom of it, as it comes through half a mile of rock
+    def beat(f, d, g, wet):
+        t = T(.95); y = np.sin(2 * np.pi * (f * t + 1.6 * (1 - np.exp(-t * 16)))) * np.minimum(1, t * 26) * np.exp(-t * d) + .45 * np.sin(2 * np.pi * (2.02 * f * t + 1.2 * (1 - np.exp(-t * 20)))) * np.minimum(1, t * 30) * np.exp(-t * d * 1.5); return g * (y + wet * high(low(noise(.95), 420), 90) * np.exp(-(t - .10) ** 2 * 160) * 1.6)
+    x = np.zeros(int(R * 3.0)); at(x, beat(44, 6.5, 1., .5), 0); at(x, beat(52, 8.5, .62, .35), .46); at(x, low(noise(1.4), 300) * swell(int(R * 1.4), .4, .5) * .5, .62); save("Beat_Near", hall(x, 1.4, .30), .85)
+    x = np.zeros(int(R * 3.0)); at(x, beat(41, 4.2, 1., 0), 0); at(x, beat(47, 5.2, .6, 0), .46); save("Beat_Far", low(np.tanh(hall(x, 2.2, .55) * 1.6), 170), .8)

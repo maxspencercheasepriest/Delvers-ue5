@@ -2322,6 +2322,7 @@ mesh	Barrel	-6160.0	4240.0	-1503.0	0.00	1.000
 mesh	Ichor_Portable	-5880.0	4160.0	-1500.0	0.00	1.000
 mesh	Heart_Great	-9800.0	5000.0	-2500.0	0.00	1.000
 mesh	Heart_Sacs	-9800.0	5000.0	-2500.0	0.00	1.000
+mesh	Heart_Veins	-9800.0	5000.0	-2500.0	0.00	1.000
 mesh	Crate	-8940.0	4240.0	-2500.0	-25.00	1.100
 mesh	Crate	-8860.0	4360.0	-2500.0	-60.00	0.800
 mesh	Tomb	-10760.0	5840.0	-2500.0	-40.00	1.000
@@ -4945,6 +4946,10 @@ mesh	Cave_Trunks	0.0	0.0	0.0	0.00	1.000
 mesh	Cave_Sacs	0.0	0.0	0.0	0.00	1.000
 mesh	Cave_Webs	0.0	0.0	0.0	0.00	1.000
 mesh	Cave_Shaft	-8200.0	800.0	0.0	0.00	1.000
+mesh	Heart_Sacs_Skins	-9800.0	5000.0	-2500.0	0.00	1.000
+mesh	St_Sacs_Skins	24696.6	928.0	-700.0	25.91	1.000
+mesh	St_Sacs_Skins	48682.1	11526.8	600.0	-5.59	0.800
+mesh	Cave_Sacs_Skins	0.0	0.0	0.0	0.00	1.000
 mesh	House_Side	0.0	-600.0	0.0	0.00	1.000
 mesh	House_Side	0.0	-600.0	400.0	0.00	1.000
 mesh	House_Side	0.0	-600.0	800.0	0.00	1.000
