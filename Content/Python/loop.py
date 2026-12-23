@@ -30,9 +30,9 @@ LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "C
 SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun": (3.4, -12.2, .14)}}   # the counters at the apothecary and the outfitter
 SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows")
 DYING = 3.
-#         where they start: (least x, most x, least y, most y) in m. One in the street, one in The Works, one in the close, one in the Minster, then one in the sewers and one in the mine (nobody, until the map has them)
-HOMES = ((12., 46., -14., 14.), (-58., -14., -16., 16.), (47., 80., -30., 26.), (90., 134., -18., 24.), (-58., 60., -40., 40.), (-140., -60., -20., 80.))
-DEEP = 4                                                               # from here on they start in the tunnels
+#         where they start: {which body: (what part of the map or None for any above the tunnels, least x, most x, least y, most y)} in m. Body 6 is the Verger's. Nobody starts where the map has nothing yet
+STARTS = {0: (None, 12., 46., -14., 14.), 1: (None, -58., -14., -16., 16.), 2: (None, 47., 80., -30., 26.), 3: (None, 90., 134., -18., 24.), 4: (L.TUNNELS, -58., 60., -40., 40.), 5: (L.TUNNELS, -140., -60., -20., 80.),
+          7: (L.STATION, 217., 262., -25., 60.), 8: (L.STATION, 256., 300., -25., 60.), 9: (L.TUNNELS, 66., 217., -60., 90.)}
 SOUND = {}                                                             # the map of how sound travels, read once and kept until Unreal closes
 
 
@@ -144,11 +144,13 @@ class Loop:
             self.show(i)
         yield from self.loose.place(m)
         self.hunt = H.Hunt(m, self, self.r.randrange(1 << 30))
-        me, starts = self.feet(), []
-        for i, ((x0, x1, y0, y1), _) in enumerate(zip(HOMES, self.bodies)):
-            able = [p for p in (m.at[n] for n in m.main_list) if x0 < p[0] < x1 and y0 < p[1] < y1 and (L.place(*p) == L.TUNNELS) == (i >= DEEP) and math.dist(p, me) > 26.]
+        me, starts = self.feet(), {}
+        for i, (part, x0, x1, y0, y1) in STARTS.items():
+            if i not in self.bodies:
+                continue
+            able = [p for p in (m.at[n] for n in m.main_list) if x0 < p[0] < x1 and y0 < p[1] < y1 and (L.place(*p) == part if part else L.place(*p) not in (L.TUNNELS, L.STATION)) and math.dist(p, me) > 26.]
             if able:
-                starts.append(self.r.choice(able))
+                starts[i] = self.r.choice(able)
         self.hunt.release(starts)
         if BO.BODY in self.bodies:
             self.boss = BO.wake_up(self.hunt)

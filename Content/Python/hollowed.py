@@ -200,10 +200,11 @@ class Hunt:
         self.jobs, self.all, self.shut, self.said, self.shaken = SM.Jobs(), [], set(), [], 0.
 
     def release(self, spots):
-        for p in spots:
+        """spots: where they start, in order, or {which body: where}."""
+        for i, p in spots.items() if isinstance(spots, dict) else enumerate(spots):
             n = self.map.nearest(p, main=True)
             if n is not None:
-                self.all.append(Hollowed(len(self.all), self.map.at[n], self.r.randrange(1 << 30)))
+                self.all.append(Hollowed(i, self.map.at[n], self.r.randrange(1 << 30)))
 
     def noise(self, at, carry, by=None):
         """Something made a sound. Each one that could hear it works out where it seemed to come from."""

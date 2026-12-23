@@ -581,9 +581,9 @@ def hollowed(spawn):
     EAL.save_loaded_asset(m)
     man, _, still = mannequins()
     does = moves() if man else ("", "", "")
-    for i in range(7):                                                 # the last is the big one in the church (boss.py)
+    for i in range(10):                                                # number 6 is the big one in the church (boss.py)
         big = 1.42 if i == 6 else 1.
-        look, size = bodies.HOLLOWED[i] if i < 6 else ("Boss", 1.)
+        look, size = bodies.HOLLOWED[i % len(bodies.HOLLOWED)] if i != 6 else ("Boss", 1.)
         who = attempt("A bought body", bodies.body, look)
         a = spawn(unreal.SkeletalMeshActor if who or man else unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Hollowed_%d" % i, "Hollowed")
         shape = [] if not who else ["shape:Hunched"] if i == 6 else ["shape:Gaunt"]   # the real ones stoop, so their heads aren't where the stand-in's is

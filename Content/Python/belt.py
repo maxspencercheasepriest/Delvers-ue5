@@ -5,7 +5,7 @@ import loot
 import quests                                                          # (first, so its things keep their numbers)
 
 #         name, how many you can have, price in the square, what it fetches if you sell it, room if it has to go in your pack, where it turns up
-THINGS = [("Dynamite", 3, 30, 15, .5, loot.WORKS | loot.PIT | loot.TUNNELS), ("Medkit", 1, 35, 18, 1., loot.SHOPS | loot.CATHEDRAL | loot.WORKS), ("Tonic", 2, 15, 7, .25, loot.HOMES | loot.PUB | loot.SHOPS), ("Key", 3, 12, 5, .1, loot.HOMES | loot.PUB | loot.GRAVEYARD | loot.TUNNELS)]
+THINGS = [("Dynamite", 3, 30, 15, .5, loot.WORKS | loot.PIT | loot.TUNNELS), ("Medkit", 1, 35, 18, 1., loot.SHOPS | loot.CATHEDRAL | loot.WORKS | loot.STATION), ("Tonic", 2, 15, 7, .25, loot.HOMES | loot.PUB | loot.SHOPS | loot.STATION), ("Key", 3, 12, 5, .1, loot.HOMES | loot.PUB | loot.GRAVEYARD | loot.TUNNELS | loot.STATION)]
 DYNAMITE, MEDKIT, TONIC, KEY = range(4)
 START = [1, 1, 1, 1]                                                   # so you can try each of them
 MOST, PRICE = [t[1] for t in THINGS], [t[2] for t in THINGS]
