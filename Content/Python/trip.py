@@ -4,6 +4,7 @@ import json
 import math
 import os
 
+import belt
 import guns
 import loot
 import quests
@@ -17,7 +18,7 @@ BANDAGE_COST = 8
 GUN_COSTS = {"Rifle": 0, "Revolver": 0, "Harmonica": 35, "Crank": 60, "Shotgun": 90, "Broomhandle": 120, "Harpoon": 140, "Turret": 190, "Volley": 260}
 CARRIED = 2                                                            # guns you can take down with you
 ISSUE = [n for n in guns.ORDER if not GUN_COSTS[n]]
-START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "quests": [0] * len(quests.QUESTS)}
+START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "belt": belt.START, "quests": [0] * len(quests.QUESTS)}
 
 
 def read(path):
@@ -32,6 +33,8 @@ def read(path):
             kept["guns"] = [n for n in guns.ORDER if n in old["guns"] or n in ISSUE]
         if isinstance(old.get("kit"), list):
             kept["kit"] = [n for n in dict.fromkeys(old["kit"]) if n in kept["guns"]][:CARRIED] or ISSUE[:CARRIED]
+        for i, v in enumerate((old.get("belt") or [])[:len(belt.THINGS)]):
+            kept["belt"][i] = max(0, min(belt.MOST[i], int(v)))
         for i, v in enumerate((old.get("quests") or [])[:len(quests.QUESTS)]):
             kept["quests"][i] = v if v in (0, 1, 2, 3) else 0
     except Exception:
@@ -51,11 +54,18 @@ class Wind:
     RUNS, JUMP, WAIT, REST, MOVING, AGAIN = 9., 14., .8, 7., 11., 30.   # seconds of running; a jump's cost; seconds before it starts coming back; seconds to full, still and walking; how much before you can run again
 
     def __init__(self, left=100.):
-        self.left, self.idle, self.blown = left, 0., False
+        self.left, self.idle, self.blown, self.fresh = left, 0., False, 0.
 
     can = property(lambda self: self.left > 0. and not self.blown)
 
+    def brace(self, seconds):
+        """A tonic: full, and nothing tires you for a while."""
+        self.left, self.blown, self.fresh = 100., False, seconds
+
     def tick(self, dt, running, moving):
+        if self.fresh > 0.:
+            self.fresh, self.left, self.blown = self.fresh - dt, 100., False
+            return
         self.idle = 0. if running else self.idle + dt
         if running:
             self.left = max(0., self.left - 100. / self.RUNS * dt)
@@ -114,10 +124,12 @@ class Trip:
     """Lives as long as you are playing, across maps."""
     def __init__(self, path):
         self.path, self.kept = path, read(path)
+        self.belt = list(self.kept["belt"])
         self.down, self.result, self.health, self.bandages, self.pack = False, None, 100., 0, loot.Pack()
 
     def begin(self, taken):
         self.down, self.result, self.taken, self.health = True, None, list(taken), 100.
+        self.belt = list(self.kept["belt"])
         self.pack, self.bandages = loot.Pack(self.kept["room"]), max(1, min(CARRY, int(self.kept["bandages"])))   # somebody always presses one on you at the lift
 
     def end(self, how):
@@ -129,15 +141,15 @@ class Trip:
         if how == "out":
             paid, sold, renown, met = loot.settle(self.pack.items, self.taken)
             for i in self.pack.items:
-                if i >= quests.FIRST:
+                if quests.FIRST <= i < belt.FIRST:
                     k["quests"][i - quests.FIRST] = quests.FOUND
-            k["money"], k["renown"], k["bandages"], k["out"] = k["money"] + paid + sold, k["renown"] + renown, self.bandages, k["out"] + 1
+            k["money"], k["renown"], k["bandages"], k["belt"], k["out"] = k["money"] + paid + sold, k["renown"] + renown, self.bandages, list(self.belt), k["out"] + 1
         else:                                                          # everything you carried stays down there, the pack itself too
             paid = sold = 0
             met = []
             k["guns"] = [n for n in k["guns"] if n in ISSUE or n not in k["kit"]]
             k["kit"] = [n for n in k["kit"] if n in ISSUE] or ISSUE[:CARRIED]
-            k["room"], k["bandages"], k["lost"] = START["room"], 0, k["lost"] + 1
+            k["room"], k["bandages"], k["belt"], k["lost"] = START["room"], 0, [0] * len(belt.THINGS), k["lost"] + 1
         self.result = {"how": how, "paid": paid, "sold": sold, "met": met, "rows": self.pack.rows(), "items": list(self.pack.items), "taken": self.taken}
         write(self.path, k)
         return self.result
@@ -145,6 +157,23 @@ class Trip:
     def heal(self):
         self.bandages -= 1
         self.health = min(100., self.health + HEAL)
+
+    def mend(self):
+        """The medkit: good as new."""
+        self.belt[belt.MEDKIT] -= 1
+        self.health = 100.
+
+    def buy_belt(self, i):
+        """Returns bought, poor or full."""
+        k = self.kept
+        if k["belt"][i] >= belt.MOST[i]:
+            return "full"
+        if k["money"] < belt.PRICE[i]:
+            return "poor"
+        k["money"] -= belt.PRICE[i]
+        k["belt"][i] += 1
+        write(self.path, k)
+        return "bought"
 
     def bigger(self):
         """The next size of pack: (room, cost), or None."""

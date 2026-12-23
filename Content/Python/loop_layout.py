@@ -1,5 +1,6 @@
 """Where the pack, the things you find and the prompts go on the screen, and every line of text they can show. Plain numbers and words, no Unreal.
 Art/loop_art.py draws each list as one picture with a row for each line; the game shows the row it wants. The cards are in the style of hud_layout.py."""
+import belt
 import loot
 import quests
 
@@ -9,14 +10,16 @@ PROMPTS = ["E   Search the " + k for k in loot.KINDS + [loot.LEFT]] + [
     "E   Ring for the lift", "The lift is coming. So is everything that heard it", "The lift is here. Get in", "The lift went up without you",
     "E   Signal the barge", "The barge is making ready. Everything heard that", "The barge is ready. Stand by it", "The barge went without you",
     "Bandaging", "You have no bandages", "H   Bandage yourself", "You are not hurt",
-    "E   Buy a bandage, 8s", "E   Buy a bigger pack, 40s", "E   Buy the biggest pack, 110s", "You can't afford that", "Bought", "You can't carry any more bandages", "They have nothing bigger than your pack",
+    "You can't afford that", "Bought", "You can't carry any more of those", "They have nothing bigger than your pack",
+    "E   See what the apothecary has", "E   See what the outfitter has", "You have no dynamite", "Not up here", "You have no tonic", "Save it for the Delve", "You won't tire for half a minute", "You are too tired",
+    "The river put it out", "You have no medkit", "Using the medkit", "It's locked, and you have no key", "Unlocking it",
     "E   Look at the guns", "Bought. Choose what you carry under Loadout in the menu, M", "You already have one", "Nothing more to ask of you just now", "People here have work for you. Follow the red mark"] \
-    + ["E   Talk to " + p[0] for p in quests.PEOPLE] + ["E   Take it: " + q.thing.lower().replace("nell", "Nell").replace("voss", "Voss").replace("francis", "Francis") for q in quests.QUESTS]
+    + ["E   Unlock the " + k for k in belt.LOCKED] + ["E   Talk to " + p[0] for p in quests.PEOPLE] + ["E   Take it: " + q.thing.lower().replace("nell", "Nell").replace("voss", "Voss").replace("francis", "Francis") for q in quests.QUESTS]
 TALK = [p for p in PROMPTS if p.startswith("E   Talk to")]
 TAKE = [p for p in PROMPTS if p.startswith("E   Take it")]
 WELCOME = "People here have work for you. Follow the red mark"
-TITLES = ["Your pack", "You got out alive", "You died down there", "You drowned", "Crowther & Vale"] + [p[0] for p in quests.PEOPLE]
-SUBS = ["Press a number to leave one behind", "Handed over what was asked for and sold the rest", "Everything you were carrying is still down there", "Worth about", "Paid you", "Lost", "E   Carry on", "Gunsmiths. Press a number to buy", "E   Say you'll look for it", "E   Hand it over", "E   Leave"]
+TITLES = ["Your pack", "You got out alive", "You died down there", "You drowned", "Crowther & Vale"] + [p[0] for p in quests.PEOPLE] + ["The apothecary", "The outfitter", "Journal"]
+SUBS = ["Press a number to leave one behind", "Handed over what was asked for and sold the rest", "Everything you were carrying is still down there", "Worth about", "Paid you", "Lost", "E   Carry on", "Gunsmiths. Press a number to buy", "E   Say you'll look for it", "E   Hand it over", "E   Leave", "Press a number to buy", "J   Put it away", "What you have been asked for"]
 WANTS = loot.WANTS
 row = lambda i, n: (0., i / float(n), 1., 1. / n)                      # the slice of a picture that shows line i of n
 ROWS, FOUND = 9, 3
@@ -51,6 +54,18 @@ CARDS += [("Mark",       "Mark",     (0, 1),   (0., -.084),    (.026, .026), 2),
           ("Plain",      "Plain",    (0, 0),   (0., .020),     (.900, .760), 10),   # somebody talking, or a shop
           ("Talk",       "Talk_0",   (0, 0),   (0., .020),     (.780, .420), 12)] \
     + [("Ware%d" % i,    "Wares",    (0, 0),   (.020, _y(i)),  (.780, .036), 12) for i in range(ROWS)]
+SHELF = ["Knife", "Journal"]                                          # always yours
+BELT = ["Dynamite", "Medkit", "Tonic", "Key"]
+CARDS += [(n, n, (-1, -1), (.842 + .092 * i, .098), (.084, .092), 0) for i, n in enumerate(BELT + SHELF)] \
+    + [("BeltN%d" % i, "Digits", (-1, -1), (.866 + .092 * i, .076), (.021, .034), 2) for i in range(len(BELT))] \
+    + [("Note%d" % i, "Notes", (0, 0), (.0, _y(i)), (.820, .036), 12) for i in range(ROWS)]
+#       the shelves up top, after the gunsmith's in the same picture: (name, what it does, price or None)
+GOODS = [("Bandage", "Stops the worst of it", 8), ("Medkit", "Good as new, if you can sit still for it", belt.PRICE[belt.MEDKIT]), ("Tonic", "Run for half a minute and never tire", belt.PRICE[belt.TONIC]),
+         ("Bigger pack", "Room for 16", 40), ("Biggest pack", "Room for 20", 110), ("Pack", "They have nothing bigger than yours", None), ("Dynamite", "Light it, throw it, get away from it", belt.PRICE[belt.DYNAMITE]), ("Key", "Opens one lock. Best things are behind locks", belt.PRICE[belt.KEY])]
+#       the journal: three lines for each quest (looking, got it on you, got it home), two for each noticeboard request, and one for nothing
+NOTES = [n for q in quests.QUESTS for n in ((q.thing, q.place), (q.thing, "In your pack. Get it out"), (q.thing, "Take it to " + quests.PEOPLE[q.who][0]))] \
+    + [n for w, p in zip(WANTS, ("Homes", "The canal, the pit, The Works", "Homes, pubs, shops", "The Works, the pit")) for n in ((w, p), (w, "In your pack. Get out with it"))] \
+    + [("Nothing yet", "People in the square have work for you")]
 NAMES = {c[0] for c in CARDS}
 
 

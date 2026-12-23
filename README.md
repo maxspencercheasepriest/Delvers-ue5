@@ -10,12 +10,17 @@ You only need Unreal. No Visual Studio, nothing to compile.
 ### A trip down
 - Something hunts you by sound and sight. Creep, keep out of the light, or shoot it. Running, searching and shooting are all heard.
 - Hold E to search homes, crates and the dead. Hold Tab to see your pack, and press a number to leave something behind. H uses a bandage.
+- V is your knife. It is quiet, and it kills a Hollowed that hasn't noticed you in one go. One that has only gets cut.
+- 3 lights a stick of dynamite and throws it. It goes off after about three seconds, hurts you too, and everything for a long way hears it. The river puts it out.
+- 4 is the medkit: all your health back, but you have to go without running for five and a half seconds. 5 is a tonic: you don't tire for half a minute.
+- Some cupboards and chests are locked, with better things inside. A key opens one (hold E) and is used up. At least two keys are lying about on every trip.
+- J opens your journal: what you have been asked for, and where to look or who to take it to.
 - Running and jumping use stamina, the thin gold bar under your health.
 - To get out, press E at the lift or at the barge near the Minster, stay alive for 25 seconds until it comes, then get in.
-- Get out and you are paid for what you carried, more for anything asked for on the noticeboard. Die and you lose it, along with your bandages and any bigger pack.
+- Get out and you are paid for what you carried, more for anything asked for on the noticeboard. Die and you lose it, along with your bandages, what was on your belt and any bigger pack.
 - People in the square want things fetched. A red mark on the compass points at whoever has something to say: press E to hear them out and E again to agree. What they want is hidden somewhere in the part of the Delve they name, and the red mark shows it once you are within 45 m. Carry it out and take it back to them.
 - You take two guns down, picked under Loadout in the menu. You start with the rifle and the constable's revolver; the rest are sold at Crowther & Vale in the square (press E at the counter). Die and a gun you bought and took with you is gone.
-- Up top, press E at the apothecary's counter for bandages and at the outfitter's for a bigger pack. Your money is kept in `Saved/Delver.json`; delete that file to start again.
+- Up top, press E at the apothecary's counter for bandages, medkits and tonics, and at the outfitter's for dynamite, keys and a bigger pack. Your money is kept in `Saved/Delver.json`; delete that file to start again.
 
 If it goes wrong, the message says what to send. More detail is in `Docs/Vertical-slice.md`.
 

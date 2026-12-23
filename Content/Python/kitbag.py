@@ -1,0 +1,198 @@
+"""The knife, dynamite, medkit, tonic, keys and journal while you play in the editor. The rules are in belt.py; build_lantern_row.py puts the
+pieces in each level, hidden and tagged Bag. If any of it fails, loop.py carries on without it."""
+import math
+
+import unreal
+
+import belt as B
+import water
+
+S, V, R, ML = unreal.GameplayStatics, unreal.Vector, unreal.Rotator, unreal.MathLibrary
+SMOKE, THROWN, LASTS = 6, 3, 2.6                                       # puffs in a blast, how many sticks can be in the air, seconds the smoke hangs
+
+
+class Bag:
+    def __init__(self, loop):
+        self.loop, self.held, self.trip = loop, loop.held, loop.trip
+        self.parts = {str(a.get_editor_property("tags")[1]): a for a in S.get_all_actors_with_tag(loop.world, "Bag")}
+        self.shown, self.doing, self.t, self.wait, self.did, self.sticks, self.boom, self.ink = {}, None, 0., 0., False, [], None, {}
+        cam, snap, keep = self.held.cam, unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.KEEP_WORLD
+        for n, a in self.parts.items():
+            a.set_actor_enable_collision(False)
+            a.set_actor_hidden_in_game(True)
+            if n == "Hand":
+                a.attach_to_actor(cam, "None", snap, snap, keep, False)
+            elif n in ("Knife", "Dynamite"):
+                a.attach_to_actor(self.parts["Hand"], "None", snap, snap, keep, False)
+                self.put(n, B.GRIP[n], 1. / self.held.sizes)
+            elif n.startswith("Puff"):
+                m = a.static_mesh_component
+                self.ink[n] = m.create_dynamic_material_instance(0, m.get_material(0), "None")
+
+    def show(self, name, on):
+        if self.shown.get(name, False) != on and name in self.parts:
+            self.shown[name] = on
+            self.parts[name].set_actor_hidden_in_game(not on)
+
+    def put(self, name, q, k=1.):
+        a = self.parts[name]
+        a.set_actor_relative_location(V(*[float(v) * k for v in q[:3]]), False, True)
+        a.set_actor_relative_rotation(R(roll=float(q[5]), pitch=float(q[3]), yaw=float(q[4])), False, True)
+
+    # ---- every frame
+    def tick(self, dt, down, yaw):
+        l = self.loop
+        hit = lambda n, k: l.pressed(n, down(k))
+        knife, sticks, tonic = hit("knife", "V"), hit("stick", "Three"), hit("tonic", "Five")
+        if len(self.held.order) > 2:                                   # more than two guns on the number keys (only when testing)
+            sticks = tonic = False
+        self.wait = max(0., self.wait - dt)
+        free = not self.doing and not l.swimming and not l.open and l.page is None and not l.binding and self.wait <= 0.
+        if knife and free:
+            if l.wind.left < B.STAB_WIND:
+                l.say("You are too tired")
+            else:
+                l.wind.left -= B.STAB_WIND
+                l.wind.idle = 0.
+                self.begin("Knife")
+        elif sticks and free:
+            if not l.under:
+                l.say("Not up here")
+            elif not self.trip.belt[B.DYNAMITE]:
+                l.say("You have no dynamite")
+            elif len(self.sticks) < THROWN:
+                self.trip.belt[B.DYNAMITE] -= 1
+                self.begin("Dynamite")
+                l.play("Fuse", .6)
+        elif tonic and free:
+            if not l.under:
+                l.say("Save it for the Delve")
+            elif not self.trip.belt[B.TONIC]:
+                l.say("You have no tonic")
+            else:
+                self.trip.belt[B.TONIC] -= 1
+                l.wind.brace(B.TONIC_TIME)
+                l.play("Drink", .8)
+                l.say("You won't tire for half a minute", 3.)
+        if self.doing:
+            self.hand(dt, yaw)
+        self.held.full = bool(self.doing)
+        self.fly(dt)
+        self.smoke(dt)
+
+    def begin(self, what):
+        self.doing, self.t, self.did = what, 0., False
+        self.show("Hand", True)
+        self.show(what, True)
+        if what == "Knife":
+            self.loop.play("Stab", .6)
+
+    def hand(self, dt, yaw):
+        l, name = self.loop, self.doing
+        self.t += dt
+        self.put("Hand", B.moved(name, self.t))
+        if not self.did and self.t >= B.MOVES[name]["hits"]:
+            self.did = True
+            if name == "Knife":
+                if l.hunt:
+                    l.hunt.noise(l.feet(), 3.)
+                    got = B.stab(l.hunt.all, l.feet(), math.radians(yaw))
+                    if got:
+                        l.hunt.hurt(*got)
+                        l.play("Hit_Soft", .9)
+            else:
+                self.show(name, False)
+                self.throw()
+        if self.t >= B.MOVES[name]["time"]:
+            self.show("Hand", False)
+            self.show(name, False)
+            self.doing, self.wait = None, .25
+
+    def throw(self):
+        at, f, s, u = self.held.camera()
+        at = at + f * 45. + s * 12.
+        used = {i for i, _ in self.sticks}
+        i = next(i for i in range(THROWN) if i not in used)
+        self.sticks.append((i, B.Stick((at.x / 100., at.y / 100., at.z / 100.), (f.x, f.y, f.z))))
+        self.show("Stick%d" % i, True)
+
+    def fly(self, dt):
+        l, left = self.loop, []
+        def hit(a, b):
+            h = l.line_to(a, b)
+            return h and ((h[5].x / 100., h[5].y / 100., h[5].z / 100.), (h[7].x, h[7].y, h[7].z))
+        for i, q in self.sticks:
+            n, was = "Stick%d" % i, q.at
+            said = q.tick(dt, hit, lambda a, b: water.struck(self.held.level, a, b) is not None)
+            if said in ("bang", "out"):
+                self.show(n, False)
+                if said == "bang":
+                    self.bang(q.at)
+                else:
+                    self.held.splash_at(was, (0., 0., 1.))
+                    l.play_at("Hit_Water", was, 1.)
+                    l.say("The river put it out")
+                continue
+            left.append((i, q))
+            if said == "knock":
+                l.play_at("Search_1", q.at, .7, 1.3)
+                if l.hunt:
+                    l.hunt.noise(q.at, 12.)
+            if n in self.parts:
+                self.parts[n].set_actor_location_and_rotation(V(*[c * 100. for c in q.at]), R(roll=0., pitch=float(q.turn % 360.), yaw=float(40 * i)), False, True)
+        self.sticks = left
+        self.show("Spark", bool(left))
+        if left and "Spark" in self.parts:                             # the fuse lights up what is round it
+            x, y, z = left[0][1].at
+            self.parts["Spark"].set_actor_location(V(x * 100., y * 100., z * 100. + 14.), False, True)
+
+    def bang(self, at):
+        l, up = self.loop, (at[0], at[1], at[2] + .35)
+        me = l.feet()
+        l.play_at("Blast", at, 1.6)
+        l.play("Blast", max(.15, 1. - math.dist(at, me) / 60.))
+        middle = lambda p: (p[0], p[1], p[2] + 1.)
+        if l.hunt:
+            l.hunt.noise(at, B.LOUD)
+            for h in l.hunt.all:
+                much = B.blast(at, middle(h.at), l.sees(up, middle(h.at))) if h.alive else 0.
+                if much:
+                    l.hunt.hurt(h, much)
+        yours = B.YOURS * B.blast(at, middle(me), l.sees(up, middle(me)))
+        if yours > 1.:
+            l.trip.health = max(0., l.trip.health - yours)
+            l.hurt, l.binding = 1., 0.
+        self.held.push += max(0., 9. - math.dist(at, me) * .4)
+        self.boom = [at, 0.]
+        for n in ["Puff%d" % i for i in range(SMOKE)] + ["Glare", "BlastLight"]:
+            self.show(n, True)
+        for n, high in (("Glare", 60.), ("BlastLight", 120.)):
+            if n in self.parts:
+                self.parts[n].set_actor_location(V(at[0] * 100., at[1] * 100., at[2] * 100. + high), False, True)
+
+    def smoke(self, dt):
+        if not self.boom:
+            return
+        self.boom[1] += dt
+        (x, y, z), t = self.boom
+        self.show("BlastLight", t < .12)
+        self.show("Glare", t < .10)
+        _, f, _, _ = self.held.camera()
+        flat, size = ML.make_rot_from_x(f), self.held.sizes
+        if t < .10 and "Glare" in self.parts:
+            a = self.parts["Glare"]
+            a.set_actor_location_and_rotation(V(x * 100., y * 100., z * 100. + 60.), flat, False, True)
+            a.set_actor_scale3d(V(1., 4. * size, 4. * size))
+        k = t / LASTS
+        for i in range(SMOKE):
+            n = "Puff%d" % i
+            if k >= 1. or n not in self.ink:
+                self.show(n, False)
+                continue
+            out, a = 1.9 * (1. - math.exp(-t * 5.)) * (.55 + .15 * (i % 3)), i * 2 * math.pi / SMOKE
+            wide = (1.1 + 2.6 * (1. - math.exp(-t * 4.)) + .5 * k) * size
+            self.parts[n].set_actor_location_and_rotation(V((x + out * math.cos(a)) * 100., (y + out * math.sin(a)) * 100., (z + .5 + .35 * (i % 2) + 1.4 * k) * 100.), flat, False, True)
+            self.parts[n].set_actor_scale3d(V(1., wide, wide))
+            self.ink[n].set_scalar_parameter_value("Strength", .75 * (1. - k) ** 1.5)
+        if k >= 1.:
+            self.boom = None

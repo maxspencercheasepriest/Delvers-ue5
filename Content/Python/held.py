@@ -215,7 +215,7 @@ class Held:
         before = self.droop()
         aiming = down("RightMouseButton") and self.load is None and self.up > .5 and self.want == self.name
         ease = lambda v, on, t: max(0., min(1., v + (dt if on else -dt) / t))
-        away = self.switch(down) or self.wet
+        away = self.switch(down) or self.wet or self.full
         if away:
             self.clip = None                                           # leaves off loading; what was already in stays in
             self.up = max(0., self.up - dt / G.STOW)
@@ -631,4 +631,4 @@ class Held:
                 for k, v in zip(("Left", "Top", "Wide", "High"), cell):
                     self.ink[n].set_scalar_parameter_value(k, float(v))
 
-    exit, extra, hits, targets, bangs, sorting = None, None, None, (), [], False   # extra and hits belong to loop.py: what its cards show, and who to tell when a bullet goes into something
+    exit, extra, hits, targets, bangs, sorting, full = None, None, None, (), [], False, False   # extra and hits belong to loop.py: what its cards show, and who to tell when a bullet goes into something

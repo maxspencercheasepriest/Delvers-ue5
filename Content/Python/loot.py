@@ -62,6 +62,7 @@ def pick(where, r):
 class Spot:
     """Somewhere to search."""
     def __init__(self, kind, at, where, seconds, loud, inside):
+        self.locked = False                                            # belt.py locks some
         self.kind, self.at, self.where, self.seconds, self.loud, self.inside, self.done = kind, at, where, seconds, loud, inside, False
 
 

@@ -2,7 +2,7 @@
   python3 Art/loop_art.py [FONT FOLDER]        overlay() lays them over a picture as the game would"""
 import math, os, random, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
-import hud_art as A, hud_layout as HL, loop_layout as LL, guns as G, quests as Q, trip as T
+import hud_art as A, hud_layout as HL, loop_layout as LL, guns as G, quests as Q, trip as T, belt as B_
 if len(sys.argv) > 1 and __name__ == "__main__": A.FONT = os.path.join(sys.argv[1], "CrimsonText-")
 S, SS, F, BONE, DIM, GOLD, RED = A.S, A.SS, A.F, A.BONE, A.DIM, A.GOLD, A.RED
 def size(pic): return next(c[4] for c in LL.CARDS if c[1] == pic)
@@ -51,7 +51,13 @@ def people():
             for j, (a, b) in enumerate((("What", q.thing), ("Where", q.place), ("Room", "%g in your pack" % q.room), ("Pays", f"{q.pays}s")) if k < 2 else (("Pays", f"{q.pays}s"),)): y = h * (k + 1) - 48 * (4 if k < 2 else 1) + 48 * j - 6; s.text(40, y, a, F(33), DIM, "lm"); s.text(170, y, b, g, GOLD, "lm")
         s.save(f"Talk_{i}", False)
     def ware(s, w, y, q): n, mine = q; s.text(14, y, G.GUNS[n]["label"], F(31, "SemiBold"), DIM if mine else BONE, "lm"); s.text(400, y, G.BLURBS[n], F(28), DIM, "lm"); s.text(w - 14, y, "Yours" if mine else f"{T.GUN_COSTS[n]}s", F(30, "SemiBold"), DIM if mine else GOLD, "rm")
-    rows("Wares", [(n, m) for n in G.ORDER for m in (0, 1)], ware)
+    def good(s, w, y, q):
+        if type(q[1]) is int: return ware(s, w, y, q)
+        n, what, price = q; s.text(14, y, n, F(31, "SemiBold"), BONE if price else DIM, "lm"); s.text(400, y, what, F(28), DIM, "lm"); price and s.text(w - 14, y, f"{price}s", F(30, "SemiBold"), GOLD, "rm")
+    rows("Wares", [(n, m) for n in G.ORDER for m in (0, 1)] + LL.GOODS, good)
+    rows("Notes", LL.NOTES, lambda s, w, y, q: (s.text(20, y, q[0], F(31, "SemiBold"), BONE, "lm"), s.text(w - 20, y, q[1], F(29), GOLD, "rm")))
+    for n, art, key in (("Dynamite", "Dynamite", "3"), ("Medkit", "Medkit", "4"), ("Tonic", "Tonic", "5"), ("Key", "Keys", ""), ("Knife", "Knife", "V"), ("Journal", "Journal", "J")):
+        w, h = (round(v * S) for v in size(n)); s = A.Sheet(w, h); s.poly(A.notched(5, 5, w - 5, h - 5, 8), (9, 8, 8, 195), DIM, 2); s.art(art, (16, 18, w - 16, h - 16) if n in LL.SHELF else (18, 20, w - 18, h - 30), bright=1.15); s.text(15, 21, key, F(23, "SemiBold"), BONE); s.save(n)
     w, h = (round(v * S) for v in size("Mark")); s = A.Sheet(w, h); c = w / 2; s.poly([(c, 3), (w - 3, c), (c, h - 3), (3, c)], A.RED + (255,), BONE, 2.5); s.save("Mark")
 def overlay(path, loop, save, faint=0.):
     """loop: anything with loop.Loop's card()."""

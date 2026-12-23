@@ -7,6 +7,7 @@ import random
 
 import unreal
 
+import belt as B
 import guns as G
 import hollowed as H
 import hud_layout as HL
@@ -22,7 +23,7 @@ MENU = os.path.join(ROOT, "Saved", "Menu.json")
 UNDER = "LanternRow"
 LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "Crank": 75., "Shotgun": 85., "Turret": 90., "Rifle": 95., "Volley": 120.}   # how far each gun is heard, m
 SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun": (3.4, -12.2, .14)}}   # the counters at the apothecary and the outfitter
-SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant")
+SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water")
 DYING = 3.
 #         where they start: (least x, most x, least y, most y) in m. One in the street, one in The Works, one in the close, one in the Minster
 HOMES = ((12., 46., -14., 14.), (-58., -14., -16., 16.), (47., 80., -30., 26.), (90., 134., -18., 24.))
@@ -75,6 +76,13 @@ class Loop:
             t = [str(q) for q in a.get_editor_property("tags")]
             self.bodies[int(t[1][8:])] = (a, [unreal.load_asset(q) if q.startswith("/") else None for q in t[3:6]])
         held.extra, held.hits, held.bangs, held.sorting = self.card, self.bullet, [], False
+        self.mending, self.notes, self.bag = False, [], None           # mending: it is the medkit, not a bandage
+        try:
+            import kitbag
+            self.bag = kitbag.Bag(self)
+        except Exception as why:
+            unreal.log_error("The knife and the dynamite can't be used: %s" % why)
+        held.full = False
         held.health = 100
         held.carry(trip.kept["kit"])
         if self.under:
@@ -99,6 +107,7 @@ class Loop:
         yield
         self.spots = L.spots(os.path.join(ROOT, "Art", "lantern_row.tsv"), m)
         L.fill(self.spots, self.trip.taken, self.r)
+        B.scatter(self.spots, self.r)
         yield
         self.goods = yield from Q.hide(m, self.trip.kept["quests"], self.r)
         for i, at in self.goods.items():
@@ -183,10 +192,20 @@ class Loop:
             self.play("Pant", .5, self.r.uniform(.95, 1.05))
             if self.hunt:
                 self.hunt.noise(self.feet(), 9.)
+        if self.pressed("journal", down("J")) and not self.open and (self.page is None or self.page == "journal"):
+            self.page = None if self.page else "journal"
+            self.play("Take", .4, 1.3)
+        if self.page == "journal":
+            if tap or sprint:
+                self.page, tap, use = None, False, False
+            self.notes = self.jotted()
+        if self.bag and self.dying <= 0.:
+            self.bag.tick(dt, down, yaw)
         if not self.under:
             if self.held.order != t.kept["kit"]:                       # you changed it in the menu
                 self.held.carry(t.kept["kit"])
-            self.square(tap, down)
+            if self.page != "journal":
+                self.square(tap, down)
             self.tint()
             return None
         if self.reading:
@@ -199,7 +218,7 @@ class Loop:
         out = self.leave(dt, tap)
         if out:
             return out
-        self.bind(dt, heal, sprint)
+        self.bind(dt, heal, sprint, self.pressed("mend", down("Four")) and len(self.held.order) < 3 and not self.open)
         if not self.grab(tap):
             self.rummage(dt, use and not self.binding)
         if self.hunt:
@@ -348,23 +367,27 @@ class Loop:
                 self.play_at("Bell", w.at, 1., .8)
         return None
 
-    def bind(self, dt, heal, sprint):
+    def bind(self, dt, heal, sprint, mend):
         t = self.trip
-        if heal and not self.binding:
+        if (heal or mend) and not self.binding:
+            self.mending = mend
             if t.health >= 100.:
                 self.say("You are not hurt")
-            elif not t.bandages:
+            elif mend and not t.belt[B.MEDKIT]:
+                self.say("You have no medkit")
+            elif not mend and not t.bandages:
                 self.say("You have no bandages")
             else:
                 self.binding = .001
                 self.play("Bandage", .7)
         if self.binding:
             self.binding = 0. if sprint or self.swimming else self.binding + dt
-            self.bar = self.binding / T.HEAL_TIME
-            self.say("Bandaging", .1)
-            if self.binding >= T.HEAL_TIME:
+            takes = B.MEDKIT_TIME if self.mending else T.HEAL_TIME
+            self.bar = self.binding / takes
+            self.say("Using the medkit" if self.mending else "Bandaging", .1)
+            if self.binding >= takes:
                 self.binding = 0.
-                t.heal()
+                t.mend() if self.mending else t.heal()
         elif t.health < 60. and t.bandages and not self.said:
             self.say("H   Bandage yourself", .05)
 
@@ -387,6 +410,9 @@ class Loop:
         if s is not self.spot:
             self.spot, self.search = s, 0.
         if not s:
+            return
+        if s.locked:
+            self.unlock(s, dt, use)
             return
         if not use:
             self.search = 0.
@@ -413,6 +439,8 @@ class Loop:
         for i in sorted(s.inside, key=lambda i: -L.WORTH[i]):
             if i == L.BANDAGE and self.trip.bandages < T.CARRY:        # one you can use goes in your pocket
                 self.trip.bandages += 1
+            elif i >= B.FIRST and self.trip.belt[i - B.FIRST] < B.MOST[i - B.FIRST]:
+                self.trip.belt[i - B.FIRST] += 1
             elif not self.trip.pack.add(i):
                 continue
             s.inside.remove(i)
@@ -423,6 +451,41 @@ class Loop:
         s.done = not s.inside
         if s.inside:
             self.say("Your pack is full. Hold Tab and press a number to leave something", 5.)
+
+    def unlock(self, s, dt, use):
+        """The best things are locked away. A key opens one lock and stays in it."""
+        if not self.trip.belt[B.KEY]:
+            if not self.said or self.line == LL.PROMPTS[len(L.KINDS) + 1]:
+                self.say("It's locked, and you have no key", .05)
+            return
+        if not use:
+            self.search = 0.
+            if not self.said or self.line == LL.PROMPTS[len(L.KINDS) + 1]:
+                self.say("E   Unlock the " + s.kind, .05)
+            return
+        if self.search < 0.:
+            return
+        self.search += dt
+        self.bar = min(1., self.search / B.LOCK_TIME)
+        self.say("Unlocking it", .1)
+        if self.search >= B.LOCK_TIME:
+            self.trip.belt[B.KEY] -= 1
+            s.locked, self.search = False, -1.                         # let go of E, then search it
+            self.play("Unlock", .8)
+            if self.hunt:
+                self.hunt.noise(s.at, B.LOCK_LOUD)
+
+    def jotted(self):
+        """What the journal says: which lines of loop_layout.NOTES."""
+        k, pack, out = self.trip.kept["quests"], self.trip.pack.items if self.under else [], []
+        for i, state in enumerate(k):
+            if state in (Q.ASKED, Q.FOUND):
+                out.append(3 * i + (2 if state == Q.FOUND else 1 if Q.FIRST + i in pack else 0))
+        for i, on in enumerate(self.trip.taken if self.under else taken()):
+            if on:
+                item, many = L.REQUESTS[i][:2]
+                out.append(3 * len(Q.QUESTS) + 2 * i + (pack.count(item) >= many))
+        return out[:LL.ROWS] or [len(LL.NOTES) - 1]
 
     def sort(self, down):
         """Tab and a number puts one of something down where you stand."""
@@ -478,9 +541,9 @@ class Loop:
             x, y, _ = Q.PEOPLE[i][1]
             a.set_actor_location_and_rotation(V(x * 100., y * 100., 225. + 5. * math.sin(self.clock * 2.)), ML.make_rot_from_xz(V(x * 100. - eye.x, y * 100. - eye.y, 0.), V(0., 0., 1.)), False, True)
         if self.page is not None:
-            if who != self.person or self.person is None and self.counter() != "gun":
+            if who != self.person or self.person is None and self.counter() != self.page:
                 self.page = None                                       # you walked off
-            elif self.page == "guns":
+            elif self.page in SHOPS["Surface"]:
                 self.buy(down)
                 if tap:
                     self.page = None
@@ -505,18 +568,23 @@ class Loop:
                 self.page = i
             elif not self.said or self.line == LL.WELCOME:
                 self.say(LL.TALK[who], .05)
-        elif tap and self.counter() == "gun":
-            self.page = "guns"
+        elif tap and self.counter():
+            self.page = self.counter()
             for k in NUMBERS:                                          # a number already held down doesn't buy anything
                 self.was["buy" + k] = True
-        elif tap:
-            self.shop()
         self.held.sorting = self.page is not None or bool(t.result)
 
     def buy(self, down):
-        for k, n in zip(NUMBERS, G.ORDER):
+        t = self.trip
+        for k, n in zip(NUMBERS, G.ORDER if self.page == "gun" else self.shelf()):
             if self.pressed("buy" + k, down(k)):
-                said = self.trip.buy_gun(n)
+                if self.page != "gun":
+                    said = t.buy("bandage") if n == 0 else t.buy("pack") if n in (3, 4, 5) else t.buy_belt({1: B.MEDKIT, 2: B.TONIC, 6: B.DYNAMITE, 7: B.KEY}[n])
+                    if said == "bought":
+                        self.play("Coins", .8)
+                    self.say({"bought": "Bought", "poor": "You can't afford that", "full": "They have nothing bigger than your pack" if n == 5 else "You can't carry any more of those"}[said], 2.5)
+                    continue
+                said = t.buy_gun(n)
                 if said == "bought":
                     self.play("Coins", .8)
                 self.say({"bought": "Bought. Choose what you carry under Loadout in the menu, M", "poor": "You can't afford that", "full": "You already have one"}[said], 3.)
@@ -532,14 +600,12 @@ class Loop:
             at = [p for later, p in says if later == min(s[0] for s in says)]   # whoever you owe something comes first
         return min(at, key=lambda p: math.dist(p, me)) if at else None
 
-    def shop(self):
-        at = self.counter()
-        if not at:
-            return
-        said = self.trip.buy(at)
-        if said == "bought":
-            self.play("Coins", .8)
-        self.say({"bought": "Bought", "poor": "You can't afford that", "full": "You can't carry any more bandages" if at == "bandage" else "They have nothing bigger than your pack"}[said], 2.5)
+    def shelf(self):
+        """What the apothecary or the outfitter has out, as lines of loop_layout.GOODS."""
+        if self.page == "bandage":
+            return [0, 1, 2]
+        bigger = self.trip.bigger()
+        return [5 if not bigger else 3 if bigger[1] == 40 else 4, 6, 7]
 
     def counter(self):
         me = self.feet()
@@ -560,13 +626,8 @@ class Loop:
             ink.set_scalar_parameter_value("Faint", float(self.red))
         if not self.under and (not self.said or self.line == LL.WELCOME and self.counter()) and not self.trip.result and self.page is None:
             at = self.counter()
-            if at == "bandage":
-                self.say("E   Buy a bandage, 8s", .05)
-            elif at == "gun":
-                self.say("E   Look at the guns", .05)
-            elif at:
-                bigger = self.trip.bigger()
-                self.say("They have nothing bigger than your pack" if not bigger else "E   Buy a bigger pack, 40s" if bigger[1] == 40 else "E   Buy the biggest pack, 110s", .05)
+            if at:
+                self.say({"gun": "E   Look at the guns", "bandage": "E   See what the apothecary has", "pack": "E   See what the outfitter has"}[at], .05)
         self.count()
 
     def count(self):
@@ -590,7 +651,7 @@ class Loop:
                 k = max(.001, self.wind.left / 100.)
                 size, shift = (.270 * k, .006), (-.135 * (1. - k), 0.)
         elif n == "Prompt":
-            on = self.said > 0. and self.line in LL.PROMPTS and not self.open and (self.page is None or self.page == "guns")
+            on = self.said > 0. and self.line in LL.PROMPTS and not self.open and (self.page is None or self.page in SHOPS["Surface"])
             cell = LL.row(LL.PROMPTS.index(self.line), len(LL.PROMPTS)) if on else cell
         elif n in ("Bar", "BarBack"):
             on = self.bar is not None and not self.open
@@ -608,13 +669,15 @@ class Loop:
             if on:
                 shift = (HL.exit_mark(self.pc.get_control_rotation().yaw, at[0] - me[0], at[1] - me[1]), 0.)
         elif self.page is not None and not self.open and n in ("Plain", "Title", "Sub", "Foot", "Talk") + PAGE:
-            guns, on = self.page == "guns", True
+            shop, notes, on = self.page in SHOPS["Surface"], self.page == "journal", True
+            guns = shop or notes
+            lines = [] if not shop else [2 * j + (n in t.kept["guns"]) for j, n in enumerate(G.ORDER)] if self.page == "gun" else [2 * len(G.ORDER) + j for j in self.shelf()]
             if n == "Title":
-                cell = LL.row(4 if guns else 5 + self.person, len(LL.TITLES))
+                cell = LL.row({"gun": 4, "bandage": 5 + len(Q.PEOPLE), "pack": 6 + len(Q.PEOPLE), "journal": 7 + len(Q.PEOPLE)}[self.page] if guns else 5 + self.person, len(LL.TITLES))
             elif n == "Sub":
-                on, cell = guns, LL.row(7, len(LL.SUBS))
+                on, cell = guns, LL.row(13 if notes else 7 if self.page == "gun" else 11, len(LL.SUBS))
             elif n == "Foot":
-                cell = LL.row(10 if guns else (8, 6, 9)[min(2, t.kept["quests"][self.page])], len(LL.SUBS))
+                cell = LL.row(12 if notes else 10 if guns else (8, 6, 9)[min(2, t.kept["quests"][self.page])], len(LL.SUBS))
             elif n == "Talk":
                 on = not guns
                 if on:
@@ -623,8 +686,15 @@ class Loop:
                         self.face = self.page
                         self.held.ink["Talk"].set_texture_parameter_value("Picture", unreal.load_asset("/Game/Kit/Hud/T_Hud_Talk_%d" % self.page))
             elif n != "Plain":
-                on = guns
-                cell = HL.digit(i + 1) if n.startswith("Key") else LL.row(2 * i + (G.ORDER[i] in t.kept["guns"]), 2 * LL.ROWS)
+                on = (notes and i < len(self.notes)) if n.startswith("Note") else i < len(lines)
+                if on:
+                    cell = LL.row(self.notes[i], len(LL.NOTES)) if n.startswith("Note") else HL.digit(i + 1) if n.startswith("Key") else LL.row(lines[i], 2 * len(G.ORDER) + len(LL.GOODS))
+        elif n in LL.BELT or n.startswith("BeltN"):
+            have = t.belt if self.under else t.kept["belt"]
+            have = have[i if n.startswith("BeltN") else LL.BELT.index(n)]
+            on, cell = have > 0, HL.digit(have) if n.startswith("BeltN") else cell
+        elif n in LL.SHELF:
+            on = True
         elif n in ("Bandages", "BandagesN"):
             on, cell = True, HL.digit(t.bandages if self.under else t.kept["bandages"]) if n[-1] == "N" else cell
         elif n in self.figures:
@@ -668,7 +738,7 @@ class Loop:
 
 
 NUMBERS = ("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")
-PAGE = tuple(k % i for i in range(LL.ROWS) for k in ("Key%d", "Ware%d"))
+PAGE = tuple(k % i for i in range(LL.ROWS) for k in ("Key%d", "Ware%d", "Note%d"))
 
 
 def missing(loop):

@@ -586,6 +586,33 @@ def held(spawn):
         attempt("A bullet hole", hole, i)
 
 
+def bag(spawn):
+    """The knife, the dynamite and what it does, parked out of sight (see kitbag.py)."""
+    def tag(a, name):
+        a.set_editor_property("tags", ["KitBuilt", name, "Bag"])
+        a.set_editor_property("hidden", True)
+        return a
+    away = unreal.Vector(0, 0, -3000)
+    def model(name, mesh, material=None, order=0):
+        a = tag(spawn(unreal.StaticMeshActor, away, None, "Bag_" + name, "Bag"), name)
+        c = a.static_mesh_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{mesh}"))
+        ghost(c)
+        a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
+        if material:
+            c.set_editor_property("cast_shadow", False)
+            c.set_material(0, EAL.load_asset(f"{KIT}/Hud/{material}"))
+            c.set_editor_property("translucency_sort_priority", order)
+    for q in [("Hand", "Hand_Pistol"), ("Knife", "Knife"), ("Dynamite", "Dynamite"), ("Glare", "Hud_Card", "MI_Flash", 3)] + [("Stick%d" % i, "Dynamite") for i in range(3)] + [("Puff%d" % i, "Hud_Card", "MI_Smoke", 1) for i in range(6)]:
+        attempt("The " + q[0].lower(), model, *q)
+    for name, candela, reach, shadows in (("Spark", 3., 500., False), ("BlastLight", 9000., 4500., True)):
+        c = tag(spawn(unreal.PointLight, away, None, "Bag_" + name, "Bag"), name).point_light_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=candela, light_color=unreal.Color(r=255, g=168, b=88, a=255), attenuation_radius=reach, source_radius=5., cast_shadows=shadows).items():
+            c.set_editor_property(k, v)
+
+
 def instances(m, f, g):
     def make(name, parent, scalars, tint=None):
         path = f"{KIT}/Materials/{name}"
@@ -805,6 +832,7 @@ def level(layout, MAP, start, facing, daylight):
         s.set_editor_property(k, v)
     pp.set_editor_property("settings", s)
     attempt("The guns and display in " + layout, held, spawn)
+    attempt("What is on your belt in " + layout, bag, spawn)
     if layout == "lantern_row":
         attempt("What hunts you", hollowed, spawn)
         attempt("The things people want", asked, spawn)
