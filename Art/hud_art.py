@@ -82,7 +82,7 @@ def scope():
     st = lambda a, lo, hi: (lambda t: t * t * (3 - 2 * t))(np.clip((a - lo) / (hi - lo), 0, 1)); black = np.maximum(st(r, R - .004, R + .002), .80 * st(r, R - .085, R) + .22 * st(r, R * .3, R)); rgb = np.zeros((h, w, 3), np.float32) + np.float32([5, 4, 4])
     ring = np.exp(-((r - R - .011) / .0045) ** 2) * (.55 + .45 * np.cos(np.arctan2(y, x) * 2 + 2.2)); rgb += ring[..., None] * np.float32([120, 84, 40]); line = lambda d, t: np.clip(1.25 - np.abs(d) / t, 0, 1); a = 1.05 / k
     inside = r < R - .003; cross = np.maximum(line(y, a) * ((np.abs(x) > .012)), line(x, a) * (np.abs(y) > .012)); thick = np.maximum(line(y, 3.6 * a) * (np.abs(x) > .17), line(x, 3.6 * a) * ((y > .17) | (y < -.17))); marks = sum(line(y - d, a) * (np.abs(x) < q) for d, q in ((.045, .016), (.09, .011), (.135, .007))); dot = np.clip(1.6 - r * k / 1.6, 0, 1)
-    ink = np.clip(np.maximum(np.maximum(cross, thick), np.maximum(marks, dot)), 0, 1) * inside; alpha = np.maximum(black, ink * .92); Image.fromarray(np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype(np.uint8), "RGBA").save(OUT + "T_Hud_Scope.png")
+    rgb += dot[..., None] * np.float32([235, 120, 40]); ink = np.clip(np.maximum(np.maximum(cross, thick), np.maximum(marks, dot)), 0, 1) * inside; alpha = np.clip(np.maximum(black, ink * .92), 0, 1); Image.fromarray(np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype(np.uint8), "RGBA").save(OUT + "T_Hud_Scope.png")
 def gun_names():
     import guns as GU
     w, h = SIZE["GunNames"]; w, h = round(w * S), round(h * S); s = Sheet(w, h * len(GU.ORDER))
@@ -110,6 +110,6 @@ def overlay(path, st, save=None):
         t = Image.open(f"{OUT}T_Hud_{pic}.png").convert("RGBA"); x, y, w, h = HL.on_screen(card, size, shift, W / H); t2 = Image.new("RGBA", (t.width * 2, t.height)); t2.paste(t, (0, 0)); t2.paste(t, (t.width, 0))
         t = t2.crop((int(cell[0] * t.width), int(cell[1] * t.height), int((cell[0] + cell[2]) * t.width), int((cell[1] + cell[3]) * t.height))).resize((max(1, round(w * H)), max(1, round(h * H))), Image.LANCZOS)
         if fade: t.putalpha(ImageChops.multiply(t.getchannel("A"), Image.open(OUT + "T_Hud_Fade.png").convert("L").resize(t.size)))
-        im.alpha_composite(t, (max(0, round(W / 2 + (x - w / 2) * H)), max(0, round(H / 2 - (y + h / 2) * H))))
+        at = round(W / 2 + (x - w / 2) * H), round(H / 2 - (y + h / 2) * H); im.alpha_composite(t, (max(0, at[0]), max(0, at[1])), (max(0, -at[0]), max(0, -at[1])))
     im.convert("RGB").save(save or path, quality=93)
 if __name__ == "__main__": (gun_names(), scope()) if "guns" in sys.argv else draw()          # "guns": only what a new gun changes
