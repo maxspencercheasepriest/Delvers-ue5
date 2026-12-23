@@ -3,12 +3,12 @@
 load(n) gives the previews the finished parts back."""
 import os, sys, math
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import kit, bpy
+import kit, bpy, held                                                   # held adds the leathers
 from kit import V, Matrix
 K, PIN = .22, (-.99, 0.)                                               # its size, and where its trigger turns in the original (along, up)
 X = lambda y: (y - PIN[0]) * K * 100 + 5.5                             # along and up in the original to cm from our grip: Content/Python/guns.py uses these two
 Z = lambda z: (z - PIN[1]) * K * 100 + .54
-MOVES = {"Steam_Trigger": ["Cube.016"], "Steam_Mag": ["Cylinder.066", "Cylinder.067", "Cylinder.068", "Cylinder.069", "Cylinder.070"]}
+MOVES = {"Steam_Trigger": ["Cube.016"], "Steam_Mag": ["Cylinder.035", "Cylinder.036", "Cylinder.037"]}
 LOOKS = dict(Walnut="Cube.005 Cylinder.066 Cube.001 Cube.003", Copper="Cylinder.029 Cylinder.036 Cylinder.037 Cylinder.051 BezierCurve Cylinder.031 Cylinder.064 Cylinder.012 Cylinder.049 Cylinder.022 Cube.008",
              Brass="Cylinder.047 Cylinder.046 Cylinder.050 Cylinder.053 Cylinder.054 Cylinder.055 Cylinder.056 Cylinder.057 Cylinder.018 Cylinder.019 Cylinder.015 Cylinder.042 Cylinder.043 Cylinder.002 Cylinder.060 Cylinder.040 Cylinder.063 Cylinder.045 Cylinder.071 Sphere Sphere.001 Cylinder.005 Cylinder.001 Cylinder.003 Cylinder.219 Cylinder.007 Cylinder.008 Cylinder.025 Cylinder.067 Cylinder.068 Cylinder.069 Cylinder.070",
              Leather="Circle.001 Plane.001 Cube.010", Iron="Cube.014 Cube.012 Cube.023 Cube.024 Cube.017 Cube.006 Cube.013")
@@ -35,7 +35,8 @@ def export(src):
         o = obs[0]; o.name = "SM_" + n; z = [v.co * 100 for v in o.data.vertices]; print(n, len(o.data.polygons), [[round(f(v[i] for v in z), 1) for i in range(3)] for f in (min, max)], [m.name for m in o.data.materials])
         bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.ops.export_scene.fbx(filepath=f"{HERE}/Weapons/SM_{n}.fbx", use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", colors_type="LINEAR", bake_anim=False, path_mode="STRIP")
 def load(n):
-    had = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f"{HERE}/Weapons/SM_{n}.fbx", colors_type="LINEAR"); new = [o for o in bpy.data.objects if o not in had]; o = next(o for o in new if o.type == "MESH"); me = o.data; me.transform(o.matrix_world)
-    for i, m in enumerate(me.materials): me.materials[i] = kit.material(m.name.split(".")[0][2:])
+    had, mats = set(bpy.data.objects), set(bpy.data.materials); bpy.ops.import_scene.fbx(filepath=f"{HERE}/Weapons/SM_{n}.fbx", colors_type="LINEAR"); new = [o for o in bpy.data.objects if o not in had]; o = next(o for o in new if o.type == "MESH"); me = o.data; me.transform(o.matrix_world); names = [m.name.split(".")[0][2:] for m in me.materials]
+    for m in set(bpy.data.materials) - mats: m.name = "read_" + m.name                         # or our own materials would be taken for made already
+    for i, m in enumerate(names): me.materials[i] = kit.material(m)
     [bpy.data.objects.remove(q) for q in new]; return me
 if __name__ == "__main__" and sys.argv[1] == "export": kit.scene(); export(sys.argv[2])

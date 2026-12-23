@@ -111,12 +111,16 @@ class Held:
         turned = self.turned + (G.turning(self.clip, self.t) - 1. if self.clip is self.gun["clips"]["fire"] and "turns" in self.clip else 0.)
         q = G.pose(self.gun, {"aim": self.aim, "run": self.run, "wall": self.wall}, self.clip, self.t, self.trigger, self.loaded, turned, self.up, self.tall())
         for n in self.guns_parts():
-            at = q["parts"].get(n) if self.up > 0. else None
+            at = q["parts"].get(n) if self.up > 0. and not self.through() else None
             self.show(n, at is not None)
             if at is not None and n != "Rifle_Body" and self.at.get(n) != at:
                 self.at[n] = at
                 self.put(n, at)
         return q
+
+    def through(self):
+        """Is your eye at its telescope?"""
+        return self.up >= 1. and G.through(self.gun, self.aim)
 
     def guns_parts(self):
         if not hasattr(self, "every"):
@@ -613,6 +617,8 @@ class Held:
                     shift = (HL.exit_mark(look.yaw, self.exit[0] - at.x, self.exit[1] - at.y), 0.)
             elif n == "Place":
                 cell = (0., HL.place(name, at.x, at.y, at.z) / float(len(HL.PLACES)), 1., 1. / len(HL.PLACES))
+            elif n == "Scope":
+                on = self.through()
             elif n == "Dot":
                 on = self.aim < .5 and self.load is None and self.clip is not G.LOOK and self.up > .5 and self.wall < .5 and self.run < .5
             elif n == "LampLit":
