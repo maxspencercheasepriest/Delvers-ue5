@@ -1,0 +1,39 @@
+# The extraction train. Written by Art/lowgate.py: python3 Art/lowgate.py. Metres, in the layouts' directions.
+# rail x y z: the middle of its track, in order of travel. stop: where the engine's middle stands at the platform. car: a model, and how far its middle is behind the engine's
+rail	148.360	68.459	-8.000
+rail	153.342	62.591	-8.000
+rail	158.576	56.946	-8.000
+rail	164.051	51.535	-8.000
+rail	169.757	46.368	-8.000
+rail	175.683	41.455	-8.000
+rail	181.817	36.805	-8.000
+rail	188.149	32.426	-8.000
+rail	194.665	28.329	-8.000
+rail	201.354	24.519	-8.000
+rail	208.293	20.961	-8.000
+rail	215.489	17.465	-8.000
+rail	222.684	13.969	-8.000
+rail	226.282	12.221	-8.000
+rail	237.076	6.977	-8.000
+rail	247.869	1.733	-8.000
+rail	258.663	-3.512	-8.000
+rail	269.456	-8.756	-8.000
+rail	280.249	-14.000	-8.000
+rail	291.043	-19.244	-8.000
+rail	294.641	-20.992	-8.000
+rail	301.836	-24.488	-8.000
+rail	309.032	-27.984	-8.000
+rail	316.118	-31.240	-8.000
+rail	323.247	-34.144	-8.000
+rail	330.496	-36.734	-8.000
+rail	337.851	-39.006	-8.000
+rail	345.298	-40.955	-8.000
+rail	352.823	-42.576	-8.000
+rail	360.411	-43.869	-8.000
+rail	368.049	-44.828	-8.000
+rail	375.721	-45.454	-8.000
+rail	383.413	-45.745	-8.000
+stop	282.048	-14.874	-8.000
+car	St_Engine	0.00
+car	St_Carriage	10.60
+car	St_Carriage	23.00

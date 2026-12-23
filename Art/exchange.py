@@ -141,6 +141,16 @@ put("Ex_Bullion", M + 1.4, V0 + 4.4, 0, 20); put("Table", M - 1.0, V0 + 4.6, 0, 
 lamp("IchorLamp_Wall", M - 7.5, K + 12, 3.4, 90, 1, 180); lamp("IchorLamp_Wall", M + 7.5, K + 12, 3.4, -90, 1, 160)
 for n, a, b, y, s in (("Bench", -5.6, 3.4, 90, 1), ("Bench", 5.6, 3.4, -90, 1), ("Ex_Desk", -5.4, 11.6, 0, 1), ("Ex_Desk", 5.2, 12.0, 8, 1), ("Chair_Fallen", -4.8, 13.2, 40, 1), ("Wardrobe", 7.0, 14.0, -90, 1), ("Papers", 1.8, 6.6, 20, 1), ("Papers", -2, 11, 80, 1), ("Suitcase_Open", 3.0, 10.4, 120, 1), ("Table", -6.6, 14.4, 0, 1)): put(n, M + a, K + b, .02 if n in ("Papers", "Suitcase_Open") else 0, y, s)
 
+# ---------------------------------------------------------------- underfoot
+def strew(names, a0, a1, b0, b1, n, z=0., apart=3.4):
+    """n flat pieces over a rectangle, never two on top of each other."""
+    got = []
+    for _ in range(n * 30):
+        a, b = R.uniform(a0, a1), R.uniform(b0, b1)
+        if len(got) < n and all(math.dist((a, b), q) > apart for q in got): got.append((a, b)); put(names[len(got) % len(names)], a, b, z + .002, R.uniform(0, 360))
+strew(("Ex_Litter_B", "St_Litter_B", "Ex_Litter_A"), A0 + 9.5, A1 - 1.5, -13, 13, 11); strew(("Ex_Litter_B", "St_Litter_C", "Ex_Litter_A", "St_Litter_B"), A1 + 2, A1 + 46, -2.6, 2.6, 13); strew(("St_Litter_B", "St_Litter_C"), A1 + 3, A1 + 68, -14.8, -14.4, 9)
+strew(("Ex_Litter_A", "Ex_Litter_B"), F0 + 2, F0 + 22, 4.4, 10, 7); strew(("Ex_Litter_A", "St_Litter_C"), F0 + 2, F0 + 13, -9.8, -3.6, 5); strew(("Ex_Litter_A",), M - 6, M + 6, K + 1.6, K + 7, 3); strew(("Ex_Litter_A", "Ex_Litter_B"), M - 5.6, M + 5.6, K + 10, K + 14, 2); strew(("Ex_Litter_B",), M - 1.6, M + 1.6, V0 + 1.6, V0 + 3.4, 1)
+for n, a, b, y in ((2, A1 + 12, 0, 0), (3, A1 + 36, 0, 180), (1, F0 + 5, 11.86, 0), (7, F0 + 7.2, 11.86, 0)): put("St_Hoarding" if b == 0 else "St_Poster_%d_Framed" % n, a, b if b else 1.6 * (1 if y else -1), 0 if b == 0 else 2.2, y + (90 if b == 0 else 0))
 # ---------------------------------------------------------------- smoke, steam and ash, and what little light the cave gives
 for a, b in ((22, 0), (A1 + 20, 0), (M, 0)): put("Fx_Ash", a, b)
 for a, b, z in ((14, -8, 0), (24, 9, 0), (32, -9, 0), (24, -2, 0), (A1 + 6, 1, 0), (A1 + 20, -1, 0), (A1 + 34, 1, 0), (A1 + 8, -14.7, 0), (A1 + 26, -14.7, 0), (A1 + 44, -14.7, 0), (A1 + 62, -14.7, 0), (F0 + 6, 5, 0), (F0 + 17, -6, 0), (M, K + 5, 0), (9, 1, -5.4)): put("Fx_Mist", a, b, z, (a * 47 + b * 11) % 180, .85)

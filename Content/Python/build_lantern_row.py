@@ -19,6 +19,7 @@ import hud_layout as HL
 import loose
 import menu_layout as ML
 import quests
+import train
 
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 ART, KIT = os.path.join(ROOT, "Art"), "/Game/Kit"
@@ -27,7 +28,7 @@ MAPS = [("lantern_row", "/Game/Maps/LanternRow", (-300, 40, 110), 0, False), ("s
 EAL, MEL = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 #            metallic, glow
-TEXTURED = {"Brick": (0, 0), "Stone": (0, 0), "Ashlar": (0, 0), "MossStone": (0, 0), "GreatStone": (0, 0), "Slate": (0, 0), "Planks": (0, 0), "Panel": (0, 0), "Plate": (.6, 0), "Corrugated": (.6, 0), "Cobble": (0, 0), "Flesh": (0, 0), "Growth": (0, 0), "Earth": (0, 0),
+TEXTURED = {"Brick": (0, 0), "Stone": (0, 0), "Ashlar": (0, 0), "MossStone": (0, 0), "GreatStone": (0, 0), "Slate": (0, 0), "Planks": (0, 0), "Panel": (0, 0), "CarriageWood": (0, 0), "Posters": (0, 0), "Plate": (.6, 0), "Corrugated": (.6, 0), "Cobble": (0, 0), "Flesh": (0, 0), "Growth": (0, 0), "Earth": (0, 0),
             "BoneWeb": (0, 0), "BrickFlesh": (0, 0), "IchorRock": (0, 0), "IchorFluid": (0, 0), "Iron": (.35, 0), "Cloth": (0, 0), "Window": (0, 4), "Glass": (0, 0),
             "Canvas": (0, 0), "Sky": (0, .3), "Blued": (.9, 0), "Bright": (.95, 0), "OldBrass": (.9, 0), "GunWood": (0, 0), "RifleArt": (.35, 0), "Vial": (0, 1.5), "Walnut": (0, 0), "Gunmetal": (.85, 0), "Brass": (.85, 0), "Leather": (0, 0), "Wool": (0, 0), "Skin": (0, 0), "TurretArt": (.35, 0), "HarmonicaArt": (.35, 0), "Strap": (.15, 0), "CaveFlesh": (0, .12), "CaveBone": (0, .10), "CaveRock": (0, 0), "CaveVein": (0, .5), "CaveSac": (0, 1.6)}
 BORROWS = {"CaveVein": "Growth"}  # uses pictures something else already has
@@ -732,6 +733,34 @@ def about(spawn):
             a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
 
 
+def railway(spawn):
+    """The train out, parked out of sight until somebody calls it. train.py moves it."""
+    def part(cls, name, label):
+        a = spawn(cls, unreal.Vector(0, 0, -3000), None, label, "Train")
+        a.set_editor_property("tags", ["KitBuilt", "Train_" + name, "Train"])
+        a.set_editor_property("hidden", True)
+        return a
+    def model(name, mesh, size=1.):
+        a = part(unreal.StaticMeshActor, name, mesh)
+        c = a.static_mesh_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{mesh}"))
+        a.set_actor_scale3d(unreal.Vector(*[size * SCALE] * 3))
+        return c
+    for i, (mesh, _) in enumerate(train.Line().cars):
+        model("Car%d" % i, mesh)
+    for i, (mesh, _, _, size) in enumerate(train.SMOKE):
+        if not any(w.startswith("Smoke: ") for w in WRONG):
+            c = model("Smoke%d" % i, mesh, size)
+            ghost(c)
+            c.set_editor_property("cast_shadow", False)
+    for name, _, _, candela, (r, g, b), reach, shadows in train.LAMPS:
+        c = part(unreal.PointLight, name, "Train " + name).point_light_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=candela, light_color=unreal.Color(r=r, g=g, b=b, a=255), attenuation_radius=reach, source_radius=6., cast_shadows=shadows).items():
+            c.set_editor_property(k, v)
+
+
 def hearing():
     """How a sound out in the world fades with distance and comes from the right side."""
     path = f"{KIT}/Sounds/ATT_Near"
@@ -928,7 +957,7 @@ def ghost(c):
 
 
 # small things underfoot: bullets still hit them, but you walk through them instead of catching your feet
-UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Open", "Chair_Fallen", "Ichor_Portable", "Rail_Track", "Rail_Wide", "Gun_")
+UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Open", "Chair_Fallen", "Ichor_Portable", "Rail_Track", "Rail_Wide", "Gun_", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast")
 
 
 def spare(spawn):
@@ -1061,6 +1090,7 @@ def level(layout, MAP, start, facing, daylight):
         attempt("What hunts you", hollowed, spawn)
         attempt("The things people want", asked, spawn)
         attempt("The things that move about", about, spawn)
+        attempt("The train", railway, spawn)
     else:
         attempt("The people in the square", people, spawn)
         attempt("The women in the shops and the square", women, spawn)

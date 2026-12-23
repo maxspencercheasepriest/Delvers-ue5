@@ -12,7 +12,9 @@ HALLS = {"Lowgate": ((218.285, 4.239), 25.913, (-1., 100.), (-45., 45.), (-13., 
 #        a tunnel on the circle: metres along it, from and to, with 0 due north of the core
 LINES = {"Line1": (-24., 199.)}
 #        a tunnel that goes its own way: the middle of it, bend by bend
-TRACKS = {"Line2": [(283.2, 35.8), (304.6, 46.2), (308.2, 48.0), (315.3, 51.7), (322.3, 55.5), (329.2, 59.6), (336.0, 63.8), (342.7, 68.2), (349.2, 72.8), (355.7, 77.5), (362.0, 82.5), (368.2, 87.5), (371.2, 90.1)]}
+TRACKS = {"Way in": [(142.3, -71.8), (145.9, -67.6), (151.0, -61.6), (156.4, -55.8), (162.0, -50.2), (167.8, -44.9), (173.9, -39.9), (180.2, -35.1), (186.7, -30.6), (193.4, -26.4), (200.3, -22.5), (207.3, -18.9), (214.5, -15.4), (221.7, -11.9)], "Way out": [(293.6, 23.1), (300.8, 26.6), (308.0, 30.1), (315.2, 33.3), (322.5, 36.3), (330.0, 39.0), (337.5, 41.3), (345.1, 43.3), (352.9, 45.0), (360.6, 46.3), (368.5, 47.3), (376.4, 47.9), (384.2, 48.2), (389.7, 48.4)],
+          "Line2": [(283.2, 35.8), (304.6, 46.2), (308.2, 48.0), (315.3, 51.7), (322.3, 55.5), (329.2, 59.6), (336.0, 63.8), (342.7, 68.2), (349.2, 72.8), (355.7, 77.5), (362.0, 82.5), (368.2, 87.5), (371.2, 90.1)]}
+WITH = {"Way in": "Lowgate", "Way out": "Lowgate"}                      # the train's two tunnels, drawn whenever the station is
 #        a way from one to another: where it is, and from how far off you can see through it on the first side, and on the second
 DOORS = [("OldTown", "Line1", (29., -36., -8.), 60., 60.), ("Line1", "Lowgate", (218.3, 4.2, -8.), 175., 999.),
          ("Lowgate", "Line2", (283.0, 35.7, -8.), 999., 175.), ("Line1", "Line2", (250., 20., -8.), 165., 165.),  # straight through the station
@@ -35,7 +37,7 @@ def of(x, y, z):
     """Which district a place is in."""
     for name, q in TRACKS.items():
         if -9. < z < -3. and min(off(x, y, a, b) for a, b in zip(q, q[1:])) < 4.6:
-            return name
+            return WITH.get(name, name)
     for name, ((x0, y0), turn, (u0, u1), (v0, v1), (z0, z1)) in HALLS.items():
         c, s, dx, dy = math.cos(math.radians(turn)), math.sin(math.radians(turn)), x - x0, y - y0
         if u0 <= dx * c + dy * s <= u1 and v0 <= dx * s - dy * c <= v1 and z0 < z < z1:
@@ -60,7 +62,7 @@ class Switch:
     """Turns districts on and off as you walk. Things nobody tagged are left alone."""
     def __init__(self, world, unreal):
         find = unreal.GameplayStatics.get_all_actors_with_tag
-        self.all = {n: list(find(world, "District:" + n)) for n in [OLD] + list(HALLS) + list(LINES) + list(TRACKS)}
+        self.all = {n: list(find(world, "District:" + n)) for n in [OLD] + list(HALLS) + list(LINES) + [n for n in TRACKS if n not in WITH]}
         self.on, self.todo = {n: True for n in self.all}, []           # todo: [district, on, how far through it]
 
     def tick(self, x, y, z):

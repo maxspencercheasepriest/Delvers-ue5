@@ -8,7 +8,7 @@ from mathutils.bvhtree import BVHTree
 import math
 SURFACE = hasattr(LR, "inside"); kit.scene(); vs, fs = [], []
 for n, x, y, z, a, s in LR.P:
-    if n in ("Water", "Water_Tile", "Works_Water", "Works_Roof", "Canal_Ichor", "Growth_Minster", "Minster_Roof", "Cathedral_Front") or n.startswith(("Fx_", "Ooze_", "Growth_Span", "Growth_Shaft", "Papers", "Roof", "Chimney")) or n == "Sky_Dome": continue
+    if n in ("Water", "Water_Tile", "Works_Water", "Works_Roof", "Canal_Ichor", "Growth_Minster", "Minster_Roof", "Cathedral_Front") or n.startswith(("Fx_", "Ooze_", "Growth_Span", "Growth_Shaft", "Papers", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast", "Roof", "Chimney")) or n == "Sky_Dome": continue
     me = kit.get(n); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(a), 4, "Z") @ Matrix.Scale(s, 4); b = len(vs); vs += [M @ v.co for v in me.vertices]; fs += [tuple(b + i for i in f.vertices) for f in me.polygons]
 for (x, y, z), (a, c, d) in LR.BLOCK:  # the unseen edges
     b = len(vs); vs += [V((x + i * a / 2, y + j * c / 2, z + k * d / 2)) for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)]; fs += [tuple(b + i for i in f) for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))]
