@@ -9,7 +9,7 @@ LOOSE = ("Crate", "Barrel", "Table", "Chair", "Bed_Iron", "Wardrobe", "Suitcase"
 WET = ("Water", "Water_Tile", "Works_Water", "Sky_Dome")
 kit.scene(); vs, fs, own, A = [], [], [], []
 for i, (n, x, y, z, a, s) in enumerate(LR.P):
-    if n in WET or n.startswith(("Cave_", "Fx_", "Ooze_")): continue
+    if n in WET or n.startswith(("Cave_", "Fx_", "Ooze_", "Litter_")): continue
     me = kit.get(n); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(a), 4, "Z") @ Matrix.Scale(s, 4); b = len(vs); w = [M @ v.co for v in me.vertices]; vs += w; fs += [tuple(b + k for k in f.vertices) for f in me.polygons]; own += [i] * len(me.polygons)
     if n.startswith(LOOSE) and n != "Barge": A.append((i, n, w))
 T = BVHTree.FromPolygons(vs, fs); bad = []

@@ -7,7 +7,7 @@ from mathutils import Vector as V, Matrix
 from mathutils.bvhtree import BVHTree
 vs, fs, who = [], [], []
 for n, x, y, z, a, s in LR.P:
-    if n.startswith(("Fx_", "Ooze_", "Water", "Cobble_Back")): continue
+    if n.startswith(("Fx_", "Ooze_", "Litter_", "Water", "Cobble_Back")): continue
     me = kit.get(n); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(a), 4, "Z") @ Matrix.Scale(s, 4); b = len(vs); vs += [M @ v.co for v in me.vertices]; w = (D.of(x, -y, z), n)
     for f in me.polygons:
         if f.material_index < len(me.materials) and me.materials[f.material_index].name.startswith("M_Pane"): continue

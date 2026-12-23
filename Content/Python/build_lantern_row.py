@@ -1026,6 +1026,10 @@ def level(layout, MAP, start, facing, daylight):
                         continue
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
+                if q[1].startswith("Litter_"):  # small things underfoot: nothing to trip on, and not worth drawing from far off
+                    ghost(c)
+                    c.set_editor_property("cast_shadow", False)
+                    attempt("How far off litter is drawn", c.set_cull_distance, 6500.)
                 if q[1].startswith("Ooze_"):
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)

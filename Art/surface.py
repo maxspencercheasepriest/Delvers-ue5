@@ -154,7 +154,7 @@ for n, x, y, a in (("Minecart", -10, 32.6, 12), ("Coal_Bin", 20, 33.8, 4), ("Pla
 light(-58, 2, 24, COLD, 2600, 8, "Ambient"); light(-20, 32, 22, COLD, 1300, 8, "Ambient"); light(30, 32, 22, COLD, 1300, 8, "Ambient"); light(-28, 0, 20, COLD, 900, 8, "Ambient")
 import closed  # backs, ends and roofs for every house, so you never see behind a front
 import kit
-closed.windows(P, kit.K); P += closed.houses(P)
+kit.vary(P); closed.windows(P, kit.K); P += closed.houses(P); kit.litter_kit.lay(P, "surface")
 BLOCK = [((-73.2, 10, 10), (.6, 60, 40)), ((0, 37.2, 10), (156, .6, 40)), ((0, -30, 10), (156, .6, 40)), ((76, 0, 10), (.6, 76, 40))]
 START = (-8, 2, 0, 0)  # x, y, z, yaw
 def inside(x, y, z): return -72.8 < x < 75 and -29 < y < 36.4

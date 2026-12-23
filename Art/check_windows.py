@@ -14,7 +14,7 @@ def main():
         i, j = round(p.x / G) // 4, round(p.y / G) // 4
         return any(abs(q.z - p.z) < 2.2 and (q - c).dot(d) > .3 for a in (-1, 0, 1) for b in (-1, 0, 1) for q in near.get((i + a, j + b), ()))
     for n, x, y, z, a, s in LR.P:
-        if n in ("Water", "Sky_Dome", "Cobble_Back") or n.startswith(("Blackout", "Fx_", "Ooze_")): continue
+        if n in ("Water", "Sky_Dome", "Cobble_Back") or n.startswith(("Blackout", "Fx_", "Ooze_", "Litter_")): continue
         me = kit.get(n); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(a), 4, "Z") @ Matrix.Scale(s, 4); b = len(vs); w = [M @ v.co for v in me.vertices]; vs += w; big = {}
         for f in me.polygons:
             m = me.materials[f.material_index].name.split(".")[0]

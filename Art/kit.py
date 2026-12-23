@@ -714,13 +714,25 @@ def Bar(p):
     for z in (.9, 1.35, 1.8): p.box((0, 1.5, z), (3.4, .24, .04), "Planks"); [p.lathe((-1.6 + i * .16, 1.5, z + .02), [(.04, 0), (.04, .17), (.014, .23), (.014, .3)], "Glass", 7) for i in range(21) if p.rnd.random() < .62]
     [p.box((x, 1.52, 1.1), (.06, .28, 2.2), "Planks") for x in (-1.7, 0, 1.7)]; [p.lathe((p.rnd.uniform(-1.5, 1.5), p.rnd.uniform(-.2, .2), 1.09), [(.035, 0), (.04, .1)], "Glass", 8) for _ in range(6)]
 def strand(p, a, b, r0, r1, sag, rnd, twist=.5, rad=.3, kids=3):
+    """One rope of growth from a to b. It wanders, thins to a wire and swells into knots at no even beat. Some of what branches off it hangs torn."""
     a, b = V(a), V(b); L = (b - a).length; n = max(8, int(L / .22)); d = (b - a).normalized(); u = d.cross(V((0, 0, 1)) if abs(d.z) < .9 else V((1, 0, 0))).normalized(); w = d.cross(u); ph = rnd.uniform(0, 6)
-    pts = [a + (b - a) * (i / n) + (u * cos(ph + i * twist) + w * sin(ph + i * twist * .8)) * rad * sin(pi * i / n) - V((0, 0, sag * sin(pi * i / n))) for i in range(n + 1)]; rr = [(r0 + (r1 - r0) * i / n) * (1 + .3 * sin(i * 1.7 + ph)) for i in range(n + 1)]
+    own = random.Random(repr((round(ph, 6), n))); N = mathutils.noise.noise; k = lambda f, o: N(V((i_ * .22 * f + ph * 7, o, ph)))  # own: so the pieces' own dice fall as they did
+    pts, rr, fat = [], [], own.choice((.45, .6, .8, .95, 1.1, 1.45)); knots = [(own.uniform(.08, .92) * n, own.uniform(1.5, 3.2), own.uniform(.25, .95)) for _ in range(own.choice((0, 0, 1, 1, 2)))]
+    for i_ in range(n + 1):
+        t = i_ / n; e = sin(pi * t); pts.append(a + (b - a) * t + (u * (cos(ph + i_ * twist * .5) * .5 + 1.5 * k(.55, 3)) + w * (sin(ph + i_ * twist * .37) * .5 + 1.5 * k(.55, 40))) * rad * e * 1.25 - V((0, 0, sag * e)))
+        rr.append((r0 + (r1 - r0) * t) * (fat + (1 - fat) * (1 - e) ** 3) * min(2., max(.35, 1 + .9 * k(.8, 9) + .35 * k(2.6, 17) + sum(s * math.exp(-((i_ - c) / wd) ** 2) for c, s, wd in knots))))
     p.tube(pts, rr, "Growth", 10)
     for _ in range(kids): i, j = sorted(rnd.sample(range(n + 1), 2)); q = V((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * r0 * 3; m = (pts[i] + pts[j]) / 2 + q; p.tube([pts[i], (pts[i] + m) / 2 + q * .3, m, (pts[j] + m) / 2 + q * .3, pts[j]], [r0 * .3, r0 * .2, r0 * .16, r0 * .2, r0 * .3], "Growth", 7)
+    if kids and own.random() < .45:  # a torn end, hanging free
+        i = own.randint(2, n - 2); L_ = own.uniform(.25, 1.1); q = V((own.uniform(-.3, .3), own.uniform(-.25, .05), -1)); x = max(.035, r0 * .32); p.tube([pts[i] + q * L_ * s + V((.05 * N(V((s * 5, ph, 0))), 0, 0)) for s in (0, .25, .5, .75, .92, 1)], [x * 1.4, x, x * .7, x * .6, x * 1.2, x * .3], "Growth", 7)
     return pts
 def blob(p, c, r, sq=1.):
-    c = V(c); n = 9; p.tube([c + V((0, 0, -r * cos(pi * i / n) * sq)) for i in range(n + 1)], [max(.01, r * sin(pi * i / n)) for i in range(n + 1)], "Growth", 14)
+    """A swelling: lopsided, sagging, and never the size you asked for. Some have burst and fallen in."""
+    c = V(c); own = random.Random(repr([round(v, 5) for v in (*c, r)])); r *= own.choice((.35, .45, .6, .7, .85, 1.05)); n = 11; m = 14; N = mathutils.noise.noise; o = V((own.uniform(0, 90), 0, 0)); sx, sy, lean = own.uniform(.75, 1.3), own.uniform(.8, 1.15), V((own.uniform(-.4, .4), own.uniform(-.2, .1), 0)); burst = own.random() < .25; tear = V((own.uniform(-1, 1), -1, own.uniform(-.8, .5))).normalized(); g = []
+    for j in range(n + 1):
+        b = pi * j / n
+        for i in range(m): a = 2 * pi * i / m; d = V((cos(a) * sin(b), sin(a) * sin(b), -cos(b))); w = r * (1 + .75 * N(d * 1.3 + o) + .38 * N(d * 2.8 + o)); w *= 1 - (.62 * smooth01((d.dot(tear) - .55) / .3) if burst else 0); g.append(c + V((d.x * w * sx, d.y * w * sy, d.z * w * sq * (1.25 if d.z < 0 else .9))) + lean * r * (1 - d.z) * .5)
+    [p.face([g[j * m + i], g[j * m + (i + 1) % m], g[(j + 1) * m + (i + 1) % m], g[(j + 1) * m + i]] if 0 < j < n - 1 else [g[j * m + i], g[j * m + (i + 1) % m], g[(j + 1) * m + i]] if j else [g[i], g[m + (i + 1) % m], g[m + i]], "Growth", 1, True, both=False, out=c) for j in range(n) for i in range(m)]
 def melt(me, vox=.075, keep=.45, wide=1.6, mat="Growth"):
     """Fuse overlapping tubes into one wet mass, then lay fresh UVs and mottled shading on it."""
     o = bpy.data.objects.new("x", me); bpy.context.scene.collection.objects.link(o)
@@ -738,14 +750,60 @@ def Growth_Facade(p):
     """Pours over a parapet and down two storeys. Origin at the parapet."""
     r = p.rnd
     for x in (-1.6, -.5, .7, 1.7): t = strand(p, (x + r.uniform(-.3, .3), 1.2, 1.4), (x * .8, -.25, -.2), .34, .3, 0, r, .5, .15, 2); strand(p, (x * .8, -.25, -.2), (x * 1.5 + r.uniform(-.5, .5), -.28, -4.5 - r.uniform(0, 3)), .30, .09, 0, r, .45, .35, 5)
-    for i in range(8): strand(p, (r.uniform(-2, 2), -.2, r.uniform(-2, 0)), (r.uniform(-2.6, 2.6), -.22, r.uniform(-6.5, -3)), .10, .05, 0, r, .6, .3, 2)
-    for i in range(9): blob(p, (r.uniform(-1.6, 1.6), -.15, r.uniform(-3.4, .4)), r.uniform(.22, .55), 1.2)
+    for i in range(15): strand(p, (r.uniform(-2, 2), -.2, r.uniform(-2, 0)), (r.uniform(-2.6, 2.6), -.22, r.uniform(-6.5, -3)), .10, .05, 0, r, .6, .3, 2)
+    for i in range(15): blob(p, (r.uniform(-1.8, 1.8), -.15, r.uniform(-4.4, .4)), r.uniform(.25, .7), 1.2)
 @piece
 def Growth_Root(p):
     """Climbs a wall from the street. Origin at the foot."""
     r = p.rnd
     for i in range(7): a = r.uniform(-1, 1); strand(p, (a * .5, -.1, 5.5 + r.uniform(-1.5, 2)), (a * 1.2, -.5, .5), .16, .26, 0, r, .5, .3, 3); strand(p, (a * 1.2, -.5, .5), (a * 2.8 + r.uniform(-.4, .4), -1.2 - r.uniform(0, 1.6), .02), .26, .07, -.1, r, .5, .15, 2)
     for i in range(8): blob(p, (r.uniform(-1.1, 1.1), -.45, r.uniform(.1, 1.6)), r.uniform(.25, .6))
+@piece
+def Growth_Root_B(p):
+    """One great stem that leans as it climbs, forking late, with a skirt of thin roots to one side. Origin at the foot."""
+    r = p.rnd; a = strand(p, (-1.3, -.35, .1), (.5, -.12, 4.6), .46, .30, 0, r, .3, .4, 3)
+    strand(p, (-1.0, -.3, .1), (.3, -.1, 5.4), .3, .16, 0, r, .5, .55, 4); strand(p, (-1.7, -.3, .1), (.1, -.1, 3.4), .2, .1, 0, r, .5, .4, 3)
+    for x, z in ((-.9, 7.6), (.4, 8.2), (1.5, 6.4), (2.3, 5.1), (-1.6, 5.6)): strand(p, a[-2], (x, -.08, z + r.uniform(-.5, .5)), .26, .06, 0, r, .4, .3, 2)
+    for i in range(11): t = r.uniform(.0, .8); q = a[int(t * (len(a) - 1))]; strand(p, q, (q.x + r.uniform(.6, 2.6), -.15 - r.uniform(0, .5), r.uniform(.02, .5)), .15, .04, -.1, r, .5, .25, 2)
+    for i in range(3): strand(p, (-1.3, -.4, .2), (-1.3 + r.uniform(-1.5, .6), -1.0 - r.uniform(0, 1.3), .02), .28, .06, -.1, r, .5, .15, 1)
+    blob(p, (-1.2, -.4, .5), .62); blob(p, (-.5, -.35, 1.9), .4, 1.3); blob(p, (.1, -.2, 3.1), .5, 1.2); blob(p, (-1.7, -.6, .2), .35)
+@piece
+def Growth_Root_C(p):
+    """A low heap that has only started to climb: swellings at the bottom, wires above. Origin at the foot."""
+    r = p.rnd
+    for i in range(11): x = r.gauss(.4, .8); blob(p, (x, -.35 - r.uniform(0, .35), r.uniform(.05, 1.5) * max(.2, 1 - abs(x - .4) * .5)), r.uniform(.3, .75), r.uniform(.7, 1.3))
+    for i in range(11): x = r.uniform(-.8, 1.5); strand(p, (x, -.4, .8), (x + r.uniform(-1.4, .9), -.08, r.uniform(2.2, 4.4)), .16, .04, 0, r, .5, .3, 2)
+    for i in range(8): b = r.uniform(-2.9, 2.6); strand(p, (r.uniform(-.2, 1), -.5, .4), (b, -.3 - r.uniform(0, 1.7), .02), r.uniform(.12, .3), .05, -.1, r, .5, .2, 2)
+@piece
+def Growth_Root_D(p):
+    """Thin and tall: a spray of wires up the wall with a single fat rope among them. Origin at the foot."""
+    r = p.rnd
+    for i in range(15): x = r.gauss(0, .5); strand(p, (x, -.3, r.uniform(0, .5)), (x * r.uniform(.5, 3) - .5, -.07, r.uniform(2.6, 8.4)), .10, .04, 0, r, .5, .35, 2)
+    strand(p, (.7, -.45, .02), (-.3, -.1, 6.8), .34, .14, 0, r, .3, .5, 4); blob(p, (.45, -.3, 1.2), .5, 1.5); blob(p, (.0, -.2, 4.1), .55, 1.4)
+    for i in range(4): strand(p, (r.uniform(-.3, .7), -.4, .3), (r.uniform(-1.8, 2.4), -.5 - r.uniform(0, 1.6), .02), .18, .05, -.1, r, .5, .15, 1)
+GROWTHS = {"Growth_Root": ("", "_B", "_C", "_D"), "Growth_Facade": ("", "_B", "_C"), "Ooze_Pool": ("", "_B", "_C")}
+def vary(P):
+    """No two neighbours alike: gives every growth and puddle in a layout one of its shapes, and a size of its own. Where it stands decides, so it stays put."""
+    last = {}
+    for i, q in enumerate(P):
+        n = q[0]
+        if n not in GROWTHS: continue
+        r = random.Random(repr((n, round(q[1], 1), round(q[2], 1), round(q[3], 1)))); near = [m for m, x, y in last.get(n, []) if math.hypot(x - q[1], y - q[2]) < 30]; pick = [n + e for e in GROWTHS[n]]; few = min(near.count(m) for m in pick); m = r.choice([m for m in pick if near.count(m) == few])
+        last.setdefault(n, []).append((m, q[1], q[2])); P[i] = (m, *q[1:5], q[5] * (r.uniform(.82, 1.12) if n != "Ooze_Pool" else r.uniform(.6, 1.35)))
+@piece
+def Growth_Facade_B(p):
+    """All of it over one end of the parapet: a heavy tongue, and a few wires that got away. Origin at the parapet."""
+    r = p.rnd
+    for i in range(5): x = -1.1 + r.gauss(0, .6); strand(p, (x, 1.1, 1.3), (x - .1, -.25, -.1), .27, .25, 0, r, .4, .15, 1); strand(p, (x - .1, -.25, -.1), (x + r.uniform(-.5, 1.1), -.28, -2.4 - r.uniform(0, 5.6)), .25, .05, 0, r, .4, .45, 4)
+    for i in range(4): x = r.uniform(.2, 2.6); strand(p, (-.7, -.2, r.uniform(-.7, .1)), (x, -.2, r.uniform(-4.6, -.8)), .12, .03, .5, r, .5, .3, 1)
+    for i in range(8): blob(p, (-1.2 + r.gauss(0, .45), -.2, r.uniform(-3.6, .3)), r.uniform(.3, .75), 1.3)
+@piece
+def Growth_Facade_C(p):
+    """Torn: long bare drips of different lengths from a ragged lip. Origin at the parapet."""
+    r = p.rnd; strand(p, (-2.4, -.15, .1), (2.1, -.2, -.35), .3, .16, .4, r, .4, .2, 3)
+    for i in range(3): x = r.uniform(-2, 1.6); strand(p, (x, 1.2, 1.3), (x, -.2, -.1), .3, .24, 0, r, .5, .1, 1)
+    for i in range(24): x = r.uniform(-2.3, 2.1); strand(p, (x, -.22, -.2), (x + r.uniform(-.4, .4), -.2, -.8 - 6.8 * r.random() ** 2.2), r.uniform(.08, .26), .03, 0, r, .5, .2, r.choice((0, 0, 1, 2)))
+    for i in range(5): blob(p, (r.uniform(-2, 1.8), -.2, r.uniform(-1.4, .2)), r.uniform(.25, .6), 1.4)
 @piece
 def Growth_Span(p):
     """Growth strung across a 12 m street, along X, with roots that bury into the walls at each end."""
@@ -1714,17 +1772,27 @@ def Cave_Trunks(p):
             cord(p, q, w, n=12)
             if k % 2: a = ph + k; cord(p, [q[1], at + V((cos(a) * 7, sin(a) * 7, 2.2)) * fat, at + V((cos(a) * 12, sin(a) * 12, -1.5)) * fat], [fat, .6, .3], n=10)
 def sac(p, c, r, long=1.35):
-    """One veined, half-clear sac: brightest in the belly, dark where it grows out of the wall."""
-    N = mathutils.noise.noise; n, m = 28, 20; ph = p.rnd.uniform(0, 90); g = {}
+    """One veined, half-clear sac: brightest in the belly, dark where it grows out of the wall. No two hang alike: some are drawn out, some pinched in two, some have burst and gone dark."""
+    N = mathutils.noise.noise; n, m = 28, 22; ph = p.rnd.uniform(0, 90); own = random.Random(repr(round(ph, 6))); g = {}; c = V(c); o = V((ph, 0, 0))
+    kind = own.choices(("full", "long", "waist", "burst", "dry"), (5, 3, 2, 2, 2))[0]; turn = own.uniform(0, 2 * pi); flat = own.uniform(.68, 1.); tear = V((cos(turn * 3), sin(turn * 3), own.uniform(-.5, .2))).normalized()
+    long *= {"full": own.uniform(.7, 1.05), "long": own.uniform(1.2, 1.6), "waist": own.uniform(1.15, 1.5), "burst": own.uniform(.7, 1.1), "dry": own.uniform(.8, 1.4)}[kind]; lean = V((cos(turn), sin(turn), 0)) * r * own.uniform(.05, .5); lit = {"burst": .30, "dry": .22}.get(kind, own.uniform(.55, 1.1)); wide = {"long": .72, "dry": .62}.get(kind, 1.)
     for j in range(m + 1):
         b = pi * j / m; z = cos(b)
-        for i in range(n + 1): a = 2 * pi * (i % n) / n; d = V((cos(a) * sin(b), sin(a) * sin(b), z)); w = r * (1 + .30 * N(d * 1.2 + V((ph, 0, 0))) + .07 * N(d * 4 + V((0, ph, 0)))) * (1 - .30 * smooth01(z)); g[i, j] = c + V((d.x * w, d.y * w, d.z * w * long)), .16 + .84 * smooth01(.62 - z * .62) * (.75 + .5 * N(d * 2 + V((0, 0, ph)))), (i / n * 2, j / m)
+        for i in range(n + 1):
+            a = 2 * pi * (i % n) / n; d = V((cos(a) * sin(b), sin(a) * sin(b), z)); f = (1 + .5 * N(d * .9 + o) + .09 * N(d * 2.4 + o) + .02 * N(d * 6 + o)) * (1 - .20 * z); crease = max(0., 1 - abs(N(d * 1.1 + V((0, ph, 3)))) * 6)
+            f *= (1 - .34 * smooth01(z)) * (1 - (.24 if kind == "dry" else .06) * crease); hole = smooth01((d.dot(tear) - .52 + .22 * N(d * 5 + o)) / .16) if kind == "burst" else 0.
+            if kind == "waist": f *= 1 - .45 * math.exp(-((z - .15) / .2) ** 2)
+            w = r * wide * f * (1 - .68 * hole); x, y = d.x * w, d.y * w * flat; q = c + V((x * cos(turn) - y * sin(turn), x * sin(turn) + y * cos(turn), d.z * w * long * (1.05 if z < 0 else .9) / wide)) + lean * ((1 - z) / 2) ** 2
+            g[i, j] = q, max(.05, (.12 + .88 * smooth01(.62 - z * .62) * (.7 + .8 * N(d * 2 + V((0, 0, ph))))) * lit * (1 - .55 * crease) * (1 - .7 * hole)), (i / n * 2, j / m)
     for j in range(m):
-        for i in range(n): k = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; k = k[:3] if j == 0 else k; k = [k[0], k[1], k[3]] if j == m - 1 else k; p.face([g[q][0] for q in k], "SacGlow", [g[q][1] for q in k], True, [g[q][2] for q in k], out=c)
+        for i in range(n): k = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; k = k[:3] if j == 0 else k; k = [k[0], k[1], k[3]] if j == m - 1 else k; p.face([g[q][0] for q in k], "SacGlow", [g[q][1] for q in k], True, [g[q][2] for q in k], out=c + lean * .25)
 def sac_places():
+    """Clutches of every size: one or two alone, great heaps, and trails that straggle off down the wall."""
     r = random.Random(77)
     for u, h in CAVE_SACS:
-        for k in range(r.randint(7, 13)): s = r.choice((.5, .7, .9, 1.3, 1.9, 2.5)) * r.uniform(.85, 1.15); q = cave_skin(u + r.gauss(0, .009), h + r.gauss(0, .035))[0]; yield q + (V((*CAVE["at"], 22)) - q).normalized() * (1.6 + s * .35), s
+        many = r.choice((2, 3, 5, 8, 13, 21)); du, dh, big = r.uniform(.003, .012), r.uniform(.012, .05), r.uniform(.6, 1.25)
+        for k in range(many + 2):
+            away = k >= many; a = u + (r.gauss(0, du) if not away else r.choice((-1, 1)) * r.uniform(.012, .03)); b = h + (r.gauss(0, dh) if not away else r.uniform(-.09, .05)); s = max(.28, min(3.4, big * math.exp(r.gauss(-.15, .62)))) * (.6 if away else 1); q = cave_skin(a, max(.03, b))[0]; yield q + (V((*CAVE["at"], 22)) - q).normalized() * (1.6 + s * .35), s
 @piece
 def Cave_Sacs(p):
     """Clutches of glowing sacs in the folds of the walls."""
@@ -1735,7 +1803,7 @@ def Cave_Webs(p):
     r = p.rnd
     for q, s in sac_places():
         for k in range(4 if s > .8 else 2): a = r.uniform(0, 2 * pi); m = (V((*CAVE["at"], 22)) - q).normalized(); u = m.cross(V((0, 0, 1))).normalized(); w = m.cross(u); d = u * cos(a) + w * sin(a); cord(p, [q + m * s * .5 + d * s * .55 + V((0, 0, s * .9)), q + d * s * 1.15 + V((0, 0, s * .5)), q + d * s * 2.2 - m * 1.2, q + d * s * 3.4 - m * 2.6], [s * .12, s * .2, s * .3, s * .2], n=8, step=.4)
-CAVE_SACS = [(.03, .16), (.10, .34), (.17, .20), (.24, .42), (.31, .22), (.38, .36), (.45, .18), (.52, .30), (.60, .22), (.67, .40), (.74, .20), (.81, .36), (.88, .22), (.95, .40)]
+CAVE_SACS = [(.02, .13), (.055, .39), (.16, .17), (.19, .47), (.30, .28), (.335, .12), (.44, .35), (.475, .15), (.585, .24), (.60, .44), (.72, .16), (.80, .40), (.865, .21), (.97, .31)]
 @piece
 def Cave_Shaft(p):
     """The lift's brick shaft, from the roof of the pit hall up to the top of the cave, with growth climbing it. Origin on the lift's line at z = 0."""
@@ -1783,7 +1851,7 @@ def city():
         from mathutils.bvhtree import BVHTree
         import lantern_row as LR; vs, fs = [], []
         for n, x, y, z, a, s in LR.P:
-            if n.startswith(("Fx_", "Ooze_", "Water", "Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Works_Water", "Papers", "Cave_Shell", "Cave_Ribs", "Cave_Veins", "Cave_Sacs", "Cave_Webs", "Cobble_Back")): continue
+            if n.startswith(("Fx_", "Ooze_", "Litter_", "Water", "Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Works_Water", "Papers", "Cave_Shell", "Cave_Ribs", "Cave_Veins", "Cave_Sacs", "Cave_Webs", "Cobble_Back")): continue
             me = get(n); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(a), 4, "Z") @ Matrix.Scale(s, 4); b = len(vs); vs += [M @ v.co for v in me.vertices]; fs += [tuple(b + i for i in f.vertices) for f in me.polygons]
         _city.append(BVHTree.FromPolygons(vs, fs))
     return _city[0]
@@ -1814,11 +1882,16 @@ def Fx_Drips(p):
         s = r.choice(spots) + V((r.uniform(-.6, .6), r.uniform(-.6, .6), 1.5)); hit = T.ray_cast(s, V((0, 0, 1)), 3.4)[0]
         if hit is None or hit.z - s.z < .7 or (s.z > -2 and r.random() < .75): continue
         made += 1; [speck(p, "FxDrip4", hit - V((0, 0, .03)), .018, .075, made, a) for a in (0, pi / 2)]
-@piece
-def Ooze_Pool(p):
+def pool(p, long=1., torn=.5):
     """A sticky puddle, 1.6 m or so across."""
-    ph = p.rnd.uniform(0, 9); q = [V((cos(a) * w, sin(a) * w * .8, .012)) for a, w in ((i * pi / 14, .62 + .5 * mathutils.noise.noise(V((cos(i * pi / 14) * 1.3, sin(i * pi / 14) * 1.3, ph)))) for i in range(28))]
+    ph = p.rnd.uniform(0, 9); q = [V((cos(a) * w * long, sin(a) * w * .8, .012)) for a, w in ((i * pi / 14, .62 + torn * mathutils.noise.noise(V((cos(i * pi / 14) * 1.3, sin(i * pi / 14) * 1.3, ph)))) for i in range(28))]
     for a, b in zip(q, q[1:] + q[:1]): p._add([V((0, 0, .03)), a, b], "OozeDark", 1, True, [(c.x / 3, c.y / 3) for c in (V((0, 0, 0)), a, b)]); p._add([a, V((a.x * 1.05, a.y * 1.05, -.01)), V((b.x * 1.05, b.y * 1.05, -.01)), b], "OozeDark", .9, True, [(c.x / 3, c.y / 3) for c in (a, a, b, b)])
+@piece
+def Ooze_Pool(p): pool(p)
+@piece
+def Ooze_Pool_B(p): pool(p, 1.7, .75)
+@piece
+def Ooze_Pool_C(p): pool(p, .75, .9)
 @piece
 def Cave_Ooze(p):
     """Rivers of it running down the cave from the sacs, some still glowing."""
@@ -1947,9 +2020,9 @@ def Heart_Sacs(p):
     from mathutils.bvhtree import BVHTree
     r = p.rnd; rock = get("Mine_Rock"); rock = BVHTree.FromPolygons([v.co for v in rock.vertices], [tuple(f.vertices) for f in rock.polygons]); mid = V((-98, -50, -25))  # where undercity.py puts it
     for k in range(9):
-        a = k * 2 * pi / 9 + r.uniform(-.2, .2); d = V((cos(a), sin(a), 0)); up = k % 3 != 0; at = d * (r.uniform(12.6, 13.6) if up else r.uniform(4.2, 5.4)) + V((0, 0, r.uniform(2.6, 5.5) if up else .4))
+        a = k * 2 * pi / 9 + r.uniform(-.55, .55); d = V((cos(a), sin(a), 0)); up = k % 3 != 0; at = d * (r.uniform(12.6, 13.6) if up else r.uniform(4.2, 5.4)) + V((0, 0, r.uniform(2.6, 5.5) if up else .4))
         if up: hit = rock.ray_cast(mid + V((0, 0, at.z)) + d * 6, d)[0]; at = hit - mid - d * .2 if hit else at
-        for _ in range(r.randint(3, 6)): s = r.uniform(.28, .85); sac(p, at + V((r.uniform(-1.2, 1.2), r.uniform(-1.2, 1.2), r.uniform(-.2, 1.1) if up else s * .3 - .3)), s)
+        for _ in range(r.choice((1, 2, 4, 6, 9))): s = min(1.25, .5 * math.exp(r.gauss(0, .55))); sac(p, at + V((r.uniform(-1.2, 1.2), r.uniform(-1.2, 1.2), r.uniform(-.2, 1.1) if up else s * .3 - .3)), s)
 @piece
 def Heart_Great(p):
     """What the mine was following. 6 m across, hung between floor and roof on its own veins."""
@@ -1988,7 +2061,7 @@ def hew():
     bpy.data.meshes.remove(new); return b.mesh()
 K["Mine_Rock"] = None  # made by hew()
 for _n in ("Shopfront_Dark", "Shopdoor", "Shopdoor_Boarded", "Door_Boarded", "Door_Recessed", "Wall_ArchSmashed", "Wall_ArchBoarded", "Shopfront", "Shopdoor_Open", "Shopfront_Boarded", "Wall_ArchWindow", "Wall_ArchDark", "Wall_SashDark", "Wall_SashSmashed", "Wall_SashBoarded", "Wall_SashLit", "Door_Open"): K[_n + "_Clear"] = K[_n]
-MELT = {"Growth_Facade": (.07, .5), "Growth_Root": (.06, .5), "Growth_Span": (.055, .5), "Growth_Shaft": (.07, .5), "Growth_Minster": (.10, .45), "Cave_Veins": (.38, .33, 3.2), "Cave_Trunks": (.42, .4, 3.2), "Heart_Great": (.11, .5, 2.4), "Statue_Delver": (.035, .35)}
+MELT = {"Growth_Facade": (.07, .5), "Growth_Root": (.06, .5), "Growth_Span": (.055, .5), "Growth_Root_B": (.06, .5), "Growth_Root_C": (.06, .5), "Growth_Root_D": (.06, .5), "Growth_Facade_B": (.07, .5), "Growth_Facade_C": (.07, .5), "Growth_Shaft": (.07, .5), "Growth_Minster": (.10, .45), "Cave_Veins": (.38, .33, 3.2), "Cave_Trunks": (.42, .4, 3.2), "Heart_Great": (.11, .5, 2.4), "Statue_Delver": (.035, .35)}
 BOTH = {"Warehouse": "Brick", "Warehouse_Shut": "Brick", "Depot_Bay": "Ashlar", "Depot_Centre": "Ashlar", "Minster_Bay": "GreatStone", "Minster_BayBroken": "GreatStone", "Minster_Front": "GreatStone", "Minster_Tower": "GreatStone", "Minster_TowerB": "GreatStone", "Boiler": "Iron"}
 def lined(p, n):
     """Big hollow pieces you can get inside or behind: every face of their main stuff gets a back."""
@@ -1998,6 +2071,7 @@ def lined(p, n):
             if d.length > 1e-9: d = d.normalized() * -.004; u, c = p.uv[i], p.c[i]; p._add([a + d for a in q][::-1], p.m[i], c[::-1] if isinstance(c, list) else c, p.sm[i], u[::-1] if u else u)
 import station_kit; station_kit.add(sys.modules[__name__])  # Lowgate Station and the Circle Line
 import exchange_kit; exchange_kit.add(sys.modules[__name__])  # the Exchange
+import litter_kit; litter_kit.add(sys.modules[__name__])  # what lies about underfoot, everywhere
 _cache = {}
 def get(n):
     if n == "Mine_Rock" and n not in _cache: _cache[n] = hew()

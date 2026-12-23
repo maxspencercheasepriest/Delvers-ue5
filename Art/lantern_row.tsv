@@ -223,9 +223,9 @@ mesh	Roof_Lean	2600.0	-600.0	860.0	0.00	1.000
 mesh	Cornice	3000.0	-600.0	800.0	0.00	1.000
 mesh	Roof_Lean	3000.0	-600.0	860.0	0.00	1.000
 mesh	Balcony	2200.0	-600.0	395.0	0.00	1.000
-mesh	Growth_Facade	2600.0	-590.0	920.0	0.00	1.000
-mesh	Growth_Facade	3100.0	-590.0	940.0	0.00	1.000
-mesh	Growth_Root	2740.0	-590.0	0.0	0.00	1.000
+mesh	Growth_Facade_B	2600.0	-590.0	920.0	0.00	0.980
+mesh	Growth_Facade_C	3100.0	-590.0	940.0	0.00	1.092
+mesh	Growth_Root	2740.0	-590.0	0.0	0.00	0.862
 mesh	Ground_Arch	3400.0	-600.0	0.0	0.00	1.000
 mesh	Wall_ArchDark	3400.0	-600.0	400.0	0.00	1.000
 mesh	Blackout	3400.0	-600.0	400.0	0.00	1.000
@@ -344,8 +344,8 @@ mesh	Pipe_Straight	3400.0	545.0	675.0	0.00	1.000
 mesh	Pipe_Straight	3800.0	545.0	675.0	0.00	1.000
 mesh	Pipe_Straight	4200.0	545.0	675.0	0.00	1.000
 mesh	Banner	2400.0	525.0	600.0	-180.00	1.000
-mesh	Growth_Root	1320.0	545.0	0.0	-180.00	1.000
-mesh	Growth_Facade	1400.0	570.0	860.0	-180.00	1.000
+mesh	Growth_Root_C	1320.0	545.0	0.0	-180.00	1.087
+mesh	Growth_Facade	1400.0	570.0	860.0	-180.00	0.856
 mesh	Sign_Lift	800.0	538.0	560.0	-180.00	1.000
 mesh	Wall_Plain	-600.0	1300.0	0.0	-180.00	1.000
 mesh	Wall_SashDark	-600.0	1300.0	400.0	-180.00	1.000
@@ -434,7 +434,7 @@ mesh	Blackout	4200.0	1300.0	1200.0	-180.00	1.000
 mesh	IchorLamp_Wall	580.0	1265.0	360.0	-180.00	1.000
 mesh	IchorLamp_WallDead	2000.0	1265.0	360.0	-180.00	1.000
 mesh	IchorLamp_Wall	3380.0	1265.0	360.0	-180.00	1.000
-mesh	Growth_Root	2620.0	1250.0	0.0	-180.00	0.900
+mesh	Growth_Root_B	2620.0	1250.0	0.0	-180.00	0.991
 mesh	Crate	90.0	1195.0	0.0	-12.00	1.000
 mesh	Crate	100.0	1190.0	100.0	-30.00	0.700
 mesh	Barrel	230.0	1210.0	0.0	0.00	1.000
@@ -525,7 +525,7 @@ mesh	Viaduct	4400.0	-600.0	0.0	90.00	1.000
 mesh	Arch_Bricked	4400.0	-600.0	0.0	90.00	1.000
 mesh	Rubble	4290.0	-500.0	0.0	-90.00	1.200
 mesh	Rubble	-670.0	-530.0	0.0	-80.00	1.100
-mesh	Growth_Root	4340.0	460.0	0.0	90.00	0.800
+mesh	Growth_Root_D	4340.0	460.0	0.0	90.00	0.729
 mesh	IchorLamp_Wall	-765.0	-200.0	360.0	-90.00	1.000
 mesh	Wall_ArchDark	-840.0	800.0	800.0	-90.00	1.000
 mesh	Blackout	-840.0	800.0	800.0	-90.00	1.000
@@ -1251,14 +1251,14 @@ mesh	Crate	-8860.0	-300.0	0.0	-200.00	1.000
 mesh	Crate	-8900.0	1160.0	0.0	-186.00	1.100
 mesh	Barrel	-6660.0	-1220.0	0.0	-180.00	1.000
 mesh	Crate	-6900.0	1600.0	0.0	-180.00	1.000
-mesh	Growth_Root	-7850.0	1365.0	-800.0	-180.00	1.000
-mesh	Growth_Root	-6640.0	-965.0	-800.0	-360.00	1.000
-mesh	Growth_Facade	-8100.0	1700.0	900.0	-180.00	1.000
-mesh	Growth_Facade	-8980.0	700.0	1300.0	-90.00	1.000
-mesh	Growth_Root	-5990.0	620.0	0.0	-90.00	1.000
-mesh	Growth_Facade	-5990.0	600.0	1000.0	-90.00	1.000
-mesh	Growth_Facade	-3740.0	730.0	1140.0	-180.00	1.000
-mesh	Growth_Root	-2200.0	430.0	0.0	-180.00	0.700
+mesh	Growth_Root_C	-7850.0	1365.0	-800.0	-180.00	0.871
+mesh	Growth_Root	-6640.0	-965.0	-800.0	-360.00	1.008
+mesh	Growth_Facade_C	-8100.0	1700.0	900.0	-180.00	1.022
+mesh	Growth_Facade_B	-8980.0	700.0	1300.0	-90.00	1.066
+mesh	Growth_Root_D	-5990.0	620.0	0.0	-90.00	1.114
+mesh	Growth_Facade	-5990.0	600.0	1000.0	-90.00	0.955
+mesh	Growth_Facade_B	-3740.0	730.0	1140.0	-180.00	1.015
+mesh	Growth_Root_B	-2200.0	430.0	0.0	-180.00	0.739
 mesh	Pit_Roof	-7500.0	200.0	2400.0	-180.00	1.000
 mesh	Chain_Long	-6800.0	500.0	2410.0	-180.00	1.000
 mesh	Crane_Hook	-6800.0	500.0	1320.0	-180.00	1.400
@@ -2036,10 +2036,10 @@ mesh	Gravestone_A	12059.5	1303.5	500.0	-182.84	0.959
 mesh	Tomb	9900.0	-2360.0	500.0	-84.13	1.000
 mesh	Tomb	11200.0	-2460.0	500.0	-89.67	1.000
 mesh	Tomb	12400.0	-2320.0	500.0	-88.46	1.000
-mesh	Growth_Root	10000.0	900.0	500.0	0.00	1.300
-mesh	Growth_Root	12100.0	-1920.0	500.0	-180.00	1.200
-mesh	Growth_Facade	11600.0	-2980.0	1400.0	0.00	1.000
-mesh	Growth_Facade	9600.0	2580.0	1450.0	-180.00	1.000
+mesh	Growth_Root	10000.0	900.0	500.0	0.00	1.186
+mesh	Growth_Root_D	12100.0	-1920.0	500.0	-180.00	1.199
+mesh	Growth_Facade_B	11600.0	-2980.0	1400.0	0.00	0.954
+mesh	Growth_Facade	9600.0	2580.0	1450.0	-180.00	1.006
 mesh	Minster_Front	8400.0	-500.0	506.0	90.00	1.150
 mesh	Minster_Tower	8400.0	-1489.0	506.0	90.00	1.150
 mesh	Minster_TowerB	8400.0	489.0	506.0	90.00	1.150
@@ -2513,10 +2513,10 @@ mesh	Crate	860.0	-390.0	-800.0	-5.00	1.000
 mesh	Wardrobe	660.0	-420.0	-800.0	0.00	1.000
 mesh	Bed_Iron	880.0	-60.0	-800.0	0.00	1.000
 mesh	Suitcase_Open	620.0	-120.0	-798.0	-50.00	1.000
-mesh	Growth_Root	-4760.0	1280.0	-800.0	-180.00	0.900
-mesh	Growth_Root	-1350.0	-360.0	-800.0	-90.00	1.000
-mesh	Growth_Root	360.0	-2870.0	-800.0	0.00	0.800
-mesh	Growth_Root	2700.0	1280.0	-800.0	-180.00	0.900
+mesh	Growth_Root_C	-4760.0	1280.0	-800.0	-180.00	0.823
+mesh	Growth_Root_D	-1350.0	-360.0	-800.0	-90.00	0.826
+mesh	Growth_Root	360.0	-2870.0	-800.0	0.00	0.828
+mesh	Growth_Root	2700.0	1280.0	-800.0	-180.00	0.957
 mesh	Fx_Ceiling	0.0	0.0	0.0	0.00	1.000
 mesh	Cave_Ooze	0.0	0.0	0.0	0.00	1.000
 mesh	Ooze_City	0.0	0.0	0.0	0.00	1.000
@@ -2606,18 +2606,18 @@ mesh	Fx_Ember	-10350.0	5300.0	-2500.0	0.00	1.000
 mesh	Fx_Drip40	1400.0	-200.0	0.0	0.00	1.000
 mesh	Fx_Drip40	6200.0	-200.0	0.0	0.00	1.000
 mesh	Fx_Drip40	11200.0	-3400.0	500.0	0.00	1.000
-mesh	Ooze_Pool	940.0	-290.0	2.0	-291.40	0.800
-mesh	Ooze_Pool	2520.0	260.0	2.0	-61.20	1.100
-mesh	Ooze_Pool	3620.0	-220.0	2.0	-42.20	0.700
-mesh	Ooze_Pool	5240.0	720.0	2.0	-184.40	1.200
-mesh	Ooze_Pool	6840.0	-420.0	2.0	-320.40	0.900
-mesh	Ooze_Pool	-7960.0	-460.0	-798.0	-52.40	1.100
-mesh	Ooze_Pool	-5000.0	800.0	-798.0	-250.00	0.600
-mesh	Ooze_Pool	-800.0	820.0	-798.0	-112.00	0.700
-mesh	Ooze_Pool	420.0	-2160.0	-798.0	-130.20	0.900
-mesh	Ooze_Pool	-10940.0	480.0	-796.0	-208.60	1.000
-mesh	Ooze_Pool	-9260.0	5540.0	-2496.0	-9.40	1.300
-mesh	Ooze_Pool	-10480.0	4720.0	-2496.0	-351.20	1.100
+mesh	Ooze_Pool_C	940.0	-290.0	2.0	-291.40	0.767
+mesh	Ooze_Pool	2520.0	260.0	2.0	-61.20	0.707
+mesh	Ooze_Pool_B	3620.0	-220.0	2.0	-42.20	0.603
+mesh	Ooze_Pool_C	5240.0	720.0	2.0	-184.40	0.734
+mesh	Ooze_Pool	6840.0	-420.0	2.0	-320.40	0.938
+mesh	Ooze_Pool_C	-7960.0	-460.0	-798.0	-52.40	1.116
+mesh	Ooze_Pool_B	-5000.0	800.0	-798.0	-250.00	0.613
+mesh	Ooze_Pool_B	-800.0	820.0	-798.0	-112.00	0.916
+mesh	Ooze_Pool_B	420.0	-2160.0	-798.0	-130.20	0.930
+mesh	Ooze_Pool	-10940.0	480.0	-796.0	-208.60	0.788
+mesh	Ooze_Pool_C	-9260.0	5540.0	-2496.0	-9.40	1.330
+mesh	Ooze_Pool_B	-10480.0	4720.0	-2496.0	-351.20	1.102
 mesh	Sewer_Pipe	2900.0	-2500.0	-800.0	-90.00	1.000
 mesh	Sewer_Pipe	2900.0	-2900.0	-800.0	-90.00	1.000
 mesh	Sewer_Pipe	2900.0	-3300.0	-800.0	-90.00	1.000
@@ -2651,7 +2651,7 @@ mesh	St_Tunnel	21467.9	250.8	-800.0	25.39	1.000
 mesh	St_TunnelEnd	970.3	-3971.0	-800.0	-91.69	1.000
 mesh	Rubble	1136.1	-4116.0	-800.0	-31.69	1.700
 mesh	Rubble	1105.0	-3815.0	-800.0	-1.69	1.500
-mesh	Growth_Root	990.3	-3971.6	-800.0	-91.69	1.000
+mesh	Growth_Root_B	990.3	-3971.6	-800.0	-91.69	0.873
 mesh	IchorLamp_Wall	3102.5	-4369.6	-570.0	0.39	1.000
 mesh	IchorLamp_Wall	4715.3	-4322.0	-570.0	2.47	1.000
 mesh	IchorLamp_WallDead	6325.2	-4215.8	-570.0	4.56	1.000
@@ -2679,8 +2679,8 @@ mesh	Minecart	17778.0	-1288.6	-808.0	16.18	1.000
 mesh	Rubble	18602.1	-1201.6	-800.0	1.23	1.300
 mesh	Planks_Fallen	19212.2	-570.7	-800.0	-27.73	1.000
 mesh	Pram	14095.5	-2202.8	-791.0	-145.02	1.000
-mesh	Growth_Root	18660.1	-1350.7	-800.0	21.23	0.850
-mesh	Growth_Root	8434.2	-3248.3	-800.0	-172.32	0.800
+mesh	Growth_Root_D	18660.1	-1350.7	-800.0	21.23	0.914
+mesh	Growth_Root_D	8434.2	-3248.3	-800.0	-172.32	0.779
 mesh	St_Bed	22188.3	598.7	-800.0	25.91	1.000
 mesh	St_Bed	22887.5	-840.4	-800.0	25.91	1.000
 mesh	St_Roof	22537.9	-120.8	200.0	25.91	1.000
@@ -3036,8 +3036,8 @@ mesh	Rubble	21796.5	1542.4	-700.0	15.91	1.100
 mesh	Rubble	27597.7	4338.8	-700.0	-14.09	1.400
 mesh	Papers	24403.4	2675.6	-698.0	25.91	1.000
 mesh	Planks_Fallen	25596.3	2966.1	-698.0	-54.09	1.000
-mesh	Growth_Root	24384.1	2944.1	-700.0	-154.09	1.100
-mesh	Growth_Facade	25549.0	3521.2	160.0	-154.09	1.000
+mesh	Growth_Root_B	24384.1	2944.1	-700.0	-154.09	0.912
+mesh	Growth_Facade_C	25549.0	3521.2	160.0	-154.09	0.906
 mesh	Wall_Plain	23232.0	-2007.1	-700.0	25.91	1.000
 mesh	Wall_SashDark	23232.0	-2007.1	-300.0	25.91	1.000
 mesh	Blackout	23232.0	-2007.1	-300.0	25.91	1.000
@@ -3229,7 +3229,7 @@ mesh	Bench	26490.2	-1024.5	-700.0	25.91	1.000
 mesh	Bench	26514.6	-1074.9	-700.0	-154.09	1.000
 mesh	Bench	26717.4	-1492.2	-700.0	25.91	1.000
 mesh	Bench	26741.9	-1542.6	-700.0	-154.09	1.000
-mesh	Growth_Root	27493.6	-1671.0	-700.0	25.91	1.200
+mesh	Growth_Root_D	27493.6	-1671.0	-700.0	25.91	1.299
 mesh	Rubble	27369.2	-1598.0	-700.0	25.91	1.300
 mesh	St_Trolley	26752.3	-786.0	-700.0	-84.09	1.000
 mesh	Suitcase_Open	26204.9	-940.7	-698.0	-14.09	1.000
@@ -3256,8 +3256,8 @@ mesh	Barrel	28679.9	784.3	-700.0	25.91	1.000
 mesh	Coal_Bin	29058.4	1424.0	-700.0	-54.09	1.000
 mesh	Rubble	22986.8	-1548.2	-700.0	25.91	1.200
 mesh	Papers	26492.6	-22.7	-698.0	25.91	1.000
-mesh	Growth_Facade	28979.8	807.7	160.0	25.91	1.000
-mesh	Growth_Root	29007.0	843.2	-700.0	25.91	0.900
+mesh	Growth_Facade_B	28979.8	807.7	160.0	25.91	0.851
+mesh	Growth_Root_B	29007.0	843.2	-700.0	25.91	0.944
 mesh	St_Poster_1	21512.5	1657.9	-425.0	-154.09	1.000
 mesh	St_Poster_2	21642.9	1721.3	-419.0	-154.09	1.000
 mesh	St_Poster_3	21773.3	1784.6	-425.0	-154.09	1.000
@@ -3406,7 +3406,7 @@ mesh	St_Tunnel	36816.5	8754.2	-800.0	40.16	1.000
 mesh	St_TunnelEnd	37076.3	8973.5	-800.0	130.16	1.000
 mesh	Rubble	37029.0	8750.4	-800.0	10.16	1.800
 mesh	Rubble	36881.4	9018.4	-800.0	40.16	1.500
-mesh	Growth_Root	37045.7	8947.7	-800.0	130.16	1.200
+mesh	Growth_Root	37045.7	8947.7	-800.0	130.16	1.319
 mesh	IchorLamp_Wall	31166.4	4556.0	-570.0	26.66	1.000
 mesh	IchorLamp_WallDead	32588.9	5329.5	-570.0	29.66	1.000
 mesh	IchorLamp_Wall	33969.1	6176.4	-570.0	32.66	1.000
@@ -3416,7 +3416,7 @@ mesh	St_CarriageDead	33117.7	5826.5	-800.0	31.16	1.000
 mesh	Crate	34121.6	7037.2	-800.0	22.16	1.000
 mesh	Crate	34229.2	7110.2	-800.0	-5.84	0.800
 mesh	Suitcase_Open	34999.0	7346.4	-800.0	-34.34	1.000
-mesh	Growth_Root	31700.7	4849.6	-800.0	28.16	0.800
+mesh	Growth_Root_B	31700.7	4849.6	-800.0	28.16	0.888
 mesh	Fx_Mist	31530.8	5167.0	-800.0	-18.84	0.750
 mesh	Fx_Mist	32920.9	5958.7	-800.0	-109.84	0.750
 mesh	Fx_Mist	34267.6	6822.1	-800.0	-20.84	0.750
@@ -3647,9 +3647,9 @@ mesh	Blackout	32188.9	9397.5	800.0	-52.84	1.000
 mesh	StringCourse	32188.9	9397.5	400.0	-52.84	1.000
 mesh	Cornice	32188.9	9397.5	1200.0	-52.84	1.000
 mesh	Roof_Mansard	32188.9	9397.5	1260.0	-52.84	1.000
-mesh	Growth_Facade	35417.8	10402.1	940.0	127.16	1.000
-mesh	Growth_Root	34918.6	11027.5	0.0	127.16	1.100
-mesh	Growth_Facade	34057.6	8091.1	1000.0	37.16	1.000
+mesh	Growth_Facade_B	35417.8	10402.1	940.0	127.16	1.054
+mesh	Growth_Root_D	34918.6	11027.5	0.0	127.16	0.955
+mesh	Growth_Facade_C	34057.6	8091.1	1000.0	37.16	1.119
 mesh	Statue_Plinth	33826.4	9885.9	0.0	127.16	1.000
 mesh	Statue_Delver	33826.4	9885.9	384.0	217.16	1.000
 mesh	IchorLamp_Post	33637.7	9240.9	0.0	37.16	1.000
@@ -4209,7 +4209,7 @@ mesh	Planks_Fallen	31592.8	12534.5	2.0	107.16	1.000
 mesh	Chair_Fallen	31380.0	13477.4	0.0	127.16	1.000
 mesh	St_Trolley	33284.5	11031.1	0.0	47.16	1.000
 mesh	Growth_Span	32135.0	12117.3	860.0	37.16	1.000
-mesh	Growth_Root	30041.7	13918.6	0.0	-52.84	0.900
+mesh	Growth_Root_C	30041.7	13918.6	0.0	-52.84	0.860
 mesh	Ground_Cobble	32046.9	9791.8	0.0	127.16	1.000
 mesh	Ground_Cobble	31805.2	10110.5	-1.2	37.16	1.000
 mesh	Ground_Cobble	31563.6	10429.3	0.0	-52.84	1.000
@@ -4255,7 +4255,7 @@ mesh	Rubble	30771.0	11334.3	0.0	127.16	1.200
 mesh	Rubble	29039.4	13585.4	0.0	67.16	1.200
 mesh	Suitcase_Open	30052.7	12546.6	2.0	47.16	1.000
 mesh	Minecart	28628.1	14227.3	-6.8	127.16	1.000
-mesh	Growth_Root	30187.7	11971.3	0.0	-52.84	1.000
+mesh	Growth_Root	30187.7	11971.3	0.0	-52.84	1.115
 mesh	Ex_Floor	29525.8	13903.9	0.0	127.16	1.000
 mesh	Ex_Floor	29844.6	14145.6	0.0	127.16	1.000
 mesh	Ex_Floor	30163.3	14387.2	0.0	127.16	1.000
@@ -4864,6 +4864,130 @@ mesh	House_Side	7600.0	-3000.0	800.0	0.00	1.000
 mesh	House_RoofBack	7400.0	-3000.0	1260.0	0.00	1.000
 mesh	House_Band	7400.0	-3000.0	1200.0	0.00	1.000
 mesh	House_Gable	7600.0	-3000.0	1260.0	0.00	1.000
+mesh	Litter_OldTown_0_0_0	1370.0	-550.0	20.0	0.00	1.000
+mesh	Litter_OldTown_m1_0_0	-1530.0	-340.0	10.0	0.00	1.000
+mesh	Litter_OldTown_0_m1_0	1610.0	650.0	10.0	0.00	1.000
+mesh	Litter_OldTown_m1_m1_0	-1500.0	490.0	10.0	0.00	1.000
+mesh	Litter_OldTown_0_0_1	1150.0	-930.0	580.0	0.00	1.000
+mesh	Litter_OldTown_1_0_0	4990.0	-1140.0	-10.0	0.00	1.000
+mesh	Litter_OldTown_1_m1_0	4750.0	1030.0	-0.0	0.00	1.000
+mesh	Litter_OldTown_m2_0_0	-5100.0	-480.0	0.0	0.00	1.000
+mesh	Litter_OldTown_m2_m1_0	-4790.0	720.0	10.0	0.00	1.000
+mesh	Litter_OldTown_1_m1_1	4020.0	540.0	740.0	0.00	1.000
+mesh	Litter_OldTown_0_m1_1	1630.0	680.0	800.0	0.00	1.000
+mesh	Litter_OldTown_m2_m1_1	-4860.0	1080.0	400.0	0.00	1.000
+mesh	Litter_OldTown_1_0_1	4970.0	-650.0	800.0	0.00	1.000
+mesh	Litter_OldTown_2_0_0	7130.0	-1660.0	30.0	0.00	1.000
+mesh	Litter_OldTown_2_m1_0	7190.0	1310.0	10.0	0.00	1.000
+mesh	Litter_OldTown_m1_m1_1	-1430.0	820.0	650.0	0.00	1.000
+mesh	Litter_OldTown_m3_0_0	-7880.0	-940.0	10.0	0.00	1.000
+mesh	Litter_OldTown_1_0_m1	5120.0	-600.0	-680.0	0.00	1.000
+mesh	Litter_OldTown_m3_m1_0	-7970.0	1220.0	-10.0	0.00	1.000
+mesh	Litter_OldTown_m3_0_m1	-7530.0	-780.0	-740.0	0.00	1.000
+mesh	Litter_OldTown_m2_0_m1	-5400.0	-450.0	-770.0	0.00	1.000
+mesh	Litter_OldTown_2_0_1	8430.0	-1490.0	530.0	0.00	1.000
+mesh	Litter_OldTown_m3_m1_1	-7690.0	1250.0	400.0	0.00	1.000
+mesh	Litter_OldTown_m3_m1_m1	-7860.0	790.0	-720.0	0.00	1.000
+mesh	Litter_OldTown_2_m1_1	8710.0	1290.0	510.0	0.00	1.000
+mesh	Litter_OldTown_m2_m1_m1	-4890.0	1040.0	-800.0	0.00	1.000
+mesh	Litter_OldTown_m3_0_1	-7900.0	-760.0	400.0	0.00	1.000
+mesh	Litter_OldTown_1_m1_m1	4510.0	850.0	-800.0	0.00	1.000
+mesh	Litter_OldTown_m1_0_1	-780.0	-300.0	800.0	0.00	1.000
+mesh	Litter_OldTown_3_0_1	11210.0	-1470.0	510.0	0.00	1.000
+mesh	Litter_OldTown_2_1_0	6920.0	-3420.0	30.0	0.00	1.000
+mesh	Litter_OldTown_3_m1_1	11200.0	1320.0	510.0	0.00	1.000
+mesh	Litter_OldTown_2_1_1	7000.0	-3430.0	600.0	0.00	1.000
+mesh	Litter_OldTown_2_m1_2	8960.0	490.0	1220.0	0.00	1.000
+mesh	Litter_OldTown_2_0_2	9000.0	-1510.0	1210.0	0.00	1.000
+mesh	Litter_OldTown_0_m1_m1	1240.0	940.0	-800.0	0.00	1.000
+mesh	Litter_OldTown_m4_m1_m1	-10980.0	450.0	-800.0	0.00	1.000
+mesh	Litter_OldTown_2_m1_3	8600.0	370.0	1830.0	0.00	1.000
+mesh	Litter_OldTown_m1_m1_m1	-1160.0	970.0	-800.0	0.00	1.000
+mesh	Litter_OldTown_m3_0_m2	-8360.0	-2690.0	-950.0	0.00	1.000
+mesh	Litter_OldTown_m2_m1_m2	-4740.0	2820.0	-1070.0	0.00	1.000
+mesh	Litter_OldTown_3_m1_2	11150.0	550.0	1200.0	0.00	1.000
+mesh	Litter_OldTown_2_0_3	8660.0	-830.0	1860.0	0.00	1.000
+mesh	Litter_OldTown_0_0_m1	1240.0	-1700.0	-800.0	0.00	1.000
+mesh	Litter_OldTown_3_0_2	11240.0	-1550.0	1200.0	0.00	1.000
+mesh	Litter_OldTown_m3_1_m2	-7730.0	-4360.0	-1030.0	0.00	1.000
+mesh	Litter_OldTown_m4_0_m1	-10950.0	-830.0	-830.0	0.00	1.000
+mesh	Litter_OldTown_2_m1_4	8520.0	490.0	2440.0	0.00	1.000
+mesh	Litter_OldTown_4_0_1	13270.0	-1490.0	510.0	0.00	1.000
+mesh	Litter_OldTown_m2_m2_m2	-5680.0	3830.0	-1450.0	0.00	1.000
+mesh	Litter_OldTown_2_0_4	8520.0	-1520.0	2450.0	0.00	1.000
+mesh	Litter_OldTown_4_m1_1	13300.0	1350.0	500.0	0.00	1.000
+mesh	Litter_OldTown_m2_m2_m3	-6060.0	4100.0	-1510.0	0.00	1.000
+mesh	Litter_OldTown_m4_m1_m2	-12170.0	1710.0	-1170.0	0.00	1.000
+mesh	Litter_OldTown_m1_0_m1	-550.0	-720.0	-800.0	0.00	1.000
+mesh	Litter_OldTown_m3_m2_m2	-6480.0	3910.0	-1500.0	0.00	1.000
+mesh	Litter_OldTown_m3_m2_m3	-6920.0	4680.0	-1820.0	0.00	1.000
+mesh	Litter_OldTown_m4_0_m2	-11160.0	-2320.0	-1040.0	0.00	1.000
+mesh	Litter_OldTown_0_1_m1	2900.0	-3350.0	-800.0	0.00	1.000
+mesh	Litter_OldTown_4_m1_2	13150.0	550.0	1200.0	0.00	1.000
+mesh	Litter_Line1_0_1_m1	2080.0	-3990.0	-790.0	0.00	1.000
+mesh	Litter_OldTown_4_0_2	13150.0	-1540.0	1200.0	0.00	1.000
+mesh	Litter_Line1_1_1_m1	4800.0	-3950.0	-790.0	0.00	1.000
+mesh	Litter_OldTown_m4_m1_m3	-11970.0	2870.0	-1680.0	0.00	1.000
+mesh	Litter_OldTown_m5_m1_m3	-12890.0	2900.0	-1600.0	0.00	1.000
+mesh	Litter_OldTown_m4_m2_m3	-12340.0	3730.0	-1800.0	0.00	1.000
+mesh	Litter_OldTown_m4_1_m2	-10590.0	-4200.0	-1200.0	0.00	1.000
+mesh	Litter_OldTown_m3_m2_m4	-8860.0	4970.0	-2460.0	0.00	1.000
+mesh	Litter_OldTown_m5_m2_m3	-12880.0	3830.0	-1800.0	0.00	1.000
+mesh	Litter_OldTown_m4_m2_m4	-10630.0	4910.0	-2450.0	0.00	1.000
+mesh	Litter_Line1_2_1_m1	8000.0	-3680.0	-790.0	0.00	1.000
+mesh	Litter_OldTown_m3_m3_m4	-9440.0	6470.0	-2490.0	0.00	1.000
+mesh	Litter_OldTown_m4_m3_m4	-10160.0	6500.0	-2490.0	0.00	1.000
+mesh	Litter_Line1_2_0_m1	9340.0	-3160.0	-790.0	0.00	1.000
+mesh	Litter_Line1_3_1_m1	10180.0	-3490.0	-770.0	0.00	1.000
+mesh	Litter_Line1_3_0_m1	11450.0	-2890.0	-790.0	0.00	1.000
+mesh	Litter_Line1_4_0_m1	14520.0	-2330.0	-790.0	0.00	1.000
+mesh	Litter_Line1_5_0_m1	17630.0	-1350.0	-790.0	0.00	1.000
+mesh	Litter_Line1_6_0_m1	20170.0	-430.0	-790.0	0.00	1.000
+mesh	Litter_Line1_6_m1_m1	21170.0	250.0	-790.0	0.00	1.000
+mesh	Litter_Lowgate_6_m1_m1	22010.0	940.0	-740.0	0.00	1.000
+mesh	Litter_Lowgate_7_m1_m1	24110.0	1420.0	-730.0	0.00	1.000
+mesh	Litter_Lowgate_7_0_m1	23940.0	-870.0	-730.0	0.00	1.000
+mesh	Litter_Lowgate_6_0_m1	20830.0	-1840.0	-790.0	0.00	1.000
+mesh	Litter_Lowgate_8_m1_m1	27110.0	1590.0	-740.0	0.00	1.000
+mesh	Litter_Lowgate_7_m2_m1	25380.0	3360.0	-620.0	0.00	1.000
+mesh	Litter_Lowgate_8_m1_0	27100.0	1670.0	-300.0	0.00	1.000
+mesh	Litter_Lowgate_8_m2_m1	27010.0	3700.0	-710.0	0.00	1.000
+mesh	Litter_Lowgate_8_m2_0	25920.0	3450.0	-300.0	0.00	1.000
+mesh	Litter_Lowgate_5_0_m1	18720.0	-2870.0	-790.0	0.00	1.000
+mesh	Litter_Lowgate_8_0_0	27500.0	-390.0	-300.0	0.00	1.000
+mesh	Litter_Lowgate_8_0_m1	26730.0	-910.0	-690.0	0.00	1.000
+mesh	Litter_Lowgate_5_1_m1	17240.0	-4210.0	-790.0	0.00	1.000
+mesh	Litter_Line2_8_m2_m1	28370.0	3650.0	-790.0	0.00	1.000
+mesh	Litter_Lowgate_9_m1_m1	29950.0	2400.0	-780.0	0.00	1.000
+mesh	Litter_Line2_8_m1_m1	28310.0	3170.0	-770.0	0.00	1.000
+mesh	Litter_Line2_9_m2_m1	30400.0	4600.0	-790.0	0.00	1.000
+mesh	Litter_Lowgate_9_m2_m1	31400.0	3460.0	-790.0	0.00	1.000
+mesh	Litter_Lowgate_7_0_0	25130.0	-1470.0	-300.0	0.00	1.000
+mesh	Litter_Lowgate_10_m1_m1	32050.0	3200.0	-790.0	0.00	1.000
+mesh	Litter_Lowgate_10_m2_m1	33570.0	4040.0	-790.0	0.00	1.000
+mesh	Litter_Lowgate_4_1_m1	15560.0	-5540.0	-790.0	0.00	1.000
+mesh	Litter_Line2_10_m2_m1	32800.0	5880.0	-790.0	0.00	1.000
+mesh	Litter_Line2_10_m3_m1	34370.0	6970.0	-790.0	0.00	1.000
+mesh	Litter_Lowgate_11_m2_m1	36780.0	4680.0	-790.0	0.00	1.000
+mesh	Litter_Line2_11_m3_m1	36150.0	8190.0	-790.0	0.00	1.000
+mesh	Litter_Lowgate_12_m2_m1	38640.0	4790.0	-790.0	0.00	1.000
+mesh	Litter_Exchange_11_m3_m1	35250.0	8250.0	-730.0	0.00	1.000
+mesh	Litter_Exchange_10_m3_m1	34990.0	8490.0	-510.0	0.00	1.000
+mesh	Litter_Exchange_10_m3_0	33770.0	8880.0	-10.0	0.00	1.000
+mesh	Litter_Exchange_10_m4_0	33460.0	10880.0	10.0	0.00	1.000
+mesh	Litter_Exchange_11_m3_0	35520.0	9350.0	0.0	0.00	1.000
+mesh	Litter_Exchange_11_m4_0	35490.0	10010.0	0.0	0.00	1.000
+mesh	Litter_Exchange_9_m4_0	31230.0	11600.0	10.0	0.00	1.000
+mesh	Litter_Exchange_10_m4_1	33140.0	11520.0	400.0	0.00	1.000
+mesh	Litter_Exchange_10_m5_0	32310.0	13360.0	10.0	0.00	1.000
+mesh	Litter_Exchange_10_m5_1	32350.0	13400.0	410.0	0.00	1.000
+mesh	Litter_Exchange_9_m4_1	31480.0	11790.0	400.0	0.00	1.000
+mesh	Litter_Exchange_9_m5_0	30360.0	14390.0	10.0	0.00	1.000
+mesh	Litter_Exchange_9_m5_1	30940.0	13760.0	400.0	0.00	1.000
+mesh	Litter_Exchange_9_m6_0	30780.0	16570.0	0.0	0.00	1.000
+mesh	Litter_Exchange_8_m5_0	28450.0	15010.0	0.0	0.00	1.000
+mesh	Litter_Exchange_8_m6_0	28750.0	16020.0	0.0	0.00	1.000
+mesh	Litter_Exchange_10_m6_0	32310.0	17030.0	0.0	0.00	1.000
 block	-	-920.0	-885.0	1400.0	1.00	16.30	36.00
 block	-	-920.0	1085.0	1400.0	1.00	12.30	36.00
 block	-	-920.0	200.0	1930.0	1.00	5.40	25.40
@@ -5136,10 +5260,10 @@ light	Cave	30014.2	12266.4	2400.0	0.42	0.58	0.72	5000	500.0
 light	Ambient	34037.9	9607.0	900.0	0.42	0.58	0.72	1500	600.0
 light	Ambient	31772.5	12595.4	1000.0	0.42	0.58	0.72	1500	600.0
 light	Ambient	29718.6	15304.9	1200.0	0.42	0.58	0.72	1500	600.0
-light	Cave	14495.6	-2012.1	1980.3	1	0.27	0.11	34000	500.0
-light	Cave	8403.6	-5570.0	2399.3	1	0.27	0.11	34000	500.0
-light	Cave	-2174.1	-5943.9	2582.3	1	0.27	0.11	34000	500.0
-light	Cave	-8789.6	-2856.7	2189.4	1	0.27	0.11	34000	500.0
-light	Cave	-7212.1	4156.9	2585.1	1	0.27	0.11	34000	500.0
-light	Cave	1527.3	5422.1	2418.3	1	0.27	0.11	34000	500.0
-light	Cave	11616.7	4716.0	2587.4	1	0.27	0.11	34000	500.0
+light	Cave	14624.9	-1517.3	1662.0	1	0.27	0.11	34000	500.0
+light	Cave	9094.7	-5557.4	2126.7	1	0.27	0.11	34000	500.0
+light	Cave	-1235.4	-5605.0	3052.1	1	0.27	0.11	34000	500.0
+light	Cave	-7637.9	-2997.1	3716.9	1	0.27	0.11	34000	500.0
+light	Cave	-7449.7	3585.0	2764.0	1	0.27	0.11	34000	500.0
+light	Cave	86.2	5224.3	2086.7	1	0.27	0.11	34000	500.0
+light	Cave	10422.7	4760.7	2484.2	1	0.27	0.11	34000	500.0
