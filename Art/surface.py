@@ -16,12 +16,12 @@ def row(cells, x, y, yaw, dx, dy):
         put("Sill", X, Y, 0, yaw)
         put("StringCourse", X, Y, 4, yaw); put("Cornice", X, Y, 12, yaw); put("Roof_Dormer" if i % 3 == 1 else "Roof_Mansard", X, Y, 12.6, yaw)
 def up(lit=.6): return R.choice(("Wall_SashLit", "Wall_SashLit", "Wall_ArchWindow") if R.random() < lit else ("Wall_SashDark", "Wall_ArchDark"))
-def room(cx, y, yaw, w=12):
+def room(cx, y, yaw, w=12, tuck=0):
     """Inside of a ground-floor shop behind a front wall. Returns a placer: fit(name, along, depth, z, turn)."""
     s = 1 if yaw == 0 else -1
     def fit(n, a, d, z=.14, turn=0, k=1): put(n, cx + s * a, y + s * d, z, yaw + turn, k)
     for i in range(w // 4): a = -w / 2 + 2 + i * 4; fit("Int_Floor", a, 0); fit("Int_Floor", a, 0, 4); fit("Int_Back", a, 0, 0)
-    fit("Int_Side", -w / 2 + 2, 0, 0); fit("Int_Side", w / 2 + 1.9, 0, 0)
+    fit("Int_Side", -w / 2 + 2 + tuck, 0, 0); fit("Int_Side", w / 2 + 1.9, 0, 0)
     fit.lamp = lambda a, d, p, on=1: (put("Ichor_Ceiling" if on else "Ichor_CeilingDead", cx + s * a, y + s * d, 3.7), light(cx + s * a, y + s * d, 2.78, WARM, p, .08, "Inside") if on else None)
     return fit
 SHOP = [("Shopfront_Clear",), ("Shopdoor_Open_Clear",), ("Shopfront_Clear",)]
@@ -44,14 +44,15 @@ row(cells(["Shopfront", "Door_Recessed", "Shopfront", "Wall_SashLit", "Shopdoor"
 row(cells(["Shopfront"]), -12, 6, 90, 0, -4); row(cells(["Shopfront", "Wall_SashLit"]), -12, -6, 90, 0, -4)
 for x, y in ((9, 21), (28, 26), (44, 26), (20, -26), (40, -26), (-6, 12), (-8, -16)): put("Chimney", x, y, 13.6)
 put("Sign_Crowther", 2, 7.62, 3.55); [put("Awning", x, 7.72, 2.95) for x in (-2, 6)]; put("Sign_Apothecary", 2, -11.8, 3.6, 180); put("Sign_Outfitter", 22, 21.8, 3.6); put("Sign_Assay", 30, -21.8, 3.6, 180); put("Awning", 6, -11.8, 3.2, 180); put("Awning", 26, 21.8, 3.2); put("Awning", 34, 21.8, 3.2); put("Awning", 38, -21.8, 3.2, 180); put("Sign_Hanging", 8.45, 12, 5.0, 90)
+for z in (0, 4, 8): put("End_Pier", 8.4, 8, z); put("End_Pier", 8.0, -12, z, 180)  # where those houses meet the shops
 # inside the gunsmith
 for x in (-2, 2, 6): put("Int_Floor", x, 8, .14); put("Int_Floor", x, 8, 4); put("Int_Back", x, 8)
-put("Int_Side", -2, 8); put("Int_Side", 9.9, 8)
+put("Int_Side", -2, 8); put("Int_Side", 9.6, 8)
 put("Counter", 3.4, 12.2, .14); put("Gun_Wall", 3.4, 14.3, .14); put("Gun_Wall", -1.6, 14.3, .14)
 for c in (3.4, -1.6):  # rifles and volley guns on their pegs
     for i in range(8): n = "Gun_Volley" if (i + (c > 0)) % 3 == 0 else "Gun_Rifle"; put(n, c + (-1.42 if i % 2 else 1.08), 14.12, .14 + (.95, 1.45, 1.95, 2.35)[i // 2] + (.035 if "Rifle" in n else .06))
 for n, x in (("Gun_Broomhandle", 1.9), ("Gun_Crank", 2.9), ("Gun_Broomhandle", 4.0), ("Gun_Crank", 4.9)): put("Gun_Stand", x + .02, 12.1, 1.18); put(n, x, 12.1, 1.18 + (.24 if "Crank" in n else .26))
-for n, x, y, z, a, s in (("Workbench", -3.3, 10.4, .14, 90, 1), ("Crate", 7.0, 9.4, .14, 8, .9), ("Crate", 7.1, 10.5, .14, 30, .7), ("Barrel", 7.2, 13.4, .14, 0, 1), ("Table", -1.8, 12.2, .14, 0, 1)): put(n, x, y, z + (.03 if n == "Suitcase_Open" else 0), a, s)
+for n, x, y, z, a, s in (("Workbench", -3.3, 10.4, .14, 90, 1), ("Crate", 6.7, 9.4, .14, 8, .9), ("Crate", 6.75, 10.5, .14, 30, .7), ("Barrel", 7.0, 13.4, .14, 0, 1), ("Table", -1.8, 12.2, .14, 0, 1)): put(n, x, y, z + (.03 if n == "Suitcase_Open" else 0), a, s)
 for x, y, w in ((3.4, 11.2, 130), (-1.8, 10.8, 90)): put("Ichor_Ceiling", x, y, 3.7); light(x, y, 2.78, WARM, w, .08, "Inside")
 light(3.4, 13.4, 2.2, WARM, 26, .3, "Inside")
 # --- the stair down into The Delve
@@ -67,13 +68,13 @@ for x, w in ((10.8, 120), (19.8, 150), (25.6, 110)): put("Ichor_Ceiling", x, -4,
 for y, a, d in ((-1.35, 0, -1), (-6.65, 180, 1)): put("IchorLamp_Wall", 15.95, y + d * -.35, -2.6, -90); light(15.2, y + d * -.35, -2.5, WARM, 90, .09)
 light(32.2, -4, -3.2, WARM, 90, .1)
 # --- the square
-put("Statue_Plinth", 27, 7); put("Statue_Delver", 27, 7, 3.88)
-for i, (n, x, y, a) in enumerate((("Tent", 17, 15, 20), ("Tent_Plain", 24, 16.5, -8), ("Tent", 37, 14, 10), ("Tent_Plain", 44, 11, -30), ("Tent", 27, -14, 180), ("Tent_Plain", 34, -13, 170), ("Tent", 43, -11, 200), ("Tent_Plain", 19, -16.5, 160))): put(n, x, y, .05, a); light(x, y, 2.0, WARM, 70 if i % 2 else 100, .1, "Inside"); put("Ichor_Portable", x + .9, y + .3, .05)
-put("Stall_Provisions", -4.4, -9.6, .05, 180); light(-4.4, -9.0, 2.5, WARM, 120, .1, "Inside")
+put("Statue_Plinth", 27, 7); put("Statue_Delver", 27, 7, 3.84)
+for i, (n, x, y, a) in enumerate((("Tent", 17, 15, 20), ("Tent_Plain", 24, 16.5, -8), ("Tent", 37, 14, 10), ("Tent_Plain", 44, 11, -30), ("Tent", 27, -14, 180), ("Tent_Plain", 34, -13, 170), ("Tent", 43, -11, 200), ("Tent_Plain", 19, -16.5, 160))): put(n, x, y, .02, a); light(x, y, 2.0, WARM, 70 if i % 2 else 100, .1, "Inside"); put("Ichor_Portable", x + .9, y + .3, .02)
+put("Stall_Provisions", -4.4, -9.6, .02, 180); light(-4.4, -9.0, 2.5, WARM, 120, .1, "Inside")
 def post(x, y, on=1): put("IchorLamp_Post" if on else "IchorLamp_PostDead", x, y); (light(x, y, 3.62, WARM, 330, .1) if on else None)
 for x, y in ((10.5, 5.2), (22, 2.2), (22, -10.4), (33, 1.5), (47, 6), (47, -6), (34, -18), (34, 18.6), (-9, -5)): post(x, y)
 put("Mast_Rifles", 8.9, 6.9, 0, -90); put("Mast_Crest", 9.4, -11.2, 0, 90); put("Mast_Crest", 40, 4.0, 0, -90); put("Mast_Rifles", 40, -4.0, 0, 90)
-for n, x, y, z, a, s in (("Crate", 9.6, 7.2, 0, 8, 1), ("Crate", -3.6, 7.0, .1, 4, .9), ("Crate", -4.6, 6.9, .1, 20, .8), ("Crate", -4.0, 6.9, 1.0, 40, .6), ("Barrel", -5.6, 7.1, .1, 0, 1), ("Crate", -7.4, -9.2, 0, 10, 1.1), ("Barrel", -8.4, -9.8, 0, 0, 1), ("Crate", -1.4, -10.2, 0, -6, 1), ("Barrel", -1.0, -9.2, 0, 0, 1), ("Crate", 20.4, 16.6, 0, 30, 1), ("Crate", 40.6, 15.6, 0, 12, 1), ("Barrel", 41.8, 15.4, 0, 0, 1), ("Crate", 30.4, -15.8, 0, 50, 1), ("Barrel", 38.0, -14.0, 0, 0, 1), ("Crate", 47.0, -12.2, 0, 25, 1.1), ("Coal_Bin", 11.6, 16.6, 0, 90, 1), ("Minecart", 13.4, 19.2, .02, 84, 1), ("Crate", 24.6, -5.6, 0, 14, 1), ("Crate", 24.4, -4.4, 0, 40, .8), ("Barrel", 24.2, -2.8, 0, 0, 1)): put(n, x, y, z, a, s)
+for n, x, y, z, a, s in (("Crate", 9.6, 7.2, 0, 8, 1), ("Crate", -3.6, 7.0, 0, 4, .9), ("Crate", -4.6, 6.9, 0, 20, .8), ("Crate", -3.6, 7.0, .9, 40, .6), ("Barrel", -5.6, 7.1, 0, 0, 1), ("Crate", -7.4, -9.2, 0, 10, 1.1), ("Barrel", -8.4, -9.8, 0, 0, 1), ("Crate", -1.4, -10.2, 0, -6, 1), ("Barrel", -1.0, -9.2, 0, 0, 1), ("Crate", 20.4, 16.6, 0, 30, 1), ("Crate", 40.6, 15.6, 0, 12, 1), ("Barrel", 41.8, 15.4, 0, 0, 1), ("Crate", 30.4, -15.8, 0, 50, 1), ("Barrel", 38.0, -14.0, 0, 0, 1), ("Crate", 47.0, -12.2, 0, 25, 1.1), ("Coal_Bin", 11.6, 16.6, 0, 90, 1), ("Minecart", 13.4, 19.2, -.07, 84, 1), ("Crate", 24.6, -5.6, 0, 14, 1), ("Crate", 24.4, -4.4, 0, 40, .8), ("Barrel", 24.2, -2.8, 0, 0, 1)): put(n, x, y, z, a, s)
 # --- the Company Depot
 for i in range(4): put("Depot_Bay", 56, 8 + i * 4, 0, -90); put("Depot_Bay", 56, -8 - i * 4, 0, -90); put("Roof_Dormer" if i % 2 else "Roof_Mansard", 56.8, 8 + i * 4, 11.4, -90, 1); put("Roof_Dormer" if i % 2 else "Roof_Mansard", 56.8, -8 - i * 4, 11.4, -90, 1)
 put("Depot_Centre", 54, 0, 0, -90); put("Clock_Tower", 58.4, 0, 14.6, -90)
@@ -83,13 +84,13 @@ for y in (-2.6, 2.6): put("IchorLamp_Wall", 53.1, y, 3.2, -90); light(52.3, y, 3
 put("Sky_Dome", 0, 4, 0)
 light(20, 0, 26, COLD, 2600, 8, "Ambient")
 # --- shops you can go into
-f = room(2, -12, 180)  # the apothecary
-for a in (-4.6, -2.1, .4, 2.9): f("Shelf_Goods", a, 6.32)
-f("Counter", 1.6, 4.3); f("Shelf_Goods", 5.6, 2.6, .14, -90); f("Shelf_Goods", -5.6, 3.4, .14, 90); f("Table", 3.9, 2.2, .14, 6); f("Chair", 3.9, 3.05, .14, 4); f("Bench", -3.8, 1.2, .14, 180); f("Scales", 2.6, 4.2, 1.21); f("Ichor_Portable", .3, 4.3, 1.18); f.lamp(1.6, 3.2, 130); f.lamp(-3.4, 3.2, 0, 0)
+f = room(2, -12, 180, tuck=.3)  # the apothecary
+for a in (-4.2, -1.75, .7, 3.15): f("Shelf_Goods", a, 6.32)
+f("Counter", 1.6, 4.3); f("Shelf_Goods", 5.6, 2.6, .14, -90); f("Shelf_Goods", -5.28, 3.4, .14, 90); f("Table", 3.9, 2.2, .14, 6); f("Chair", 3.9, 3.05, .14, 4); f("Bench", -3.8, 1.2, .14, 180); f("Scales", 2.6, 4.2, 1.21); f("Ichor_Portable", .3, 4.3, 1.18); f.lamp(1.6, 3.2, 130); f.lamp(-3.4, 3.2, 0, 0)
 f = room(22, 22, 0)  # rope and lantern
 f("Shelf_Rope", -4.2, 6.32); f("Shelf_Rope", -1.0, 6.32); f("Shelf_Goods", 1.9, 6.32); f("Shelf_Rope", 5.6, 3.2, .14, -90); f("Counter", 3.0, 4.4); f("Crate", -4.9, 1.7, .14, 8); f("Crate", -4.8, 1.8, 1.14, 30, .7); f("Barrel", -3.8, 1.3); f("Coal_Bin", -4.6, 4.4, .14, 0, .8); f("Suitcase_Open", 3.4, 4.35, 1.19, 8, .8); f.lamp(1.0, 3.0, 130); f.lamp(-3.6, 3.2, 70)
 f = room(30, -22, 180)  # the assay office
-f("Counter_Grille", 1.8, 4.0); f("Counter_Grille", -2.2, 4.0); f("Ichor_Case", -4.6, 1.5, .14, 90); f("Ichor_Case", 4.7, 1.6, .14, -90); f("Shelf_Goods", 1.4, 6.32); f("Shelf_Goods", 3.9, 6.32); f("Wardrobe", -3.6, 6.0); f("Workbench", -.4, 5.5, .14, 0); f("Scales", -.4, 5.4, 1.12); f("Bench", 2.6, 1.0, .14, 180); f.lamp(0, 2.6, 130); f.lamp(1.6, 5.3, 60)
+f("Counter_Grille", 1.8, 4.0); f("Counter_Grille", -2.2, 4.0); f("Ichor_Case", -4.6, 1.5, .14, 90); f("Ichor_Case", 4.7, 1.6, .14, -90); f("Shelf_Goods", 1.4, 6.32); f("Shelf_Goods", 3.9, 6.32); f("Wardrobe", -3.6, 6.0); f("Workbench", -.4, 5.5, .14, 0); f("Scales", -.4, 5.4, 1.10); f("Bench", 2.6, 1.0, .14, 180); f.lamp(0, 2.6, 130); f.lamp(1.6, 5.3, 60)
 light(30.4, -27.2, 1.5, (1, .14, .07), 9, .2, "Growth")
 # --- Station Road, going west
 row(cells(["Wall_SashLit", "Shopfront"] + SHOP + ["Door_Recessed", "Wall_SashLit", "Shopfront"]), -14, 4, 0, -4, 0); row(cells(["Shopdoor", "Shopfront", "Door_Recessed", "Wall_SashLit", "Shopfront", "Shopdoor", "Wall_SashLit", "Door_Recessed"]), -14, -4, 180, -4, 0)
@@ -146,11 +147,13 @@ for x, y, on in ((-15.2, 2.6, 1), (-24, -2.7, 1), (-33.5, 2.6, 0), (-41, -2.7, 1
 for x, y in ((-10, 35.75), (36, 35.75)): put("IchorLamp_Wall", x + 2.6, y, 3.6); light(x + 2.6, y - .78, 3.7, WARM, 150, .09)
 R2 = random.Random(4); spots = [(-38.6, 2.9), (-16.6, -2.9), (-36, -2.9), (-46.6, 11), (-46.4, 24.4), (-69.5, 26), (-68, 33.6), (-54, 33.8), (-56, -13.6), (-49, -13.4), (-70, -2), (-69.6, 6), (-40, 34.4), (-29, 34.5), (-15, 31.6), (1, 34.4), (17, 31.6), (24, 34.5), (33, 34.5), (45, 31.5), (54.2, 34.4), (54.6, 26.5)]
 for i, (x, y) in enumerate(spots):
-    k = R2.random(); put("Crate", x, y, 0, R2.uniform(0, 90), R2.uniform(.85, 1.15))
-    if k < .5: put("Crate", x + .05, y, 1.17, R2.uniform(0, 90), .7)
+    k = R2.random(); turn, size = R2.uniform(0, 90), R2.uniform(.85, 1.15); put("Crate", x, y, 0, turn, size)
+    if k < .5: put("Crate", x + .05, y, size, R2.uniform(0, 90), .7)  # a crate is as tall as its size
     if k > .3: put("Barrel", x + (1.25 if x < 50 else -1.25), y + (.1 if y < 0 else -.1), 0, 40 * i)
-for n, x, y, a in (("Minecart", -10, 32.6, 12), ("Coal_Bin", 20, 33.8, 4), ("Planks_Fallen", -24, 33.4, 20), ("Papers", -31, .6, 0), ("Tools_Dropped", -52, 8.4, 40), ("Wagon_Crates", 39, 32, 0)): put(n, x, y, .02, a)
+for n, x, y, a in (("Minecart", -10, 32.6, 12), ("Coal_Bin", 20, 33.8, 4), ("Planks_Fallen", -24, 33.4, 20), ("Papers", -31, .6, 0), ("Tools_Dropped", -52, 8.4, 40), ("Wagon_Crates", 39, 32, 0)): put(n, x, y, -.07 if n == "Minecart" else .02, a)
 light(-58, 2, 24, COLD, 2600, 8, "Ambient"); light(-20, 32, 22, COLD, 1300, 8, "Ambient"); light(30, 32, 22, COLD, 1300, 8, "Ambient"); light(-28, 0, 20, COLD, 900, 8, "Ambient")
+import closed  # backs, ends and roofs for every house, so you never see behind a front
+P += closed.houses(P)
 BLOCK = [((-73.2, 10, 10), (.6, 60, 40)), ((0, 37.2, 10), (156, .6, 40)), ((0, -30, 10), (156, .6, 40)), ((76, 0, 10), (.6, 76, 40))]
 START = (-8, 2, 0, 0)  # x, y, z, yaw
 def inside(x, y, z): return -72.8 < x < 75 and -29 < y < 36.4

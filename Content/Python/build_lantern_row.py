@@ -133,8 +133,8 @@ def small_things():
                 continue
             import_file(os.path.join(ART, d, f), KIT + "/Sounds")
             got.pop(("MySounds/" if d == "Sounds" else "Sounds/") + f, None)
-            if f == "Menu_Music.wav":
-                tune = EAL.load_asset(KIT + "/Sounds/Menu_Music")
+            if f in ("Menu_Music.wav", "River.wav"):
+                tune = EAL.load_asset(f"{KIT}/Sounds/{f[:-4]}")
                 tune.set_editor_property("looping", True)
                 EAL.save_loaded_asset(tune)
             done(got, os.path.join(ART, d, f))
@@ -233,6 +233,45 @@ def masters():
     EAL.save_loaded_asset(m)
     EAL.save_loaded_asset(f)
     return m, f, g
+
+
+def river_material():
+    """Dark water that runs along +Y. Two copies of the same picture slide at different speeds and sizes, laid out by where they are in
+    the world, so it doesn't break where one stretch meets the next. Seen from underneath too."""
+    P, E, S = unreal.MaterialProperty, unreal, unreal.MaterialSamplerType
+    m = new_material("M_River")
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("tangent_space_normal", False)
+    def add(cls, x, y, **props):
+        e = MEL.create_material_expression(m, cls, x, y)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+    flat = add(E.MaterialExpressionComponentMask, -1500, 0, r=True, g=True, b=False, a=False)
+    join(add(E.MaterialExpressionWorldPosition, -1700, 0), "", flat, "")
+    def layer(size, speed, y):
+        over = add(E.MaterialExpressionMultiply, -1300, y, const_b=1. / size)
+        join(flat, "", over, "A")
+        slide = add(E.MaterialExpressionPanner, -1100, y, speed_x=0., speed_y=-speed / size)
+        join(over, "", slide, "")
+        out = []
+        for i, (k, samp) in enumerate((("B", S.SAMPLERTYPE_COLOR), ("N", S.SAMPLERTYPE_NORMAL))):
+            t = add(E.MaterialExpressionTextureSample, -800, y + 250 * i, texture=EAL.load_asset(f"{KIT}/Textures/T_IchorFluid_{k}"), sampler_type=samp)
+            join(slide, "", t, "")
+            out.append(t)
+        return out
+    def two(cls, a, b, x, y):
+        e = add(cls, x, y)
+        join(a, "", e, "A")
+        join(b, "", e, "B")
+        return e
+    (b1, n1), (b2, n2) = layer(420., 110., 0), layer(170., 150., 600)
+    tint = add(E.MaterialExpressionConstant3Vector, -500, 300, constant=unreal.LinearColor(.32, .42, 1.1, 1))
+    MEL.connect_material_property(two(E.MaterialExpressionMultiply, two(E.MaterialExpressionAdd, b1, b2, -500, 0), tint, -250, 0), "", P.MP_BASE_COLOR)
+    MEL.connect_material_property(two(E.MaterialExpressionAdd, n1, n2, -500, 600), "", P.MP_NORMAL)
+    MEL.connect_material_property(add(E.MaterialExpressionConstant, -250, 200, r=.07), "", P.MP_ROUGHNESS)
+    MEL.recompile_material(m)
+    EAL.save_loaded_asset(m)
 
 
 def join(a, out, b, into):
@@ -582,8 +621,11 @@ def level(layout, MAP, start, facing, daylight):
                 a.set_actor_scale3d(unreal.Vector(8, 5, 1))
             else:
                 c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{q[1]}"))
-                if q[1] == "Canal_Ichor":  # you wade through it
+                if q[1] == "Canal_Ichor":  # water.py decides what happens in it
                     ghost(c)
+                    river = EAL.load_asset(f"{KIT}/Materials/M_River") if EAL.does_asset_exist(f"{KIT}/Materials/M_River") else None
+                    if river:
+                        c.set_material(0, river)
                 if q[1] == "Sky_Dome":
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
@@ -653,6 +695,7 @@ def build():
             task.enter_progress_frame(1, step)
         task.enter_progress_frame(1, "Materials")
         instances(*masters())
+        attempt("The river", river_material)
         attempt("The display's materials", screen_materials)
         for step in meshes():
             task.enter_progress_frame(1, step)

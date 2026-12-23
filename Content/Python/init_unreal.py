@@ -89,7 +89,7 @@ def first_open():
             f.write(now)
         if os.path.exists(ERRORS):
             os.remove(ERRORS)
-        tell("Delvers is ready.\n\nPress Play and the menu opens in the square: choose a Delver, then Deploy takes you straight underground. Or press M to close it and walk: go down the stone stair in the middle of the square to the lift at the bottom, and stand in it. It brings you out at the bottom of the pit. Stand in it again to come back up.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 to 9 to change gun, Q for the one you had before, X to look it over, F for your lantern, U if you get stuck, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
+        tell("Delvers is ready.\n\nPress Play and the menu opens in the square: choose a Delver, then Deploy takes you straight underground. Or press M to close it and walk: go down the stone stair in the middle of the square to the lift at the bottom, and stand in it. It brings you out at the bottom of the pit. Stand in it again to come back up.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop. The river by the Minster is deep and it runs: WASD swims, get to the steps before your coat pulls you under.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 to 9 to change gun, Q for the one you had before, X to look it over, F for your lantern, U if you get stuck, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
     except Exception:
         text = report("The build stopped.", traceback.format_exc())
         tell("NOT FINISHED. The street didn't finish building. Send Claude this:\n\n" + text[-900:] + "\n\nIt is also saved in Saved/LanternRow-error.txt.")
@@ -126,6 +126,77 @@ class Trail:
         return None
 
 
+class River:
+    """Water you can drown in. water.py works out what happens; this carries it out. If it fails you walk on the bottom."""
+    SAY = {"tiring": "Your coat is dragging you down. Get to the steps.", "sinking": "You can't keep your head up.", "drowned": "YOU DROWNED"}
+
+    def __init__(self, world, pawn, name):
+        import water
+        self.world, self.swim = world, water.Swimmer(name)
+        self.eyes, self.shade = water.EYES, 0.
+        load = lambda n: unreal.load_asset("/Game/Kit/Sounds/" + n) if os.path.exists(os.path.join(ROOT, "Art", "Sounds", n + ".wav")) else None
+        self.sounds = {"splash": load("Splash"), "out": load("Splash"), "gasp": load("Gasp")}
+        river = load("River") if self.swim.river else None
+        self.hum = unreal.GameplayStatics.spawn_sound2d(world, river, 1.) if river else None
+        self.heard = None
+
+    def floor(self, pawn, x, y, high, low):
+        """How high the first solid thing between two heights is, or None."""
+        hit = unreal.SystemLibrary.line_trace_single(self.world, unreal.Vector(x, y, high), unreal.Vector(x, y, low), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [pawn], unreal.DrawDebugTrace.NONE, True)
+        h = hit.to_tuple() if hit else None
+        return h[5].z if h and h[0] else None
+
+    def tick(self, dt, pawn, held, look, ahead, side, dive, start):
+        """Returns "swim" while you are in deep water, "back" on the moment you are put back at the start, or None."""
+        s, move = self.swim, pawn.get_editor_property("character_movement")
+        if not s.river:
+            return None
+        dt, at = min(dt, .1), pawn.get_actor_location()
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+        feet = at.z - half
+        loud = s.loud(at.x, at.y)
+        if self.hum and (self.heard is None or abs(loud - self.heard) > .01):
+            self.heard = loud
+            self.hum.set_volume_multiplier(max(.001, .8 * loud))
+        want, ground, step = (0., 0.), None, None
+        if s.over(at.x, at.y):
+            yaw = math.radians(look.yaw)
+            x, y = ahead * math.cos(yaw) - side * math.sin(yaw), ahead * math.sin(yaw) + side * math.cos(yaw)
+            far = max(1., math.hypot(x, y))
+            want = (x / far, y / far)
+            ground = self.floor(pawn, at.x, at.y, feet + 60., feet - 60.)
+            if ahead or side:
+                step = self.floor(pawn, at.x + want[0] * 48., at.y + want[1] * 48., feet + 70., feet - 60.)
+        v, was = pawn.get_velocity(), s.swimming
+        go, said = s.tick(dt, at.x, at.y, feet, (v.x, v.y, v.z), ground, step, want, dive)
+        for what in said:
+            if self.sounds.get(what):
+                unreal.GameplayStatics.play_sound2d(self.world, self.sounds[what], .35 if what == "out" else .8, 1.)
+            if what in self.SAY:
+                unreal.SystemLibrary.print_string(self.world, self.SAY[what], True, False, unreal.LinearColor(.75, .85, 1., 1.), 4.)
+        if held:
+            held.wet, held.lungs, held.health = s.swimming, s.air / 14., s.health
+            if s.under and held.lit:
+                held.lit = False
+                held.show("Lamp", False)
+        shade = min(1., (2.6 - s.dead) / 1.2) if s.dead > 0. else .62 if s.under else 0.
+        shade = self.shade + max(-dt * 2.5, min(dt * 5., shade - self.shade))
+        if shade != self.shade:
+            self.shade = shade
+            unreal.GameplayStatics.get_player_camera_manager(self.world, 0).set_manual_camera_fade(shade, unreal.LinearColor(.004, .010, .012, 1.), False)
+        if "back" in said:
+            pawn.set_actor_location(start, False, True)
+        if go:
+            if not was or move.get_editor_property("movement_mode") != unreal.MovementMode.MOVE_FLYING:
+                move.set_movement_mode(unreal.MovementMode.MOVE_FLYING)
+            move.set_editor_property("velocity", unreal.Vector(*go))
+            return "swim"
+        if was:
+            move.set_editor_property("velocity", unreal.Vector(0., 0., 0.))
+            move.set_movement_mode(unreal.MovementMode.MOVE_FALLING)  # Unreal finds the ground from there
+        return "back" if "back" in said else None
+
+
 class Walker:
     def __init__(self):
         self.pawn, self.jumping, self.crouching, self.held = None, False, False, None
@@ -145,7 +216,7 @@ class Walker:
         move.set_walkable_floor_angle(52.)
         pawn.set_editor_property("base_eye_height", 74.)
         pawn.capsule_component.set_capsule_size(29., 88.)              # Unreal's is 34 across the shoulders, which catches in doorways
-        self.trail, self.u = Trail(), False
+        self.trail, self.u, self.river = Trail(), False, None
         self.pawn, self.jumping, self.crouching = pawn, False, False
         self.start, self.riding = pawn.get_actor_location(), 0
         name = str(unreal.GameplayStatics.get_current_level_name(pawn, True))
@@ -276,11 +347,29 @@ class Walker:
         look = unreal.Rotator(roll=0., pitch=max(-85., min(85., pitch + dy * 2.5 * slow + tilt)), yaw=look.yaw + dx * 2.5 * slow)
         pc.set_control_rotation(look)
         flat = unreal.Rotator(roll=0., pitch=0., yaw=look.yaw)
-        if ahead:
+        afloat = bool(self.river) and self.river.swim.swimming
+        if ahead and not afloat:
             pawn.add_movement_input(unreal.MathLibrary.get_forward_vector(flat), float(ahead))
-        if side:
+        if side and not afloat:
             pawn.add_movement_input(unreal.MathLibrary.get_right_vector(flat), float(side))
         p, u = pawn.get_actor_location(), down("U")
+        wet = None
+        if self.river is not False:
+            try:
+                self.river = self.river or River(world, pawn, name)
+                wet = self.river.tick(dt, pawn, self.held, look, ahead, side, crouch, self.start)
+            except Exception:
+                self.river = False
+                pawn.get_editor_property("character_movement").set_movement_mode(unreal.MovementMode.MOVE_FALLING)
+                on_screen(world, "the river broke, but you can still walk. Send Claude Saved/LanternRow-error.txt (" + report("The river stopped working.", traceback.format_exc()).strip().split("\n")[-1][:140] + ")")
+        if wet:
+            self.trail, self.u = Trail(), u
+            if self.crouching:
+                pawn.un_crouch()
+            if self.jumping:
+                pawn.stop_jumping()
+            self.crouching = self.jumping = False
+            return
         way = look.yaw + math.degrees(math.atan2(side, ahead)) if ahead or side else None
         to = self.trail.tick(dt, (p.x, p.y, p.z), way, pawn.get_editor_property("character_movement").is_falling())
         if u and not self.u:

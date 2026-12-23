@@ -33,19 +33,20 @@ for u in (4, 12, 20, 28): put("Works_Roof", u, 0, 12)
 put("Works_Gable", 0, 0, 12, 90); put("Works_Gable", 32, 0, 12, -90)
 # mezzanine over the workshops, and its stair
 for u in range(2, 32, 4): put("Int_Floor", u, 5.7, 4)
-for u in range(9, 32, 2): put("Railing", u, 6.3, 4) if u not in (23,) else None
+for u in range(9, 32, 2): put("Railing", u, 6.3, 4) if u not in (19, 21) else None
 for u in (8, 16, 24): put("Column_Iron", u, 8.6)
-put("Works_Stair", 17.2, 4.2); put("Platform", 23.4, 4.4, 4); put("Platform", 23.4, 5.4, 3.99); put("Railing", 23.4, 3.5, 4); put("Railing", 24.3, 4.4, 4, -90); put("Column_Iron", 23.9, 3.7, .28)
+put("Works_Stair", 13.8, 4.2); put("Platform", 20, 4.4, 4); put("Platform", 20, 5.4, 3.99); put("Railing", 20, 3.5, 4); put("Column_Iron", 20.6, 3.7, 0, 0, 1.075)  # comes up in the middle of an arch, not behind a pier
+[put("Railing", 20.92, v, 4, -90) for v in (4.4, 5.36)]; put("Railing", 19.08, 5.86, 4, 90); [put("Railing", u, 6.31, 4) for u in (18, 22)]
 # boilers and the engine down the right
 for u in (5, 11, 17): put("Boiler", u, -6.6, 0, 180); light(u, -5.7, 2.1, FIRE, 130 if u != 11 else 60, .3, "Fire")
 put("Flywheel", 25.4, -8.6, 0, -90)
 for u in range(2, 32, 4): put("Pipe_Straight", u, -12.0, 9.4, 180); put("Pipe_Straight", u, 4.9, 10.6)
 put("Coal_Bin", 8, -5.4, 0, 10); put("Coal_Bin", 14.2, -5.2, 0, -14); put("Tank_Large", 21.2, -10.2)
-put("Minecart", 9.6, -.4, .19); put("Minecart", 20.6, -.4, .19); put("Minecart", 23.1, -.4, .19)
+put("Minecart", 9.6, -.4, .11); put("Minecart", 20.6, -.4, .11); put("Minecart", 23.1, -.4, .11)
 put("Crane_Hook", 8, 1.6, 12); put("Crane_Bucket", 16, -2.6, 12.4); put("Crane_Hook", 24, 2.2, 12)
 # workshops
 put("Workbench", 3.0, 11.3); put("Workbench", 11.2, 11.4); put("Machine_Lathe", 13.8, 8.4, 0, 14); put("Workbench", 19.6, 11.4); put("Machine_Lathe", 21.6, 8.6, 0, -10); put("Machine_Lathe", 28, 9.4, 0, 95); put("Workbench", 26.2, 11.4)
-for n, u, v, z, a, s in (("Crate", 5.4, 10.8, 0, 12, 1), ("Crate", 6.6, 11.0, 0, 50, .7), ("Barrel", 9.2, 9.6, 0, 0, 1), ("Barrel", 9.4, 10.6, 0, 0, 1), ("Crate", 30.6, 11, 0, 5, 1.1), ("Crate", 30.6, 11, 1.1, 32, .7), ("Barrel", 30.4, 9.4, 0, 0, 1), ("Crate", 6.7, 4.2, 0, 20, 1), ("Barrel", 2.2, 4.4, 0, 0, 1), ("Barrel", 1.4, 3.7, 0, 0, 1), ("Rubble", 12.4, 3.0, 0, 30, .9), ("Rubble", 27.6, 2.4, 0, 0, 1.1), ("Rubble", 20.0, -4.2, 0, 60, .8), ("Tools_Dropped", 15.6, 7.0, .02, 0, 1), ("Tools_Dropped", 6.0, 1.6, .02, 90, 1), ("Planks_Fallen", 11.0, 2.0, .02, 60, 1), ("Planks_Fallen", 28.6, -3.0, .02, 10, 1), ("Papers", 4.6, 9.0, .02, 0, 1),
+for n, u, v, z, a, s in (("Crate", 5.4, 10.8, 0, 12, 1), ("Crate", 6.6, 11.0, 0, 50, .7), ("Barrel", 9.2, 9.6, 0, 0, 1), ("Barrel", 9.4, 10.6, 0, 0, 1), ("Crate", 30.6, 11, 0, 5, 1.1), ("Crate", 30.6, 11, 1.1, 32, .7), ("Barrel", 30.4, 9.4, 0, 0, 1), ("Crate", 6.7, 4.2, 0, 20, 1), ("Barrel", 2.2, 4.4, 0, 0, 1), ("Barrel", 1.4, 3.7, 0, 0, 1), ("Rubble", 11.2, 2.9, 0, 30, .9), ("Rubble", 27.6, 2.4, 0, 0, 1.1), ("Rubble", 20.0, -4.2, 0, 60, .8), ("Tools_Dropped", 15.6, 7.0, .02, 0, 1), ("Tools_Dropped", 6.0, 1.6, -.02, 90, 1), ("Planks_Fallen", 11.4, .9, .02, 60, 1), ("Planks_Fallen", 28.6, -3.0, .02, 10, 1), ("Papers", 4.6, 9.0, .02, 0, 1),
     ("Crate", 13, 10.9, 4, 8, 1), ("Crate", 14.2, 11.0, 4, 30, .8), ("Table", 18.6, 9.8, 4, 4, 1), ("Chair", 18.5, 10.75, 4, 4, 1), ("Papers", 20.4, 9.2, 4, 0, 1), ("Wardrobe", 22.6, 11.3, 4, 0, 1), ("Bed_Iron", 28.8, 10.6, 4, 90, 1), ("Barrel", 10.2, 11.1, 4, 0, 1), ("Crate", 3.4, 10.4, 4, 15, 1.1), ("Chair_Fallen", 25.4, 8.8, 4, 40, 1)): put(n, u, v, z, a, s)
 # --- the pit: 24 m square, 8 m deep, walled with viaduct bays whose tops make the walkway round it
 C, H = 47, 12  # centre along u, half width
@@ -97,13 +98,13 @@ put("Railing", 59.5, 14, 4, -90)
 walk(49.6, -15, 3, 1, 4, ""); [put("Railing", u, -13.08, 4, 180) for u in (52.6, 54.6)]; put("Railing", 55.5, -14, 4, -90); put("Works_Stair", 44.4, -14, 0)
 for u in range(37, 60, 4): put("Bracket", u, 15.1, 4)
 for u in (50.6, 54.6): put("Bracket", u, -15.1, 4, 180)
-put("Column_Iron", 34.6, 7.6, .28); put("Column_Iron", 34.6, 11, .28)
+put("Column_Iron", 34.6, 7.6, 0, 0, 1.075); put("Column_Iron", 34.6, 11, 0, 0, 1.075)
 # bottom of the pit: the lift out, and cover
 put("Lift_Cage", C + 7.0, 6.0, -8, -90); light(C + 6.4, 6.0, -5.5, WARM, 170, .1); light(C + 3.6, 6.0, -4.6, WARM, 60, .1)
-for n, u, v, z, a, s_ in (("Minecart", C - 7, 3.4, -7.9, 30, 1), ("Crate", C - 9.0, 9.0, -8, 10, 1.1), ("Crate", C - 7.6, 9.2, -8, 40, .9), ("Barrel", C + 9.6, -5.0, -8, 0, 1), ("Barrel", C + 8.8, -5.6, -8, 0, 1), ("Coal_Bin", C - 1.0, 9.4, -8, 6, 1), ("Coal_Bin", C + 1.5, -7.2, -8, 80, 1), ("Rubble", C - 6.4, -6.4, -8, 0, 1.4), ("Rubble", C + 6.6, .6, -8, 50, 1.2), ("Rubble", C + 2, 7.4, -8, 0, 1), ("Wall_Broken", C - 6.6, -2.6, -8, 80, 1), ("Wall_Broken", C + 6.0, -4.8, -8, 20, 1), ("Planks_Fallen", C - 4.4, 7.4, -7.98, 30, 1), ("Tools_Dropped", C + 5.6, -8.0, -7.98, 0, 1), ("Tank_Large", C - 5.2, -9.4, -8, 180, 1),
+for n, u, v, z, a, s_ in (("Minecart", C - 7, 3.4, -8.07, 30, 1), ("Crate", C - 9.0, 9.0, -8, 10, 1.1), ("Crate", C - 7.6, 9.2, -8, 40, .9), ("Barrel", C + 9.6, -5.0, -8, 0, 1), ("Barrel", C + 8.8, -5.6, -8, 0, 1), ("Coal_Bin", C - 1.0, 9.4, -8, 6, 1), ("Coal_Bin", C + 1.5, -7.2, -8, 80, 1), ("Rubble", C - 6.4, -6.4, -8, 0, 1.4), ("Rubble", C + 6.6, .6, -8, 50, 1.2), ("Rubble", C + 2, 7.4, -8, 0, 1), ("Wall_Broken", C - 6.6, -2.6, -8, 80, 1), ("Wall_Broken", C + 6.0, -4.8, -8, 20, 1), ("Planks_Fallen", C - 4.4, 7.4, -7.98, 30, 1), ("Tools_Dropped", C + 5.6, -8.0, -7.98, 0, 1), ("Tank_Large", C - 5.2, -9.4, -8, 180, 1),
     ("Barrel", 61, 3.0, 0, 0, 1), ("Crate", 60.6, -5, 0, 20, 1), ("Crate", 61.0, 9.6, 0, 6, 1.1), ("Barrel", 38.6, -14.2, 0, 0, 1), ("Crate", 41.0, 14.0, 0, 0, 1)): put(n, u, v, z, a, s_)
 put("Growth_Root", C + 3.5, H - .35, -8, 0); put("Growth_Root", C - H + .35, 9.6, -8, 90); put("Growth_Root", C - 8.6, -H + .35, -8, 180); put("Growth_Facade", C + 6, 15.0, 9); put("Growth_Facade", C + 14.8, 5, 13, -90); put("Growth_Root", 31.9, 4.2, 0, -90); put("Growth_Facade", 31.9, 4.0, 10, -90); put("Growth_Facade", 9.4, 5.3, 11.4); put("Growth_Root", -6, 2.3, 0, 0, .7)
-put("Crane_Hook", C - 6, 3, 13, 0, 1.4); put("Pipe_Straight", C - 2, 15.0, 10); put("Pipe_Straight", C - 6, 15.0, 10); put("Pipe_Straight", C - 10, 15.0, 10)
+put("Pit_Roof", C, 0, 24); put("Chain_Long", C - 7, 3, 24.1); put("Crane_Hook", C - 7, 3, 13.2, 0, 1.4); put("Pipe_Straight", C - 2, 15.0, 10); put("Pipe_Straight", C - 6, 15.0, 10); put("Pipe_Straight", C - 10, 15.0, 10)
 # --- light: pools of it, with dark between
 def wall_lamp(u, v, z, yaw, du, dv, on=1, w=200):
     put("IchorLamp_Wall" if on else "IchorLamp_WallDead", u, v, z, yaw)

@@ -38,6 +38,7 @@ class Held:
             return
         self.sizes = self.parts["Rifle_Body"].get_actor_scale3d().x  # 1, unless the models came in at another size
         self.health, self.lit = 100, False
+        self.lungs, self.wet = 1., False                               # breath left, 0 to 1; wet: swimming, so the gun is put away
         self.guns = {n: {"loaded": g["holds"], "spare": g["carry"] - g["holds"], "turned": 0} for n, g in G.GUNS.items()}
         self.name, self.want, self.last, self.up = "Rifle", "Rifle", "Revolver", 1.  # in your hands, being fetched, the one before; up: 1 raised, 0 put away
         self.aim = self.run = self.wall = self.kick = self.trigger = self.bob = self.sway_x = self.sway_y = 0.
@@ -97,7 +98,7 @@ class Held:
     def hands(self):
         """Shows and places every part of the gun you are holding, and hides the rest."""
         turned = self.turned + (G.turning(self.clip, self.t) - 1. if self.clip is self.gun["clips"]["fire"] and "turns" in self.clip else 0.)
-        q = G.pose(self.gun, {"aim": self.aim, "run": self.run, "wall": self.wall}, self.clip, self.t, self.trigger, self.loaded, turned, self.up)
+        q = G.pose(self.gun, {"aim": self.aim, "run": self.run, "wall": self.wall}, self.clip, self.t, self.trigger, self.loaded, turned, self.up, self.tall())
         for n in self.guns_parts():
             at = q["parts"].get(n) if self.up > 0. else None
             self.show(n, at is not None)
@@ -175,7 +176,7 @@ class Held:
         return self.view[1] if self.view else HL.TALL
 
     def droop(self):
-        return HL.droop(self.aim, self.tall() * math.tan(math.radians((self.fov or HL.FOV) / 2)))
+        return HL.droop(HL.zoomed(self.tall(), self.fov or HL.FOV))
 
     # ---- every frame
     def tick(self, pc, dt, down, look_x, look_y, moving, sprint, crouch):
@@ -184,15 +185,15 @@ class Held:
         before = self.droop()
         aiming = down("RightMouseButton") and self.load is None and self.up > .5 and self.want == self.name
         ease = lambda v, on, t: max(0., min(1., v + (dt if on else -dt) / t))
-        away = self.switch(down)
+        away = self.switch(down) or self.wet
         if away:
             self.clip = None                                           # leaves off loading; what was already in stays in
             self.up = max(0., self.up - dt / G.STOW)
-            if self.up <= 0.:
+            if self.up <= 0. and self.want != self.name:
                 self.last, self.name = self.name, self.want
                 self.kick = self.trigger = 0.
                 self.draw()
-                self.play("Cock" if self.gun["stance"].get("hip") == G.SHORT["hip"] else "Clunk", .5)
+                self.play("Cock" if self.gun["stance"]["wall"] == G.SHORT["wall"] else "Clunk", .5)
         else:
             self.up = min(1., self.up + dt / G.DRAW)
         ready, g = not away and self.up > .85, self.gun
@@ -471,6 +472,9 @@ class Held:
             if n == "Blood":
                 k = max(.001, self.health / 100.)
                 cell, size, shift = (0., 0., k, 1.), (card[4][0] * k, card[4][1]), (-card[4][0] * (1 - k) / 2, 0.)
+            elif n == "Air":
+                k, on = max(.001, self.lungs), self.lungs < .995
+                size, shift = (card[4][0] * k, card[4][1]), (-card[4][0] * (1 - k) / 2, 0.)
             elif n in ("Gun", "SlotGun"):
                 if self.drawn.get(n + "pic") != self.name:
                     self.drawn[n + "pic"] = self.name

@@ -94,7 +94,7 @@ def overlay(path, st, save=None):
         if n == "Compass": cell = HL.compass(st["yaw"]); fade = True
         if n == "Exit": shift = (HL.exit_mark(0, math.cos(math.radians(st["exit"] - st["yaw"])), math.sin(math.radians(st["exit"] - st["yaw"]))), 0)
         if n == "Place": cell = (0, st["place"] / 4, 1, .25)
-        if (n == "Dot" and st["aim"]) or (n == "LampLit" and not st["lamp"]) or (n == "Hint" and (st["loaded"] or st["load"])): continue
+        if n == "Air" or (n == "Dot" and st["aim"]) or (n == "LampLit" and not st["lamp"]) or (n == "Hint" and (st["loaded"] or st["load"])): continue
         t = Image.open(f"{OUT}T_Hud_{pic}.png").convert("RGBA"); x, y, w, h = HL.on_screen(card, size, shift, W / H); t2 = Image.new("RGBA", (t.width * 2, t.height)); t2.paste(t, (0, 0)); t2.paste(t, (t.width, 0))
         t = t2.crop((int(cell[0] * t.width), int(cell[1] * t.height), int((cell[0] + cell[2]) * t.width), int((cell[1] + cell[3]) * t.height))).resize((max(1, round(w * H)), max(1, round(h * H))), Image.LANCZOS)
         if fade: t.putalpha(ImageChops.multiply(t.getchannel("A"), Image.open(OUT + "T_Hud_Fade.png").convert("L").resize(t.size)))

@@ -254,6 +254,7 @@ def door(p, state):
     p.box((-1.15, -.03, 1.9), (.34, .05, .24), "Gilt", bev=.01); [p.box((q * 1.02, .06, 1.15), (.3, .3, 2.3), "Stone", bev=.03) for q in (-1, 1)]; [p.box((q * 1.02, .03, 2.4), (.42, .4, .2), "Stone", bev=.03) for q in (-1, 1)]
 @piece
 def Ground_Arch(p):
+    p.face([(-1.6, -.1, .01), (1.6, -.1, .01), (1.6, 3.4, .01), (-1.6, 3.4, .01)], "Stone", .5)
     for a in ([(-1.6, 1.2, 0), (-1.6, 3.4, 0), (-1.6, 3.4, 4), (-1.6, 1.2, 4)], [(1.6, 3.4, 0), (1.6, 1.2, 0), (1.6, 1.2, 4), (1.6, 3.4, 4)], [(-1.6, 3.4, 0), (1.6, 3.4, 0), (1.6, 3.4, 4), (-1.6, 3.4, 4)]): p.face(a, "Brick", .8)
     p.face([(-1.6, 1.2, 3.7), (-1.6, 3.4, 3.7), (1.6, 3.4, 3.7), (1.6, 1.2, 3.7)], "Planks", .6); p.box((.2, 3.32, 1.1), (1.3, .1, 2.2), "Panel"); p.box((.2, 3.3, 2.3), (1.6, .2, .2), "Stone")
     p.wall(4, 4, (0, 2.5, 0, 2.2, True), mat="Stone", depth=1.2); p.arch(0, 1.25, 2.2, .38, .1, .5, 15);
@@ -533,6 +534,10 @@ def Wall_Doorway(p):
     for q in (-1, 1): p.box((q * .72, .25, 1.22), (.1, .16, 2.44), "Planks", (0, q * 1.5, 0), .015)
     p.box((.2, .22, 2.3), (1.5, .04, .2), "Planks", (0, 16, 0)); p.box((-.62, .3, 1.5), (.3, .05, .2), "Planks", (0, 25, 0))
 @piece
+def Blackout_Flat(p): p.face([(-2, .36, 0), (2, .36, 0), (2, .36, 4), (-2, .36, 4)], "Dark")  # for a window with somebody's room close behind it
+@piece
+def Ground_Far(p): p.face([(-20, -20, 0), (20, -20, 0), (20, 20, 0), (-20, 20, 0)], "Earth", .5)  # 40 m of plain dark earth, for behind the houses where you never go
+@piece
 def Blackout(p): p.face([(-2, 1.22, 0), (2, 1.22, 0), (2, 1.22, 4), (-2, 1.22, 4)], "Dark")  # behind the deepest door
 # --- interiors: 4 m bays, 6 m deep, behind any wall piece. Floor top is at the origin's height.
 def floor(p, hole=None, ragged=0.):
@@ -557,11 +562,12 @@ def stairhole(p, q):
 def Int_FloorStairL(p): stairhole(p, -1)
 @piece
 def Int_FloorStairR(p): stairhole(p, 1)
+STAIR_FOOT = 1.54  # where an indoor stair starts: 90 cm in from the front wall, so there is room to get on to it
 def stair(p, q):
-    x = q * 1.37; n = 20; t = 4.45 / n
-    for i in range(n): p.box((x, .95 + t * (i + .5), .2 * (i + 1) - .025), (1.08, t + .03, .05), "Planks", (0, p.rnd.uniform(-1, 1), 0), .01); p.box((x, .95 + t * i + .01, .2 * i + .1), (1.06, .02, .2), "Planks", shade=.6)
-    for e in (-1, 1): p.beam((x + e * .55, .95, .02), (x + e * .55, 5.4, 3.95), .05, "Planks", .26)
-    e = -q; p.beam((x + e * .55, 1.0, 1.0), (x + e * .55, 3.4, 3.15), .06, "Planks"); [p.box((x + e * .55, .95 + t * i, .2 * i + .55), (.03, .03, 1), "Planks") for i in range(1, 11) if i % 5]; p.box((x + e * .55, .92, .55), (.1, .1, 1.1), "Planks")
+    x = q * 1.37; n = 20; y0 = STAIR_FOOT; t = (5.4 - y0) / n
+    for i in range(n): p.box((x, y0 + t * (i + .5), .2 * (i + 1) - .025), (1.08, t + .03, .05), "Planks", (0, p.rnd.uniform(-1, 1), 0), .01); p.box((x, y0 + t * i + .01, .2 * i + .1), (1.06, .02, .2), "Planks", shade=.6)
+    for e in (-1, 1): p.beam((x + e * .55, y0, .02), (x + e * .55, 5.4, 3.95), .05, "Planks", .26)
+    e = -q; p.beam((x + e * .55, y0 + t * 3, 1.62), (x + e * .55, y0 + t * 11, 3.22), .06, "Planks"); [p.box((x + e * .55, y0 + t * i, .2 * i + .55), (.03, .03, 1), "Planks") for i in range(4, 11) if i % 5]; p.box((x + e * .55, y0 + t * 3, 1.08), (.1, .1, 1.24), "Planks")  # the rail starts three steps up, so you can turn on to the stair
 @piece
 def Int_StairL(p): stair(p, -1)
 @piece
@@ -602,6 +608,37 @@ def Stair_Iron(p):
     flight(0, 5.2, 0, 0); flight(5.2, 0, -1.3, 4); p.box((5.85, -.65, 3.97), (1.3, 2.4, .06), "Plate"); p.box((-.65, -1.95, 7.97), (1.3, 2.3, .06), "Plate")
     for a, b in (((6.5, .55, 5.05), (6.5, -1.85, 5.05)), ((-1.3, -.75, 9.05), (-1.3, -2.8, 9.05)), ((-1.3, -.75, 9.05), (0, -.75, 9.05)), ((5.2, .57, 5.05), (6.5, .57, 5.05)), ((5.2, -1.87, 5.05), (6.5, -1.87, 5.05))): p.beam(a, b, .04, "Iron"); [p.box((*q[:2], q[2] - .53), (.04, .04, 1.06), "Iron") for q in (a, b)]
     for x, y, z in ((6.45, .5, 3.95), (6.45, -1.8, 3.95), (5.25, .5, 3.95), (-1.25, -.8, 7.95)): p.box((x, y, z / 2), (.12, .12, z), "Iron")
+# --- the parts of a house you see from behind, beside and above. closed.py puts them on; origin as for a wall piece, 4 m a storey
+DEEP, THIN = 6.86, 1.46
+def house_back(p, d): p.box((0, d - .11, 2), (4, .22, 4), "Brick", bev=.001, shade=.72)
+def house_side(p, d): p.box((0, (.03 + d) / 2, 2), (.3, d - .03, 4), "Brick", bev=.004, shade=.78)
+def gable(p, poly):
+    for x in (-.14, .14): p.face([(x, y, z) for y, z in poly], "Brick", .72, out=(-x * 9, 1, 1), both=False)
+    for (a, b), (c, d) in zip(poly, poly[1:] + poly[:1]): p.face([(-.14, a, b), (.14, a, b), (.14, c, d), (-.14, c, d)], "Stone", .8, out=(0, sum(q[0] for q in poly) / len(poly), sum(q[1] for q in poly) / len(poly)), both=False)
+@piece
+def House_Back(p): house_back(p, DEEP)
+@piece
+def House_BackThin(p): house_back(p, THIN)
+@piece
+def House_Side(p): house_side(p, DEEP)
+@piece
+def House_SideThin(p): house_side(p, THIN)
+@piece
+def House_RoofBack(p):
+    """Rear slope that closes a mansard, and the ceiling under it."""
+    p.face([(-2, 5, 3.2), (2, 5, 3.2), (2, DEEP + .1, -.02), (-2, DEEP + .1, -.02)], "Slate", .8); p.face([(-2, .1, -.01), (2, .1, -.01), (2, DEEP, -.01), (-2, DEEP, -.01)], "Slate", .5)
+@piece
+def House_Gable(p): gable(p, [(.12, -.05), (1.32, 2.62), (5, 3.24), (DEEP + .08, -.05)])
+@piece
+def Roof_Lean(p):
+    """A roof for a house with no room behind its front: up the front as a mansard, straight down the back."""
+    p.face([(-2, .1, 0), (2, .1, 0), (2, 1.3, 2.6), (-2, 1.3, 2.6)], "Slate", 1, uv=[(-1, 0), (1, 0), (1, 1.43), (-1, 1.43)]); p.face([(-2, 1.3, 2.6), (2, 1.3, 2.6), (2, THIN + .04, -.02), (-2, THIN + .04, -.02)], "Slate", .75); p.tube([(-2, 1.28, 2.62), (2, 1.28, 2.62)], .08, "Iron", 8); p.tube([(-2, -.05, .06), (2, -.05, .06)], .09, "Iron", 8)
+@piece
+def House_GableThin(p): gable(p, [(.12, -.05), (1.32, 2.62), (THIN + .02, -.05)])
+@piece
+def House_Band(p): p.box((0, .3 + (DEEP - .3) / 2, .29), (4.02, DEEP - .3, .64), "Brick", bev=.002, shade=.75)  # behind the cornice, between the top storey and the roof
+@piece
+def House_BandThin(p): p.box((0, .3 + (THIN - .3) / 2, .29), (4.02, THIN - .3, .64), "Brick", bev=.002, shade=.75)
 # --- what people left behind
 def chair(p, M):
     """Seat, two short front legs, two long back legs with three slats between them. M places the finished chair."""
@@ -793,6 +830,34 @@ def Works_Roof(p):
     """8 x 24 m of iron roof along Y. Origin at the middle, wall-top height."""
     for q in (-1, 1): p.face([(-4, 0, 3.55), (4, 0, 3.55), (4, q * 12.4, .25), (-4, q * 12.4, .25)], "Corrugated", .7); [p.beam((-4, q * y, 3.4 - y * .266), (4, q * y, 3.4 - y * .266), .12, "Iron") for y in (3, 6, 9)]
 @piece
+def Pit_Roof(p):
+    """Iron roof over the whole pit hall, 34 m square, with a square hole where the lift's shaft comes down through it.
+    Origin over the middle of the pit at the wall tops. The lift is at (LIFT_AT) from there."""
+    R, H = 17.0, 5.0; LX, LY = 7.0, 6.0; h = 1.85; z = lambda y: .12 + H * (1 - abs(y) / R)
+    def sheet(x0, x1, y0, y1): p.face([(x0, y0, z(y0)), (x1, y0, z(y0)), (x1, y1, z(y1)), (x0, y1, z(y1))], "Corrugated", .62)
+    n = 8
+    for i in range(n):
+        a, b = -R + 2 * R * i / n, -R + 2 * R * (i + 1) / n; sheet(a, b, -R, -R / 2); sheet(a, b, -R / 2, 0)
+    for a, b, c, d in ((-R, LX - h, 0, R / 2), (-R, LX - h, R / 2, R), (LX + h, R, 0, R / 2), (LX + h, R, R / 2, R), (LX - h, LX + h, 0, LY - h), (LX - h, LX + h, LY + h, R)):
+        m = max(1, round((b - a) / 4.25)); [sheet(a + (b - a) * i / m, a + (b - a) * (i + 1) / m, c, d) for i in range(m)]
+    for q in (-1, 1): p.face([(q * 15.2, -R, -.1), (q * 15.2, R, -.1), (q * 15.2, R, z(R)), (q * 15.2, 0, z(0)), (q * 15.2, -R, z(R))], "Brick", .75, out=(q * 99, 0, 2)); p.face([(q * 15.5, -R, -.1), (q * 15.5, R, -.1), (q * 15.5, R, z(R)), (q * 15.5, 0, z(0)), (q * 15.5, -R, z(R))], "Brick", .75, out=(0, 0, 2))
+    for x in (-12, -7, -2, 3.2, 10.6):  # trusses, clear of the lift
+        p.box((x, 0, .2), (.16, 30.6, .3), "Iron", bev=.01)
+        for q in (-1, 1):
+            p.beam((x, q * 15.3, z(15.3) - .16), (x, 0, z(0) - .16), .16, "Iron", .26)
+            for k in range(1, 6): y = q * k * 2.55; p.box((x, y, (z(y) + .1) / 2), (.1, .12, z(y) - .4), "Iron", bev=.01); p.beam((x, y, z(y) - .3), (x, y - q * 2.55, .3), .08, "Iron")
+        p.box((x, 0, H / 2), (.12, .14, H - .2), "Iron", bev=.01)
+    for y in (-12.5, -9, -5.5, -2, 2, 12.5): p.box((0, y, z(y) - .08), (30.4, .12, .14), "Iron", bev=.01)
+    for i in range(4):  # the shaft going on up to the surface: brick, an iron ring where it meets the roof, and dark at the top
+        M = Matrix.Rotation(i * pi / 2, 3, "Z"); c = V((LX, LY, 0)); g = lambda x, y, zz: c + M @ V((x, y, 0)) + V((0, 0, zz)); a, b = g(-h, -h, 0), g(h, -h, 0)
+        p.face([a + V((0, 0, .1)), b + V((0, 0, .1)), b + V((0, 0, 10)), a + V((0, 0, 10))], "Brick", [.62, .62, .1, .1]); [p.beam(a + V((0, 0, k)), b + V((0, 0, k)), .22 if k > .3 else .4, "Iron", .3) for k in (.25, 4.2, 7)]
+    p.face([(LX - h, LY - h, 9.9), (LX + h, LY - h, 9.9), (LX + h, LY + h, 9.9), (LX - h, LY + h, 9.9)], "Dark")
+@piece
+def Chain_Long(p):
+    """11 m of heavy chain, hanging down from the origin."""
+    for x in (-.14, .14): [p.box((x, 0, -.11 - i * .224), (.05 if i % 2 else .14, .14 if i % 2 else .05, .26), "Iron", bev=.01) for i in range(49)]
+    p.box((0, 0, .1), (.7, .5, .3), "Iron", bev=.03)
+@piece
 def Works_Gable(p): p.face([(-12.4, 0, 0), (12.4, 0, 0), (0, 0, 3.6)], "Brick", .8, uv=[(-9.3, 0), (9.3, 0), (0, 2.7)])
 @piece
 def Works_Water(p): p.face([(-16, -12, 0), (16, -12, 0), (16, 12, 0), (-16, 12, 0)], "Water", 1, both=False)
@@ -906,12 +971,12 @@ def Growth_Shaft(p):
 @piece
 def Lift_Cage_Low(p): Lift_Cage(p, 4.6)
 @piece
-def Lift_Cage(p, tall=18):
+def Lift_Cage(p, tall=33.5):
     """The way out: a 3 m winding cage, open at the front, on guide rails."""
     p.box((0, 0, .08), (3, 3, .16), "Plate", bev=.02); p.box((0, 0, 3.1), (3.1, 3.1, .14), "Iron", bev=.03)
     for x in (-1.45, 1.45):
         for y in (-1.45, 1.45): p.box((x, y, 1.6), (.12, .12, 3), "Iron", bev=.01)
-        p.box((x * 1.12, 0, tall / 2), (.16, .2, tall), "Iron", bev=.01); [p.beam((x * 1.12, 0, k * 3), (x * 1.12, 0, k * 3 + .1), .3, "Plate") for k in range(1, int(tall // 3))]
+        p.box((x * 1.12, 0, tall / 2), (.16, .2, tall), "Iron", bev=.01); [p.beam((x * 1.12, 0, k * 3), (x * 1.12, 0, k * 3 + .1), .3, "Plate") for k in range(1, int(tall // 3) + 1) if k * 3 < tall]
     def lattice(a, b):
         a, b = V(a), V(b)
         for i in range(8):
@@ -998,6 +1063,7 @@ def Statue_Delver(p):
 @piece
 def Delve_Stair(p):
     """Stone stair, 6 m wide, going 5.6 m down along +X over 12 m. Origin at street level, middle of the top step."""
+    p.box((-.1, 0, -.29), (.36, 7.9, .62), "Stone", bev=.02, shade=.95)  # the edge of the street: without it you can see under the paving
     for i in range(28): p.box((.18 + i * .36, 0, -.2 * (i + 1) - .1), (.40, 6.1, .24), "Stone", bev=.02, shade=p.rnd.uniform(.75, 1.05), wob=.004)
     p.box((11.05, 0, -5.72), (2.0, 6.1, .24), "Stone", bev=.02)
     for q in (-1, 1):
@@ -1323,7 +1389,8 @@ def Minster_Tower(p):
         a, b = C[f], C[(f + 1) % 4]; z = f * 1.5; d = ((b[0] - a[0]) / 3, (b[1] - a[1]) / 3)
         for i in range(8): t = .5 + (i + .5) * .25; p.box((a[0] + d[0] * t, a[1] + d[1] * t, z + (i + 1) * .1875 - .11), (.28 if d[0] else 1.0, .28 if d[1] else 1.0, .22), "Stone", bev=.015, shade=p.rnd.uniform(.8, 1))
         p.box((b[0], b[1], z + 1.39), (1.02, 1.02, .22), "Stone", bev=.015)
-    p.box((0, 1.5, 3.4), (.9, .9, 6.8), "Stone", bev=.03, shade=.8); p.box((1.5, 2.2, 6.5), (.9, .08, .9), "Iron", bev=.01)
+    p.box((0, 1.5, 4.9), (2.04, 2.04, 9.8), "Stone", bev=.03, shade=.8)  # the pillar the stair winds round: out to the steps, up to the ceiling
+    p.box((1.5, 2.44, 6.45), (1.04, .14, 1.0), "Stone", bev=.02, shade=.9); p.box((1.5, 2.44, 6.98), (1.04, .22, .1), "Stone", bev=.02)  # parapet at the top landing, from the pillar to the wall
 def clustered(p, x, y, top):
     p.lathe((x, y, 0), [(.62, 0), (.62, .35), (.5, .5), (.42, .62), (.42, top - .7), (.5, top - .5), (.66, top - .2), (.66, top)], "Stone", 16)
 @piece
@@ -1388,13 +1455,15 @@ def Podium_Wall(p):
     """4 m of retaining wall, 5 m high, with a balustrade."""
     p.box((0, .4, 2.5), (4, .8, 5), "Stone", bev=.01, shade=.85); p.box((0, .3, 5.0), (4, 1.0, .2), "Stone", bev=.04); p.box((0, .3, .4), (4, 1.0, .8), "Stone", bev=.04); p.box((0, .4, 6.0), (4, .4, .16), "Stone", bev=.03); p.box((1.9, .4, 5.55), (.4, .46, 1.0), "Stone", bev=.03); [p.lathe((-1.7 + i * .42, .4, 5.1), [(.1, 0), (.07, .1), (.13, .35), (.06, .65), (.1, .84)], "Stone", 8) for i in range(9)]
 @piece
-def Quay_Wall(p): p.box((0, .5, -1.25), (4, 1.0, 2.5), "Stone", bev=.01, shade=.7); [p.box((-1.5 + i, .42, .04), (.985, 1.0, .2), "Stone", bev=.03, wob=.006) for i in range(4)]; p.tube([(1.2 + cos(a * pi / 8) * .16, -.05, -.6 + sin(a * pi / 8) * .16) for a in range(17)], .02, "Iron", 8, cap=False)
+def Quay_Wall(p): p.box((0, .5, -2.15), (4, 1.0, 4.3), "Stone", bev=.01, shade=.7); [p.box((-1.5 + i, .42, .04), (.985, 1.0, .2), "Stone", bev=.03, wob=.006) for i in range(4)]; p.tube([(1.2 + cos(a * pi / 8) * .16, -.05, -.6 + sin(a * pi / 8) * .16) for a in range(17)], .02, "Iron", 8, cap=False)
 @piece
 def Quay_Steps(p):
     """Way out of the canal: steps along the wall, 2.2 m down. Top at x = 0, going down along +X."""
     for i in range(12): p.box((.2 + i * .34, -.65, -.183 * (i + 1) - .5), (.36, 1.3, 1.0), "Stone", bev=.02, shade=.8, wob=.005)
 @piece
-def Canal_Bed(p): p.box((0, 0, -.1), (8, 4, .2), "Earth", bev=.01); [p.box((p.rnd.uniform(-3.5, 3.5), p.rnd.uniform(-1.7, 1.7), .04), [p.rnd.uniform(.15, .5) for _ in range(3)], "Stone", [p.rnd.uniform(0, 90) for _ in range(3)], .03) for _ in range(9)]
+def Canal_Bed(p): p.box((0, 0, -.1), (8.4, 4, .2), "Earth", bev=.01); [p.box((p.rnd.uniform(-3.5, 3.5), p.rnd.uniform(-1.7, 1.7), .04), [p.rnd.uniform(.15, .5) for _ in range(3)], "Stone", [p.rnd.uniform(0, 90) for _ in range(3)], .03) for _ in range(9)]
+@piece
+def Canal_Sill(p): p.box((0, .3, -.95), (8.4, .7, 1.96), "Stone", bev=.02, shade=.6)  # under the arch the river leaves by
 @piece
 def Canal_Ichor(p):
     """8 x 4 m of the black stuff. No collision in Unreal: you wade."""

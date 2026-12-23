@@ -21,18 +21,23 @@ LAMP = (8., -48., -38.)                                                 # lanter
 _a = math.degrees(math.atan2(EYE[1] - TIP[1], TIP[0] - EYE[0]))        # tips the rifle up so the sight sits dead centre
 _c, _s = math.cos(math.radians(_a)), math.sin(math.radians(_a))
 AIM = (-(EYE[0] * _c - EYE[1] * _s), 0., -(EYE[0] * _s + EYE[1] * _c), _a, 0., 0.)
-DROP = .25                                                             # how far below the middle the crosshair sits, in screen heights (Hunt does this; 0 = centred)
+DROP = 1 / 6.                                                          # how far below the middle you aim, in screen heights: 1/6 is the line of the lower third, from the hip and down the sights alike
 TALL = 9 / 16.                                                         # half the screen height over its distance, at 90 degrees on a 16:9 screen
 
 
-def droop(aim=0., tall=TALL):
-    """Degrees between the middle of the screen and the crosshair. Aiming brings the two together."""
-    return math.degrees(math.atan(2 * DROP * (1 - smooth(aim)) * tall))
+def droop(tall=TALL):
+    """Degrees between the middle of the screen and where you aim. tall = half the screen's height over its distance, as you are zoomed now."""
+    return math.degrees(math.atan(2 * DROP * tall))
 
 
-def lowered(x, y, z, pitch, yaw, roll):
-    """A stance swung down about your eye, so the rifle points at the lowered crosshair."""
-    a = math.radians(droop())
+def zoomed(tall, fov):
+    """What tall comes to at this field of view, given what it is at 90 degrees."""
+    return tall * math.tan(math.radians(fov / 2))
+
+
+def lowered(x, y, z, pitch, yaw, roll, by=None):
+    """A stance swung down about your eye by this many degrees, so the gun points at the place you aim."""
+    a = math.radians(droop() if by is None else by)
     return (x * math.cos(a) + z * math.sin(a), y, z * math.cos(a) - x * math.sin(a), pitch - math.degrees(a), yaw, roll)
 
 
@@ -77,7 +82,7 @@ CUES = [(.22, "lever_open"), (.62, "case_drop"), (1.30, "round_in"), (1.70, "lev
 def pose(w, load=None, trigger=0.):
     """w = how far into each stance you are (aim, run, wall), 0 to 1. load = seconds into loading, or None."""
     gun = mix(HIP, RUN, smooth(w["run"]))
-    gun = mix(gun, AIM, smooth(w["aim"]))
+    gun = mix(gun, lowered(*AIM, by=droop(zoomed(TALL, AIM_FOV))), smooth(w["aim"]))
     gun = mix(gun, WALL, smooth(w["wall"]))
     lever, hand, case, rnd = 0., (0.,) * 6, None, None
     if load is not None:
@@ -102,6 +107,7 @@ PLACES = ["The Delve, above ground", "Lantern Row", "The Works", "The Minster"]
 #        name            picture     anchor       offset          size          draw order
 CARDS = [("Vitals",      "Vitals",   (-1, -1), (.262, .098), (.460, .150), 0),
          ("Blood",       "Blood",    (-1, -1), (.302, .101), (.312, .024), 1),
+         ("Air",         "White",    (-1, -1), (.302, .172), (.312, .010), 1),   # breath, only when it is running out
          ("Ammo",        "AmmoPanel", (1, -1), (-.182, .098), (.310, .124), 0),
          ("Gun",         "Gun_Rifle", (1, -1), (-.150, .122), (.200, .062), 1),
          ("GunName",     "GunNames", (1, -1),  (-.182, .054), (.286, .026), 1),

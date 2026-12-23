@@ -15,7 +15,9 @@ for (x, y, z), (a, c, d) in LR.BLOCK:  # the unseen edges
 T = BVHTree.FromPolygons(vs, fs); G = .25; DOWN, UP = V((0, 0, -1)), V((0, 0, 1)); DIRS = [V((1, 0, 0)), V((-1, 0, 0)), V((0, 1, 0)), V((0, -1, 0))]
 def floor_at(x, y, z):
     h = [T.ray_cast(V((x + a, y + b, z + .36)), DOWN, .75)[0] for a, b in ((0, 0), (.07, .07), (-.07, -.07), (.07, -.07), (-.07, .07))]; h = [q.z for q in h if q]; return max(h) if h else None  # feet span small gaps
+WIDE = "--wide" in sys.argv; LONG = [V((math.cos(i * math.pi / 4), math.sin(i * math.pi / 4), 0)) for i in range(8)]  # --wide: room for the 68 cm wide body you have in Unreal, so nothing you have to squeeze past
 def fits(x, y, z):
+    if WIDE and any(T.ray_cast(V((x, y, z + h)), d, .34)[0] for h in (.6, 1.1, 1.6) for d in LONG): return False
     if T.ray_cast(V((x, y, z + .4)), UP, 1.4)[0]: return False
     return not any(T.ray_cast(V((x, y, z + h)), d, .28)[0] for h in (.5, 1.0, 1.6) for d in DIRS)
 def walk(start):
@@ -27,6 +29,8 @@ def walk(start):
             nx, ny = c[0] + int(d.x), c[1] + int(d.y); X, Y = nx * G, ny * G
             if not (-96 < X < (80 if SURFACE else 142) and (-32 if SURFACE else -30) < Y < 40): continue
             f = floor_at(X, Y, z)
+            if f is None:  # two short steps of a stair in one stride
+                m = floor_at((c[0] + d.x / 2) * G, (c[1] + d.y / 2) * G, z); f = None if m is None else floor_at(X, Y, m)
             if f is None or not fits(X, Y, f): continue
             n = (nx, ny, round(f / .4))
             if n in seen or (nx, ny, n[2] + 1) in seen or (nx, ny, n[2] - 1) in seen or T.ray_cast(V((c[0] * G, c[1] * G, max(z, f) + .5)), d, G)[0]: continue
@@ -40,5 +44,6 @@ if __name__ == "__main__":
     for n in PLACES: print(("  reached  " if n not in bad else "  BLOCKED  ") + n)
     out = [(round(k[0] * G, 1), round(k[1] * G, 1), round(v[0], 1)) for k, v in seen.items() if any(abs(k[0] * G - c[0]) < s[0] / 2 and abs(k[1] * G - c[1]) < s[1] / 2 and abs(v[0] - c[2]) < s[2] / 2 for c, s in LR.BLOCK) or (not LR.inside(k[0] * G, k[1] * G, v[0]) if SURFACE else not (-9 < k[0] * G < 47.2 and -13.6 < k[1] * G < 13 or -90.4 < k[0] * G <= -9 and -17.4 < k[1] * G < 13.4 or LR.TM.inside(k[0] * G, k[1] * G, v[0])))]
     print(len(seen), "standing spots;", len(out), "outside the map", out[:6]); bad += ["ESCAPE"] if out else []
+    print("could not get to:", bad) if bad else None
     if len(sys.argv) > 1 and sys.argv[1].endswith("npz"): import numpy as np; np.savez(sys.argv[1], p=np.array([(k[0] * G, k[1] * G, v[0]) for k, v in seen.items()]))
     sys.exit(bool(bad))

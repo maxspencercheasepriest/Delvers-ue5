@@ -17,7 +17,7 @@ def main(out, names):
     for name in names:
         g = GU.GUNS[name]; row = []
         for say, st, clip, t, loaded, turned in frames(g):
-            q = GU.pose(g, st, clip, t, 0., loaded, turned); a = math.radians(HL.droop(st["aim"])); cam = kit.camera(sc, (0, 0, 0), (math.cos(0), 0, 0), 18); cam.data.angle_x = math.radians(q["fov"]); cam.data.clip_start = .02
+            q = GU.pose(g, st, clip, t, 0., loaded, turned); cam = kit.camera(sc, (0, 0, 0), (math.cos(0), 0, 0), 18); cam.data.angle_x = math.radians(q["fov"]); cam.data.clip_start = .02
             eye = kit.Matrix.Identity(4); gun = eye @ H.ue(*q["gun"])
             for n, at in q["parts"].items():
                 if at is None: continue
@@ -25,7 +25,7 @@ def main(out, names):
             bpy.data.worlds[-1].node_tree.nodes["Background"].inputs[0].default_value = (.035, .035, .04, 1)
             for p, c, e, r in (((-.2, .9, .7), (1, .72, .45), 26, .3), ((1.2, -1.0, .8), (.6, .75, 1), 22, .4), ((-.3, -.6, .2), (1, .85, .7), 5, .3)): d = bpy.data.lights.new("l", "POINT"); d.color = c; d.energy = e; d.shadow_soft_size = r; o = bpy.data.objects.new("l", d); o.location = p; sc.collection.objects.link(o)
             sc.render.filepath = "/tmp/gp.exr"; bpy.ops.render.render(write_still=True); kit.grade("/tmp/gp.exr", "/tmp/gp.jpg", cam, [], False, 1.7); im = cv2.imread("/tmp/gp.jpg")
-            cv2.putText(im, (name + "  " if say == "hip" else "") + say, (10, 24), cv2.FONT_HERSHEY_DUPLEX, .6, (150, 205, 235), 1, cv2.LINE_AA); y = int(h / 2 + (HL.DROP * h if st["aim"] < .5 else 0)); cv2.circle(im, (w // 2, y), 2, (190, 215, 230), -1, cv2.LINE_AA); row.append(im)
+            cv2.putText(im, (name + "  " if say == "hip" else "") + say, (10, 24), cv2.FONT_HERSHEY_DUPLEX, .6, (150, 205, 235), 1, cv2.LINE_AA); y = int(h / 2 + HL.DROP * h); cv2.circle(im, (w // 2, y), 2, (190, 215, 230), -1, cv2.LINE_AA); row.append(im)
             [bpy.data.objects.remove(o) for o in list(sc.objects)]
         k = 4; row += [np.zeros_like(row[0])] * (-len(row) % k); rows += [np.hstack(row[i:i + k]) for i in range(0, len(row), k)]
     cv2.imwrite(out, np.vstack(rows), [cv2.IMWRITE_JPEG_QUALITY, 90])

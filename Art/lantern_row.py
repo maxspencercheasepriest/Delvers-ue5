@@ -53,7 +53,7 @@ glow(9, 6.2, 12); left("Sign_Blackwell", 9, 7.6, .1); left("Balcony", 8, 7.95)
 # rainwater goods at every party wall
 for b, top in ((0, 2), (3, 2), (5, 1), (8, 3), (10, 3)): left("Downpipe_Shoe", b, 0, .34 if b in (0, 3) else .05, -2.35); [left("Downpipe", b, z * 4, .05, -2.35) for z in range(1, top)]; left("Downpipe_Hopper", b, top * 4, .05, -2.35)
 # --- right: railway viaduct with the pipe main along it
-for i in range(-1, 6): put("Viaduct", i * 8 + 4, -W, 0, 180); [put("Railing", i * 8 + 1 + k * 2, -W - .15, 8, 180) for k in range(4) if i * 8 + 1 + k * 2 not in (17, 19, 33)]; [put("Railing", i * 8 + 1 + k * 2, -W - 2.85, 8) for k in range(4)]
+for i in range(-1, 6): put("Viaduct", i * 8 + 4, -W, 0, 180); [put("Railing", i * 8 + 1 + k * 2, -W - .15, 8, 180) for k in range(4) if i * 8 + 1 + k * 2 not in (17, 19, 33, 45, 47)]; [put("Railing", i * 8 + 1 + k * 2, -W - 2.85, 8) for k in range(4) if i * 8 + 1 + k * 2 != 47]
 light(20, -W - 2.8, 1.2, FIRE, 90, .3); light(12.4, -W - 3.0, 1.4, RED, 20, .5, "Growth")
 for i in range(-2, 11): put("Pipe_Straight", i * 4 + 2, -W + .55, 6.75)
 put("Banner", 24, -W + .75, 6.0, 180); put("Growth_Root", 13.2, -W + .55, 0, 180); put("Growth_Facade", 14, -W + .3, 8.6, 180); put("Sign_Lift", 8, -W + .62, 5.6, 180)
@@ -96,10 +96,10 @@ for x, on in ((0, 0), (8, 1), (24, 1), (31, 1)):
     put("IchorLamp_Wall" if on else "IchorLamp_WallDead", x, -W + .35, 3.6, 180)
     if on: light(x, -W + 1.13, 3.7, WARM, 210, .09)
 # --- wreckage, tools and cover
-put("Minecart", 10.2, -1.6, .19, 0); put("Minecart", 12.7, -1.6, .19, 0); put("Wall_Broken", 8.6, 2.7, 0, 62); put("Rubble", 9.4, 1.7, 0, 20)
+put("Minecart", 10.2, -1.6, .11, 0); put("Minecart", 12.7, -1.6, .11, 0); put("Wall_Broken", 8.6, 2.7, 0, 62); put("Rubble", 9.4, 1.7, 0, 20)
 for x, y, a, s in ((3.4, .7, 40, .8), (15.6, -4.2, 70, 1), (17.6, 1.6, 10, .7), (29.6, 3.3, 0, 1.3), (22.4, -3.6, 130, .8), (34, .8, 60, .9)): put("Rubble", x, y, 0, a, s)
 for x, y, a in ((1.9, 1.5, 25), (18.6, 2.6, 200), (13.8, -4.0, 100)): put("Tools_Dropped", x, y, .02, a)
-for x, y, a in ((5.6, 3.9, 20), (2.4, -4.3, 75), (20.6, -4.4, 10), (30.4, 1.6, 50)): put("Planks_Fallen", x, y, .02, a)
+for x, y, a in ((5.6, 3.9, 20), (2.4, -4.3, 75), (20.6, -4.4, 10), (30.4, 1.6, 50)): put("Planks_Fallen", x, y, .02 if x < 30 else -.05, a)
 for x, y, z, a, s in ((10.2, 4.7, .13, 40, .75), (18.6, 4.5, .13, 5, 1.05), (19.95, 4.3, .13, 25, .8), (9.0, -4.7, .13, 15, 1.0), (22, -4.6, .13, 60, .9), (22.1, -4.7, 1.03, 10, .7), (3.2, 4.9, .13, 8, .9)): put("Crate", x, y, z, a, s)
 for x, y in ((8.6, 4.9), (17.4, 4.6), (10.3, -4.8), (11.1, -4.5), (31, 4.4)): put("Barrel", x, y, .13, x * 40)
 light(20, -2, 26, COLD, 4200, 6, "Ambient")
@@ -128,7 +128,7 @@ put("Bed_Iron", 6.7, D + 4.7, 4, 90); put("Bed_Iron", 5.0, D + 1.7, 4, 4); put("
 put("Bed_Iron", 9.8, D + 4.6, 8, 90); put("Suitcase_Open", 5.4, D + 1.5, 8, 200); put("Papers", 8, D + 3.2, 8); put("Wardrobe", 6, D + 5.4, 8)
 put("Table", 14, D + 2.0, 8, 5); put("Papers", 14.4, D + 3.2, 8); put("Papers", 13.2, D + 4.6, 8); put("Wardrobe", 15, D + 5.4, 8)
 put("Table", 14, D + 3.6, 4, 90); put("Papers", 15, D + 2.2, 4); put("Crate", 13, D + 5.0, 4, 10, .9); put("Barrel", 18.6, D + 5.2, 4); put("Rubble", 19.2, D + 2.9, 4, 90, .5); lamp(18.4, D + 1.6, 4, 26)
-put("Bed_Iron", 21.22, D + 5.05, 4, 90); put("Suitcase_Open", 21.4, D + .9, 4, 110); put("Chair_Fallen", 21, D + 3.6, .14, 30); put("Table", 21.4, D + 4.8, .14, 90); lamp(21.55, D + 5.2, .92, 34)
+put("Bed_Iron", 20.86, D + 4.78, 4); put("Suitcase_Open", 21.4, D + .9, 4, 110); put("Chair_Fallen", 21, D + 3.6, .14, 30); put("Table", 21.4, D + 4.8, .14, 90); lamp(21.55, D + 5.2, .92, 34)
 BACK = D + 5.84
 hang(10, D + 2.2, 3.74, 150); hang(6, D + 2.2, 3.74, 120); hang(2, D + 2.2, 3.74, 0); put("Ichor_Tank", 7.4, D + 5.3, .14); light(7.4, D + 4.7, 1.2, WARM, 10, .1, "Inside")
 sconce(5.6, BACK, 5.7, 70); sconce(9.4, BACK, 5.7, 0); hang(6, D + 2.0, 7.74, 80); hang(10, D + 2.0, 7.74, 0)
@@ -144,3 +144,6 @@ import the_works as TW  # the next district, through the open gate by the start
 P += TW.P; L += TW.L; CAMS.update(TW.CAMS)
 import the_minster as TM  # the cathedral at the end of the view, through the far gate
 P += TM.P; L += TM.L; CAMS.update(TM.CAMS); BLOCK += TM.BLOCK
+import closed  # backs, ends and roofs for every house, so you never see behind a front
+for x in (10, 26): put("Ground_Far", x, 33, -.15); put("Ground_Far", x, -34.5, -.15)
+P += closed.houses(P)

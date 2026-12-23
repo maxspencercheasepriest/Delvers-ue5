@@ -5,7 +5,7 @@ Extraction shooter in a sealed Victorian city under the ground, in Unreal Engine
 You only need Unreal. No Visual Studio, nothing to compile.
 1. Open `Delvers.uproject`. If Unreal asks which version to use, or to convert the project, choose your version.
 2. The street builds itself the first time, which takes a while. Wait for "Delvers is ready".
-3. Press Play. The menu opens in the square: choose a Delver, then Deploy goes straight underground. Or press M to close it, go down the stair in the middle of the square and stand in the lift. Then: mouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop. Left mouse fires, right mouse aims, R loads, 1 to 9 pick a gun (rifle, turret rifle, coach gun, volley gun, harpoon, revolver, broomhandle, harmonica pistol, crank revolver), Q swaps back to the last one, X looks the gun over, F is your lantern, T shows what each shot did.
+3. Press Play. The menu opens in the square: choose a Delver, then Deploy goes straight underground. Or press M to close it, go down the stair in the middle of the square and stand in the lift. Then: mouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop. The river by the Minster is deep: WASD swims, Ctrl or C dives, and it will drown you if you stay in. Left mouse fires, right mouse aims, R loads, 1 to 9 pick a gun (rifle, turret rifle, coach gun, volley gun, harpoon, revolver, broomhandle, harmonica pistol, crank revolver), Q swaps back to the last one, X looks the gun over, F is your lantern, T shows what each shot did.
 
 If it goes wrong, the message says what to send. More detail is in `Docs/Vertical-slice.md`.
 

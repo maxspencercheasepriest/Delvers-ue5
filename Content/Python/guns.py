@@ -68,9 +68,9 @@ def palm(x, y, z, p=0., yaw=0., r=0.):
     return tuple(c - 23.1 * a - 2.7 * b for c, a, b in zip((x, y, z), f, u)) + (p, yaw, r)
 
 
-# ---- stances shared by the long guns and by the pistols
-LONG = dict(hip=lowered(36., 12.5, -10.5, 1.5, -3., 0.), run=lowered(32., 9., -17., 2., -52., -14.), wall=(18., 13., -26., 44., -6., 0.), off=lowered(24., 20., -48., -38., -20., -10.))
-SHORT = dict(hip=lowered(35., 11., -9., 2., -2., 0.), run=lowered(36., 14., -20., 34., -18., -8.), wall=(30., 14., -20., 48., -6., 0.), off=lowered(30., 16., -44., -46., -8., 0.))
+# ---- stances shared by the long guns and by the pistols. These are for aiming dead ahead; pose() swings them down to where you really aim
+LONG = dict(hip=(36., 12.5, -10.5, 1.5, -3., 0.), run=(32., 9., -17., 2., -52., -14.), wall=(18., 13., -26., 44., -6., 0.), off=(24., 20., -48., -38., -20., -10.))
+SHORT = dict(hip=(35., 11., -9., 2., -2., 0.), run=(36., 14., -20., 34., -18., -8.), wall=(30., 14., -20., 48., -6., 0.), off=(30., 16., -44., -46., -8., 0.))
 LEFT = (0.,) * 6                                                        # the left hand's own place under a long gun's fore-end
 
 
@@ -83,7 +83,18 @@ def gun(name, **k):
     k.setdefault("smoke", 1.)
     k.setdefault("calm", 0.)                                              # how much slower than usual it swings about
     k["name"] = name
+    k["stance"] = dict(k["stance"], hip=trued(k["stance"]["hip"], k["muzzle"][1]))
     return k
+
+
+def trued(hip, bore):
+    """Tips a gun held at the hip so that the line of its barrel runs through the crosshair. bore = how far the barrel is above the grip."""
+    x, y, z, _, yaw, roll = hip
+    away = y / math.tan(math.radians(-yaw))                               # how far past the grip the line crosses the middle of your view
+    p = 0.
+    for _ in range(20):
+        p = math.atan2(-(z + bore * math.cos(p)), away + bore * math.sin(p))
+    return (x, y, z, math.degrees(p), yaw, roll)
 
 
 GUNS = {}
@@ -141,7 +152,7 @@ _v = .083
 _V = lambda x, y: ((x + 120) * _v, -y * _v)
 _VR = (-3.6, 0., -3.7, 12., 0., 0.)
 _VL = (9., 0., -3.6, 0., 0., 0.)
-GUNS["Volley"] = gun("Volley", label="Volley gun", calibre="7 BARRELS", holds=1, carry=12, shot="Shot_Volley", stance=dict(LONG, hip=lowered(35., 13., -7.5, 1.5, -3., 0.)), sight=aimed(26., 3.9, (_V(602, 0)[0], 3.2)), fov=62., muzzle=(_V(612, 0)[0], 0.), damage=38, pellets=7, reach=26.,
+GUNS["Volley"] = gun("Volley", label="Volley gun", calibre="7 BARRELS", holds=1, carry=12, shot="Shot_Volley", stance=dict(LONG, hip=(35., 13., -7.5, 1.5, -3., 0.)), sight=aimed(26., 3.9, (_V(602, 0)[0], 3.2)), fov=62., muzzle=(_V(612, 0)[0], 0.), damage=38, pellets=7, reach=26.,
     ballistics=dict(speed=250., drag=.0060, zero=15., keep=55.), spread=dict(aim=2.4, hip=3.2, walk=.8, air=3.), kick=(13., 2.2, 19.), climb=5.5, smoke=2.2,
     parts={"Volley_Body": Part(), "Volley_Cock": Part("turn", _V(-68, -2), rest=34.), "Volley_Frizzen": Part("turn", _V(30, -16)), "Volley_Trigger": Part("turn", _V(-92, 40)), "Volley_Ramrod": Part("free"), "Hand_L": Part("free", rest=_VL), "Hand_R": Part("free", rest=_VR)}, trigger=("Volley_Trigger", -12.),
     empty={"Volley_Cock": -24., "Volley_Frizzen": -62.},
@@ -216,7 +227,7 @@ _step = lambda n: (0., 1.06 * n, 0., 0., 0., 0.)                       # the blo
 _end = lambda n: palm(9.4, 1.06 * n - 6.2, 3.0, 0., 62., 0.)           # the left hand on its left end
 _HP = dict(rest=(1.4, 0., -1.2, 13., 0., 0.))
 _hs = aimed(40., 5.98, (_H(108, 0)[0], 5.90))
-GUNS["Harmonica"] = gun("Harmonica", label="Harmonica pistol", calibre=".36, BLOCK", holds=9, carry=36, shot="Shot_Crack", stance=dict(SHORT, hip=lowered(35., 11.5, -7., 2., -2., 0.)), sight=_hs, fov=62., muzzle=(_H(40, 0)[0], _H(0, 319)[1]), damage=40, reach=55., block="Harmonica_Block",
+GUNS["Harmonica"] = gun("Harmonica", label="Harmonica pistol", calibre=".36, BLOCK", holds=9, carry=36, shot="Shot_Crack", stance=dict(SHORT, hip=(35., 11.5, -7., 2., -2., 0.)), sight=_hs, fov=62., muzzle=(_H(40, 0)[0], _H(0, 319)[1]), damage=40, reach=55., block="Harmonica_Block",
     ballistics=dict(speed=300., drag=.0022, zero=25., keep=60.), spread=dict(aim=.30, hip=1.5, walk=.8, air=3.), kick=(3.6, .9, 11.), climb=1.1, smoke=.8,
     parts={"Harmonica_Body": Part(), "Harmonica_Block": Part("free"), "Harmonica_Latch": Part("turn", _H(820, 228)), "Harmonica_Hammer": Part("turn", _H(1010, 214), rest=26.), "Harmonica_Trigger": Part("turn", _H(1068, 424)), "Hand_Pistol": Part("free", **_HP), "Hand_L": Part("free", hidden=True)}, trigger=("Harmonica_Trigger", -14.),
     clips={"fire": {"time": .46, "gun": [(0., Z6), (.14, Z6), (.26, (-.6, .3, .6, 4., -1., 4.)), (.46, Z6)], "parts": {"Harmonica_Hammer": [(0., 0.), (.16, 0.), (.32, 26.)], "Harmonica_Latch": [(.10, 0.), (.17, 9.), (.30, 9.), (.38, 0.)], "Hand_Pistol": [(.14, (1.4, 0., -1.2, 13., 0., 0.)), (.22, (1.6, 0., -.5, 10., 0., 0.)), (.32, (1.2, 0., -1.2, 16., 0., 0.)), (.42, (1.4, 0., -1.2, 13., 0., 0.))]}, "turns": (.17, .30), "cues": [(.18, "Ratchet"), (.30, "Cock")]},
@@ -239,12 +250,15 @@ def meshes():
     return out
 
 
-def pose(g, w, clip=None, t=0., trigger=0., loaded=1, turned=0., up=1.):
+def pose(g, w, clip=None, t=0., trigger=0., loaded=1, turned=0., up=1., tall=HL.TALL):
     """w: how far into each stance (aim, run, wall). clip, t: the animation playing and how far in. turned: how many chambers the
-    cylinder, wheel or drum has moved on. up: 1 in your hands, 0 out of sight. Returns the gun's place, the view and every part's place."""
+    cylinder, wheel or drum has moved on. up: 1 in your hands, 0 out of sight. tall: the shape of the screen, as in hud_layout. Returns the gun's place, the view and every part's place."""
     s = g["stance"]
     at = mix(s["hip"], s["run"], smooth(w["run"]))
     at = mix(at, g["sight"], smooth(w["aim"]))
+    fov = HL.FOV + (g["fov"] - HL.FOV) * smooth(w["aim"])
+    low = HL.droop(HL.zoomed(tall, fov))
+    at = lowered(*at, by=low)
     at = mix(at, s["wall"], smooth(w["wall"]))
     if clip is g["clips"]["load"] and g.get("block"):                   # pull the block out from wherever it had got to
         keys = clip["parts"][g["block"]]
@@ -254,7 +268,7 @@ def pose(g, w, clip=None, t=0., trigger=0., loaded=1, turned=0., up=1.):
         load = clip is not None and clip is g["clips"]["load"]
     if clip and clip.get("gun"):
         at = add(at, tuple(v * (1. - .55 * smooth(w["aim"])) for v in ease(clip["gun"], t)))
-    at = mix(s["off"], at, smooth(up))
+    at = mix(lowered(*s["off"], by=low), at, smooth(up))
     loading = load
     tracks = clip["parts"] if clip else {}
     show = clip.get("show", {}) if clip else {}
@@ -303,7 +317,7 @@ def pose(g, w, clip=None, t=0., trigger=0., loaded=1, turned=0., up=1.):
             out[n] = carried(g["parts"][p.on].place(value[p.on]), p.place(v))
         else:
             out[n] = p.place(v)
-    return {"gun": at, "fov": HL.FOV + (g["fov"] - HL.FOV) * smooth(w["aim"]), "parts": out}
+    return {"gun": at, "fov": fov, "parts": out}
 
 
 def n_shell_free(v):
