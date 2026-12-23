@@ -1635,6 +1635,7 @@ def Cave_Shell(p):
             if j == m - 1: pts, uv, sh = pts[:3], uv[:3], sh[:3]
             t = (pts[1] - pts[0]).cross(pts[2] - pts[0]); c = sum(pts, V()) / len(pts)
             if t.dot(V((CAVE["at"][0], CAVE["at"][1], 22)) - c) < 0: pts, uv, sh = pts[::-1], uv[::-1], sh[::-1]
+            if c.x > 60 and c.z < -1.2 and abs(math.hypot(c.x - 26, c.y + 400) - 440) < 4.8: continue  # the railway tunnel goes through here (lowgate.py)
             p._add(pts, "CaveFlesh", sh, True, uv)
 @piece
 def Cave_Floor(p):

@@ -9,6 +9,7 @@ import traceback
 import unreal
 
 import cave_life
+import districts
 import guns as G
 import hud_layout as HL
 import tuning as settings
@@ -21,7 +22,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 21  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 22  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -38,7 +39,7 @@ KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "
 
 def fingerprint():
     h = hashlib.md5()
-    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py"), os.path.join(ROOT, "Content", "Python", "hud_layout.py"), os.path.join(ROOT, "Content", "Python", "menu_layout.py"), os.path.join(ROOT, "Content", "Python", "guns.py"), os.path.join(ROOT, "Content", "Python", "loop_layout.py"), os.path.join(ROOT, "Content", "Python", "quests.py"), os.path.join(ROOT, "Content", "Python", "belt.py"), os.path.join(ROOT, "Content", "Python", "loose.py"), os.path.join(ROOT, "Content", "Python", "cave_life.py"), os.path.join(ROOT, "Content", "Python", "bodies.py")):
+    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py"), os.path.join(ROOT, "Content", "Python", "hud_layout.py"), os.path.join(ROOT, "Content", "Python", "menu_layout.py"), os.path.join(ROOT, "Content", "Python", "guns.py"), os.path.join(ROOT, "Content", "Python", "loop_layout.py"), os.path.join(ROOT, "Content", "Python", "quests.py"), os.path.join(ROOT, "Content", "Python", "belt.py"), os.path.join(ROOT, "Content", "Python", "districts.py"), os.path.join(ROOT, "Content", "Python", "loose.py"), os.path.join(ROOT, "Content", "Python", "cave_life.py"), os.path.join(ROOT, "Content", "Python", "bodies.py")):
         with open(f, "rb") as g:
             h.update(g.read())
     for d in ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds", "Menu", "MySounds", "Models"):
@@ -254,6 +255,7 @@ class River:
 
 class Walker:
     def __init__(self):
+        self.city = None                                               # which districts are drawn
         self.lit = None                                                # the lights that swell with the ichor
         self.pawn, self.jumping, self.crouching, self.held = None, False, False, None
         self.wrong_body, self.rode, self.wait = 0, False, False  # rode: you left the last map in the lift; wait: step out before it will take you again
@@ -416,7 +418,7 @@ class Walker:
         if pawn != self.pawn:
             self.tidy(world, pawn)
             self.setup(pawn, pc)
-            self.menu, self.lit = None, None
+            self.menu, self.lit, self.city = None, None, None
         if pawn.get_actor_location().z < -3400.:  # fell through something: back to the start. The bottom of the mine is at -2500
             pawn.set_actor_location(self.start, False, True)
         try:  # the ichor swells and dies
@@ -427,6 +429,15 @@ class Walker:
         except Exception:
             self.lit = False
             report("The cave lights stopped changing.", traceback.format_exc())
+        try:  # only the districts you are near are drawn
+            if self.city is None:
+                self.city = districts.Switch(world, unreal)
+            if self.city:
+                at = pawn.get_actor_location()
+                self.city.tick(at.x / 100., at.y / 100., at.z / 100. - .9)
+        except Exception:
+            self.city = False
+            report("Districts stopped switching on and off.", traceback.format_exc())
         name = str(unreal.GameplayStatics.get_current_level_name(world, True))
         raw = lambda *names: any(pc.is_input_key_down(KEYS[n]) for n in names)
         down = lambda *names: raw(*[k for k in map(settings.key, names) if k])   # wherever you have moved it to in Settings

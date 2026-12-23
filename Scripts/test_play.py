@@ -145,6 +145,9 @@ if __name__ == "__main__":
     one = Actor(["KitBuilt", "CaveLight"]); one.point_light_component = lamp; g.actors.append(one); W.lit = None; seen = []
     for _ in range(40): run(.5); seen.append(lamp.now)
     ok("the ichor's light swells and dies", None not in seen and min(seen) < 15 and max(seen) > 90, str(seen[:6])); g.actors.remove(one); W.lit = None
+    import districts as D; near, far = Actor(["KitBuilt", "District:OldTown"]), Actor(["KitBuilt", "CaveLight", "District:Lowgate"]); near.hidden = far.hidden = False; g.actors += [near, far]; W.city = None
+    ok("where the districts are", (D.of(0, 0, 0), D.of(75, -37, -8), D.of(255, 0, -7), D.of(100, 0, 5)) == ("OldTown", "Line1", "Lowgate", "OldTown"), str((D.of(75, -37, -8), D.of(255, 0, -7))))
+    put(0, 0, 0.); run(.3); ok("a district far away isn't drawn", far.hidden and not near.hidden); put(255, 0, -7.); run(.3); ok("it is when you get there, and the one you left isn't", near.hidden and not far.hidden); put(20, 0, 0.); run(.3); ok("and back again", far.hidden and not near.hidden); g.actors.remove(near); g.actors.remove(far); W.city = None
     put(-98, 62.5, -25.); run(.5); p = W.pawn.get_actor_location(); ok("you can walk about at the bottom of the mine", p.z < -2300., str(p.z)); put(*q.start) if hasattr(q, "start") else put(-3, .4, 0.); run(.3)
     for h in q.hunt.all[:4]: h.at = (-20. - h.i, 0., 0.); h.mind.think = lambda *a, h=h: H.Intent(h.at)  # out of the way, and asleep
     s = next(s for s in q.spots if s.inside and max(s.inside) < B.FIRST and s.kind == "crate" and not any(o is not s and math.dist(o.at, s.at) < 3. for o in q.spots)); want = len(s.inside); put(s.at[0] - 1.1, s.at[1], s.at[2]); run(.3); ok("you are told what you can search", q.line == "E   Search the crate"); run(s.seconds + .5, "E"); ok("searching fills your pack", len(q.trip.pack.items) + q.trip.bandages - 2 == want and s.done, str(q.trip.pack.items)); run(.2); ok("and says what you found", q.found)

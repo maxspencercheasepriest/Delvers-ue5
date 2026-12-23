@@ -13,6 +13,7 @@ import unreal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bodies
 import cave_life as CL
+import districts
 import guns
 import hud_layout as HL
 import loose
@@ -1024,6 +1025,8 @@ def level(layout, MAP, start, facing, daylight):
                 c.set_editor_property("intensity", w * .29 * .45)
                 c.set_editor_property("volumetric_scattering_intensity", 0.)
                 c.set_editor_property("source_radius", 600.)
+        if layout == "lantern_row" and q[0] in ("mesh", "light"):  # districts.py draws only the parts of the city you are near
+            a.set_editor_property("tags", [str(t) for t in a.get_editor_property("tags")] + ["District:" + districts.of(at.x / 100., at.y / 100., at.z / 100.)])
     fog = spawn(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), None, "Fog", "Lighting").component
     # Unreal's fog glows pale blue by default. Ours has no light of its own: it only shows where a lamp catches it.
     for k, v in dict(fog_density=.02 if daylight else .032, fog_height_falloff=.12, fog_inscattering_luminance=unreal.LinearColor(.0012, .0015, .0022, 1), directional_inscattering_luminance=unreal.LinearColor(0, 0, 0, 1),

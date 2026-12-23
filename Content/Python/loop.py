@@ -4,6 +4,7 @@ import json
 import math
 import os
 import random
+import time
 
 import unreal
 
@@ -120,16 +121,30 @@ class Loop:
             self.say("Search homes and crates, then get out alive", 7.)
         else:
             trip.down = False
+            self.reading = self.fetch()
             if any(Q.next_for(i, trip.kept["quests"]) is not None for i in range(len(Q.PEOPLE))):
                 self.say("People here have work for you. Follow the red mark", 9.)
 
     # ---- small helpers
-    def read(self):
-        """A generator, so the level doesn't freeze while it reads the map."""
+    def fetch(self):
+        """Reads the map the Hollowed walk and hear by, a little at a time. It starts while you are still in the square, so it is ready when you get down."""
         if "map" not in SOUND:
             m = SM.SoundMap()
             yield from m.load(os.path.join(ROOT, "Content", "Data", "underground_sound.tsv"))
             SOUND["map"] = m
+
+    def get_on(self, spare):
+        """Some more of the reading, for this many seconds of this frame."""
+        end = time.perf_counter() + spare
+        while self.reading and time.perf_counter() < end:
+            try:
+                next(self.reading)
+            except StopIteration:
+                self.reading = None
+
+    def read(self):
+        """A generator, so the level doesn't freeze while it reads the map."""
+        yield from self.fetch()
         m = SOUND["map"]
         m.lit = [True] * len(m.lamps)
         yield
@@ -249,17 +264,14 @@ class Loop:
         if self.bag and self.dying <= 0.:
             self.bag.tick(dt, down, yaw)
         if not self.under:
+            self.get_on(.002)
             if self.held.order != t.kept["kit"]:                       # you changed it in the menu
                 self.held.carry(t.kept["kit"])
             if self.page != "journal":
                 self.square(tap, down)
             self.tint()
             return None
-        if self.reading:
-            try:
-                next(self.reading)
-            except StopIteration:
-                self.reading = None
+        self.get_on(.005)
         if self.open and not t.result:
             self.sort(down)
         out = self.leave(dt, tap, use)
