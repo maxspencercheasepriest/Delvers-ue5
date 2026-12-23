@@ -248,7 +248,7 @@ def door(p, state):
     """Doorway set 1.1 m back into the wall, two worn steps up."""
     p.wall(4, 4, (0, 1.5, 0, 2.5, True), reveal="Stone", depth=1.15); p.arch(0, .75, 2.5, .3, .08, .4, 13)
     for i, (d, z) in enumerate(((1.1, .09), (.8, .27))): p.box((0, .6 + i * .18, z), (1.5, d, .18), "Stone", bev=.03, wob=.01)
-    p.box(*(((-.66, 1.75, 1.35), (1.3, .08, 2.05), "Panel", (0, 6, 74)) if state == "open" else ((0, 1.1, 1.4), (1.36, .09, 2.1), "Panel")))
+    leaf(p, (-.735, 1.1, .365), 1.47, 2.075, 82 if state == "open" else 0)
     if state == "boarded": planks(p, 1.75, .55, 2.6, -.02)
     p.box((0, 1.06, 2.5), (1.5, .14, .1), "Planks"); p.window(0, 1.44, 2.55, 2.56, True, back=1.12, cols=2, lit=False, sill=False); 
     p.box((-1.15, -.03, 1.9), (.34, .05, .24), "Gilt", bev=.01); [p.box((q * 1.02, .06, 1.15), (.3, .3, 2.3), "Stone", bev=.03) for q in (-1, 1)]; [p.box((q * 1.02, .03, 2.4), (.42, .4, .2), "Stone", bev=.03) for q in (-1, 1)]
@@ -263,17 +263,53 @@ def shop(p, lit):
     for i in range(3): p.window(-1.13 + i * 1.13, 1.06, .9, 2.55, True, back=.34, cols=3, sill=False, lit=lit[i])
     for i in range(4): x = -1.69 + i * 1.13; p.tube([(x, .24, .85), (x, .24, 2.62)], .045, "Iron", 8); p.box((x, .24, 2.62), (.13, .13, .1), "Gilt")
     for q in (-1, 1): p.box((q * 1.85, .1, 1.45), (.3, .34, 2.9), "Panel", bev=.02); p.box((q * 1.85, .02, .2), (.38, .5, .4), "Stone", bev=.02); p.box((q * 1.85, .0, 3.12), (.34, .52, .75), "Panel", bev=.03); p.box((q * 1.85, -.2, 3.02), (.2, .2, .45), "Planks", (18, 0, 0), .04)
-    p.box((0, .4, 2.85), (3.5, .05, .5), "Dark"); p.box((0, .06, 3.12), (3.4, .2, .62), "Panel", (-6, 0, 0)); p.box((0, -.02, 3.53), (4.1, .62, .12), "Planks", bev=.03); p.box((0, .04, 3.43), (4.0, .4, .1), "Planks", bev=.03); p.box((0, .02, 2.78), (3.5, .26, .07), "Planks")
+    wall = lining(p); [wall(-1.13 + i * 1.13, 1.13, (0, 1.06, .85, 2.55, True)) for i in range(3)]; [wall(q * 1.8475, .305) for q in (-1, 1)]; p.box((0, .06, 3.12), (3.4, .2, .62), "Panel", (-6, 0, 0)); p.box((0, -.02, 3.53), (4.1, .62, .12), "Planks", bev=.03); p.box((0, .04, 3.43), (4.0, .4, .1), "Planks", bev=.03); p.box((0, .02, 2.78), (3.5, .26, .07), "Planks")
 @piece
 def Shopfront(p): shop(p, (True, True, False))
 @piece
 def Shopfront_Dark(p): shop(p, (False, "smashed", False))
 @piece
 def Shopfront_Boarded(p): shop(p, ("boarded", "boarded", "smashed"))
+# where the plain parts are in the panelling picture: u0, v0, u1, v1
+UPRIGHT, RAIL, BOARDS, FOOT = (.176, .30, .266, .86), (.31, .885, .71, .915), (.362, .385, .640, .765), (.31, .02, .69, .19)
+def slab(p, M, x, z, y, cut, shade=1., mat="Panel"):
+    """A box in a door's own space (x along it, z up, y through it), each face showing one plain part of the panelling."""
+    (x0, x1), (z0, z1), (y0, y1) = x, z, y; b = .005; mid = M @ V(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); u0, v0, u1, v1 = cut; turn = (x1 - x0 > z1 - z0) != (cut in (RAIL, FOOT)) and cut != BOARDS
+    def f(q, uv, k): p.face([M @ V(a) for a in q], mat, shade * k, uv=uv, out=mid)
+    U = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]; U = U[1:] + U[:1] if turn else U
+    for yy, yb in ((y0, y0 + b), (y1, y1 - b)):
+        a, c = [(x0 + b, yy, z0 + b), (x1 - b, yy, z0 + b), (x1 - b, yy, z1 - b), (x0 + b, yy, z1 - b)], [(x0, yb, z0), (x1, yb, z0), (x1, yb, z1), (x0, yb, z1)]; f(a, U, 1.)
+        for i in range(4): j = (i + 1) % 4; f([c[i], c[j], a[j], a[i]], [U[i], U[j], U[j], U[i]], 1.5)
+    for q in ([(x0, y0 + b, z0), (x0, y1 - b, z0), (x0, y1 - b, z1), (x0, y0 + b, z1)], [(x1, y0 + b, z0), (x1, y1 - b, z0), (x1, y1 - b, z1), (x1, y0 + b, z1)]): f(q, [(u0, v0), (u0 + .03, v0), (u0 + .03, v1), (u0, v1)], .7)
+    for q in ([(x0, y0 + b, z0), (x1, y0 + b, z0), (x1, y1 - b, z0), (x0, y1 - b, z0)], [(x0, y0 + b, z1), (x1, y0 + b, z1), (x1, y1 - b, z1), (x0, y1 - b, z1)]): f(q, [(u0, v0), (u1, v0), (u1, v0 + .03), (u0, v0 + .03)], .7)
+def leaf(p, at, w, h, turn=0., side=1, glazed=False):
+    """A joined door: posts, rails, sunk panels, hinges and a handle on both faces. Hinged at `at` (bottom corner); closed it runs along X towards `side`, `turn` degrees swings it inwards."""
+    M = Matrix.Translation(at) @ Matrix.Rotation(math.radians(turn * side), 4, "Z") @ Matrix.Scale(side, 4, (1, 0, 0)); t = .027; e = min(.115, w * .15); m = w / 2; rows = (.0, .22, .92, 1.08, h - .12, h) if not glazed else (.0, .22, .86, 1.02, h - .13, h); r = p.rnd
+    for x in ((0, e), (w - e, w)): slab(p, M, x, (0, h), (-t, t), UPRIGHT, r.uniform(.9, 1.1))
+    for a, c in ((0, .22), rows[2:4], rows[4:6]): slab(p, M, (e, w - e), (a, c), (-t + .001, t - .001), FOOT if c - a > .2 else RAIL, r.uniform(.9, 1.1))
+    for i, (a, c) in enumerate(((.22, rows[2]), (rows[3], rows[4]))):
+        if i and glazed:
+            for yy in (-.004, .004): p.face([M @ V(q) for q in ((e, yy, a), (w - e, yy, a), (w - e, yy, c), (e, yy, c))], "Pane" if p.clear else "Glass", 1., both=False, out=M @ V((m, 0, (a + c) / 2)))
+            for x in ((m - .012, m + .012),): slab(p, M, x, (a, c), (-.018, .018), UPRIGHT)
+            for k in (1, 2): z = a + (c - a) * k / 3; slab(p, M, (e, w - e), (z - .012, z + .012), (-.017, .017), RAIL)
+            continue
+        cols = ((e, m - e * .4), (m + e * .4, w - e)) if w > .95 else ((e, w - e),)
+        if len(cols) == 2: slab(p, M, (m - e * .4, m + e * .4), (a, c), (-t + .002, t - .002), UPRIGHT)
+        for x0, x1 in cols:
+            slab(p, M, (x0, x1), (a, c), (-.009, .009), BOARDS, .9)
+            for q in ((x0, x0 + .022, a, c), (x1 - .022, x1, a, c), (x0, x1, a, a + .022), (x0, x1, c - .022, c)): slab(p, M, q[:2], q[2:], (-.019, .019), UPRIGHT if q[3] - q[2] > .1 else RAIL, 1.15)
+    for z in (.2, h - .25): p.tube([M @ V((.004, t + .004, z - .05)), M @ V((.004, t + .004, z + .05))], .011, "Iron", 8)
+    for q in (-1, 1):
+        c = lambda y, z=0.: M @ V((w - e * .5, q * y, 1.0 + z)); p.tube([c(t - .001), c(t + .006)], .030, "OldBrass", 14); p.tube([c(t), c(t + .045)], .009, "OldBrass", 8); p.tube([c(t + .040), c(t + .052), c(t + .068), c(t + .076)], [.012, .026, .026, .010], "OldBrass", 14)
+        p.tube([c(t - .001, -.10), c(t + .003, -.10)], .011, "Iron", 8)
+def lining(p, y=.36):
+    """The inside of a shopfront: painted boards round each opening, from floor to ceiling, so it is a wall from in here too."""
+    return lambda x, w, hole=None, z=0., h=3.72: (lambda k: (p.wall(w, h, hole, "Planks", .06, z, None, x), p.v.__setitem__(slice(k, None), [q + V((0, y, 0)) for q in p.v[k:]])))(len(p.v))
 def shopdoor(p, state):
     p.wall(4, .55, z=3.45)
     for q in (-1, 1): p.box((q * 1.85, .1, 1.45), (.3, .34, 2.9), "Panel", bev=.02); p.box((q * 1.85, .02, .2), (.38, .5, .4), "Stone", bev=.02); p.box((q * 1.35, .3, .4), (.7, .14, .8), "Panel"); p.window(q * 1.35, .66, .85, 2.75, False, back=.34, cols=2, sill=False, lit=q > 0); p.box((q * .93, .22, 1.4), (.14, .3, 2.8), "Planks", bev=.02)
-    p.box(*(((-.74, 1.32, 1.18), (1.62, .07, 2.2), "Panel", (0, 0, 81)) if state == "open" else ((0, .5, 1.12), (1.7, .07, 2.24), "Panel")))
+    turn = {"open": (98, 84), "boarded": (0, 4)}.get(state, (0, 0)); [leaf(p, (-q * .855, .46, .165), .850, 2.085, turn[q > 0], q, True) for q in (-1, 1)]  # a pair, half glazed
+    wall = lining(p); [wall(q * 1.43, 1.14, (-q * .08, .66, .85, 2.75, False)) for q in (-1, 1)]; wall(0, 1.72, z=2.82, h=.90)
     if state == "boarded": planks(p, 1.9, .5, 2.2, .3)
     p.window(0, 1.72, 2.3, 2.8, False, back=.45, cols=4, sill=False, lit=False); p.box((0, .02, .08), (1.9, .7, .16), "Stone", bev=.03); 
     p.box((0, .06, 3.12), (3.4, .2, .62), "Panel", (-6, 0, 0)); p.box((0, -.02, 3.53), (4.1, .62, .12), "Planks", bev=.03); p.box((0, .04, 3.43), (4.0, .4, .1), "Planks", bev=.03)
@@ -497,7 +533,7 @@ def Wall_Doorway(p):
     for q in (-1, 1): p.box((q * .72, .25, 1.22), (.1, .16, 2.44), "Planks", (0, q * 1.5, 0), .015)
     p.box((.2, .22, 2.3), (1.5, .04, .2), "Planks", (0, 16, 0)); p.box((-.62, .3, 1.5), (.3, .05, .2), "Planks", (0, 25, 0))
 @piece
-def Blackout(p): p.face([(-2, .95, 0), (2, .95, 0), (2, .95, 4), (-2, .95, 4)], "Dark")
+def Blackout(p): p.face([(-2, 1.22, 0), (2, 1.22, 0), (2, 1.22, 4), (-2, 1.22, 4)], "Dark")  # behind the deepest door
 # --- interiors: 4 m bays, 6 m deep, behind any wall piece. Floor top is at the origin's height.
 def floor(p, hole=None, ragged=0.):
     """hole = (x0, x1, y0, y1)"""
@@ -907,7 +943,7 @@ def Depot_Bay(p):
 def Depot_Centre(p):
     """The Depot's entrance block: 12 m wide, 16 m to the point of the pediment."""
     p.wall(12, 6, (0, 3.2, 0, 3.0, True), "Stone", 1.0); p.wall(12, 8, (0, 3.0, 1.0, 4.4, True), "Stone", 1.0, z=6); p.window(0, 3.0, 1.0, 4.4, True, z=6, back=.5, cols=6); p.arch(0, 1.6, 3.0, .5, .14, .5, 17); p.arch(0, 1.5, 4.4, .44, .14, .5, 15, z=6)
-    [p.box((q * 1.52, 1.75, 1.85), (.09, 1.5, 2.8), "Panel", bev=.02) for q in (-1, 1)]; p.box((0, .6, 3.4), (3.2, .16, .16), "Planks", bev=.02); p.box((0, .3, .22), (5.0, 1.5, .46), "Stone", bev=.01);  # doors stand open
+    [(leaf(p, (q * 1.47, 1.10, .455), 1.46, 2.80, 88, -q), p.box((q * 1.58, 1.06, 1.86), (.20, .30, 2.84), "Planks", bev=.015)) for q in (-1, 1)]; p.box((0, .6, 3.4), (3.2, .16, .16), "Planks", bev=.02); p.box((0, .3, .22), (5.0, 1.5, .46), "Stone", bev=.01);  # doors stand open
     [p.box((q * 5.75, 1.6, 7), (.5, 2.6, 14), "Stone", bev=.03) for q in (-1, 1)]
     for x in (-5.3, -2.7, 2.7, 5.3): p.lathe((x, -.45, 0), [(.62, 0), (.62, .9), (.5, .95), (.44, 1.1), (.40, 6), (.36, 12.2), (.5, 12.4), (.56, 12.8), (.56, 13.0)], "Stone", 18)
     for z, h, d in ((6, .3, .5), (13.1, .5, 1.5), (13.6, .3, 1.9)): p.box((0, 1 - d + .1, z), (12.4, d * 1.4, h), "Stone", bev=.05)
@@ -1422,9 +1458,16 @@ def Growth_Minster(p):
     for i in range(30): a, z = r.uniform(0, 2 * pi), r.uniform(.4, 7.5); d = 1.7 - z * .13; blob(p, (cos(a) * d, sin(a) * d * .8, z), r.uniform(.3, .7))
 for _n in ("Shopfront", "Shopdoor_Open", "Shopfront_Boarded", "Wall_ArchWindow", "Wall_ArchDark", "Wall_SashDark", "Wall_SashSmashed", "Wall_SashBoarded", "Wall_SashLit", "Door_Open"): K[_n + "_Clear"] = K[_n]
 MELT = {"Growth_Facade": (.07, .5), "Growth_Root": (.06, .5), "Growth_Span": (.055, .5), "Growth_Shaft": (.07, .5), "Growth_Minster": (.10, .45), "Statue_Delver": (.035, .35)}
+BOTH = {"Warehouse": "Brick", "Warehouse_Shut": "Brick", "Depot_Bay": "Ashlar", "Depot_Centre": "Ashlar", "Minster_Bay": "GreatStone", "Minster_BayBroken": "GreatStone", "Minster_Front": "GreatStone", "Minster_Tower": "GreatStone", "Boiler": "Iron"}
+def lined(p, n):
+    """Big hollow pieces you can get inside or behind: every face of their main stuff gets a back."""
+    for i in range(len(p.f)) if n in BOTH else ():
+        if p.m[i] == BOTH[n]:
+            q = [p.v[k] for k in p.f[i]]; d = (q[1] - q[0]).cross(q[2] - q[0])
+            if d.length > 1e-9: d = d.normalized() * -.004; u, c = p.uv[i], p.c[i]; p._add([a + d for a in q][::-1], p.m[i], c[::-1] if isinstance(c, list) else c, p.sm[i], u[::-1] if u else u)
 _cache = {}
 def get(n):
-    if n not in _cache: p = P(n); K[n](p); me = p.mesh(); _cache[n] = melt(me, *MELT[n], "Gunmetal" if n.startswith("Statue") else "Growth") if n in MELT else me
+    if n not in _cache: p = P(n); K[n](p); lined(p, n); me = p.mesh(); _cache[n] = melt(me, *MELT[n], "Gunmetal" if n.startswith("Statue") else "Growth") if n in MELT else me
     return _cache[n]
 
 # ---------------------------------------------------------------- assemble, export, render

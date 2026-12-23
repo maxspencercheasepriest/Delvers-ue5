@@ -43,12 +43,28 @@ def tell(text):
     unreal.EditorDialog.show_message("Delvers", text, unreal.AppMsgType.OK)
 
 
+def report(*what):
+    """Adds to the file you can send me."""
+    text = "\n\n".join(what)
+    os.makedirs(os.path.dirname(ERRORS), exist_ok=True)
+    with open(ERRORS, "a") as f:
+        f.write("Unreal " + unreal.SystemLibrary.get_engine_version() + "\n" + text + "\n\n")
+    unreal.log_error(text)
+    return text
+
+
+def on_screen(world, text):
+    """Says it in the game itself, where you will see it."""
+    unreal.SystemLibrary.print_string(world, "DELVERS: " + text, True, True, unreal.LinearColor(1, .45, .2, 1), 25.)
+
+
 def first_open():
     exists, now = unreal.EditorAssetLibrary.does_asset_exist(MAP), fingerprint()
     old = open(STAMP).read() if os.path.exists(STAMP) else ""
     build = not exists
     if exists and old != now:
-        build = unreal.EditorDialog.show_message("Delvers", "The map has been updated. Rebuild it now?\n\nAnything you have added yourself is left alone.", unreal.AppMsgType.YES_NO) == unreal.AppReturnType.YES
+        tell("The map has been updated, so it will rebuild now. Only what changed is brought in again.\n\nAnything you have added yourself is left alone.")
+        build = True
     if not build:
         if exists:
             unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(MAP)
@@ -57,21 +73,25 @@ def first_open():
         import build_lantern_row
         build_lantern_row.build()
         os.makedirs(os.path.dirname(STAMP), exist_ok=True)
+        wrong = build_lantern_row.WRONG
+        if wrong:  # no stamp, so it tries again next time
+            text = report("The build finished, but these parts failed.", *wrong)
+            tell("You can press Play and walk round, but part of the game is missing:\n\n" + "\n".join("- " + w.split("\n")[0] for w in wrong) + "\n\nSend Claude this file from the project folder:\nSaved/LanternRow-error.txt\n\n" + text[-600:])
+            return
         with open(STAMP, "w") as f:
             f.write(now)
+        if os.path.exists(ERRORS):
+            os.remove(ERRORS)
         tell("Delvers is ready.\n\nPress Play and you get the menu: choose a Delver, then Deploy takes you to Lantern Row. Press M at any time to open or close the menu; close it on the surface to walk round the square and take the lift down yourself. The Works is through the iron gate behind you there, and the cathedral is through the gate at the far end. The lift at the bottom of the pit brings you back up.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 to 9 to change gun, Q for the one you had before, X to look it over, F for your lantern, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
     except Exception:
-        text = traceback.format_exc()
-        os.makedirs(os.path.dirname(ERRORS), exist_ok=True)
-        with open(ERRORS, "w") as f:
-            f.write(text)
-        unreal.log_error(text)
-        tell("The street didn't finish building. Send Claude this:\n\n" + text[-900:] + "\n\nIt is also saved in Saved/LanternRow-error.txt.")
+        text = report("The build stopped.", traceback.format_exc())
+        tell("NOT FINISHED. The street didn't finish building. Send Claude this:\n\n" + text[-900:] + "\n\nIt is also saved in Saved/LanternRow-error.txt.")
 
 
 class Walker:
     def __init__(self):
         self.pawn, self.jumping, self.crouching, self.held = None, False, False, None
+        self.wrong_body = 0
         self.menu, self.asked = None, False  # asked: the menu has had its turn since you pressed Play
 
     def setup(self, pawn):
@@ -97,14 +117,15 @@ class Walker:
             m = menu.Menu(world, pc, pawn, name)
             self.menu = m if m.ok else None
             if not m.ok:
-                unreal.log_warning("No menu in this map yet: rebuild it to get one.")
+                on_screen(world, "no menu in this map, because the build didn't finish. Send Claude Saved/LanternRow-error.txt")
             elif self.held:
                 self.held.stow()
         except Exception:
-            self.menu_failed()
+            self.menu_failed(world)
 
-    def menu_failed(self):
-        unreal.log_error("The menu stopped working. Send Claude this:\n" + traceback.format_exc())
+    def menu_failed(self, world):
+        why = report("The menu stopped working.", traceback.format_exc())
+        on_screen(world, "the menu broke, so you are straight into the game. Send Claude Saved/LanternRow-error.txt (" + why.strip().split("\n")[-1][:140] + ")")
         try:
             self.menu.close()
         except Exception:
@@ -120,19 +141,29 @@ class Walker:
                 h.exit = LIFTS[name][0]
             self.held = h if h.ok else False
             if not h.ok:
-                unreal.log_warning("No guns in this map yet: rebuild it to get one.")
+                on_screen(world, "no guns in this map, because the build didn't finish. Send Claude Saved/LanternRow-error.txt")
         except Exception:
-            self.drop()
+            self.drop(world)
 
-    def drop(self):
+    def drop(self, world):
         self.held = False
-        unreal.log_error("The guns and the display stopped working. Send Claude this:\n" + traceback.format_exc())
+        why = report("The guns and the display stopped working.", traceback.format_exc())
+        on_screen(world, "the guns broke, but you can still walk. Send Claude Saved/LanternRow-error.txt (" + why.strip().split("\n")[-1][:140] + ")")
 
     def tick(self, world, dt):
         pc = unreal.GameplayStatics.get_player_controller(world, 0)
         pawn = pc.get_controlled_pawn() if pc else None
         if not isinstance(pawn, unreal.Character):
+            self.wrong_body += 1
+            if pawn and self.wrong_body == 30:  # half a second in and still not a person: the map's player was never set
+                other = unreal.GameplayStatics.get_all_actors_with_tag(world, "Spare")
+                if other:
+                    other[0].set_actor_location(pawn.get_actor_location(), False, True)
+                    pc.possess(other[0])
+                else:
+                    on_screen(world, "this map wasn't finished, so you can only fly. Stop, close Unreal and open the project again. If it still happens send Claude Saved/LanternRow-error.txt")
             return
+        self.wrong_body = 0
         if pawn != self.pawn:
             self.setup(pawn)
             self.menu = None
@@ -158,7 +189,7 @@ class Walker:
                     elif out == "deploy" and name == "Surface":
                         unreal.GameplayStatics.open_level(world, LIFTS["Surface"][1])
             except Exception:
-                self.menu_failed()
+                self.menu_failed(world)
             return
         self.menu_key = m
         if name in LIFTS:
@@ -184,7 +215,7 @@ class Walker:
             try:
                 tilt = self.held.tick(pc, dt, down, dx, dy, bool(ahead or side), sprint, crouch)
             except Exception:
-                self.drop()
+                self.drop(world)
         look = unreal.Rotator(roll=0., pitch=max(-85., min(85., pitch + dy * 2.5 * slow + tilt)), yaw=look.yaw + dx * 2.5 * slow)
         pc.set_control_rotation(look)
         flat = unreal.Rotator(roll=0., pitch=0., yaw=look.yaw)
@@ -231,7 +262,8 @@ def tick(dt):
         walker.tick(world, dt)
     except Exception:
         state["broken"] = True  # say it once, not sixty times a second
-        unreal.log_error("Walking stopped working. Send Claude this:\n" + traceback.format_exc())
+        why = report("Walking stopped working.", traceback.format_exc())
+        on_screen(world, "walking broke. Send Claude Saved/LanternRow-error.txt (" + why.strip().split("\n")[-1][:140] + ")")
 
 
 if unreal.is_editor() and "-run=" not in unreal.SystemLibrary.get_command_line().lower():

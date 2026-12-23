@@ -1,9 +1,12 @@
 """Imports the kit and assembles Lantern Row in /Game/Maps/LanternRow. Safe to run again: it only replaces actors
 tagged KitBuilt. Runs by itself the first time the project opens (see init_unreal.py). No C++ or Visual Studio needed.
 To run it by hand: Tools > Execute Python Script, and pick this file."""
+import hashlib
+import json
 import os
 import shutil
 import sys
+import traceback
 import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,6 +29,44 @@ FLAT = {"Lamp": ((1, .36, .085), .5, 0, 6), "Gilt": ((.50, .33, .12), .38, 1, 0)
 
 OLD_GLOW = {"MI_Lamp": 22, "MI_Window": 10.8}
 
+WRONG = []  # what failed while building, in words, with where it happened
+HAVE = os.path.join(ROOT, "Saved", "Imported.json")  # what each file in Art looked like when it was last brought in, so a rebuild only touches what changed
+IMPORTS = "1"  # change this if the way files are brought in changes
+
+
+def attempt(what, do, *a):
+    """Runs one part of the build. If it fails the rest carries on, and you are told what is missing."""
+    try:
+        return do(*a)
+    except Exception:
+        WRONG.append(what + "\n" + traceback.format_exc())
+        unreal.log_error("Kit: " + WRONG[-1])
+
+
+def have():
+    try:
+        with open(HAVE) as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def mark(path):
+    with open(path, "rb") as f:
+        return IMPORTS + hashlib.md5(f.read()).hexdigest()
+
+
+def done(got, path):
+    got[os.path.relpath(path, ART).replace("\\", "/")] = mark(path)
+    os.makedirs(os.path.dirname(HAVE), exist_ok=True)
+    with open(HAVE, "w") as f:
+        json.dump(got, f)
+
+
+def same(got, path, asset):
+    return got.get(os.path.relpath(path, ART).replace("\\", "/")) == mark(path) and EAL.does_asset_exist(asset)
+
+
 SCALE = 1.  # corrected in meshes() if the FBX import came in at the wrong size
 
 
@@ -39,10 +80,13 @@ def import_file(path, folder, options=None):
 
 
 def textures():
+    got = have()
     for f in sorted(os.listdir(os.path.join(ART, "Textures"))):
         if not f.endswith(".png"):
             continue
         yield "Textures: " + f
+        if same(got, os.path.join(ART, "Textures", f), f"{KIT}/Textures/{f[:-4]}"):
+            continue
         import_file(os.path.join(ART, "Textures", f), KIT + "/Textures")
         tex = EAL.load_asset(f"{KIT}/Textures/{f[:-4]}")
         if f.endswith("_N.png"):
@@ -52,42 +96,55 @@ def textures():
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
             tex.set_editor_property("srgb", False)
         EAL.save_loaded_asset(tex)
+        done(got, os.path.join(ART, "Textures", f))
 
 
 def small_things():
     """The screen display's pictures, and the sounds."""
+    got = have()
     for f in sorted(os.listdir(os.path.join(ART, "Hud"))):
         if f.endswith(".png"):
             yield "Display: " + f
+            if same(got, os.path.join(ART, "Hud", f), f"{KIT}/Hud/{f[:-4]}"):
+                continue
             import_file(os.path.join(ART, "Hud", f), KIT + "/Hud")
             tex = EAL.load_asset(f"{KIT}/Hud/{f[:-4]}")
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
             tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
             tex.set_editor_property("srgb", True)
             EAL.save_loaded_asset(tex)
+            done(got, os.path.join(ART, "Hud", f))
     for f in sorted(os.listdir(os.path.join(ART, "Menu"))):
         if f.endswith(".png"):
             yield "Menu: " + f[7:13]
+            if same(got, os.path.join(ART, "Menu", f), f"{KIT}/Menu/{f[:-4]}"):
+                continue
             import_file(os.path.join(ART, "Menu", f), KIT + "/Menu")
             tex = EAL.load_asset(f"{KIT}/Menu/{f[:-4]}")
             for k, v in dict(compression_settings=unreal.TextureCompressionSettings.TC_EDITOR_ICON, mip_gen_settings=unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS, srgb=True).items():
                 tex.set_editor_property(k, v)
             EAL.save_loaded_asset(tex)
+            done(got, os.path.join(ART, "Menu", f))
     for f in sorted(os.listdir(os.path.join(ART, "Sounds"))):
         if f.endswith(".wav"):
             yield "Sounds: " + f
+            if same(got, os.path.join(ART, "Sounds", f), f"{KIT}/Sounds/{f[:-4]}"):
+                continue
             import_file(os.path.join(ART, "Sounds", f), KIT + "/Sounds")
             if f == "Menu_Music.wav":
                 tune = EAL.load_asset(KIT + "/Sounds/Menu_Music")
                 tune.set_editor_property("looping", True)
                 EAL.save_loaded_asset(tune)
+            done(got, os.path.join(ART, "Sounds", f))
 
 
 def new_material(name):
     path = f"{KIT}/Materials/{name}"
-    if EAL.does_asset_exist(path):
-        EAL.delete_asset(path)
-    m = tools.create_asset(name, KIT + "/Materials", unreal.Material, unreal.MaterialFactoryNew())
+    m = EAL.load_asset(path) if EAL.does_asset_exist(path) else None
+    if m:  # wiped and drawn again, not deleted: everything already placed is using it
+        MEL.delete_all_material_expressions(m)
+    else:
+        m = tools.create_asset(name, KIT + "/Materials", unreal.Material, unreal.MaterialFactoryNew())
     m.set_editor_property("used_with_nanite", True)
     return m
 
@@ -390,7 +447,7 @@ def models():
 
 def meshes():
     global SCALE
-    failed = []
+    failed, got = [], have()
     o = unreal.FbxImportUI()
     for k, v in dict(import_mesh=True, import_as_skeletal=False, import_materials=False, import_textures=False, import_animations=False, mesh_type_to_import=unreal.FBXImportType.FBXIT_STATIC_MESH).items():
         o.set_editor_property(k, v)
@@ -399,6 +456,8 @@ def meshes():
         d.set_editor_property(k, v)
     for folder, f in models():
         yield "Models: " + f[3:-4]
+        if same(got, os.path.join(ART, folder, f), f"{KIT}/Meshes/{f[:-4]}"):
+            continue
         import_file(os.path.join(ART, folder, f), KIT + "/Meshes", o)
         mesh = EAL.load_asset(f"{KIT}/Meshes/{f[:-4]}")
         if not mesh:
@@ -422,6 +481,7 @@ def meshes():
         # Collide with the real shape, so you can walk through arches and shoot through railings.
         mesh.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         EAL.save_loaded_asset(mesh)
+        done(got, os.path.join(ART, folder, f))
     if failed:
         raise RuntimeError(f"{len(failed)} models did not import: " + ", ".join(failed[:8]))
     b = EAL.load_asset(f"{KIT}/Meshes/SM_Balcony").get_bounds()  # 3.9 m wide, and sticks out to +Y
@@ -449,18 +509,31 @@ def walk_mode():
     return EAL.load_blueprint_class(path)
 
 
+def spare(spawn):
+    """A second body, out of sight. If Unreal starts you off as its flying camera instead of a person, init_unreal.py puts you in this one."""
+    a = spawn(unreal.Character, unreal.Vector(0, 0, -2600), None, "Spare player", "Gameplay")
+    a.set_editor_property("tags", ["KitBuilt", "Spare"])
+
+
 def level(layout, MAP, start, facing, daylight):
     les, actors = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     les.load_level(MAP) if EAL.does_asset_exist(MAP) else les.new_level(MAP)
     for a in actors.get_all_level_actors():
         if a.actor_has_tag("KitBuilt"):
             actors.destroy_actor(a)
+    # You first. Whatever goes wrong further down, there is still somebody to walk about as.
+    def settle():
+        world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+        world.get_world_settings().set_editor_property("default_game_mode", walk_mode())
+    attempt("The player in " + layout, settle)
     def spawn(cls, at, rot=None, label="", folder="Kit"):
         a = actors.spawn_actor_from_class(cls, at, rot or unreal.Rotator())
         a.set_editor_property("tags", ["KitBuilt"])
         a.set_actor_label(label)
         a.set_folder_path(folder)
         return a
+    spawn(unreal.PlayerStart, unreal.Vector(*start), unreal.Rotator(roll=0., pitch=0., yaw=float(facing)), "Start", "Gameplay")
+    attempt("The spare player in " + layout, spare, spawn)
     plane = EAL.load_asset("/Engine/BasicShapes/Plane")
     for line in open(os.path.join(ART, layout + ".tsv")):
         q = line.rstrip("\n").split("\t")
@@ -514,7 +587,7 @@ def level(layout, MAP, start, facing, daylight):
     for k, v in dict(fog_density=.02, fog_height_falloff=.12, fog_inscattering_luminance=unreal.LinearColor(.0012, .0015, .0022, 1), directional_inscattering_luminance=unreal.LinearColor(0, 0, 0, 1),
                      sky_atmosphere_ambient_contribution_color_scale=unreal.LinearColor(0, 0, 0, 1), enable_volumetric_fog=True, volumetric_fog_extinction_scale=.6, volumetric_fog_scattering_distribution=.35).items():
         fog.set_editor_property(k, v)
-    if daylight:  # overcast dusk: grey haze, soft light from the painted sky, a weak low sun behind the cloud
+    def dusk():  # overcast dusk: grey haze, soft light from the painted sky, a weak low sun behind the cloud
         fog.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(.030, .034, .040, 1))
         fog.set_editor_property("fog_max_opacity", .75)
         sky = spawn(unreal.SkyLight, unreal.Vector(0, 0, 3000), None, "Sky light", "Lighting").light_component
@@ -526,6 +599,8 @@ def level(layout, MAP, start, facing, daylight):
         sun.set_mobility(unreal.ComponentMobility.MOVABLE)
         for k, v in dict(intensity=.12, light_color=unreal.Color(r=190, g=210, b=235, a=255), light_source_angle=25.).items():
             sun.set_editor_property(k, v)
+    if daylight:
+        attempt("The daylight in " + layout, dusk)
     pp = spawn(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), None, "Grade", "Lighting")
     pp.set_editor_property("unbound", True)
     s = pp.get_editor_property("settings")
@@ -533,16 +608,14 @@ def level(layout, MAP, start, facing, daylight):
         s.set_editor_property("override_" + k, True)
         s.set_editor_property(k, v)
     pp.set_editor_property("settings", s)
-    spawn(unreal.PlayerStart, unreal.Vector(*start), unreal.Rotator(roll=0., pitch=0., yaw=float(facing)), "Start", "Gameplay")
-    held(spawn)
-    menu(spawn, MAP.split("/")[-1])
-    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
-    world.get_world_settings().set_editor_property("default_game_mode", walk_mode())
+    attempt("The guns and display in " + layout, held, spawn)
+    attempt("The menu in " + layout, menu, spawn, MAP.split("/")[-1])
     if not les.save_current_level():
         raise RuntimeError("The level could not be saved.")
 
 
 def build():
+    del WRONG[:]
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     unreal.SystemLibrary.execute_console_command(world, "Interchange.FeatureFlags.Import.FBX 0")
     total = sum(len([f for f in os.listdir(os.path.join(ART, d)) if f.endswith(e)]) for d, e in (("Textures", ".png"), ("Hud", ".png"), ("Menu", ".png"), ("Sounds", ".wav"))) + len(models()) + 1 + len(MAPS)
@@ -554,7 +627,7 @@ def build():
             task.enter_progress_frame(1, step)
         task.enter_progress_frame(1, "Materials")
         instances(*masters())
-        screen_materials()
+        attempt("The display's materials", screen_materials)
         for step in meshes():
             task.enter_progress_frame(1, step)
         for m in MAPS:
