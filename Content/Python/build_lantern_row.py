@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bodies
 import guns
 import hud_layout as HL
+import loose
 import menu_layout as ML
 import quests
 
@@ -589,6 +590,21 @@ def asked(spawn):
         a.set_actor_scale3d(unreal.Vector(*[q.size * SCALE] * 3))
 
 
+def about(spawn):
+    """The things that are somewhere else every trip, parked out of sight until loose.py puts them about."""
+    for name, many in loose.MODELS:
+        for i in range(many):
+            a = spawn(unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Loose_%s_%d" % (name, i), "Loose")
+            a.set_editor_property("tags", ["KitBuilt", "%s_%d" % (name, i), "Loose"])
+            a.set_editor_property("hidden", True)
+            c = a.static_mesh_component
+            c.set_mobility(unreal.ComponentMobility.MOVABLE)
+            c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{name}"))
+            if name not in loose.SOLID:
+                ghost(c)
+            a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
+
+
 def hearing():
     """How a sound out in the world fades with distance and comes from the right side."""
     path = f"{KIT}/Sounds/ATT_Near"
@@ -904,6 +920,7 @@ def level(layout, MAP, start, facing, daylight):
     if layout == "lantern_row":
         attempt("What hunts you", hollowed, spawn)
         attempt("The things people want", asked, spawn)
+        attempt("The things that move about", about, spawn)
     else:
         attempt("The people in the square", people, spawn)
         attempt("The women in the shops and the square", women, spawn)

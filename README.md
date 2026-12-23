@@ -16,6 +16,8 @@ You only need Unreal. No Visual Studio, nothing to compile.
 - 3 lights a stick of dynamite and throws it. It goes off after about three seconds, hurts you too, and everything for a long way hears it. The river puts it out.
 - 4 is the medkit: all your health back, but you have to go without running for five and a half seconds. 5 is a tonic: you don't tire for half a minute.
 - Some cupboards and chests are locked, with better things inside. A key opens one (hold E) and is used up. At least two keys are lying about on every trip.
+- Safes (always locked, so bring a key), medicine cabinets, steam pumps and bodies are somewhere different on every trip. Boilers and tanks can be searched too.
+- Watch your feet. Broken glass crunches, hanging chains rattle, some wooden floors creak, and crows go up if you come near or fire a gun. Creeping quietens the first three. Crows that go up on their own mean something else is walking there.
 - J opens your journal: what you have been asked for, and where to look or who to take it to.
 - Running and jumping use stamina, the thin gold bar under your health.
 - To get out, press E at the lift or at the barge near the Minster, stay alive for 25 seconds until it comes, then get in.

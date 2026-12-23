@@ -24,6 +24,7 @@ RUMOURS = ["The Verger was only ever a big quiet man. He still keeps the candles
            "Never run in the Minster. Anywhere else, run.", "Hear one overhead? Stand still. It can't tell which floor you're on.", "They won't go in the river. Neither should you.",
            "Somebody rings that barge bell most nights. Nobody gets off it.", "Best things are behind locks. Buy a key before you go, not after.", "Make it charge a pillar, the last one told me. He was the last one."]
 PROMPTS += RUMOURS
+OPENERS = ("Search homes and crates, then get out alive",)               # gives way to the first thing you can do
 TALK = [p for p in PROMPTS if p.startswith("E   Talk to")]
 TAKE = [p for p in PROMPTS if p.startswith("E   Take it")]
 WELCOME = "People here have work for you. Follow the red mark"

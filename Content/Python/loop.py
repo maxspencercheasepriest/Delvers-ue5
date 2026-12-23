@@ -15,6 +15,7 @@ import hollowed as H
 import hud_layout as HL
 import loop_layout as LL
 import loot as L
+import loose
 import quests as Q
 import tuning as settings
 import sound_map as SM
@@ -26,7 +27,7 @@ MENU = os.path.join(ROOT, "Saved", "Menu.json")
 UNDER = "LanternRow"
 LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "Crank": 75., "Shotgun": 85., "Turret": 90., "Rifle": 95., "Volley": 120.}   # how far each gun is heard, m
 SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun": (3.4, -12.2, .14)}}   # the counters at the apothecary and the outfitter
-SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water")
+SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows")
 DYING = 3.
 #         where they start: (least x, most x, least y, most y) in m. One in the street, one in The Works, one in the close, one in the Minster, then one in the sewers and one in the mine (nobody, until the map has them)
 HOMES = ((12., 46., -14., 14.), (-58., -14., -16., 16.), (47., 80., -30., 26.), (90., 134., -18., 24.), (-58., 60., -40., 40.), (-140., -60., -20., 80.))
@@ -91,6 +92,11 @@ class Loop:
             unreal.log_error("The knife and the dynamite can't be used: %s" % why)
         held.full, held.landed = False, None
         self.dark = dark.Dark(self)
+        found = {}
+        for a in S.get_all_actors_with_tag(world, "Loose"):
+            a.set_actor_hidden_in_game(True)
+            found.setdefault(str(a.get_editor_property("tags")[1]).rpartition("_")[0], []).append(a)
+        self.loose = loose.Loose(self, found)
         held.health = 100
         held.carry(trip.kept["kit"])
         if self.under:
@@ -124,6 +130,7 @@ class Loop:
                 a = self.props[i]
                 a.set_actor_location_and_rotation(V(at[0] * 100., at[1] * 100., (at[2] + Q.QUESTS[i].lift) * 100.), R(roll=0., pitch=0., yaw=self.r.uniform(0., 360.)), False, True)
                 a.set_actor_hidden_in_game(False)
+        yield from self.loose.place(m)
         self.hunt = H.Hunt(m, self, self.r.randrange(1 << 30))
         me, starts = self.feet(), []
         for i, ((x0, x1, y0, y1), _) in enumerate(zip(HOMES, self.bodies)):
@@ -273,9 +280,11 @@ class Loop:
             self.steps = 0.
             under = self.hunt.map.nearest(p.at)
             if under is not None:
+                self.loose.step(p, under)
                 self.hunt.noise(p.at, SM.step_carry(p.gait, self.hunt.map.under[under]) + (self.trip.pack.rattle if p.gait != SM.CROUCH else 0.))
         for gun in self.held.bangs:
             self.hunt.noise(p.at, LOUD.get(gun, 75.))
+            self.loose.loud(p.at, LOUD.get(gun, 75.))
         self.held.bangs = []
         for what, at, who in self.hunt.tick(dt, p):
             if what in ("strike", "ram"):
@@ -298,6 +307,7 @@ class Loop:
             self.warned = True
             self.say("Something is asleep in front of the altar", 5.)
         self.shove(dt)
+        self.loose.tick(dt, p)
         self.dark.look(p)
         self.dark.steps(dt)
         for h in self.hunt.all:
@@ -465,7 +475,7 @@ class Loop:
             return
         if not use:
             self.search = 0.
-            if not self.said or self.line == LL.PROMPTS[len(L.KINDS) + 1]:   # (the opening line gives way to the first thing you can do)
+            if not self.said or self.line in LL.OPENERS:   # (the opening line gives way to the first thing you can do)
                 self.say("E   Search the " + s.kind, .05)
             return
         if self.search < 0.:                                           # just finished with it: let go of E first
@@ -504,12 +514,12 @@ class Loop:
     def unlock(self, s, dt, use):
         """The best things are locked away. A key opens one lock and stays in it."""
         if not self.trip.belt[B.KEY]:
-            if not self.said or self.line == LL.PROMPTS[len(L.KINDS) + 1]:
+            if not self.said or self.line in LL.OPENERS:
                 self.say("It's locked, and you have no key", .05)
             return
         if not use:
             self.search = 0.
-            if not self.said or self.line == LL.PROMPTS[len(L.KINDS) + 1]:
+            if not self.said or self.line in LL.OPENERS:
                 self.say("E   Unlock the " + s.kind, .05)
             return
         if self.search < 0.:
@@ -560,7 +570,7 @@ class Loop:
             return False
         self.spot = None
         if not tap:
-            if not self.said or self.line in (LL.PROMPTS[len(L.KINDS) + 1],):
+            if not self.said or self.line in LL.OPENERS:
                 self.say(LL.TAKE[i], .05)
         elif self.trip.pack.add(Q.FIRST + i):
             del self.goods[i]

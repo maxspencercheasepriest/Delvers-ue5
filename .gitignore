@@ -11,7 +11,7 @@ __pycache__/
 # Epic's mannequins: copied from the engine on each machine, not ours to share
 Content/Characters/
 
-# Recordings that belong to other people, and the old private models folder (the game uses Art/Models now): they stay on your machine
+# The old private models folder (the game uses Art/Models now): they stay on your machine
 # recordings stay out unless named here (these are Flick's own, shared on purpose)
 Art/MySounds/*
 !Art/MySounds/Case_Drop.wav
@@ -24,4 +24,9 @@ Art/MySounds/*
 !Art/MySounds/Step_1.wav
 !Art/MySounds/Step_2.wav
 !Art/MySounds/Step_3.wav
+!Art/MySounds/Shot_Volley.wav
+!Art/MySounds/Shot_Pistol.wav
+!Art/MySounds/Rod.wav
+!Art/MySounds/Ram.wav
+!Art/MySounds/Cock.wav
 Art/MyModels/

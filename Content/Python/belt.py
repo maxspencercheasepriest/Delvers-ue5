@@ -13,7 +13,7 @@ FIRST = quests.FIRST + len(quests.QUESTS)                              # in the 
 loot.also([(name, worth, room, .2, 0) for name, _, _, worth, room, _ in THINGS])
 
 MEDKIT_TIME, TONIC_TIME = 5.5, 30.                                     # to patch yourself up completely; how long you don't tire for
-LOCKED, LOCKS = ("wardrobe", "counter", "workbench", "altar", "suitcase", "bed"), 8   # what can be locked, and how many are on a trip
+LOCKED, LOCKS = ("wardrobe", "counter", "workbench", "altar", "suitcase", "bed", "safe"), 8   # what can be locked, and how many are on a trip
 LOCK_TIME, LOCK_LOUD = 1.2, 5.
 
 
