@@ -790,7 +790,7 @@ UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Ope
 
 def spare(spawn):
     """A second body, out of sight. If Unreal starts you off as its flying camera instead of a person, init_unreal.py puts you in this one."""
-    a = spawn(unreal.Character, unreal.Vector(0, 0, -2600), None, "Spare player", "Gameplay")
+    a = spawn(unreal.Character, unreal.Vector(0, 0, -5600), None, "Spare player", "Gameplay")
     a.set_editor_property("tags", ["KitBuilt", "Spare"])
 
 

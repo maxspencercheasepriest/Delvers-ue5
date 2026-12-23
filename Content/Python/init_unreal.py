@@ -18,7 +18,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 12  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 13  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -405,7 +405,7 @@ class Walker:
             self.tidy(world, pawn)
             self.setup(pawn, pc)
             self.menu = None
-        if pawn.get_actor_location().z < -1650.:  # fell through something: back to the start
+        if pawn.get_actor_location().z < -3400.:  # fell through something: back to the start. The bottom of the mine is at -2500
             pawn.set_actor_location(self.start, False, True)
         name = str(unreal.GameplayStatics.get_current_level_name(world, True))
         raw = lambda *names: any(pc.is_input_key_down(KEYS[n]) for n in names)
