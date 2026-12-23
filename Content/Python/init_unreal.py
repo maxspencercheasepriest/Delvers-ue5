@@ -22,12 +22,12 @@ def key(name):
     return k
 
 
-KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "Enter")}
+KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "Enter", "Q", "X", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")}
 
 
 def fingerprint():
     h = hashlib.md5()
-    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py"), os.path.join(ROOT, "Content", "Python", "hud_layout.py"), os.path.join(ROOT, "Content", "Python", "menu_layout.py")):
+    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py"), os.path.join(ROOT, "Content", "Python", "hud_layout.py"), os.path.join(ROOT, "Content", "Python", "menu_layout.py"), os.path.join(ROOT, "Content", "Python", "guns.py")):
         with open(f, "rb") as g:
             h.update(g.read())
     for d in ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds", "Menu"):
@@ -59,7 +59,7 @@ def first_open():
         os.makedirs(os.path.dirname(STAMP), exist_ok=True)
         with open(STAMP, "w") as f:
             f.write(now)
-        tell("Delvers is ready.\n\nPress Play and you get the menu: choose a Delver, then Deploy takes you to Lantern Row. Press M at any time to open or close the menu; close it on the surface to walk round the square and take the lift down yourself. The Works is through the iron gate behind you there, and the cathedral is through the gate at the far end. The lift at the bottom of the pit brings you back up.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nLeft mouse to fire, right mouse to aim, R to load the next round, F for your lantern, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
+        tell("Delvers is ready.\n\nPress Play and you get the menu: choose a Delver, then Deploy takes you to Lantern Row. Press M at any time to open or close the menu; close it on the surface to walk round the square and take the lift down yourself. The Works is through the iron gate behind you there, and the cathedral is through the gate at the far end. The lift at the bottom of the pit brings you back up.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 to 9 to change gun, Q for the one you had before, X to look it over, F for your lantern, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
     except Exception:
         text = traceback.format_exc()
         os.makedirs(os.path.dirname(ERRORS), exist_ok=True)
@@ -112,7 +112,7 @@ class Walker:
         self.menu = None
 
     def hold(self, world, pc, pawn, name):
-        """Picks up the rifle. If anything about it fails you can still walk."""
+        """Picks up your guns. If anything about it fails you can still walk."""
         try:
             import held
             h = held.Held(world, pc, pawn)
@@ -120,13 +120,13 @@ class Walker:
                 h.exit = LIFTS[name][0]
             self.held = h if h.ok else False
             if not h.ok:
-                unreal.log_warning("No rifle in this map yet: rebuild it to get one.")
+                unreal.log_warning("No guns in this map yet: rebuild it to get one.")
         except Exception:
             self.drop()
 
     def drop(self):
         self.held = False
-        unreal.log_error("The rifle and the display stopped working. Send Claude this:\n" + traceback.format_exc())
+        unreal.log_error("The guns and the display stopped working. Send Claude this:\n" + traceback.format_exc())
 
     def tick(self, world, dt):
         pc = unreal.GameplayStatics.get_player_controller(world, 0)

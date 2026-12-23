@@ -33,7 +33,7 @@ def join(name, parts):
 #        each finger on the painted sheet, first finger to little one then thumb: (tip, base, half width) for the back, then the palm side
 SHEET = {"Hand_L": [(((374, 588), (350, 800), 37), ((868, 12), (905, 215), 34)), (((251, 565), (262, 800), 35), ((980, 5), (990, 205), 35)), (((143, 590), (182, 800), 34), ((1087, 12), (1072, 210), 34)), (((42, 662), (108, 850), 30), ((1190, 68), (1140, 245), 30)), (((556, 818), (455, 965), 37), ((575, 232), (430, 370), 40))],
          "Hand_R": [(((880, 592), (905, 800), 37), ((385, 12), (350, 210), 34)), (((1005, 568), (992, 800), 35), ((273, 5), (265, 205), 35)), (((1113, 590), (1080, 800), 34), ((167, 12), (183, 215), 34)), (((1212, 660), (1150, 850), 30), ((65, 68), (110, 240), 30)), (((700, 820), (800, 965), 37), ((680, 232), (825, 360), 40))]}
-def glove(name, fingers, thumb, wrist, elbow, r=.0096):
+def glove(name, fingers, thumb, wrist, elbow, r=.0096, sheet=None, core=None, edge=(.47, .60)):
     p = P(name); wr, el = V(wrist), V(elbow); d = (el - wr).normalized()
     for f in fingers:
         q = [V(a) for a in f]; k = len(q); p.tube(q, [r * (1.08 - .20 * i / (k - 1)) for i in range(k)], "Growth", 12); a = q[0]
@@ -41,14 +41,14 @@ def glove(name, fingers, thumb, wrist, elbow, r=.0096):
     t = [V(a) for a in thumb]; p.tube(t, [r * (1.12 - .24 * i / (len(t) - 1)) for i in range(len(t))], "Growth", 12); p.tube([t[0], t[0].lerp(wr, .5), wr], [r * 1.28, .0215, .0310], "Growth", 14)
     p.tube([wr - d * .016, wr + d * .012, wr + d * .030, wr + d * .046], [.0355, .0370, .0385, .0390], "Growth", 18)                    # gauntlet cuff
     hand = fuse(p, "Leather", .0022, .45); hand.materials.append(kit.material("Skin")); cut = []                                        # fingerless: skin past the cut on each finger
-    for f, at in [(f, .47 if len(f) < 8 else .60) for f in fingers] + [(thumb, .50)]:
+    for f, at in [(f, edge[0] if len(f) < 8 else edge[1]) for f in fingers] + [(thumb, .50)]:
         q = [V(a) for a in f]; run = [0.]; [run.append(run[-1] + (b - a).length) for a, b in zip(q, q[1:])]; cut.append((q, run, at * run[-1]))
     def skin(c):
         best = (9, False)
         for q, run, at in cut:
             for i, (a, b) in enumerate(zip(q, q[1:])): t = max(0, min(1, (c - a).dot(b - a) / (b - a).length_squared)); best = min(best, ((c - a.lerp(b, t)).length, run[i] + t * (run[i + 1] - run[i]) > at))
         return best[1] and best[0] < r * 1.3
-    l_ = hand.uv_layers.active.data; mid = .036 if name == "Hand_L" else .020; strips = SHEET[name]; every = fingers + [thumb]
+    l_ = hand.uv_layers.active.data; mid = .036 if name == "Hand_L" else .020; strips = SHEET[sheet or name]; every = fingers + [thumb]
     for g in hand.polygons:                                                                                                                # each bare finger wears its own painted one, nail side out
         if not skin(g.center): continue
         g.material_index = 1; best = None
@@ -62,7 +62,7 @@ def glove(name, fingers, thumb, wrist, elbow, r=.0096):
             for i, (a, b) in enumerate(zip(q, q[1:])):
                 t = (c - a).dot(b - a) / (b - a).length_squared; t = max(0, min(1.6 if i == len(q) - 2 else 1, t)); m = (c - a.lerp(b, t)).length
                 if near is None or m < near[0]: near = (m, run[i] + t * (run[i + 1] - run[i]), a.lerp(b, t), (b - a).normalized())
-            _, l, o, T = near; O = V((0, o.y, o.z - mid)); O = (O - T * O.dot(T)).normalized(); S_ = T.cross(O)
+            _, l, o, T = near; O = core(o) if core else V((0, o.y, o.z - mid)); O = (O - T * O.dot(T)).normalized(); S_ = T.cross(O)
             if back is None: back = g.normal.dot(O) > -.15
             (x0, y0), (x1, y1), hw = strips[best[1]][0 if back else 1]; f = max(.012, min(1, (run[-1] + r * .85 - l) / .078)); w = max(-1, min(1, (c - o).dot(S_) / (r * 1.0))) * .84 * hw * min(1, .45 + f * 6)
             dx, dy = x1 - x0, y1 - y0; L_ = math.hypot(dx, dy); x, y = x0 + dx * f + dy / L_ * w, y0 + dy * f - dx / L_ * w; l_[li].uv = (x / 1254, 1 - y / 1254)
@@ -70,7 +70,7 @@ def glove(name, fingers, thumb, wrist, elbow, r=.0096):
     for q, run, at in cut:                                                                                                                 # rolled leather edge where each finger comes out
         i = max(k for k in range(len(run) - 1) if run[k] <= at); a, b = q[i], q[i + 1]; c = a.lerp(b, (at - run[i]) / (run[i + 1] - run[i])); u = (b - a).normalized(); w = r * (1.06 if q[0] == V(thumb[0]) else 1.05)
         e.tube([c - u * .0035, c - u * .0020, c, c + u * .0014], [w * .94, w * 1.07, w * 1.09, w * .93], "Leather", 16)
-    S = P(name + "_Strap"); u = d.cross(V((0, 0, 1))).normalized(); v = u.cross(d).normalized(); up = (V((0, .35, 1)) if name == "Hand_L" else V((0, .15, 1))); a0 = math.atan2(up.dot(v), up.dot(u)); n = 32; R = .0382
+    S = P(name + "_Strap"); u = d.cross(V((0, 0, 1))).normalized(); v = u.cross(d).normalized(); up = (V((0, .35, 1)) if name == "Hand_L" else V((0, .35, 1)) if "Pistol" in name else V((0, .15, 1))); a0 = math.atan2(up.dot(v), up.dot(u)); n = 32; R = .0382
     ring = lambda k, z, g=0: wr + d * z + (u * math.cos(a0 + 2 * math.pi * (k / n - .5)) + v * math.sin(a0 + 2 * math.pi * (k / n - .5))) * (R + g)
     for k in range(n):
         A, B = k / n, (k + 1) / n; c = wr + d * .004
@@ -87,6 +87,11 @@ def hand_r():  # round the wrist of the stock, first finger on the trigger, thum
     ring = [(-.029, .030), (-.0325, .010), (-.0245, -.009), (-.006, -.0165), (.012, -.0115), (.0255, .003), (.0275, .016), (.0265, .029), (.0220, .038)]
     f = [[(x - .002 * i, y, z - .001 * j) for i, (y, z) in enumerate(ring)] for j, x in enumerate((.000, -.021, -.041))]
     return glove("Hand_R", [[(.004, -.029, .034), (.028, -.0305, .020), (.050, -.0265, .000), (.0605, -.012, -.0125), (.0600, .000, -.0135)]] + f, [(-.070, -.029, .030), (-.050, -.028, .043), (-.028, -.0235, .0475), (-.008, -.0225, .0455)], (-.084, -.044, .006), (-.28, -.14, -.19))
+def hand_p():
+    """Round a pistol grip that leans back 15 degrees; its centre passes through 0,0 at the top. First finger on a trigger 48 mm ahead."""
+    cx = lambda z: .004 + z * .30; f = []; A, W2 = .0165 + .0085, .0145 + .0085
+    for z, k in ((-.004, 1.0), (-.0255, 1.0), (-.0460, .93)): f.append([(cx(z) + A * k * math.cos(math.radians(t)), W2 * k * math.sin(math.radians(t)), z + .002 * (i > 4)) for i, t in enumerate((-138, -105, -72, -38, -5, 28, 62, 92))])
+    return glove("Hand_Pistol", [[(-.012, -.0270, .016), (.012, -.0265, .0175), (.033, -.0225, .0175), (.048, -.0110, .0165), (.0500, .0010, .0160)]] + f, [(-.030, -.020, .006), (-.031, .004, .021), (-.013, .0245, .0225), (.010, .0245, .0215)], (-.072, -.022, -.030), (-.29, -.085, -.17), r=.0088, sheet="Hand_R", core=lambda o: V((o.x - cx(o.z), o.y, 0)), edge=(.52, .55))
 def case():
     p = P("Case_577"); p.sheet = .0002; p.lathe((0, 0, 0), [(.0096, 0), (.0096, .0016), (.0083, .002), (.0083, .034), (.0077, .037), (.0076, .044), (.0070, .044), (.0072, .010)], "Brass", 18); return p.mesh()
 def card():
@@ -94,7 +99,7 @@ def card():
     m = bpy.data.meshes.new("Hud_Card"); m.from_pydata([(0, .5, -.5), (0, -.5, -.5), (0, -.5, .5), (0, .5, .5)], [], [(0, 1, 2, 3)]); u = m.uv_layers.new(name="UVMap").data
     for l, c in zip(u, ((0, 0), (1, 0), (1, 1), (0, 1))): l.uv = c
     m.materials.append(bpy.data.materials.get("M_Hud") or bpy.data.materials.new("M_Hud")); return m
-PARTS = {"Hand_L": hand_l, "Hand_R": hand_r, "Case_577": case, "Hud_Card": card}
+PARTS = {"Hand_Pistol": hand_p, "Hand_L": hand_l, "Hand_R": hand_r, "Case_577": case, "Hud_Card": card}
 
 def export():
     sc = kit.scene()

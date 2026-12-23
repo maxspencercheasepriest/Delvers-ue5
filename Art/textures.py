@@ -37,6 +37,9 @@ def from_art(name, col, wetness, depth, rough=.62, unshine=0.):
     save(name, np.clip(col, 0, 1), h, np.clip(rough + .10 - wetness * (.25 + .75 * wet) + .25 * (.5 - h), .16, 1), depth * .5)
 SRC = os.path.join(os.path.dirname(OUT), "Source") + "/"
 from_art("Stone", lin(SRC + "Stone.png") * 1.15, .30, 11)
+
+
+
 from_art("Slate", lin(SRC + "Slate.png"), .28, 11, .55)
 from_art("Planks", lin(SRC + "Planks.png"), .25, 9)
 from_art("Panel", lin(SRC + "Panel.png"), .22, 9, .5)

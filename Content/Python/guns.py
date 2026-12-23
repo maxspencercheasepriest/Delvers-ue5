@@ -1,0 +1,316 @@
+"""Every gun: what it fires, how it is held, and all of its animations. Plain numbers, no Unreal, shared with the previews and the tests.
+
+Places are (forward, right, up, pitch, yaw, roll) in cm and degrees from the gun's own grip, or from your eye for the gun itself.
+A clip is an animation: {"time": seconds, "gun": keys that move the whole gun, "parts": {part: keys}, "cues": [(time, sound or event)], "show": {part: (from, to)}}.
+Keys are [(time, value)], eased from each to the next. What a value means depends on how the part moves:
+  turn   degrees about a pin (nose up is +)        slide  (forward, up) in cm        spin   degrees about a line running along the gun
+  free   a whole place, for hands, rounds and cases"""
+import math
+
+import hud_layout as HL
+from hud_layout import W, lowered, mix, smooth
+
+Z6 = (0.,) * 6
+
+
+def ease(keys, t):
+    first = keys[0][1]
+    if not isinstance(first, tuple):
+        return HL.track([(a, (v,)) for a, v in keys], t)[0]
+    return HL.track(keys, t)
+
+
+def add(a, b):
+    return tuple(x + y for x, y in zip(a, b))
+
+
+class Part:
+    def __init__(self, how="fixed", pin=(0., 0.), rest=None, mesh=None, base=0., on=None, hidden=False):
+        self.how, self.pin, self.mesh, self.base, self.on, self.hidden = how, pin, mesh, base, on, hidden
+        self.rest = rest if rest is not None else {"turn": 0., "spin": 0., "slide": (0., 0.)}.get(how, Z6)
+
+    def place(self, v):
+        px, pz = self.pin
+        if self.how == "turn":
+            return HL.about(px, pz, v)
+        if self.how == "slide":
+            return (v[0], 0., v[1], 0., 0., 0.)
+        if self.how == "spin":
+            a = math.radians(v + self.base)
+            return (0., -math.sin(a) * pz, pz * (1 - math.cos(a)), 0., 0., v + self.base)
+        return v
+
+
+def carried(outer, inner):
+    """inner's place when outer (a thing it rides on) has moved. Both only tip nose up or down, or the inner one only slides and rolls."""
+    x, y, z, p, yaw, r = outer
+    c, s = math.cos(math.radians(p)), math.sin(math.radians(p))
+    return (x + inner[0] * c - inner[2] * s, y + inner[1], z + inner[0] * s + inner[2] * c, p + inner[3], yaw + inner[4], r + inner[5])
+
+
+def aimed(back, eye_z, tip):
+    """The gun's place when its sights are lined up: eye `back` cm behind the grip and `eye_z` above it, looking at the front sight."""
+    a = math.atan2(eye_z - tip[1], tip[0] + back)
+    c, s = math.cos(a), math.sin(a)
+    return (back * c + eye_z * s, 0., back * s - eye_z * c, math.degrees(a), 0., 0.)
+
+
+def spun(p, y, r):
+    """Which way forward, right and up point after a turn."""
+    p, y, r = (math.radians(v) for v in (p, y, r))
+    cp, sp, cy, sy, cr, sr = math.cos(p), math.sin(p), math.cos(y), math.sin(y), math.cos(r), math.sin(r)
+    return ((cp * cy, cp * sy, sp), (sr * sp * cy - cr * sy, sr * sp * sy + cr * cy, -sr * cp), (-(cr * sp * cy + sr * sy), cy * sr - cr * sp * sy, cr * cp))
+
+
+def palm(x, y, z, p=0., yaw=0., r=0.):
+    """Puts the left hand so that whatever it is holding is at x, y, z. (It was modelled round a rifle's fore-end, 23 cm ahead of the grip.)"""
+    f, s, u = spun(p, yaw, r)
+    return tuple(c - 23.1 * a - 2.7 * b for c, a, b in zip((x, y, z), f, u)) + (p, yaw, r)
+
+
+# ---- stances shared by the long guns and by the pistols
+LONG = dict(hip=lowered(36., 12.5, -10.5, 1.5, -3., 0.), run=lowered(32., 9., -17., 2., -52., -14.), wall=(18., 13., -26., 44., -6., 0.), off=lowered(24., 20., -48., -38., -20., -10.))
+SHORT = dict(hip=lowered(35., 11., -9., 2., -2., 0.), run=lowered(36., 14., -20., 34., -18., -8.), wall=(30., 14., -20., 48., -6., 0.), off=lowered(30., 16., -44., -46., -8., 0.))
+LEFT = (0.,) * 6                                                        # the left hand's own place under a long gun's fore-end
+
+
+def gun(name, **k):
+    k.setdefault("spread", dict(aim=.05, hip=1.1, walk=.9, air=3.))
+    k.setdefault("pellets", 1)
+    k.setdefault("auto", False)
+    k.setdefault("kick", (7., .6, 7.))                                    # back cm, up cm, nose up degrees
+    k.setdefault("climb", 1.2)                                            # degrees your view jumps
+    k.setdefault("smoke", 1.)
+    k.setdefault("calm", 0.)                                              # how much slower than usual it swings about
+    k["name"] = name
+    return k
+
+
+GUNS = {}
+
+# ================================================================ B.R.Co Mk II: one round at a time, lever under the wrist
+_SEAT = (W(772, 0)[0] - 5.5, W(0, 118)[1] + .2)
+GUNS["Rifle"] = gun("Rifle", label="B.R.Co Mk II", calibre=".577 MARTINI", holds=1, carry=24, shot="Shot", stance=LONG, sight=aimed(21., 9.15, (W(2091, 0)[0], 9.15)), fov=52., muzzle=(W(2145, 0)[0], W(0, 151)[1]), damage=100, reach=130.,
+    ballistics=dict(speed=410., drag=.00144, zero=50., keep=60.),
+    parts={"Rifle_Body": Part(), "Rifle_Vial": Part(), "Rifle_Cloth": Part(), "Rifle_Trigger": Part("turn", W(692, 236)), "Rifle_Lever": Part("turn", W(660, 243)), "Rifle_Block": Part("turn", W(676, 140)),
+           "Round_577": Part("free", hidden=True), "Case_577": Part("free", hidden=True), "Hand_L": Part("free", rest=LEFT), "Hand_R": Part("free")}, trigger=("Rifle_Trigger", 8.),
+    clips={"fire": {"time": .35, "parts": {}, "cues": []},
+        "load": {"time": 2.3, "gives": 1, "gun": [(0., Z6), (.25, (1., -3.5, -.5, 8.5, -11., -20.)), (.46, (1., -3.5, -1.6, 12., -11., -20.)), (.9, (1., -3.5, -.5, 8.5, -11., -22.)), (1.42, (.2, -3.5, -.2, 7., -11., -20.)), (1.70, (1., -3.5, .8, 9.5, -11., -18.)), (1.95, (1., -3.5, -.5, 8.5, -11., -20.)), (2.3, Z6)],
+            "parts": {"Rifle_Lever": [(.20, 0.), (.48, 38.), (1.62, 38.), (1.90, 0.)], "Rifle_Block": [(.24, 0.), (.48, -13.), (1.62, -13.), (1.86, 0.)],
+                "Round_577": [(.95, (_SEAT[0] - 9., 8., _SEAT[1] - 9., -40., 0., 0.)), (1.25, (_SEAT[0] - 1.5, 0., _SEAT[1] + 1.2, -84., 0., 0.)), (1.45, (_SEAT[0] + 5.6, 0., _SEAT[1] - 2.0, -88., 0., 0.))],
+                "Case_577": [(.44, (_SEAT[0], 0., _SEAT[1] - .8, -84., 0., 0.)), (.62, (_SEAT[0] - 9., 7., _SEAT[1] + 6., -150., 30., 0.)), (.85, (_SEAT[0] - 17., 16., _SEAT[1] - 22., -330., 60., 0.))],
+                "Hand_R": HL.HAND}, "show": {"Round_577": (.95, 1.62), "Case_577": (.44, .85)}, "cues": [(.22, "Lever_Open"), (.62, "Case_Drop"), (1.30, "Round_In"), (1.30, "gives"), (1.70, "Lever_Shut")]}})
+
+# ================================================================ broomhandle: ten shots, as fast as you can pull
+_b = .0407
+_B = lambda x, y: ((x - 172) * _b, (300 - y) * _b)
+_BP = dict(rest=(0.8, 0., .4, 2., 0., 0.))
+_HAMMER, _BOLT = 48., (-66 * _b, 0.)
+GUNS["Broomhandle"] = gun("Broomhandle", label="Broomhandle", calibre=".30 QUICKFIRER", holds=10, carry=60, shot="Shot_Crack", stance=SHORT, sight=aimed(44., 8.75, (_B(828, 95)[0], 8.45)), fov=62., muzzle=(_B(842, 0)[0], _B(0, 132)[1]), damage=34, reach=60.,
+    ballistics=dict(speed=430., drag=.0032, zero=25., keep=70.), spread=dict(aim=.35, hip=1.7, walk=.8, air=3.), kick=(3.2, .8, 9.), climb=.8, smoke=.35,
+    parts={"Broomhandle_Body": Part(), "Broomhandle_Upper": Part("slide"), "Broomhandle_Bolt": Part("slide"), "Broomhandle_Hammer": Part("turn", _B(180, 178), rest=_HAMMER), "Broomhandle_Trigger": Part("turn", _B(290, 232)), "Broomhandle_Magazine": Part("free"),
+           "Case_763": Part("free", hidden=True), "Hand_Pistol": Part("free", **_BP), "Hand_L": Part("free", hidden=True)}, trigger=("Broomhandle_Trigger", -14.), empty={"Broomhandle_Bolt": _BOLT, "Broomhandle_Hammer": 56.},
+    clips={"fire": {"time": .16, "parts": {"Broomhandle_Bolt": [(0., (0., 0.)), (.035, _BOLT), (.055, _BOLT), (.11, (0., 0.))], "Broomhandle_Upper": [(0., (0., 0.)), (.02, (-.33, 0.)), (.08, (0., 0.))], "Broomhandle_Hammer": [(0., 0.), (.03, 56.), (.12, _HAMMER)],
+                "Case_763": [(.03, (_B(430, 0)[0], 0., 7.4, 10., 0., 0.)), (.10, (8., 6., 14., 140., 40., 0.)), (.30, (2., 22., 2., 420., 90., 0.)), (.42, (-4., 30., -22., 600., 90., 0.))]}, "show": {"Case_763": (.03, .42)}, "cues": [(.40, "Case_Small")]},
+        "load": {"time": 2.0, "gives": 10, "gun": [(0., Z6), (.22, (1., -7., 10., 20., -22., -8.)), (.50, (1., -7., 8.6, 17., -22., -8.)), (1.18, (1., -7., 9.6, 19., -22., -8.)), (1.28, (1., -7., 11.4, 22., -22., -8.)), (1.50, (1., -5., 6., 12., -10., 10.)), (1.60, (0., -5., 6.6, 15., -10., 10.)), (2.0, Z6)],
+            "parts": {"Broomhandle_Magazine": [(.24, Z6), (.40, (-.6, 0., -8., 0., 0., 0.)), (.62, (-10., -6., -30., -20., 0., 0.)), (.63, (-14., -10., -34., 0., 0., 0.)), (1.02, (-.6, 0., -8., 0., 0., 0.)), (1.18, (0., 0., -.8, 0., 0., 0.)), (1.24, Z6)],
+                "Hand_L": [(0., palm(0., -14., -34., 40.)), (.24, palm(10.5, 0., -5.5, 58.)), (.40, palm(9.9, 0., -13.5, 58.)), (.62, palm(.5, -6., -35., 40.)), (1.02, palm(9.9, 0., -13.5, 58.)), (1.18, palm(10.5, 0., -6.3, 58.)), (1.24, palm(10.5, 0., -5.5, 58.)), (1.34, palm(6., -9., 0., 30.)), (1.50, palm(3.4, -1.2, 7., 12., 14., 20.)), (1.60, palm(.4, -1.2, 7.2, 14., 14., 20.)), (1.95, palm(-6., -22., -34., 20.))],
+                "Broomhandle_Bolt": [(1.58, _BOLT), (1.64, (0., 0.))], "Broomhandle_Hammer": [(0., 56.), (1.60, 56.), (1.66, _HAMMER)]}, "show": {"Hand_L": (0., 1.95)}, "cues": [(.26, "Mag_Out"), (1.18, "Mag_In"), (1.18, "gives"), (1.60, "Bolt")]}})
+
+# ================================================================ crank revolver: six shots a cylinder, eight cylinders on the wheel
+_CZ = -2.5
+_COCK = 35.
+
+
+def _wheel(n):
+    return Part("spin", (0., _CZ), base=45. * n, mesh="Crank_Cylinder", on="Crank_Wheel")
+
+
+GUNS["Crank"] = gun("Crank", label="Crank revolver", calibre=".44, 8 x 6", holds=6, carry=42, shot="Shot_Heavy", stance=SHORT, sight=aimed(40., 10.25, (33.6, 10.18)), fov=62., muzzle=(35.8, 5.1), damage=55, reach=70., wheel=True,
+    ballistics=dict(speed=290., drag=.0020, zero=25., keep=60.), spread=dict(aim=.22, hip=1.5, walk=.8, air=3.), kick=(4., 1.2, 14.), climb=1.6, smoke=.8, cock=.42,
+    parts=dict([("Crank_Body", Part()), ("Crank_Wheel", Part("spin", (0., _CZ))), ("Crank_Arm", Part("spin", (0., _CZ))), ("Crank_Hammer", Part("turn", (2.0, 6.2), rest=_COCK)), ("Crank_Trigger", Part("turn", (1.2, 2.4)))] + [("Crank_Cylinder_%d" % n, _wheel(n)) for n in range(8)]
+        + [("Hand_Pistol", Part("free", rest=(-4.2, 0., -.6, 6., 0., 0.))), ("Hand_L", Part("free", hidden=True))]), trigger=("Crank_Trigger", -12.),
+    clips={"fire": {"time": .42, "gun": [(0., Z6), (.16, Z6), (.27, (-1., .4, -1., 5., -1., 3.)), (.42, Z6)], "parts": {"Crank_Hammer": [(0., 0.), (.16, 0.), (.30, _COCK)], "Hand_Pistol": [(.12, (-4.2, 0., -.6, 6., 0., 0.)), (.20, (-4.0, 0., .2, 3., 0., 0.)), (.30, (-4.4, 0., -.5, 9., 0., 0.)), (.40, (-4.2, 0., -.6, 6., 0., 0.))]}, "turns": (.18, .30), "cues": [(.26, "Cock")]},
+        "load": {"time": 1.55, "gives": 6, "gun": [(0., Z6), (.26, (0., -7., 9., 16., -14., -6.)), (.52, (0., -7., 8.4, 14., -14., -3.)), (.66, (0., -7., 9.2, 17., -14., -8.)), (.80, (0., -7., 8.6, 15., -14., -9.)), (.98, (0., -7., 9.4, 18., -14., -4.)), (1.15, (0., -6., 7., 14., -10., -4.)), (1.55, Z6)],
+            "parts": {"Crank_Arm": [(.36, 0.), (.52, 90.), (.66, 180.), (.80, 270.), (.96, 360.)], "Crank_Wheel": [(.52, 0.), (.96, 45.)], "Crank_Hammer": [(0., 0.), (.96, 0.), (1.10, _COCK)],
+                "Hand_L": [(0., palm(20., -20., -30.)), (.36, palm(26., 0., 4.6, 0., 0., 10.)), (.52, palm(26., 6.9, -2.5, 0., 0., 30.)), (.66, palm(26., 0., -9.2, 0., 0., 10.)), (.80, palm(26., -6.9, -2.5, 0., 0., -10.)), (.96, palm(26., 0., 4.6, 0., 0., 10.)), (1.35, palm(10., -24., -36.))]}, "show": {"Hand_L": (0., 1.35)},
+            "cues": [(.36, "Crank"), (.90, "Clunk"), (.90, "gives"), (1.04, "Cock")]}})
+
+# ================================================================ volley gun: seven barrels at once
+_v = .083
+_V = lambda x, y: ((x + 120) * _v, -y * _v)
+_VR = (-3.6, 0., -3.7, 12., 0., 0.)
+_VL = (9., 0., -3.6, 0., 0., 0.)
+GUNS["Volley"] = gun("Volley", label="Volley gun", calibre="7 BARRELS", holds=1, carry=12, shot="Shot_Volley", stance=dict(LONG, hip=lowered(35., 13., -7.5, 1.5, -3., 0.)), sight=aimed(26., 3.9, (_V(602, 0)[0], 3.2)), fov=62., muzzle=(_V(612, 0)[0], 0.), damage=38, pellets=7, reach=26.,
+    ballistics=dict(speed=250., drag=.0060, zero=15., keep=55.), spread=dict(aim=2.4, hip=3.2, walk=.8, air=3.), kick=(13., 2.2, 19.), climb=5.5, smoke=2.2,
+    parts={"Volley_Body": Part(), "Volley_Cock": Part("turn", _V(-68, -2), rest=34.), "Volley_Frizzen": Part("turn", _V(30, -16)), "Volley_Trigger": Part("turn", _V(-92, 40)), "Volley_Ramrod": Part("free"), "Hand_L": Part("free", rest=_VL), "Hand_R": Part("free", rest=_VR)}, trigger=("Volley_Trigger", -12.),
+    empty={"Volley_Cock": -24., "Volley_Frizzen": -62.},
+    clips={"fire": {"time": .55, "gun": [(0., Z6), (.12, (-2., 0., 1., 4., 0., 0.)), (.30, (0., 0., -1.6, -3., 0., 0.)), (.55, Z6)], "parts": {"Volley_Cock": [(0., 34.), (.03, -24.)], "Volley_Frizzen": [(.01, 0.), (.05, -62.)]}, "cues": []},
+        "load": {"time": 5.2, "gives": 1, "gun": [(0., Z6), (.45, (14., -10., -22., 50., 0., 10.)), (1.55, (14., -10., -21., 52., 0., 8.)), (1.80, (14., -10., -23., 50., 0., 10.)), (2.05, (14., -10., -21., 52., 0., 8.)), (2.35, (14., -10., -23., 50., 0., 10.)), (2.60, (14., -10., -21., 52., 0., 8.)), (2.90, (14., -10., -23., 50., 0., 10.)), (3.55, (14., -10., -21., 50., 0., 8.)), (4.0, (2., -4., 0., 6., -10., -16.)), (4.75, (2., -4., .6, 7., -10., -14.)), (5.2, Z6)],
+            "parts": {"Volley_Ramrod": [(.55, Z6), (.95, (46., 0., 0., 0., 0., 0.)), (1.30, (52., 0., 2.8, 0., 0., 0.)), (1.80, (8., 0., 2.8, 0., 0., 0.)), (2.05, (40., 0., 2.8, 0., 0., 0.)), (2.35, (6., 0., 2.8, 0., 0., 0.)), (2.60, (40., 0., 2.8, 0., 0., 0.)), (2.90, (5., 0., 2.8, 0., 0., 0.)), (3.20, (52., 0., 2.8, 0., 0., 0.)), (3.40, (48., 0., 0., 0., 0., 0.)), (3.60, Z6)],
+                "Hand_R": [(.20, _VR), (.55, (38., 1., -5., 10., 0., 0.)), (.95, (68., 1., -4., 10., 0., 0.)), (1.30, (72., 1., -1.5, 10., 0., 0.)), (1.80, (54., 1., -1.5, 10., 0., 0.)), (2.05, (72., 1., -1.5, 10., 0., 0.)), (2.35, (53., 1., -1.5, 10., 0., 0.)), (2.60, (72., 1., -1.5, 10., 0., 0.)), (2.90, (52., 1., -1.5, 10., 0., 0.)), (3.20, (72., 1., -1.5, 10., 0., 0.)), (3.60, (38., 1., -5., 10., 0., 0.)), (3.95, (0., 1., 3., 0., 0., 0.)), (4.12, (0., 1.6, 3.2, 0., 0., 0.)), (4.30, (-3., 1.6, 1.6, 16., 0., 0.)), (4.60, _VR)],
+                "Volley_Frizzen": [(0., -62.), (3.98, -62.), (4.10, 0.)], "Volley_Cock": [(0., -24.), (4.14, -24.), (4.34, 34.)]},
+            "cues": [(.60, "Rod"), (1.55, "Ram"), (2.12, "Ram"), (2.68, "Ram"), (2.90, "gives"), (3.42, "Rod"), (4.05, "Clunk"), (4.30, "Cock")]}})
+
+# ================================================================ coach gun: two barrels, one trigger pull each
+_HINGE = (12.4, 3.0)
+_SH = lambda s, x=11.3: (x, s * 1.15, 5.2, -90., 0., 0.)
+GUNS["Shotgun"] = gun("Shotgun", label="Coach gun", calibre="12 BORE", holds=2, carry=20, shot="Shot_Shotgun", stance=LONG, sight=aimed(24., 7.55, (46.2, 7.25)), fov=62., muzzle=(47.4, 5.2), damage=16, pellets=9, reach=22.,
+    ballistics=dict(speed=370., drag=.0120, zero=20., keep=70.), spread=dict(aim=1.7, hip=2.5, walk=.6, air=2.), kick=(9., 1.4, 13.), climb=3.2, smoke=1.2, wait=.28,
+    parts={"Shotgun_Body": Part(), "Shotgun_Barrels": Part("turn", _HINGE), "Shotgun_Hammer_L": Part("turn", (5.4, 3.8), rest=34.), "Shotgun_Hammer_R": Part("turn", (5.4, 3.8), rest=34.), "Shotgun_Trigger": Part("turn", (5.4, 1.8)),
+           "Round_12_0": Part("free", mesh="Round_12", on="Shotgun_Barrels", hidden=True), "Round_12_1": Part("free", mesh="Round_12", on="Shotgun_Barrels", hidden=True), "Case_12_0": Part("free", mesh="Case_12", hidden=True), "Case_12_1": Part("free", mesh="Case_12", hidden=True),
+           "Hand_L": Part("free", rest=LEFT), "Hand_R": Part("free")}, trigger=("Shotgun_Trigger", -10.), cocks=["Shotgun_Hammer_R", "Shotgun_Hammer_L"],
+    clips={"fire": {"time": .28, "gun": [(0., Z6), (.10, Z6), (.18, (0., 0., -1.2, -2., 0., 0.)), (.28, Z6)], "parts": {}, "cues": []},
+        "load": {"time": 2.45, "gives": 2, "gun": [(0., Z6), (.22, (0., -4., 1., 14., -12., -16.)), (.42, (0., -4., -1., 22., -12., -14.)), (.62, (0., -4., 1.4, 26., -12., -14.)), (1.45, (0., -4., 0., 24., -12., -14.)), (1.62, (0., -4., -2.4, 16., -12., -12.)), (1.78, (0., -4., 1.8, 12., -12., -12.)), (2.05, (0., -3., 0., 8., -8., -8.)), (2.45, Z6)],
+            "parts": {"Shotgun_Barrels": [(.20, 0.), (.44, -34.), (.50, -31.), (1.58, -31.), (1.76, 0.)], "Hand_L": [(.20, LEFT), (.44, HL.about(12.4, 3.0, -31.)), (1.58, HL.about(12.4, 3.0, -31.)), (1.76, LEFT)],
+                "Case_12_0": [(.44, (11.0, 1.15, 6.0, -120., 0., 0.)), (.62, (0., 6., 20., -260., 30., 0.)), (.95, (-16., 14., -24., -520., 60., 0.))], "Case_12_1": [(.46, (11.0, -1.15, 6.0, -120., 0., 0.)), (.64, (0., -1., 22., -240., -20., 0.)), (.98, (-14., -4., -24., -480., -50., 0.))],
+                "Round_12_0": [(.90, (-6., 6., -2., -60., 0., 0.)), (1.20, (5.0, 1.15, 5.2, -90., 0., 0.)), (1.36, _SH(1))], "Round_12_1": [(.90, (-6., 3.6, -2., -60., 0., 0.)), (1.20, (5.0, -1.15, 5.2, -90., 0., 0.)), (1.36, _SH(-1))],
+                "Hand_R": [(.14, Z6), (.22, (4., 0., 3., 0., 0., 0.)), (.36, (-4., 4., -8., 0., 0., 0.)), (.72, (-18., 10., -26., 10., 0., 0.)), (.92, (-13., 7., -9., 0., 0., 0.)), (1.20, (-4., 3., 5.5, -14., 0., 0.)), (1.36, (.5, 3., 6.2, -18., 0., 0.)), (1.55, (-6., 3., 2., 0., 0., 0.)), (1.80, Z6), (1.92, (0., 0., 1.6, -4., 0., 0.)), (2.04, (-1.5, 0., .6, 6., 0., 0.)), (2.16, Z6)],
+                "Shotgun_Hammer_L": [(1.90, 0.), (2.04, 34.)], "Shotgun_Hammer_R": [(1.90, 0.), (2.04, 34.)]},
+            "show": {"Case_12_0": (.44, .95), "Case_12_1": (.46, .98), "Round_12_0": (.90, 1.76), "Round_12_1": (.90, 1.76)}, "cues": [(.22, "Break"), (.95, "Case_Drop"), (1.28, "Shells"), (1.30, "gives"), (1.70, "Snap"), (1.98, "Cock")]}})
+
+# ================================================================ break-open revolver: six, quick to empty and quick to fill
+_RH = (8.8, 2.6)
+GUNS["Revolver"] = gun("Revolver", label="Constable's revolver", calibre=".455", holds=6, carry=48, shot="Shot_Pistol", stance=SHORT, sight=aimed(42., 8.75, (22.6, 8.5)), fov=62., muzzle=(23.9, 6.25), damage=45, reach=50.,
+    ballistics=dict(speed=230., drag=.0016, zero=20., keep=55.), spread=dict(aim=.30, hip=1.4, walk=.7, air=3.), kick=(3.6, 1., 13.), climb=1.2, smoke=.7, wait=.20,
+    parts={"Revolver_Body": Part(), "Revolver_Barrel": Part("turn", _RH), "Revolver_Cylinder": Part("spin", (0., 5.0), on="Revolver_Barrel"), "Revolver_Shells": Part("free", on="Revolver_Barrel"), "Revolver_Hammer": Part("turn", (0., 5.2)), "Revolver_Trigger": Part("turn", (4.0, 2.0)),
+           "Hand_Pistol": Part("free", rest=(-.4, 0., .2, 0., 0., 0.)), "Hand_L": Part("free", hidden=True)}, trigger=("Revolver_Trigger", -20.),
+    clips={"fire": {"time": .20, "parts": {"Revolver_Hammer": [(0., 0.), (.10, 0.), (.16, 0.)]}, "turns": (.05, .16), "cues": []},
+        "load": {"time": 2.2, "gives": 6, "gun": [(0., Z6), (.20, (2., -7., 6., 20., -8., -14.)), (.38, (2., -7., 4., 26., -8., -14.)), (.54, (2., -7., 8., 40., -8., -10.)), (.80, (2., -7., 5., 20., -8., -16.)), (1.30, (2., -7., 5.4, 18., -8., -16.)), (1.42, (2., -7., 4.4, 16., -8., -16.)), (1.62, (1., -6., 7., 12., -4., 6.)), (2.2, Z6)],
+            "parts": {"Revolver_Barrel": [(.18, 0.), (.38, -64.), (.46, -58.), (1.46, -58.), (1.62, 0.)],
+                "Revolver_Shells": [(.36, Z6), (.46, (-1.8, 0., 0., 0., 0., 0.)), (.60, (-9., 1.5, 5., 40., 0., 60.)), (.86, (-22., 5., -26., 130., 0., 160.)), (.88, (4., -9., -29., 0., 0., 60.)), (1.18, (-6., 0., 0., 0., 0., 30.)), (1.34, Z6)],
+                "Hand_L": [(0., palm(10., -18., -34.)), (.18, palm(18., -.5, 7.2, 0., 0., 16.)), (.38, palm(15., -1., -3.5, -50., 0., 16.)), (.60, palm(4., -12., -14., -20.)), (.86, palm(-18., -9., -11., -10., 0., 30.)), (1.18, palm(3.6, -.6, 13.6, -46., 0., 30.)), (1.34, palm(7., -.6, 8.9, -46., 0., 30.)), (1.46, palm(15., -1., -3.5, -50., 0., 16.)), (1.62, palm(18., -.5, 6.6, 0., 0., 16.)), (2.0, palm(4., -22., -36.))]}, "show": {"Hand_L": (0., 2.0)},
+            "cues": [(.20, "Break"), (.70, "Shells"), (1.32, "Shells"), (1.32, "gives"), (1.60, "Snap")]}})
+
+# ================================================================ harpoon gun: slow, silent enough, and it stays where it lands
+GUNS["Harpoon"] = gun("Harpoon", label="Pressure harpoon", calibre="BARBED", holds=1, carry=7, shot="Shot_Harpoon", stance=LONG, sight=aimed(21., 9.35, (52.2, 9.25)), fov=58., muzzle=(66., 5.0), damage=130, reach=40., spear=True, quiet=True,
+    ballistics=dict(speed=78., drag=.0010, zero=18., keep=20.), spread=dict(aim=.12, hip=1.0, walk=.8, air=2.), kick=(5., .5, 4.), climb=.8, smoke=.5,
+    parts={"Harpoon_Body": Part(), "Harpoon_Spear": Part("free"), "Harpoon_Pump": Part("slide"), "Harpoon_Trigger": Part("turn", (5.2, 1.8)), "Hand_L": Part("free", rest=LEFT), "Hand_R": Part("free")}, trigger=("Harpoon_Trigger", -9.), gone=["Harpoon_Spear"],
+    clips={"fire": {"time": .5, "gun": [(0., Z6), (.18, (0., 0., -1., -2., 0., 0.)), (.5, Z6)], "parts": {}, "cues": [(.12, "Hiss")]},
+        "load": {"time": 3.4, "gives": 1, "gun": [(0., Z6), (.40, (-6., -7., -7., 20., 16., 4.)), (1.35, (-6., -7., -7., 18., 16., 4.)), (1.55, (-9., -7., -7., 17., 16., 4.)), (1.80, (-4., -5., -3., 12., 6., 0.)), (2.10, (-6., -5., -2.6, 12., 4., 0.)), (2.35, (-4., -5., -3., 12., 4., 0.)), (2.60, (-6., -5., -2.6, 12., 4., 0.)), (2.90, (-3., -4., -2., 9., 2., 0.)), (3.4, Z6)],
+            "parts": {"Harpoon_Spear": [(.55, (52., -14., -26., 30., 0., 0.)), (1.00, (50., 0., 0., 0., 0., 0.)), (1.50, Z6)], "Hand_L": [(.25, LEFT), (.55, (38., -14., -24., 20., 0., 0.)), (1.00, (56., 0., 1., 0., 0., 0.)), (1.50, (26., 0., 1., 0., 0., 0.)), (1.78, (13., 0., -1.6, 0., 0., 0.)), (2.05, (2., 0., -1.6, 0., 0., 0.)), (2.30, (13., 0., -1.6, 0., 0., 0.)), (2.56, (2., 0., -1.6, 0., 0., 0.)), (2.80, (13., 0., -1.6, 0., 0., 0.)), (3.05, LEFT)],
+                "Harpoon_Pump": [(1.80, (0., 0.)), (2.05, (-10.5, 0.)), (2.30, (0., 0.)), (2.56, (-10.5, 0.)), (2.80, (0., 0.))]}, "show": {"Harpoon_Spear": (.55, 99.)},
+            "cues": [(1.02, "Rod"), (1.46, "Clunk"), (1.50, "gives"), (1.84, "Pump"), (2.34, "Pump"), (2.82, "Hiss_Small")]}})
+
+# ================================================================ turret rifle: nine charges in a drum on edge
+_t = .0575
+_T = lambda x, y: ((1614 - x) * _t, (335 - y) * _t)
+_TL = (4., 0., 1.0, 0., 0., 0.)
+_TC = 38.
+GUNS["Turret"] = gun("Turret", label="Turret rifle", calibre=".44, DRUM", holds=9, carry=27, shot="Shot_Rifle2", stance=LONG, sight=aimed(20., 10.75, (_T(112, 0)[0], _T(0, 150)[1])), fov=54., muzzle=(_T(42, 0)[0], _T(0, 255)[1]), damage=62, reach=95.,
+    ballistics=dict(speed=340., drag=.0018, zero=40., keep=60.), spread=dict(aim=.10, hip=1.3, walk=.9, air=3.), kick=(5.5, .7, 7.), climb=1.4, smoke=.9,
+    parts={"Turret_Body": Part(), "Turret_Drum": Part("turn", _T(1393, 250)), "Turret_Lever": Part("turn", _T(1462, 292)), "Turret_Ram": Part("turn", _T(1246, 208)), "Turret_Cock": Part("turn", _T(1500, 226), rest=_TC), "Turret_Trigger": Part("turn", _T(1500, 298)),
+           "Hand_L": Part("free", rest=_TL), "Hand_R": Part("free", rest=(0., 0., .4, 6., 0., 0.))}, trigger=("Turret_Trigger", -9.), drum=("Turret_Drum", 40.),
+    clips={"fire": {"time": .85, "gun": [(0., Z6), (.20, Z6), (.38, (0., -.6, -1.2, 5., -2., -7.)), (.60, (0., -.6, .2, 6., -2., -6.)), (.85, Z6)], "parts": {"Turret_Lever": [(.18, 0.), (.40, 46.), (.46, 46.), (.68, 0.)], "Turret_Cock": [(0., 0.), (.26, 0.), (.40, _TC)],
+                "Hand_R": [(.14, (0., 0., .4, 6., 0., 0.)), (.40, (3.6, .4, -8.6, 26., 0., 0.)), (.46, (3.6, .4, -8.6, 26., 0., 0.)), (.68, (0., 0., .4, 6., 0., 0.)), (.80, (0., 0., .4, 6., 0., 0.))]}, "turns": (.24, .44), "cues": [(.20, "Lever_Open"), (.62, "Lever_Shut")]},
+        "load": {"time": 3.6, "gives": 9, "gun": [(0., Z6), (.35, (3., -6., -3., 10., -16., -26.)), (.95, (3., -6., -2.4, 11., -16., -26.)), (1.20, (3., -6., -3.4, 9., -16., -26.)), (1.55, (3., -6., -2.4, 11., -16., -26.)), (1.80, (3., -6., -3.4, 9., -16., -26.)), (2.15, (3., -6., -2.4, 11., -16., -26.)), (2.40, (3., -6., -3.4, 9., -16., -26.)), (2.80, (2., -4., -1., 8., -8., -14.)), (3.0, (2., -4., -2., 12., -8., -14.)), (3.6, Z6)],
+            "parts": {"Turret_Ram": [(.42, 0.), (.70, 112.), (1.08, 112.), (1.22, 80.), (1.34, 112.), (1.66, 112.), (1.80, 80.), (1.94, 112.), (2.26, 112.), (2.40, 80.), (2.50, 112.), (2.76, 0.)], "Turret_Drum": [(1.30, 0.), (1.50, 120.), (1.90, 120.), (2.10, 240.), (2.50, 240.), (2.70, 360.)],
+                "Hand_L": [(.12, _TL), (.42, palm(34., 0., 8.6)), (.70, palm(15.5, 0., 19., 64.)), (.88, palm(10., -14., -6., 10.)), (1.08, palm(15.5, 0., 19., 64.)), (1.22, palm(23.4, 0., 20.5, 40.)), (1.34, palm(15.5, 0., 19., 64.)), (1.48, palm(10., -14., -6., 10.)), (1.66, palm(15.5, 0., 19., 64.)), (1.80, palm(23.4, 0., 20.5, 40.)), (1.94, palm(15.5, 0., 19., 64.)), (2.08, palm(10., -14., -6., 10.)), (2.26, palm(15.5, 0., 19., 64.)), (2.40, palm(23.4, 0., 20.5, 40.)), (2.50, palm(15.5, 0., 19., 64.)), (2.76, palm(34., 0., 8.6)), (3.0, _TL)],
+                "Turret_Lever": [(2.80, 0.), (2.98, 46.), (3.18, 0.)], "Turret_Cock": [(0., 0.), (2.84, 0.), (2.98, _TC)], "Hand_R": [(2.74, (0., 0., .4, 6., 0., 0.)), (2.98, (3.6, .4, -8.6, 26., 0., 0.)), (3.18, (0., 0., .4, 6., 0., 0.))]},
+            "cues": [(.42, "Clunk"), (1.18, "Ram"), (1.78, "Ram"), (2.38, "Ram"), (2.40, "gives"), (2.70, "Clunk"), (2.82, "Lever_Open"), (3.12, "Lever_Shut")]}})
+
+# ================================================================ harmonica pistol: nine in a block that slides through the frame
+_h = .023
+_H = lambda x, y: ((1370 - x) * _h, (450 - y) * _h)
+_step = lambda n: (0., 1.06 * n, 0., 0., 0., 0.)                       # the block moves across, left to right, a chamber at a time
+_end = lambda n: palm(9.4, 1.06 * n - 6.2, 3.0, 0., 62., 0.)           # the left hand on its left end
+_HP = dict(rest=(1.4, 0., -1.2, 13., 0., 0.))
+_hs = aimed(40., 5.98, (_H(108, 0)[0], 5.90))
+GUNS["Harmonica"] = gun("Harmonica", label="Harmonica pistol", calibre=".36, BLOCK", holds=9, carry=36, shot="Shot_Crack", stance=dict(SHORT, hip=lowered(35., 11.5, -7., 2., -2., 0.)), sight=_hs, fov=62., muzzle=(_H(40, 0)[0], _H(0, 319)[1]), damage=40, reach=55., block="Harmonica_Block",
+    ballistics=dict(speed=300., drag=.0022, zero=25., keep=60.), spread=dict(aim=.30, hip=1.5, walk=.8, air=3.), kick=(3.6, .9, 11.), climb=1.1, smoke=.8,
+    parts={"Harmonica_Body": Part(), "Harmonica_Block": Part("free"), "Harmonica_Latch": Part("turn", _H(820, 228)), "Harmonica_Hammer": Part("turn", _H(1010, 214), rest=26.), "Harmonica_Trigger": Part("turn", _H(1068, 424)), "Hand_Pistol": Part("free", **_HP), "Hand_L": Part("free", hidden=True)}, trigger=("Harmonica_Trigger", -14.),
+    clips={"fire": {"time": .46, "gun": [(0., Z6), (.14, Z6), (.26, (-.6, .3, .6, 4., -1., 4.)), (.46, Z6)], "parts": {"Harmonica_Hammer": [(0., 0.), (.16, 0.), (.32, 26.)], "Harmonica_Latch": [(.10, 0.), (.17, 9.), (.30, 9.), (.38, 0.)], "Hand_Pistol": [(.14, (1.4, 0., -1.2, 13., 0., 0.)), (.22, (1.6, 0., -.5, 10., 0., 0.)), (.32, (1.2, 0., -1.2, 16., 0., 0.)), (.42, (1.4, 0., -1.2, 13., 0., 0.))]}, "turns": (.17, .30), "cues": [(.18, "Ratchet"), (.30, "Cock")]},
+        "load": {"time": 2.3, "gives": 9, "gun": [(0., Z6), (.25, (2., -3., 7., 12., -6., -14.)), (.38, (2., -3.6, 7., 12., -6., -16.)), (.64, (2., -2., 6.6, 11., -6., -12.)), (1.30, (2., -3., 7., 12., -6., -14.)), (1.44, (2., -1.6, 6.6, 11., -5., -11.)), (1.70, (1., -2., 5., 11., -4., 4.)), (2.3, Z6)],
+            "parts": {"Harmonica_Latch": [(.22, 0.), (.34, 30.), (1.44, 30.), (1.56, 0.)], "Harmonica_Block": [(.38, _step(4)), (.64, _step(-13)), (.80, (-6., -26., -18., -20., 0., 30.)), (.81, (-6., -26., -18., -20., 0., 30.)), (1.12, _step(-14)), (1.42, _step(-4))],
+                "Hand_L": [(0., palm(2., -22., -26., 20., 40.)), (.26, _end(3)), (.38, _end(4)), (.64, _end(-13)), (.80, palm(3.4, -32., -15., 0., 50.)), (1.12, _end(-14)), (1.42, _end(-4)), (1.52, _end(-5.4)), (1.90, palm(0., -30., -26., 10., 40.))], "Harmonica_Hammer": [(0., 0.), (1.60, 0.), (1.74, 26.)]}, "show": {"Hand_L": (0., 1.90)},
+            "cues": [(.26, "Clunk"), (.42, "Mag_Out"), (1.36, "Mag_In"), (1.36, "gives"), (1.50, "Snap"), (1.68, "Cock")]}})
+
+ORDER = ["Rifle", "Turret", "Shotgun", "Volley", "Harpoon", "Revolver", "Broomhandle", "Harmonica", "Crank"]
+DRAW, STOW = .42, .24                                                   # seconds to bring a gun up and to put it away
+LOOK = {"time": 3.4, "gun": [(0., Z6), (.45, (2., -7., 4., 14., -34., -30.)), (1.35, (2., -7., 5., 16., -38., -38.)), (1.80, (4., -8., 5., 10., 30., 34.)), (2.85, (4., -8., 6., 12., 34., 42.)), (3.4, Z6)], "parts": {}, "cues": []}  # turning it over in your hands
+
+
+def meshes():
+    """(name of the thing in the level, model) for every part of every gun, each once. Hands are shared."""
+    out = {}
+    for g in GUNS.values():
+        for n, p in g["parts"].items():
+            out[n] = p.mesh or n
+    return out
+
+
+def pose(g, w, clip=None, t=0., trigger=0., loaded=1, turned=0., up=1.):
+    """w: how far into each stance (aim, run, wall). clip, t: the animation playing and how far in. turned: how many chambers the
+    cylinder, wheel or drum has moved on. up: 1 in your hands, 0 out of sight. Returns the gun's place, the view and every part's place."""
+    s = g["stance"]
+    at = mix(s["hip"], s["run"], smooth(w["run"]))
+    at = mix(at, g["sight"], smooth(w["aim"]))
+    at = mix(at, s["wall"], smooth(w["wall"]))
+    if clip is g["clips"]["load"] and g.get("block"):                   # pull the block out from wherever it had got to
+        keys = clip["parts"][g["block"]]
+        clip = dict(clip, parts=dict(clip["parts"], **{g["block"]: [(keys[0][0], _step(min(4., turned - 4.)))] + keys[1:]}))
+        load = True
+    else:
+        load = clip is not None and clip is g["clips"]["load"]
+    if clip and clip.get("gun"):
+        at = add(at, tuple(v * (1. - .55 * smooth(w["aim"])) for v in ease(clip["gun"], t)))
+    at = mix(s["off"], at, smooth(up))
+    loading = load
+    tracks = clip["parts"] if clip else {}
+    show = clip.get("show", {}) if clip else {}
+    value, out = {}, {}
+    for n, p in g["parts"].items():
+        v = p.rest
+        if not loaded and not loading and n in g.get("empty", {}):
+            v = g["empty"][n]
+        if n in g.get("cocks", []):                                     # the coach gun's hammers fall one at a time
+            v = p.rest if loaded > g["cocks"].index(n) and not loading else 0.
+        if n in tracks:
+            keys = tracks[n]
+            if not (p.how in ("turn", "slide") and t >= keys[-1][0] and clip is g["clips"]["fire"] and not loaded and n in g.get("empty", {})):
+                v = ease(keys, t)
+        if n == g["trigger"][0]:
+            v = g["trigger"][1] * trigger
+        value[n] = v
+    step = turned
+    if g.get("wheel"):
+        pass                                                              # the cylinder at the top turns on its own line, below
+    elif g.get("drum"):
+        value[g["drum"][0]] += g["drum"][1] * step
+    elif g.get("block") and not loading:                                 # starts out to the left and moves across
+        value[g["block"]] = _step(min(4., turned - 4.))
+    elif g["name"] == "Revolver":
+        value["Revolver_Cylinder"] += 60. * step
+        if n_shell_free(value["Revolver_Shells"]):
+            value["Revolver_Shells"] = (0., -math.sin(math.radians(60. * step)) * 5., 5. * (1 - math.cos(math.radians(60. * step))), 0., 0., 60. * step)
+    for n, p in g["parts"].items():
+        a, b = show.get(n, (None, None))
+        seen = (a <= t < b) if a is not None else not p.hidden
+        if n in g.get("gone", []) and not loaded and not (loading and a is not None and t >= a):
+            seen = False
+        if not seen:
+            out[n] = None
+            continue
+        v = value[n]
+        if p.on and p.how == "spin":
+            wheel = value.get(p.on, 0.) if g["parts"][p.on].how == "spin" else 0.
+            q = p.place(v + wheel)
+            if n == "Crank_Cylinder_0" and not loading:                   # six shots before the wheel brings the next one round
+                a = math.radians(60. * step)
+                q = (0., -math.sin(a) * 5.1, 5.1 * (1 - math.cos(a)), 0., 0., 60. * step)
+            out[n] = q if g["parts"][p.on].how == "spin" else carried(g["parts"][p.on].place(value[p.on]), q)
+        elif p.on:
+            out[n] = carried(g["parts"][p.on].place(value[p.on]), p.place(v))
+        else:
+            out[n] = p.place(v)
+    return {"gun": at, "fov": HL.FOV + (g["fov"] - HL.FOV) * smooth(w["aim"]), "parts": out}
+
+
+def n_shell_free(v):
+    return not any(v)
+
+
+def turning(clip, t):
+    """How far through turning on to the next chamber, 0 to 1."""
+    a, b = clip.get("turns", (0., 0.)) if clip else (0., 0.)
+    return smooth((t - a) / (b - a)) if b > a else 0.

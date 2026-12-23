@@ -8,7 +8,7 @@ from mathutils import Vector as V, Matrix, Euler
 HERE = os.path.dirname(os.path.abspath(__file__)); TEX = HERE + "/Textures/"
 pi, sin, cos = math.pi, math.sin, math.cos
 #        metres per tile, metal, glow, tint
-MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
+MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
         "Cobble": (2, 0, 0), "Flesh": (2, 0, 0), "Growth": (2, 0, 0), "Earth": (2, 0, 0), "BoneWeb": (2, 0, 0), "BrickFlesh": (2, 0, 0), "IchorRock": (2, 0, 0), "Iron": (1, .35, 0), "Cloth": (2, 0, 0),
         "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0),
         "Blued": (.25, .9, 0), "Bright": (.25, .95, 0), "OldBrass": (.25, .9, 0), "GunWood": (.35, 0, 0), "RifleArt": (1, .35, 0), "Vial": (1, 0, 1.1), "Walnut": (.35, 0, 0), "Gunmetal": (.3, .85, 0), "Brass": (.3, .85, 0)}
@@ -33,7 +33,11 @@ def _material(n):
     def img(k, cs):
         i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TEX}T_{n}_{k}.png", check_existing=True); i.image.colorspace_settings.name = cs; return i
     src = n; n = "Glass" if n == "Pane" else n
+    run = None
+    if n in ("Ashlar", "MossStone", "GreatStone"):  # the pattern runs on from one piece to the next: each is shifted by where it stands (place() works that out)
+        uvn, at, sc_, ad = t.nodes.new("ShaderNodeUVMap"), t.nodes.new("ShaderNodeAttribute"), t.nodes.new("ShaderNodeVectorMath"), t.nodes.new("ShaderNodeVectorMath"); at.attribute_type = "OBJECT"; at.attribute_name = "shift"; sc_.operation = "SCALE"; sc_.inputs["Scale"].default_value = 1 / MATS[n][0]; L(at.outputs["Vector"], sc_.inputs[0]); L(uvn.outputs[0], ad.inputs[0]); L(sc_.outputs[0], ad.inputs[1]); run = ad.outputs[0]
     B, N, R = img("B", "sRGB"), img("N", "Non-Color"), img("R", "Non-Color")
+    if run: [L(run, q.inputs[0]) for q in (B, N, R)]
     vc = t.nodes.new("ShaderNodeVertexColor"); vc.layer_name = "Col"; mx = t.nodes.new("ShaderNodeVectorMath"); mx.operation = "MULTIPLY"
     L(B.outputs[0], mx.inputs[0]); L(vc.outputs[0], mx.inputs[1]); L(mx.outputs[0], b.inputs["Base Color"]); L(R.outputs[0], b.inputs["Roughness"])
     s = t.nodes.new("ShaderNodeSeparateColor"); inv = t.nodes.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1; c = t.nodes.new("ShaderNodeCombineColor"); nm = t.nodes.new("ShaderNodeNormalMap")
@@ -48,10 +52,15 @@ class P:
     """Collects faces for one piece."""
     sheet = .001
     def __init__(s, name): s.clear = name.endswith("_Clear"); s.name, s.v, s.f, s.m, s.c, s.sm, s.uv, s.rnd = name, [], [], [], [], [], [], random.Random(name)
+    def big(s):
+        """The stone for large plain surfaces: great blocks for the cathedral, mossy below ground and by the water, pale everywhere else."""
+        n = s.name; return "GreatStone" if n.startswith(("Minster", "Cathedral")) else "MossStone" if n.startswith(("Canal", "Tunnel", "Delve", "Shaft", "Cut_", "Pend", "Viaduct", "Arch_")) else "Ashlar"
     def face(s, pts, mat, shade=1., smooth=False, uv=None, out=None, both=None):
         """Unreal only draws the front of a face. Solid shapes pass `out`, a point the face must look away from. Anything
         else is a thin sheet and gets a second face on its back, a millimetre behind."""
-        pts = [V(q) for q in pts]; n = V((0, 0, 0)); c = sum(pts, V((0, 0, 0))) / len(pts)
+        pts = [V(q) for q in pts]
+        if mat == "Stone" and sorted(max(q[k] for q in pts) - min(q[k] for q in pts) for k in range(3))[1] > 1.5: mat = s.big()
+        n = V((0, 0, 0)); c = sum(pts, V((0, 0, 0))) / len(pts)
         for a, b in zip(pts, pts[1:] + pts[:1]): n += (a - c).cross(b - c)
         if out is not None and n.dot(c - V(out)) < 0: s._add(pts[::-1], mat, shade[::-1] if isinstance(shade, list) else shade, smooth, uv[::-1] if uv else uv)
         elif not (len(pts) == 4 and both is not False and out is None): s._add(pts, mat, shade, smooth, uv)
@@ -112,6 +121,7 @@ class P:
         if prof[-1][0] > .002: s.face(R[-1], mat, shade, both=False)
     def wall(s, w, h, hole=None, mat="Brick", depth=.42, z=0., reveal=None, x=0.):
         """Flat wall with one opening: hole = (centre, width, sill, springing, arched)."""
+        mat = s.big() if mat == "Stone" else mat
         L, R = x - w / 2, x + w / 2
         def q(x0, x1, a0, a1, b0, b1):
             if max(a1 - a0, b1 - b0) < 1e-4: return
@@ -1426,7 +1436,7 @@ def place(n, x, y, z, yaw, s, col):
         me = bpy.data.meshes.get("Back") or bpy.data.meshes.new("Back")
         if not me.vertices: me.from_pydata([(-4, -3, 0), (4, -3, 0), (4, 2, 0), (-4, 2, 0), (-4, -2, 0), (4, -2, 0), (4, -2, 8), (-4, -2, 8)], [], [(0, 1, 2, 3), (4, 5, 6, 7)]); me.materials.append(material("Stone")); me.uv_layers.new(name="UVMap"); [setattr(me.uv_layers[0].data[i], "uv", (me.vertices[l.vertex_index].co.x / 2, (me.vertices[l.vertex_index].co.y + me.vertices[l.vertex_index].co.z) / 2)) for i, l in enumerate(me.loops)]; c = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER"); [setattr(d, "color", (.5, .5, .5, 1)) for d in c.data]
     else: me = get(n)
-    o = bpy.data.objects.new(n, me); col.objects.link(o); o.location = (x, y, z); o.rotation_euler = (0, 0, math.radians(yaw)); o.scale = (s,) * 3; return o
+    o = bpy.data.objects.new(n, me); col.objects.link(o); o.location = (x, y, z); o.rotation_euler = (0, 0, math.radians(yaw)); o.scale = (s,) * 3; a = math.radians(yaw); o["shift"] = (x * cos(a) + y * sin(a) + .37 * (y * cos(a) - x * sin(a)), z, 0.); return o
 def scene(): bpy.ops.wm.read_factory_settings(use_empty=True); _cache.clear(); return bpy.context.scene
 def setup(sc, w, h, spp):
     sc.render.engine = "CYCLES"; c = sc.cycles; c.samples = spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 6; c.transparent_max_bounces = 12; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False

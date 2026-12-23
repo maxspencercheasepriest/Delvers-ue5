@@ -46,8 +46,11 @@ def draw():
     m = Image.new("L", s.im.size, 0); ImageDraw.Draw(m).polygon([(x * SS, y * SS) for x, y in pts], 255); s.im.putalpha(m); s.save("Blood", False)
     s = sheet("AmmoPanel"); w, h = s.w, s.h; q = notched(8, 8, w - 8, h - 8, 14); s.poly(q, (9, 8, 8, 200), DIM, 2.4); s.line([(24, h - 47), (w - 24, h - 47)], (92, 80, 60), 1.2)
     for x, y, a, b in ((8, 8, 1, 1), (w - 8, 8, -1, 1), (8, h - 8, 1, -1), (w - 8, h - 8, -1, -1)): s.line([(x + a * 34, y + b * 5), (x + a * 5, y + b * 34)], GOLD, 1.4)
-    s.art("Rifle", (w * .30, 14, w - 26, 78), bright=1.7); s.art("Ammo", (24, 30, 116, h - 54), bright=1.25)
-    lx = (-.196 + .182 + .155) * S; s.line([(lx + 36, h * .72 - 14), (lx + 48, h * .72 - 50)], DIM, 2.4); s.text(w - 24, h - 28, ".577  MARTINI", F(25, "SemiBold"), DIM, "rm", 3); s.save("AmmoPanel")
+    s.art("Ammo", (22, 26, 96, h - 58), bright=1.25); lx = (-.200 + .182 + .155) * S + 22; s.line([(lx + 2, h * .66 - 8), (lx + 14, h * .66 - 44)], DIM, 2.4); s.save("AmmoPanel")
+    import guns as GU
+    w, h = SIZE["GunNames"]; w, h = round(w * S), round(h * S); s = Sheet(w, h * len(GU.ORDER))
+    for i, n in enumerate(GU.ORDER): g = GU.GUNS[n]; s.text(6, h * i + h / 2, g["label"].upper(), F(23, "SemiBold"), BONE, "lm", 2); s.text(w - 6, h * i + h / 2, g["calibre"], F(19, "SemiBold"), DIM, "rm", 1)
+    s.save("GunNames")
     f = F(74, "SemiBold"); cw, ch = 48, 78; s = Sheet(cw * 10, ch); [s.text(cw * i + cw / 2, ch * .74, str(i), f, BONE, "ms") for i in range(10)]; s.save("Digits")
     W = round(SIZE["Compass"][0] * S * 360 / HL.SPAN); h = round(SIZE["Compass"][1] * S); s = Sheet(W, h); s.line([(0, h - 10), (W, h - 10)], DIM, 1.6)
     names = {0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW"}
@@ -60,7 +63,7 @@ def draw():
     s = sheet("Dot"); c = s.w / 2; s.poly([(c + 3.2 * math.cos(t * math.pi / 10), c + 3.2 * math.sin(t * math.pi / 10)) for t in range(20)], BONE + (235,)); s.save("Dot")
     s = sheet("Slots"); w, h = s.w, s.h; g = w / 2
     for i, (n, label) in enumerate((("Rifle", "1"), ("Lantern", "F"))):
-        x = i * g; s.poly(notched(x + 5, 5, x + g - 5, h - 5, 8), (9, 8, 8, 195), GOLD if i == 0 else DIM, 3 if i == 0 else 2); s.art(n, (x + 14, 14 if i else 30, x + g - 14, h - 14), bright=1.6 if i == 0 else .55); s.text(x + 14, 21, label, F(23, "SemiBold"), BONE)
+        x = i * g; s.poly(notched(x + 5, 5, x + g - 5, h - 5, 8), (9, 8, 8, 195), GOLD if i == 0 else DIM, 3 if i == 0 else 2); i and s.art(n, (x + 14, 14, x + g - 14, h - 14), bright=.55); s.text(x + 14, 21, label, F(23, "SemiBold"), BONE)
     s.save("Slots")
     s = sheet("LampLit"); w, h = s.w, s.h; glow = Image.new("RGBA", s.im.size, (255, 140, 50, 0)); m = Image.new("L", s.im.size, 0); ImageDraw.Draw(m).ellipse((w * .22 * SS, h * .25 * SS, w * .78 * SS, h * .9 * SS), fill=120); glow.putalpha(m.filter(ImageFilter.GaussianBlur(14 * SS))); s.im.alpha_composite(glow); s.art("Lantern", (12, 12, w - 12, h - 12), bright=1.35); s.save("LampLit", False)
     s = sheet("Hint"); s.text(s.w / 2, s.h / 2, "R   Load a round", F(31, "SemiBold"), BONE, "mm", 1); s.save("Hint")
@@ -79,6 +82,12 @@ def overlay(path, st, save=None):
     for card in HL.CARDS:
         n, pic = card[0], card[1]; cell, size, shift, fade = (0, 0, 1, 1), None, (0, 0), False
         if n == "Blood": k = st["health"] / 100; cell = (0, 0, k, 1); size = (card[4][0] * k, card[4][1]); shift = (-card[4][0] * (1 - k) / 2, 0)
+        g = st.get("gun", "Rifle"); import guns as GU
+        if n in ("Gun", "SlotGun"): pic = "Gun_" + g
+        if n == "GunName": cell = (0, GU.ORDER.index(g) / len(GU.ORDER), 1, 1 / len(GU.ORDER))
+        if n == "Loaded1":
+            if st["loaded"] < 10: continue
+            cell = HL.digit(st["loaded"] // 10)
         if n == "Loaded": cell = HL.digit(st["loaded"])
         if n == "Spare1": cell = HL.digit(st["spare"] // 10)
         if n == "Spare0": cell = HL.digit(st["spare"])

@@ -7,6 +7,7 @@ import sys
 import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import guns
 import hud_layout as HL
 import menu_layout as ML
 
@@ -17,9 +18,10 @@ MAPS = [("lantern_row", "/Game/Maps/LanternRow", (-300, 40, 110), 0, False), ("s
 EAL, MEL = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 #            metallic, glow
-TEXTURED = {"Brick": (0, 0), "Stone": (0, 0), "Slate": (0, 0), "Planks": (0, 0), "Panel": (0, 0), "Plate": (.6, 0), "Corrugated": (.6, 0), "Cobble": (0, 0), "Flesh": (0, 0), "Growth": (0, 0), "Earth": (0, 0),
+TEXTURED = {"Brick": (0, 0), "Stone": (0, 0), "Ashlar": (0, 0), "MossStone": (0, 0), "GreatStone": (0, 0), "Slate": (0, 0), "Planks": (0, 0), "Panel": (0, 0), "Plate": (.6, 0), "Corrugated": (.6, 0), "Cobble": (0, 0), "Flesh": (0, 0), "Growth": (0, 0), "Earth": (0, 0),
             "BoneWeb": (0, 0), "BrickFlesh": (0, 0), "IchorRock": (0, 0), "IchorFluid": (0, 0), "Iron": (.35, 0), "Cloth": (0, 0), "Window": (0, 4), "Glass": (0, 0),
-            "Canvas": (0, 0), "Sky": (0, .3), "Blued": (.9, 0), "Bright": (.95, 0), "OldBrass": (.9, 0), "GunWood": (0, 0), "RifleArt": (.35, 0), "Vial": (0, 1.5), "Walnut": (0, 0), "Gunmetal": (.85, 0), "Brass": (.85, 0), "Leather": (0, 0), "Wool": (0, 0), "Skin": (0, 0), "Strap": (.15, 0)}
+            "Canvas": (0, 0), "Sky": (0, .3), "Blued": (.9, 0), "Bright": (.95, 0), "OldBrass": (.9, 0), "GunWood": (0, 0), "RifleArt": (.35, 0), "Vial": (0, 1.5), "Walnut": (0, 0), "Gunmetal": (.85, 0), "Brass": (.85, 0), "Leather": (0, 0), "Wool": (0, 0), "Skin": (0, 0), "TurretArt": (.35, 0), "HarmonicaArt": (.35, 0), "Strap": (.15, 0)}
+ACROSS = {"GreatStone": 1 / 1200., "Ashlar": 1 / 800., "MossStone": 1 / 800.}  # one over how wide each big wall picture is, in cm
 FLAT = {"Lamp": ((1, .36, .085), .5, 0, 6), "Gilt": ((.50, .33, .12), .38, 1, 0), "Water": ((.006, .007, .007), .035, 0, 0), "Paper": ((.20, .165, .11), .85, 0, 0), "Dark": ((.004, .004, .005), .9, 0, 0)}
 
 OLD_GLOW = {"MI_Lamp": 22, "MI_Window": 10.8}
@@ -112,6 +114,31 @@ def masters():
         e.set_editor_property("texture", EAL.load_asset(f"{KIT}/Textures/T_Brick_{k}"))
         e.set_editor_property("sampler_type", samp)
         tex[k] = e
+    # Big stone runs on from one piece to the next: the picture is shifted by where each piece stands, along its own length. Across = 1 / tile size, 0 = off.
+    def two(cls, a, b, y, x=-1500):
+        e = MEL.create_material_expression(m, cls, x, y)
+        for q, n in ((a, "A"), (b, "B")):
+            MEL.connect_material_expressions(q, "", e, n)
+        return e
+    def vector(x, y, z, at):
+        e = MEL.create_material_expression(m, E.MaterialExpressionConstant3Vector, -2300, at)
+        e.set_editor_property("constant", unreal.LinearColor(x, y, z, 0))
+        return e
+    def along(x, y, z, at):
+        e = MEL.create_material_expression(m, E.MaterialExpressionTransform, -2100, at)
+        e.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
+        e.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+        MEL.connect_material_expressions(vector(x, y, z, at), "", e, "")
+        return e
+    stands = MEL.create_material_expression(m, E.MaterialExpressionTransformPosition, -2100, 600)
+    stands.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
+    stands.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+    MEL.connect_material_expressions(vector(0, 0, 0, 600), "", stands, "")
+    D, A = E.MaterialExpressionDotProduct, E.MaterialExpressionAppendVector
+    shift = two(A, two(D, stands, along(1, -.37, 0, 200), 200, -1800), two(D, stands, vector(0, 0, -1, 400), 400, -1800), 300)
+    where = two(E.MaterialExpressionAdd, MEL.create_material_expression(m, E.MaterialExpressionTextureCoordinate, -1500, 0), two(E.MaterialExpressionMultiply, shift, param(m, E.MaterialExpressionScalarParameter, "Across", 0., 1100), 300, -1350), 100, -1150)
+    for e in tex.values():
+        MEL.connect_material_expressions(where, "", e, "")
     base = mul(m, mul(m, tex["B"], MEL.create_material_expression(m, E.MaterialExpressionVertexColor, -600, -150), 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
     MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
     MEL.connect_material_property(tex["N"], "RGB", P.MP_NORMAL)
@@ -307,8 +334,10 @@ def held(spawn):
             c.set_material(0, EAL.load_asset(f"{KIT}/Hud/{material}"))
             c.set_editor_property("translucency_sort_priority", order)
         return a
-    for n in ("Rifle_Body", "Rifle_Vial", "Rifle_Cloth", "Rifle_Lever", "Rifle_Block", "Rifle_Trigger", "Round_577", "Case_577", "Hand_L", "Hand_R"):
-        model(n, n)
+    for n, mesh in guns.meshes().items():
+        model(n, mesh)
+    for i in range(6):
+        model("Stuck%d" % i, "Harpoon_Spear")
     for c in HL.CARDS:
         model("Hud_" + c[0], "Hud_Card", "MI_Hud_" + c[1], 100 + c[5], False)
     model("Smoke", "Hud_Card", "MI_Smoke", 1, False)
@@ -318,9 +347,9 @@ def held(spawn):
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=candela, light_color=unreal.Color(r=colour[0], g=colour[1], b=colour[2], a=255), attenuation_radius=reach, source_radius=5., cast_shadows=shadows).items():
             c.set_editor_property(k, v)
-    for i in range(4):
+    for i in range(10):
         model("Dust%d" % i, "Hud_Card", "MI_Smoke", 1, False)
-    for i in range(24):
+    for i in range(48):
         d = tag(spawn(unreal.DecalActor, away, None, "Held_Hole%d" % i, "Held"), "Hole%d" % i).decal
         d.set_editor_property("decal_size", unreal.Vector(6, 5, 5))
         d.set_decal_material(EAL.load_asset(f"{KIT}/Materials/M_Mark"))
@@ -344,7 +373,7 @@ def instances(m, f, g):
             MEL.set_material_instance_vector_parameter_value(i, "Tint", unreal.LinearColor(*tint, 1))
         return i
     for n, (metal, glow) in TEXTURED.items():
-        i = make("MI_" + n, m, {"Metallic": metal, "Glow": glow})
+        i = make("MI_" + n, m, {"Metallic": metal, "Glow": glow, "Across": ACROSS.get(n, 0.)})
         for k in "BNR":
             MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Textures/T_{n}_{k}"))
         EAL.save_loaded_asset(i)
@@ -355,9 +384,8 @@ def instances(m, f, g):
 
 
 def models():
-    """The kit, the rifle's parts, and your hands."""
-    every = [(d, f) for d in ("Meshes", "Weapons", "Held") for f in sorted(os.listdir(os.path.join(ART, d))) if f.endswith(".fbx")]
-    return [q for q in every if q[0] != "Weapons" or q[1].startswith(("SM_Rifle_", "SM_Round_577"))]
+    """The kit, every gun's parts, and your hands."""
+    return [(d, f) for d in ("Meshes", "Weapons", "Held") for f in sorted(os.listdir(os.path.join(ART, d))) if f.endswith(".fbx")]
 
 
 def meshes():

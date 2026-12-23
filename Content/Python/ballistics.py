@@ -12,7 +12,7 @@ WIDTH = .01155                                                 # .455 inch: two 
 #            goes through up to (m), speed lost per cm (m/s), glances off below (degrees), what it sounds like
 STUFF = {"stone": (0., 0., 11., "Stone"), "iron": (0., 0., 24., "Metal"), "wood": (.16, 26., 5., "Wood"), "glass": (.05, 8., 0., "Glass"), "cloth": (.10, 3., 0., "Soft"),
          "flesh": (.22, 14., 0., "Soft"), "earth": (0., 0., 7., "Soft"), "water": (0., 0., 6., "Soft")}
-KIND = {"Planks": "wood", "Panel": "wood", "Walnut": "wood", "GunWood": "wood", "Plate": "iron", "Corrugated": "iron", "Iron": "iron", "Gunmetal": "iron", "Brass": "iron", "Blued": "iron", "Bright": "iron", "OldBrass": "iron", "Gilt": "iron",
+KIND = {"Planks": "wood", "Panel": "wood", "Walnut": "wood", "GunWood": "wood", "Plate": "iron", "Corrugated": "iron", "Iron": "iron", "Gunmetal": "iron", "Brass": "iron", "Blued": "iron", "Bright": "iron", "OldBrass": "iron", "TurretArt": "iron", "HarmonicaArt": "iron", "Gilt": "iron",
         "Glass": "glass", "Pane": "glass", "Window": "glass", "Lamp": "glass", "Cloth": "cloth", "Canvas": "cloth", "Paper": "cloth", "Flesh": "flesh", "Growth": "flesh", "BoneWeb": "flesh", "BrickFlesh": "stone", "Earth": "earth", "IchorFluid": "water", "Water": "water"}
 
 add = lambda a, b, k=1.: (a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k)
@@ -55,6 +55,8 @@ class Bullet:
         way = unit(way)
         self.v = (way[0] * gun["speed"], way[1] * gun["speed"], way[2] * gun["speed"])
         self.time, self.gone, self.alive, self.spare, self.rnd = 0., 0., True, 0., rnd
+
+    shot = None                                                        # pellets fired together share one of these
 
     def drop(self):
         """How far below (-) or above (+) the line of sight it is now, in metres."""
@@ -144,7 +146,7 @@ class Air:
                 paths.append((b, p, b.at, before, len(out)))
             for i, (a, a0, a1, i0, i1) in enumerate(paths):
                 for b, b0, b1, j0, j1 in paths[i + 1:]:
-                    if i1 > i0 or j1 > j0 or not (a.alive and b.alive):  # one of them met something else this step
+                    if i1 > i0 or j1 > j0 or not (a.alive and b.alive) or (a.shot is not None and a.shot is b.shot):  # one of them met something else this step, or they are pellets from one cartridge
                         continue
                     gap, move = add(a0, b0, -1.), add(add(a1, a0, -1.), add(b1, b0, -1.), -1.)
                     m2 = dot(move, move)

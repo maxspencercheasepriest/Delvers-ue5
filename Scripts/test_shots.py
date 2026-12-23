@@ -51,4 +51,13 @@ ok("it doesn't depend on the frame rate", all(len(duel(aside=.009, dt=1 / f)) ==
 ok("firing later still counts if they meet in the air", len(duel(late=.05)) == 2)
 ok("crossing the same place at different moments doesn't", not duel(gap=20., aside=20., way=(0., -1., 0.), late=.05))
 N = 20000; hit = sum(bool(duel(spread=B.SPREAD["aim"], seed=s, dt=1 / 60.)) for s in range(N)); print(f"      two people 40 m apart, both aiming perfectly down each other's barrel and firing at the same instant: {100 * hit / N:.1f}% of the time")
+
+# nine pellets from one cartridge all get away from the muzzle; two people's bullets can still meet
+air, cart = B.Air(), object()
+for _ in range(9):
+    b = B.Bullet((0., 0., 0.), (1., 0., 0.), 2., gun=dict(speed=370., drag=.012, zero=20., keep=70.))
+    b.shot = cart
+    air.add(b)
+air.fly(.03, lambda a, b: None)
+assert len(air.bullets) == 9
 print(n[0], "checks,", n[1], "failed"); sys.exit(n[1] > 0)
