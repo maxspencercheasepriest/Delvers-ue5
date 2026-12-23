@@ -2,7 +2,9 @@
 import math
 import random
 
-HOMES, PUB, SHOPS, WORKS, PIT, CATHEDRAL, GRAVEYARD, CANAL, TUNNELS, STATION = (1 << i for i in range(10))
+import districts
+
+HOMES, PUB, SHOPS, WORKS, PIT, CATHEDRAL, GRAVEYARD, CANAL, TUNNELS, STATION, EXCHANGE, VAULT = (1 << i for i in range(12))
 #        name                      worth (shillings), room in the pack, rattle (metres on every step), where
 LOOT = [("Tin of beef",             4,  .5,  .4, HOMES | PUB | SHOPS), ("Bottle of brandy",       12,  .5,  .9, HOMES | PUB), ("Tin of tea",               9, .25,  .2, HOMES | SHOPS),
         ("Sack of flour",           7,  2.,  0., SHOPS | PUB), ("Jar of honey",           10,  .5,  .5, HOMES | SHOPS), ("Bag of salt",              6,  1.,  0., HOMES | PUB | SHOPS),
@@ -15,8 +17,10 @@ LOOT = [("Tin of beef",             4,  .5,  .4, HOMES | PUB | SHOPS), ("Bottle 
         ("Box of cartridges",      11,  .5,  .5, SHOPS | WORKS | PIT | TUNNELS), ("Lathe tool",             16,  .5,  .6, WORKS), ("Pressure gauge",          18,  .5,  .3, WORKS | PIT),
         ("Engine drawings",        55, .25,  0., WORKS), ("Surveyor's map",         40,  .1,  0., WORKS | PIT | SHOPS | TUNNELS), ("Dead delver's tag",       15,  .1,  .1, PIT | WORKS | CANAL | GRAVEYARD | TUNNELS),
         ("Flask of ichor",         30,  .5,  .5, CANAL | PIT | WORKS | TUNNELS), ("Red-veined ichor",       85,  1.,  0., PIT | CATHEDRAL | TUNNELS), ("Cutting of the growth",   95,  1.,  0., CATHEDRAL | PIT | HOMES | TUNNELS),
-        ("Sealed strongbox",      140,  4., 1.5, SHOPS | WORKS | TUNNELS)]
+        ("Sealed strongbox",      140,  4., 1.5, SHOPS | WORKS | TUNNELS),
+        ("Bar of gold",           150,  4.,  .8, VAULT), ("Uncut diamond",         110,  .1,  0., VAULT | EXCHANGE), ("Bearer bonds",           75,  .1,  0., VAULT | EXCHANGE)]
 LOOT = [l[:4] + (l[4] | (STATION if l[4] & (HOMES | SHOPS) and "growth" not in l[0] else 0),) for l in LOOT]   # at the station it is all luggage and what the tea room sold
+LOOT = [l[:4] + (l[4] | (EXCHANGE if l[4] & (HOMES | PUB | SHOPS) and l[1] >= 9 and "growth" not in l[0] else 0) | (VAULT if l[0] in ("Relic", "String of pearls", "Gold sovereign", "Mourning brooch") else 0),) for l in LOOT]   # nobody at the Exchange kept anything cheap
 NAMES = [l[0] for l in LOOT]
 WORTH, ROOM, RATTLE, WHERE = ([l[k] for l in LOOT] for k in (1, 2, 3, 4))
 BANDAGE = NAMES.index("Clean bandage")
@@ -38,15 +42,23 @@ SEARCH = {"Wardrobe": ("wardrobe", 2.4, 7., 3, None), "Suitcase_Open": ("suitcas
           "Crate": ("crate", 2.8, 11., 2, None), "Barrel": ("barrel", 2.2, 9., 1, None), "Workbench": ("workbench", 2., 7., 2, None), "Tools_Dropped": ("tools", 1.4, 6., 1, None), "Coal_Bin": ("coal bin", 2.4, 9., 1, None),
           "Minecart": ("minecart", 2.4, 9., 2, None), "Tomb": ("tomb", 4., 14., 2, None), "Altar": ("altar", 2.6, 4., 3, None), "Bar": ("bar", 2.4, 6., 3, PUB), "Counter": ("counter", 2., 5., 3, SHOPS), "Machine_Lathe": ("lathe", 2., 7., 2, None),
           "Boiler": ("boiler", 3., 12., 2, WORKS), "Tank_Large": ("tank", 3., 12., 2, None), "Ichor_Tank": ("ichor tank", 2.4, 8., 2, None), "Sewer_Pump": ("pump", 2.6, 11., 2, None),
-          "St_Trolley": ("luggage trolley", 2.4, 7., 3, None)}
+          "St_Trolley": ("luggage trolley", 2.4, 7., 3, None),
+          "Ex_Desk": ("broker's desk", 2., 5., 2, None), "Ex_Boxes": ("deposit box", 3.2, 12., 3, None), "Ex_Bullion": ("gold rack", 4., 16., 2, None)}
+ALWAYS = {"gold rack": NAMES.index("Bar of gold")}                     # what is never empty, and what is in it
 KINDS = sorted({s[0] for s in SEARCH.values()} | {"safe", "medicine cabinet", "steam pump", "body"})   # the last four are loose.py's
 LEFT = "things you left"                                               # what you put down is a place to search too
 
 
+STRONG = (280.7, 178.4, 6.2)                                           # the middle of the bank's vault, and how far its walls are from it
+
+
 def place(x, y, z):
     """What part of the underground somewhere is."""
-    if 217. < x < 300. and -25. < y < 60. and z < 2.5:
-        return STATION
+    if x > 200.:
+        d = districts.of(x, y, z)
+        if d == "Exchange":
+            return VAULT if math.hypot(x - STRONG[0], y - STRONG[1]) < STRONG[2] else EXCHANGE
+        return STATION if d == "Lowgate" else TUNNELS
     if 54. < x < 66. and -7. < z < 3.:                                 # (right down to the river bed)
         return CANAL
     if z < -3.:                                                        # the pit is open to the sky of The Works; anything else that deep is sewer or mine
@@ -87,7 +99,7 @@ def spots(layout, sound):
             if n is None or math.hypot(sound.at[n][0] - at[0], sound.at[n][1] - at[1]) > 2. or abs(sound.at[n][2] - at[2]) > 1.3:
                 continue
             part = place(*at)
-            here = Spot(kind, at, part if part == TUNNELS else where or part, seconds, loud, [])
+            here = Spot(kind, at, part if part in (TUNNELS, EXCHANGE, VAULT) else where or part, seconds, loud, [])
             if all(math.dist(here.at, o.at) > .9 for o in out):       # a stack of crates is one thing to search
                 here.most = SEARCH[q[1]][3]
                 out.append(here)
@@ -97,11 +109,11 @@ def spots(layout, sound):
 def fill(places, taken, r):
     """Puts things in them for one trip. Whatever you have been asked for is always down there somewhere, with one to spare."""
     for s in places:
-        s.inside, s.done = [pick(s.where, r) for _ in range(s.most) if r.random() < .55], False
+        s.inside, s.done = [ALWAYS[s.kind]] * s.most if s.kind in ALWAYS else [pick(s.where, r) for _ in range(s.most) if r.random() < .55], False
     for (item, many, _, _), on in zip(REQUESTS, taken):
         if not on:
             continue
-        able = [s for s in places if s.where & WHERE[item] & ~(TUNNELS | STATION)]   # where the noticeboard says to look
+        able = [s for s in places if s.where & WHERE[item] & ~(TUNNELS | STATION | EXCHANGE)]   # where the noticeboard says to look
         short = many + 1 - sum(s.inside.count(item) for s in places)
         for s in r.sample(able, min(len(able), max(0, short))):
             s.inside.append(item)

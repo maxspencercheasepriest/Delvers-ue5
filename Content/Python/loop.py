@@ -33,7 +33,8 @@ SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_S
 DYING = 3.
 #         where they start: {which body: (what part of the map or None for any above the tunnels, least x, most x, least y, most y)} in m. Body 6 is the Verger's. Nobody starts where the map has nothing yet
 STARTS = {0: (None, 12., 46., -14., 14.), 1: (None, -58., -14., -16., 16.), 2: (None, 47., 80., -30., 26.), 3: (None, 90., 134., -18., 24.), 4: (L.TUNNELS, -58., 60., -40., 40.), 5: (L.TUNNELS, -140., -60., -20., 80.),
-          7: (L.STATION, 217., 262., -25., 60.), 8: (L.STATION, 256., 300., -25., 60.), 9: (L.TUNNELS, 66., 217., -60., 90.)}
+          7: (L.STATION, 217., 262., -25., 60.), 8: (L.STATION, 256., 300., -25., 60.), 9: (L.TUNNELS, 66., 217., -60., 90.),
+          10: (L.EXCHANGE, 240., 312., 75., 137.), 11: (L.EXCHANGE, 312., 385., 75., 137.), 12: (L.EXCHANGE, 240., 312., 137., 200.), 13: (L.EXCHANGE, 312., 385., 137., 200.)}
 SOUND = {}                                                             # the map of how sound travels, read once and kept until Unreal closes
 
 
