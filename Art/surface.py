@@ -153,7 +153,8 @@ for i, (x, y) in enumerate(spots):
 for n, x, y, a in (("Minecart", -10, 32.6, 12), ("Coal_Bin", 20, 33.8, 4), ("Planks_Fallen", -24, 33.4, 20), ("Papers", -31, .6, 0), ("Tools_Dropped", -52, 8.4, 40), ("Wagon_Crates", 39, 32, 0)): put(n, x, y, -.07 if n == "Minecart" else .02, a)
 light(-58, 2, 24, COLD, 2600, 8, "Ambient"); light(-20, 32, 22, COLD, 1300, 8, "Ambient"); light(30, 32, 22, COLD, 1300, 8, "Ambient"); light(-28, 0, 20, COLD, 900, 8, "Ambient")
 import closed  # backs, ends and roofs for every house, so you never see behind a front
-P += closed.houses(P)
+import kit
+closed.windows(P, kit.K); P += closed.houses(P)
 BLOCK = [((-73.2, 10, 10), (.6, 60, 40)), ((0, 37.2, 10), (156, .6, 40)), ((0, -30, 10), (156, .6, 40)), ((76, 0, 10), (.6, 76, 40))]
 START = (-8, 2, 0, 0)  # x, y, z, yaw
 def inside(x, y, z): return -72.8 < x < 75 and -29 < y < 36.4

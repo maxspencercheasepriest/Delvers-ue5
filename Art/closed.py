@@ -77,3 +77,22 @@ def houses(P):
             if r is None or abs(P[roofs[r]][3] - z) > .1 or deep[r] != deep[q] and deep[q]:
                 out.append(("House_Gable" + kind, x + 2 * e * cx, y + 2 * e * cy, z, a, 1))
     return out
+
+
+UNBOARDED = {"Wall_ArchBoarded": "Wall_ArchDark", "Wall_SashBoarded": "Wall_SashDark", "Shopfront_Boarded": "Shopfront", "Shopfront_Dark": "Shopfront"}
+
+
+def windows(P, pieces):
+    """Wherever there is a room you can go into behind a front, its windows are clear glass, with no boards and no dark behind them."""
+    cell = lambda x, y, z, a: (round(x, 1), round(y, 1), round(z), round(a) % 360)
+    rooms = {cell(x, y, z, a) for n, x, y, z, a, s in P if n == "Int_Back"}
+    out = []
+    for n, x, y, z, a, s in P:
+        if n.startswith(FRONT) and cell(x, y, z, a) in rooms:
+            if n.startswith("Blackout"):
+                continue
+            plain = n.replace("_Clear", "")
+            plain = UNBOARDED.get(plain, plain) + "_Clear"
+            n = plain if plain in pieces else n
+        out.append((n, x, y, z, a, s))
+    P[:] = out

@@ -73,7 +73,7 @@ for i in range(46):
 for x, y in ((99, 23.6), (112, 24.6), (124, 23.2)): put("Tomb", x, y, 5, 90 + R.uniform(-6, 6))
 put("Growth_Root", 100, -9.0, 5, 0, 1.3); put("Growth_Root", 121, 19.2, 5, 180, 1.2); put("Growth_Facade", 116, 29.8, 14); put("Growth_Facade", 96, -25.8, 14.5, 180)
 # --- inside
-nave("Minster_Front", 0, 0); nave("Minster_Tower", -8.6, 0); nave("Minster_Tower", 8.6, 0); nave("Minster_East", 0, 44)
+nave("Minster_Front", 0, 0); nave("Minster_Tower", -8.6, 0); nave("Minster_TowerB", 8.6, 0); nave("Minster_East", 0, 44)
 for i in range(5):
     Y = 8 + 8 * i; nave("Minster_BayBroken" if i == 3 else "Minster_Bay", 6, Y, 0, -90); nave("Minster_BayBroken" if i == 1 else "Minster_Bay", -6, Y, 0, 90); nave("Minster_RoofBroken" if i == 3 else "Minster_Roof", 0, Y, 22)
     if i != 3: nave("Minster_Truss", 0, Y - 4, 22)
@@ -92,6 +92,7 @@ for n, X, Y, Z, a, s in (("Rubble", .4, 31.2, 0, 0, 1.5), ("Rubble", -3.6, 30.4,
 def stand(X, Y, w=70, Z=0): nave("Ichor_Stand", X, Y, Z); nlight(X, Y, Z + 1.75, WARM, w, .12, "Inside")
 stand(-5.0, 5.6, 110); stand(5.0, 14.4, 60); stand(-5.2, 26.9, 80); stand(-5.2, 31.4, 110); stand(5.3, 32.0, 80); stand(-9.0, 18.6, 50); stand(9.6, 32.2, 50); stand(-9.8, 13.0, 50, 6); stand(9.6, 37, 50, 6)
 nlight(-8.6, 2.2, 8.4, WARM, 34, .1, "Inside"); nlight(8.6, 2.2, 8.4, WARM, 34, .1, "Inside"); nlight(-7.2, .8, 2.6, WARM, 16, .1, "Inside")
+[(nlight(x, .9, 21.6, WARM, 420, .12, "Inside"), nlight(x, 3.0, 13.6, WARM, 24, .1, "Inside")) for x in (-8.6, 8.6)]; nlight(0, 2.6, 16.6, WARM, 160, .3, "Inside")  # the belfries and the loft, so the high windows still glow from the street
 nlight(0, 38.4, 5.0, RED, 420, 1.0, "Growth"); nlight(-1.8, 36.6, 1.4, RED, 60, .5, "Growth"); nlight(0, 42, 11, FIRE, 420, 2.0, "Window"); nlight(0, 3, 15, FIRE, 260, 2.0, "Window")
 nlight(0, 32, 19, COLD, 3000, 1.6, "Moon")  # what little light there is falls through the broken bay
 nlight(0, 18, 14, COLD, 900, 6, "Ambient")
@@ -106,6 +107,6 @@ for y, w in ((-12, 60), (-1, 45), (14, 70), (23, 40)): light(60, y, -.4, RED, w,
 put("IchorLamp_Post", 97, -13.4, 5); light(97, -14.32, 7.8, WARM, 230, .09); put("IchorLamp_PostDead", 117, -13.6, 5)
 BLOCK = [((109, 30.9, 16), (58, 1, 40)), ((55, 30.9, 16), (17, 1, 40)), ((70, 37.4, 10), (14, 1, 24)), ((92, -26.9, 16), (92, 1, 40)), ((138.9, 2, 16), (1, 60, 40)), ((46.4, 20.5, 22), (1, 20, 28)), ((46.4, -16, 25), (1, 20, 34))]
 def inside(x, y, z): return 43 < x < 138 and -26.4 < y < 36.6 and (y < 30.4 or 63.5 < x < 76.6)
-CAMS = {"m_close": ((48.4, -1.4, 1.75), (84, 6.5, 11), 20), "m_bridge": ((55.0, 21.5, 1.75), (61, -4, -1.2), 22), "m_nave": ((85.6, 5.6, 7.0), (130, 4.6, 12), 18), "m_altar": ((106, 7.4, 7.0), (130, 4.0, 13), 19), "m_gallery": ((101.6, 12.6, 13.75), (125, 2.5, 9.5), 17), "m_back": ((112, 1.6, 6.9), (84, 5.4, 15), 19), "m_aisle": ((90.4, 14.6, 6.9), (128, 15.6, 7.6), 20), "m_yard": ((88, -10.6, 6.8), (122, -21, 7.4), 21), "m_street": ((20, -.6, 1.7), (84, 4, 13), 30), "m_high": ((46.0, 6.4, 9.75), (84, 9, 11), 22)}
-PLACES = {"the close": (52, -2, 0), "back alley passage": (45.5, -12, 0), "stone bridge": (60, 5, .1), "far quay": (68, -14, 0), "canal steps": (56.7, -8, -.55), "canal steps, last way out": (56.7, -22.6, -.55), "tenement": (70, 32, .14), "tenement, first floor": (74, 34, 4), "tenement, second floor": (74, 34, 8), "high bridge": (64, 9, 8), "cathedral terrace": (82, 2, 5), "graveyard": (100, -14, 5), "nave": (100, 5, 5.06), "altar": (122.5, 5, 5.6), "north aisle": (110, 15.6, 5.06), "south aisle": (110, -5.6, 5.06), "north gallery": (120, 15.4, 11.96), "south gallery": (100, -5.4, 11.96)}
+CAMS = {"m_towers": ((63, 1, 9.75), (86, 5.4, 19), 17), "m_belfry": ((86.6, 13.4, 27.4), (40, 2, 8), 17), "m_loft": ((88.2, 1.2, 20.5), (76, 7.5, 19.3), 15), "m_close": ((48.4, -1.4, 1.75), (84, 6.5, 11), 20), "m_bridge": ((55.0, 21.5, 1.75), (61, -4, -1.2), 22), "m_nave": ((85.6, 5.6, 7.0), (130, 4.6, 12), 18), "m_altar": ((106, 7.4, 7.0), (130, 4.0, 13), 19), "m_gallery": ((101.6, 12.6, 13.75), (125, 2.5, 9.5), 17), "m_back": ((112, 1.6, 6.9), (84, 5.4, 15), 19), "m_aisle": ((90.4, 14.6, 6.9), (128, 15.6, 7.6), 20), "m_yard": ((88, -10.6, 6.8), (122, -21, 7.4), 21), "m_street": ((20, -.6, 1.7), (84, 4, 13), 30), "m_high": ((46.0, 6.4, 9.75), (84, 9, 11), 22)}
+PLACES = {"the close": (52, -2, 0), "back alley passage": (45.5, -12, 0), "stone bridge": (60, 5, .1), "far quay": (68, -14, 0), "canal steps": (56.7, -8, -.55), "canal steps, last way out": (56.7, -22.6, -.55), "tenement": (70, 32, .14), "tenement, first floor": (74, 34, 4), "tenement, second floor": (74, 34, 8), "high bridge": (64, 9, 8), "cathedral terrace": (82, 2, 5), "graveyard": (100, -14, 5), "nave": (100, 5, 5.06), "altar": (122.5, 5, 5.6), "north aisle": (110, 15.6, 5.06), "south aisle": (110, -5.6, 5.06), "north gallery": (120, 15.4, 11.96), "south gallery": (100, -5.4, 11.96), "loft behind the rose window": (86.6, 5, 18.8), "north belfry": (85, 14.9, 25.76), "south belfry": (85, -4.9, 25.76)}
 PLACES = {"Minster: " + k: v for k, v in PLACES.items()}

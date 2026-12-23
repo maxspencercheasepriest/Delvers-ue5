@@ -146,4 +146,5 @@ import the_minster as TM  # the cathedral at the end of the view, through the fa
 P += TM.P; L += TM.L; CAMS.update(TM.CAMS); BLOCK += TM.BLOCK
 import closed  # backs, ends and roofs for every house, so you never see behind a front
 for x in (10, 26): put("Ground_Far", x, 33, -.15); put("Ground_Far", x, -34.5, -.15)
-P += closed.houses(P)
+import kit
+closed.windows(P, kit.K); P += closed.houses(P)

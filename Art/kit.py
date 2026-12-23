@@ -153,7 +153,7 @@ class P:
                 for i in range(n):
                     if R.random() < .42: continue
                     A = (xa + (xb - xa) * i / n, za + (zb - za) * i / n); B = (xa + (xb - xa) * (i + 1) / n, za + (zb - za) * (i + 1) / n); k = R.uniform(.08, .5); q = (A[0] + (m[0] - A[0]) * k + R.uniform(-.14, .14), A[1] + (m[1] - A[1]) * k + R.uniform(-.08, .08)); s.face([(A[0], back, z + A[1]), (B[0], back, z + B[1]), (q[0], back + R.uniform(-.03, .03), z + q[1])], "Pane")
-        else: s.face(poly, "Pane" if s.clear and lit in (True, False) else "Window" if lit is True else "Glass", [g * (1.15 - .85 * (q[2] - z - z0) / H) for q in poly])
+        else: s.face(poly, "Pane" if s.clear else "Window" if lit is True else "Glass", [g * (1.15 - .85 * (q[2] - z - z0) / H) for q in poly])
         gone = lambda: lit == "smashed" and R.random() < .45
         for (xa, za), (xb, zb) in zip(pts, pts[1:] + pts[:1]): s.beam((xa, f, z + za), (xb, f, z + zb), .07, "Iron", .06, bev=.005)
         for i in range(1, cols):
@@ -1201,7 +1201,7 @@ def Locomotive(p):
         p.tube([(-1.2, q * .86, 2.72), (3.3, q * .82, 2.72)], .022, "OldBrass", 8)
         for r, t in ((.16, "Iron"),): p.box((3.74, q * .62, 2.95), (.16, .22, .3), t, bev=.02)
     p.box((3.72, 0, 1.12), (.12, 2.1, .4), "Cloth", bev=.02); p.box((-3.72, 0, 1.12), (.12, 2.1, .4), "Cloth", bev=.02); p.box((3.83, 0, 2.95), (.02, .14, .18), "Lamp", bev=.004)
-    p.box((-1.28, 0, 2.7), (.08, 2.3, 1.3), "Gunmetal", bev=.01); [p.tube([(-1.22, q * .72, 2.9), (-1.2, q * .72, 2.9)], .2, "Pane" if 0 else "Glass", 18) for q in (-1, 1)]; p.box((-3.5, 0, 1.9), (.5, 2.2, 1.5), "Gunmetal", bev=.02)
+    p.box((-1.28, 0, 2.7), (.08, 2.3, 1.3), "Gunmetal", bev=.01); [p.tube([(-1.22, q * .72, 2.9), (-1.2, q * .72, 2.9)], .2, "Pane", 18) for q in (-1, 1)]; p.box((-3.5, 0, 1.9), (.5, 2.2, 1.5), "Gunmetal", bev=.02)
     for i in range(8): a, b = -1.25 + i * .3125, -1.25 + (i + 1) * .3125; z = lambda y: 3.42 - .16 * (y / 1.25) ** 2; p.box((-2.4, (a + b) / 2, z((a + b) / 2)), (2.6, .33, .05), "Gunmetal", (-math.degrees(math.atan(.256 * (a + b) / 2)), 0, 0), .008)
     p.box((-2.3, 0, 1.3), (2.3, 2.1, .08), "Planks"); p.face([(-1.35, -.3, 1.7), (-1.35, .3, 1.7), (-1.35, .3, 2.05), (-1.35, -.3, 2.05)], "Window", 1.2); p.text("C.S.C.", (.55, -1.17, 1.95), .5); p.text("No. 7", (.55, -1.17, 1.5), .28)
 def wagon(p, load):
@@ -1350,12 +1350,29 @@ def Sign_Quartermaster(p): board(p, 3.6, (("QUARTERMASTER", .4),), "Panel")
 # ---------------------------------------------------------------- The Minster and its close
 def shifted(p, fn, dx=0, dy=0, dz=0):
     k = len(p.v); fn(); p.v[k:] = [q + V((dx, dy, dz)) for q in p.v[k:]]
+def rose(p, c, R, y):
+    """Clear glass in a round window, in a stone surround filling the arch it sits in."""
+    n = 36; at = lambda k, q: (c[0] + cos(k * 2 * pi / n) * q, y, c[1] + sin(k * 2 * pi / n) * q); p.face([at(k, R) for k in range(n)], "Pane", 1., both=False, out=(c[0], y + 1, c[1]))
+    def edge(k):
+        """Out from the middle to the sides of the opening: 7 m wide, floor at 11, round-topped from 14.6."""
+        a = k * 2 * pi / n; u, v = cos(a), sin(a); t = min([3.6 / abs(u)] if abs(u) > 1e-6 else [99], default=99); t = min(t, 4.05 / -v) if v < -1e-6 else t
+        if v > 0: b = v * .4; t = min(t, -b + math.sqrt(b * b + 3.6 ** 2 - .16))
+        return c[0] + u * t, c[1] + v * t
+    for k in range(n):
+        (xa, za), (xb, zb) = edge(k), edge(k + 1); a, b = at(k, R), at(k + 1, R)
+        for q in (-.06, .06): p.face([(a[0], y + q, a[2]), (b[0], y + q, b[2]), (xb, y + q, zb), (xa, y + q, za)], "Stone", .6, both=False, out=((a[0] + xa) / 2, y - q * 9, (a[2] + za) / 2))
+def loft(p):
+    """The organ loft across the inside of the front, 12 m up, from one tower to the other."""
+    p.box((0, 2.12, 11.88), (13.5, 2.7, .24), "Planks", bev=.01); p.box((0, 3.4, 11.72), (12.4, .3, .5), "Stone", bev=.03)
+    for x in (-5, -2.5, 0, 2.5, 5): p.beam((x, .8, 10.4), (x, 3.3, 11.6), .2, "Planks", .22)
+    [p.beam((-6.2, 3.42, 12 + h), (6.2, 3.42, 12 + h), .06, "Iron") for h in (.55, 1.0)]; [p.box((-6.1 + i * 12.2 / 30, 3.42, 12.5), (.035, .035, 1.0), "Iron", bev=.004) for i in range(31)]
+    for q in (-1, 1): p.box((q * 6.2, .4, 16), (.6, .8, 12), "Stone", bev=.01)  # stops the slit between the front and the tower
 def disc(p, c, R, y, front): p.face([(c[0] + cos(a * pi / 18) * R, y, c[1] + sin(a * pi / 18) * R) for a in range(36)], "Window", 1.1, out=(c[0], y + (1 if front else -1), c[1]))
 @piece
 def Minster_Front(p):
     """West front between the towers: great door below, rose window above. Same outline as Cathedral_Front, but real."""
-    c, r = (0, 15.0), 3.4; p.wall(12, 11, (0, 3.2, 0, 3.6, True), "Stone", .8); p.wall(12, 11, (0, 7, 0, 3.6, True), "Stone", .8, z=11); p.arch(0, 3.5, 14.6, .5, .2, 1.2, 23); p.arch(0, 1.6, 3.6, .5, .2, 1.2, 15)
-    p.box((0, .76, 14.6), (7.4, .05, 7.6), "Stone", shade=.6); disc(p, c, r, .70, True); disc(p, c, r, .81, False)
+    c, r = (0, 15.0), 3.4; was = p.clear; p.clear = True; p.wall(12, 7, (0, 3.2, 0, 3.6, True), "Stone", .8); p.wall(2, 4, None, "Stone", .8, z=7); [p.wall(1, 4, None, "Stone", .8, z=7, x=q * 5.5) for q in (-1, 1)]; [p.wall(2, 4, (0, 1.1, .6, 2.4, True), "Stone", .8, z=7, x=x) for x in (-4, -2, 2, 4)]; p.wall(12, 11, (0, 7, 0, 3.6, True), "Stone", .8, z=11); p.arch(0, 3.5, 14.6, .5, .2, 1.2, 23); p.arch(0, 1.6, 3.6, .5, .2, 1.2, 15)
+    rose(p, c, r, .75); loft(p)
     for y in (.60, .90):
         for i in range(12):
             a = i * pi / 6; p.beam((cos(a) * .8, y, c[1] + sin(a) * .8), (cos(a) * r, y, c[1] + sin(a) * r), .13, "Stone"); g = a + pi / 12; m = (cos(g) * r * .8, c[1] + sin(g) * r * .8)
@@ -1363,7 +1380,7 @@ def Minster_Front(p):
         for R in (.8, 2.0, r): [p.beam((cos(k * pi / 16) * R, y, c[1] + sin(k * pi / 16) * R), (cos((k + 1) * pi / 16) * R, y, c[1] + sin((k + 1) * pi / 16) * R), .14 if R < 3 else .3, "Stone") for k in range(32)]
     shifted(p, lambda: (p.wall(5, 7, (0, 3.2, 0, 3.6, True), "Stone", 1.6), p.arch(0, 1.6, 3.6, .5, .3, .8, 15), p.face([(-2.7, -.05, 7), (2.7, -.05, 7), (0, -.05, 9.4)], "Stone", .9), [p.beam((q * 2.9, .4, 6.9), (0, .4, 9.5), .34, "Stone", 1.6) for q in (-1, 1)]), dy=-1.6)
     p.box((-1.45, 1.55, 2.0), (.12, 1.55, 3.9), "Planks", (0, 0, 6), .02); p.box((1.2, 1.9, .12), (1.5, 3.6, .12), "Planks", (4, 0, 14), .02); [p.box((-1.37, 1.55, z), (.03, 1.3, .12), "Iron") for z in (.8, 2.0, 3.2)]
-    for i in range(5): x = -4 + i * 2; p.window(x, 1.1, 7.6, 9.4, True, back=-.05, sill=False, lit=False) if x else None; p.arch(x, .55, 9.4, .18, .15, .3, 9) if x else None
+    for i in range(5): x = -4 + i * 2; p.window(x, 1.1, 7.6, 9.4, True, back=.35, sill=False, lit=False) if x else None; p.arch(x, .55, 9.4, .18, .15, .3, 9) if x else None
     p.face([(-6, 0, 22), (6, 0, 22), (0, 0, 29)], "Stone"); p.face([(-6, .8, 22), (6, .8, 22), (0, .8, 29)], "Stone", .7); [p.beam((q * 6.2, .3, 21.8), (0, .3, 29.2), .5, "Stone", .9) for q in (-1, 1)]
     for q in (-1, 1):
         for i in range(3): x = q * (2 + i * 2); p.tube([(x, 0, 24.2 - i * 2.1), (x, 0, 26 - i * 2.1), (x, 0, 28.4 - i * 2.1)], [.3, .3, .02], "Stone", 6, smooth=False)
@@ -1380,17 +1397,53 @@ def tower_top(p, z0):
 @piece
 def Minster_TowerShut(p): p.box((0, 1.5, 5), (5, 5, 10), "Stone", bev=.1, shade=.95); p.box((0, 1.5, 10), (5.5, 5.5, .4), "Stone", bev=.1); tower_top(p, 10); [p.window(a, 1.0, 3, 6, True, back=-1.06, sill=False, lit=False) for a in (-.8, .8)]
 @piece
-def Minster_Tower(p):
-    """Tower with a stair inside from the aisle floor up to the gallery, 6 m. Doors at the back."""
-    for z, h in ((0, 6), (6, 4)): shifted(p, lambda: p.wall(5, h, (1.3, 1.3, 0, 1.7, True), "Stone", .5, z=z), dy=3.5)
-    [p.box((q * 2.25, 1.25, 5), (.5, 4.5, 10), "Stone", bev=.005) for q in (-1, 1)]; shifted(p, lambda: p.wall(5, 10, None, "Stone", .5), dy=-1); [p.window(a, 1.0, 3, 6, True, back=-1.06, sill=False, lit=False) for a in (-.8, .8)]
-    p.box((0, 1.5, 9.9), (5.5, 5.5, .4), "Stone", bev=.1); tower_top(p, 10); C = [(1.5, 3.0), (1.5, 0), (-1.5, 0), (-1.5, 3.0)]
-    for f in range(4):
-        a, b = C[f], C[(f + 1) % 4]; z = f * 1.5; d = ((b[0] - a[0]) / 3, (b[1] - a[1]) / 3)
+def Minster_Tower(p): minster_tower(p, 1)
+@piece
+def Minster_TowerB(p): minster_tower(p, -1)  # the other hand, so both open on to the loft
+def turned(p, fn, a, at=(0, 1.5, 0)):
+    """What fn adds, turned a degrees about a point."""
+    k = len(p.v); fn(); M = Matrix.Translation(at) @ Matrix.Rotation(math.radians(a), 4, "Z"); p.v[k:] = [M @ q for q in p.v[k:]]
+def minster_tower(p, s):
+    """Tower with a stair all the way up inside: the aisle floor, the gallery at 6 m, the loft behind the rose window at 12, and the belfry at 18,
+    where you can shoot out on all four sides. Doors at the back; the loft is on the +X side (s = 1) or the -X side (s = -1)."""
+    F, was = 18, p.clear; p.clear = True  # you can see in and out of everything here
+    for z, h in ((0, 6), (6, 4)): shifted(p, lambda: p.wall(5, h, (1.3 * s, 1.3, 0, 1.7, True), "Stone", .5, z=z), dy=3.5)
+    [p.box((q * 2.25, 1.25, 5), (.5, 4.5, 10), "Stone", bev=.005) for q in (-1, 1)]
+    def pair(w, h, z, sill, top, d, ow=1.0):
+        """A wall with two tall windows, its outside facing -Y."""
+        for q in (-1, 1): p.wall(w / 2, h, (0, ow, sill, top, True), "Stone", d, z=z, x=q * w / 4)
+    shifted(p, lambda: (pair(5, 10, 0, 3, 6, .5), [p.window(q * 1.25, 1.0, 3, 6, True, back=.3, sill=False, lit=False) for q in (-1, 1)]), dy=-1)
+    # the middle stage: windows at the front, plain sides, a door to the loft on one side
+    y0, w = -.8, 4.6; shifted(p, lambda: (pair(w, 8, 10, 3, 5.6, .3), [p.window(q * w / 4, 1.0, 3, 5.6, True, z=10, back=.2, sill=False, lit=False) for q in (-1, 1)]), dy=y0)
+    turned(p, lambda: p.wall(w, 8, None, "Stone", .3, z=10), 180, (0, 3.8, 0))
+    for q in (-1, 1):
+        if q != s: p.box((q * 2.15, 1.5, 14), (.3, 4.0, 8), "Stone", bev=.005); continue
+        for a, b, c, d in ((-.5, 2.5, 10, 18), (3.42, 3.5, 10, 18), (2.5, 3.42, 10, 12), (2.5, 3.42, 14.05, 18)): p.box((q * 2.15, (a + b) / 2, (c + d) / 2), (.3, b - a, d - c), "Stone", bev=.005)
+    # the belfry: two openings a side, with one iron bar in each so that you can lean out and shoot but not fall out
+    for a in range(4):
+        def side():
+            pair(4.6, 8, F, .85, 3.4, .3, 1.0)
+            for q in (-1, 1): p.box((q * 1.15, .15, F + 2.35), (.05, .05, 3.05), "Iron", bev=.005); p.box((q * 1.15, -.02, F + .8), (1.2, .5, .12), "Stone", bev=.02); p.arch(q * 1.15, .5, F + 3.4, .18, .1, .2, 9)
+        turned(p, lambda: shifted(p, side, dy=-2.3), a * 90)
+    for z, w in ((10, 5), (F, 4.6), (26, 4.6)):  # string courses, open in the middle for the stair
+        for q in (-1, 1): p.box((q * (w / 2 + .03), 1.5, z - .1), (.46, w + .5, .4), "Stone", bev=.08); p.box((0, 1.5 + q * (w / 2 + .03), z - .1), (w + .5, .46, .4), "Stone", bev=.08)
+    p.box((0, 1.5, 26), (4.4, 4.4, .3), "Stone", bev=.01)
+    for z, w, H in ((0, 5, 10), (10, 4.6, 8), (F, 4.6, 8)): [p.box((a * (w / 2 + .13), 1.5 + b * (w / 2 + .13), z + H / 2), (.6, .6, H), "Stone", bev=.08) for a in (-1, 1) for b in (-1, 1)]
+    p.tube([(0, 1.5, 26.2), (0, 1.5, 40)], [2.4, .05], "Slate", 8, smooth=False)
+    for a in (-1, 1):
+        for b in (-1, 1): p.tube([(a * 2.2, 1.5 + b * 2.2, 26), (a * 2.2, 1.5 + b * 2.2, 28), (a * 2.2, 1.5 + b * 2.2, 31.5)], [.38, .38, .03], "Stone", 6, smooth=False)
+    C = [(1.5 * s, 3.0), (1.5 * s, 0), (-1.5 * s, 0), (-1.5 * s, 3.0)]
+    for f in range(F * 2 // 3):
+        a, b = C[f % 4], C[(f + 1) % 4]; z = f * 1.5; d = ((b[0] - a[0]) / 3, (b[1] - a[1]) / 3)
         for i in range(8): t = .5 + (i + .5) * .25; p.box((a[0] + d[0] * t, a[1] + d[1] * t, z + (i + 1) * .1875 - .11), (.28 if d[0] else 1.0, .28 if d[1] else 1.0, .22), "Stone", bev=.015, shade=p.rnd.uniform(.8, 1))
         p.box((b[0], b[1], z + 1.39), (1.02, 1.02, .22), "Stone", bev=.015)
-    p.box((0, 1.5, 4.9), (2.04, 2.04, 9.8), "Stone", bev=.03, shade=.8)  # the pillar the stair winds round: out to the steps, up to the ceiling
-    p.box((1.5, 2.44, 6.45), (1.04, .14, 1.0), "Stone", bev=.02, shade=.9); p.box((1.5, 2.44, 6.98), (1.04, .22, .1), "Stone", bev=.02)  # parapet at the top landing, from the pillar to the wall
+    p.box((0, 1.5, F / 2 - .1), (2.04, 2.04, F - .2), "Stone", bev=.03, shade=.8)  # the pillar the stair winds round: out to the steps, up to the belfry
+    # belfry floor, with the well the stair comes up through along the back and round the corner
+    X0, X1, Y0, Y1 = -2.0 * s, .98 * s, 1.0, 2.48; slab = lambda xa, xb, ya, yb: p.box(((xa + xb) / 2, (ya + yb) / 2, F - .1), (abs(xb - xa), yb - ya, .2), "Planks", bev=.005)
+    slab(-2.0, 2.0, -.5, Y0); slab(-.98 * s, 2.0 * s, Y0, Y1)
+    for (xa, ya), (xb, yb) in (((X0, Y0), (-.98 * s, Y0)), ((-.98 * s, Y0), (-.98 * s, Y1)), ((-.98 * s, Y1), (X1, Y1))):
+        n = max(1, round(math.hypot(xb - xa, yb - ya) / .5)); [p.beam((xa, ya, F + h), (xb, yb, F + h), .05, "Iron") for h in (.55, 1.0)]; [p.box((xa + (xb - xa) * i / n, ya + (yb - ya) * i / n, F + .5), (.035, .035, 1.0), "Iron", bev=.004) for i in range(n + 1)]
+    p.clear = was
 def clustered(p, x, y, top):
     p.lathe((x, y, 0), [(.62, 0), (.62, .35), (.5, .5), (.42, .62), (.42, top - .7), (.5, top - .5), (.66, top - .2), (.66, top)], "Stone", 16)
 @piece
@@ -1399,6 +1452,7 @@ def Minster_Bay(p): bay(p, False)
 def Minster_BayBroken(p): bay(p, True)
 def bay(p, broken):
     """8 m of nave wall with the aisle and gallery behind it. Front faces the nave; 22 m to the wall head."""
+    p.clear = True
     p.wall(8, 6, (0, 5.2, 0, 2.6, True), "Stone", .8); p.arch(0, 2.6, 2.6, .42, .1, 1.0, 19); p.wall(8, 6, (0, 5.2, .95, 3.0, True), "Stone", .8, z=6); p.arch(0, 2.6, 3.0, .36, .1, 1.0, 19, z=6); p.wall(8, 10, (0, 2.6, 2.0, 6.0, True), "Stone", .8, z=12); p.window(0, 2.6, 2.0, 6.0, True, z=12, back=.5, cols=4, lit="smashed" if broken else False); p.arch(0, 1.3, 6.0, .3, .1, .4, 13, z=12)
     clustered(p, 4, -.05, 12.0); p.tube([(4, -.1, 12), (4, -.1, 20.5)], .26, "Stone", 12); p.lathe((4, -.1, 20.4), [(.26, 0), (.5, .5), (.55, .7), (.0, .7)], "Stone", 12)
     for x in (-.9, .9): p.tube([(x, .4, 6.95), (x, .4, 9.2)], .12, "Stone", 12); p.box((x, .4, 9.3), (.42, .5, .2), "Stone", bev=.03)
@@ -1418,7 +1472,8 @@ def bay(p, broken):
     for q in (-3, -1, 1, 3): p.beam((q, .8, 13.5), (q, 5.7, 12.1), .14, "Planks", .2)
 @piece
 def Minster_East(p):
-    """The great east window, still lit. Front faces the nave."""
+    """The great east window. Front faces the nave."""
+    p.clear = True
     p.wall(12, 22, (0, 7, 5.5, 14.5, True), "Stone", .8); p.window(0, 7, 5.5, 14.5, True, back=.4, cols=8); p.arch(0, 3.5, 14.5, .5, .15, .6, 23)
     for x in (-1.75, 0, 1.75): p.box((x, .3, 10.4), (.24, .34, 9.8), "Stone", bev=.04)
     for cx, cz, R in ((0, 15.6, 1.35), (-1.75, 13.6, .85), (1.75, 13.6, .85)): [p.beam((cx + cos(k * pi / 10) * R, .3, cz + sin(k * pi / 10) * R), (cx + cos((k + 1) * pi / 10) * R, .3, cz + sin((k + 1) * pi / 10) * R), .18, "Stone", .3) for k in range(20)]
@@ -1525,9 +1580,9 @@ def Growth_Minster(p):
         for i in range(4): strand(p, (q * .5, -.3, 6 + i * 1.5), (q * 5.9, -4 - i * 3.4, 8 + i * 1.8), .24, .12, 1.1, r, .5, .3, 6)
         for i in range(3): strand(p, (q * 1.8, -1.2, .2), (q * r.uniform(3, 5.4), -5 - i * 2.4, .04), .26, .06, -.1, r, .6, .2, 3)
     for i in range(30): a, z = r.uniform(0, 2 * pi), r.uniform(.4, 7.5); d = 1.7 - z * .13; blob(p, (cos(a) * d, sin(a) * d * .8, z), r.uniform(.3, .7))
-for _n in ("Shopfront", "Shopdoor_Open", "Shopfront_Boarded", "Wall_ArchWindow", "Wall_ArchDark", "Wall_SashDark", "Wall_SashSmashed", "Wall_SashBoarded", "Wall_SashLit", "Door_Open"): K[_n + "_Clear"] = K[_n]
+for _n in ("Shopfront_Dark", "Shopdoor", "Shopdoor_Boarded", "Door_Boarded", "Door_Recessed", "Wall_ArchSmashed", "Wall_ArchBoarded", "Shopfront", "Shopdoor_Open", "Shopfront_Boarded", "Wall_ArchWindow", "Wall_ArchDark", "Wall_SashDark", "Wall_SashSmashed", "Wall_SashBoarded", "Wall_SashLit", "Door_Open"): K[_n + "_Clear"] = K[_n]
 MELT = {"Growth_Facade": (.07, .5), "Growth_Root": (.06, .5), "Growth_Span": (.055, .5), "Growth_Shaft": (.07, .5), "Growth_Minster": (.10, .45), "Statue_Delver": (.035, .35)}
-BOTH = {"Warehouse": "Brick", "Warehouse_Shut": "Brick", "Depot_Bay": "Ashlar", "Depot_Centre": "Ashlar", "Minster_Bay": "GreatStone", "Minster_BayBroken": "GreatStone", "Minster_Front": "GreatStone", "Minster_Tower": "GreatStone", "Boiler": "Iron"}
+BOTH = {"Warehouse": "Brick", "Warehouse_Shut": "Brick", "Depot_Bay": "Ashlar", "Depot_Centre": "Ashlar", "Minster_Bay": "GreatStone", "Minster_BayBroken": "GreatStone", "Minster_Front": "GreatStone", "Minster_Tower": "GreatStone", "Minster_TowerB": "GreatStone", "Boiler": "Iron"}
 def lined(p, n):
     """Big hollow pieces you can get inside or behind: every face of their main stuff gets a back."""
     for i in range(len(p.f)) if n in BOTH else ():
