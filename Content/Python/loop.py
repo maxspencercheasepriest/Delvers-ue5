@@ -260,7 +260,7 @@ class Loop:
                 self.reading = None
         if self.open and not t.result:
             self.sort(down)
-        out = self.leave(dt, tap)
+        out = self.leave(dt, tap, use)
         if out:
             return out
         self.bind(dt, heal, sprint, self.pressed("mend", down("Mend")) and len(self.held.order) < 3 and not self.open)
@@ -418,10 +418,15 @@ class Loop:
             self.say("The Verger is dead. What it kept is yours", 6.)
 
     # ---- what you can do
-    def leave(self, dt, tap):
+    def leave(self, dt, tap, use):
         me = self.feet()
-        for i, w in enumerate(self.ways):
-            lines = LL.PROMPTS[LL.PROMPTS.index("E   Ring for the lift") + 4 * i:][:4]
+        for w in self.ways:
+            if w.name == "tunnel":
+                if self.climb(w, dt, use):
+                    hand_in(self.trip.end("out")["met"])
+                    return w.name
+                continue
+            lines = LL.PROMPTS[LL.PROMPTS.index(LL.CALLS[w.name]):][:4]
             by = w.by(me, 2. if w.name == "lift" else 0.)
             if w.state == "idle" and by and not self.swimming:
                 if tap and w.call():
@@ -439,7 +444,7 @@ class Loop:
                     self.play_at("Bell", w.at)
                     self.play_at("Winch", w.at)
                     if self.hunt:
-                        self.hunt.noise(w.at, 60.)
+                        self.hunt.noise(w.at, w.loud)
             said = w.tick(dt, me)
             if w.state == "open" and w.aboard:
                 self.bar = w.aboard / w.board
@@ -451,6 +456,36 @@ class Loop:
                 self.say(lines[2 if said == "here" else 3], 6.)
                 self.play_at("Bell", w.at, 1., .8)
         return None
+
+    def climb(self, w, dt, use):
+        """The grate and the ladder. Returns True when you are out."""
+        t = self.trip
+        by = w.by(self.feet()) and not (self.swimming or self.binding or self.open)
+        key = t.belt[B.KEY] > 0
+        before = w.done
+        did = w.work(dt, by and use, key)
+        if not by:
+            return False
+        self.spot = None
+        if did == "out":
+            return True
+        if did == "open":
+            if key:
+                t.belt[B.KEY] -= 1
+            self.play("Unlock" if key else "Hollow_Crash", .8)
+            self.say("The grate is open", 2.5)
+            if self.hunt:
+                self.hunt.noise(w.at, w.QUIET if key else w.LOUD * 1.3)
+        elif use:
+            self.bar = w.done / (w.CLIMB if w.open else w.KEY if key else w.FORCE)
+            self.say("Climbing" if w.open else "Unlocking it" if key else "Forcing the grate", .1)
+            if int(before / 1.6) != int(w.done / 1.6) or not before:
+                self.play("Pad_1" if w.open else "Unlock" if key else "Chain", .7, .8)
+                if self.hunt:
+                    self.hunt.noise(w.at, w.QUIET if w.open or key else w.LOUD)
+        elif self.open_to_say():
+            self.say("E   Climb out" if w.open else "E   Unlock the grate" if key else "E   Force the grate. A key would be quieter", .05)
+        return False
 
     def bind(self, dt, heal, sprint, mend):
         t = self.trip
@@ -791,10 +826,10 @@ class Loop:
             elif n == "BossBar" and on:
                 k = max(.001, b.health / b.full)
                 size, cell, shift = (.480 * k, .009), (0., 0., k, 1.), (-.240 * (1. - k), 0.)
-        elif n == "Exit2":
-            on = self.under
+        elif n in ("Exit2", "Exit3", "Exit4"):
+            on = self.under and i <= len(self.ways)
             if on:
-                at, me = self.ways[1].at, self.feet()
+                at, me = self.ways[i - 1].at, self.feet()
                 shift = (HL.exit_mark(self.pc.get_control_rotation().yaw, at[0] - me[0], at[1] - me[1]), 0.)
         elif n == "Mark":
             at, me = self.mark(), self.feet()

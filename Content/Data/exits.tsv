@@ -1,0 +1,3 @@
+# Ways out besides the lift and the barge. Name, x, y, floor z, how near you must stand. Metres, in the layouts' directions (Blender's). Add a line and it works.
+# tunnel    x y z near    the foot of the service tunnel's ladder: a grate to unlock or force, then a climb
+# carriage  x y z near    where you stand inside the railway carriage: call it, wait 35 s, ride out

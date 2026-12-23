@@ -93,10 +93,9 @@ class Wind:
 
 
 class WayOut:
-    """Call it, survive the wait, get in. at: where it is (m). near, high: how close counts as being there, across and up."""
-    COMES, WAITS = 25., 40.
-
-    def __init__(self, name, at, near, high, board):
+    """Call it, survive the wait, get in. at: where it is (m). near, high: how close counts as being there, across and up. loud: how far off they hear it coming."""
+    def __init__(self, name, at, near, high, board, comes=25., waits=40., loud=60.):
+        self.COMES, self.WAITS, self.loud = comes, waits, loud
         self.name, self.at, self.near, self.high, self.board = name, at, near, high, board
         self.state, self.left, self.aboard = "idle", 0., 0.
 
@@ -128,8 +127,46 @@ class WayOut:
         return None
 
 
-def ways():
-    return [WayOut("lift", (-82., 8., -8.), 1.15, 2.2, 2.), WayOut("barge", (60., 16.5, 0.), 5.6, 2.2, 3.5)]
+class Grate:
+    """The service tunnel: nothing to call and nobody to wait for, but there is a grate over the ladder. A key opens it quietly. Without one you force it."""
+    name, KEY, FORCE, CLIMB, QUIET, LOUD = "tunnel", 1.5, 14., 4., 5., 45.   # seconds with a key, without, and up the ladder; how far each is heard
+
+    def __init__(self, at, near):
+        self.at, self.near, self.open, self.done = at, near, False, 0.
+
+    def by(self, p, extra=0.):
+        return math.hypot(p[0] - self.at[0], p[1] - self.at[1]) < self.near + extra and abs(p[2] - self.at[2]) < 2.2
+
+    def work(self, dt, held, key):
+        """held: are you holding E beside it? Forcing it keeps what you have done; a key and the ladder start again. Returns "open", "out" or None."""
+        takes = self.CLIMB if self.open else self.KEY if key else self.FORCE
+        if not held:
+            self.done = self.done if not (self.open or key) else 0.
+            return None
+        self.done += dt
+        if self.done < takes:
+            return None
+        self.done = 0.
+        if self.open:
+            return "out"
+        self.open = True
+        return "open"
+
+
+EXITS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Data", "exits.tsv")
+
+
+def ways(path=EXITS):
+    """The lift and the barge, and whichever of the others the map has: exits.tsv says where, in the layouts' metres (y the other way round from here)."""
+    out = [WayOut("lift", (-82., 8., -8.), 1.15, 2.2, 2.), WayOut("barge", (60., 16.5, 0.), 5.6, 2.2, 3.5)]
+    if os.path.isfile(path):
+        with open(path) as f:
+            for line in f:
+                q = line.split("#")[0].split()
+                if len(q) == 5 and q[0] in ("tunnel", "carriage"):
+                    x, y, z, near = map(float, q[1:])
+                    out.append(Grate((x, -y, z), near) if q[0] == "tunnel" else WayOut("carriage", (x, -y, z), near, 2.2, 3., 35., 30., 90.))
+    return out
 
 
 class Trip:
