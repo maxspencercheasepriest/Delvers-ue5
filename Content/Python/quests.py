@@ -98,9 +98,7 @@ def level(m, n):
 
 def hide(m, kept, r):
     """Where each thing you have been asked for is this time: {quest: place}, and {quest: every place on the trail} for people who are missing. A generator, so the level doesn't freeze."""
-    homes = {}
-    for n in m.main_list:
-        homes.setdefault(loot.place(*m.at[n]), []).append(n)
+    homes = yield from loot.parts(m)
     yield
     out, trails = {}, {}
     for i, q in enumerate(QUESTS):

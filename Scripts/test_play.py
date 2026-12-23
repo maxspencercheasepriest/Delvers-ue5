@@ -237,4 +237,7 @@ if __name__ == "__main__":
     q, _ = call(); q.trip.health = 1e6; h_ = q.hunt.all[0]; h_.at = (a_[0] - 60., a_[1], a_[2]); q.hunt.tick = lambda *a: []; put(a_[0] - 30., a_[1], a_[2]); run(41, until=lambda: q.trip.health <= 0.); ok("standing in front of it is the end of you, and of them", q.trip.health <= 0. and not h_.alive and not broke(), errors()); T.ways = ways_; sys.modules.pop("train")
     if real: sys.modules["train"] = real
     W.trip.end("dead"); W.trip.result = None; level("Surface"); run(1); W.trip.down = True
+    q = down(); q.trip.health = 100.; import time; worst, t_ = 0., time.perf_counter()
+    for _ in q.read(): worst, t_ = max(worst, time.perf_counter() - t_), time.perf_counter()
+    ok("arriving never stops the game for long", worst < .4, f"{worst * 1000:.0f} ms at worst"); W.trip.end("dead"); W.trip.result = None; level("Surface"); run(1); W.trip.down = True
     q = down(); run(120, "W", until=lambda: broke() or g.opened); ok("two minutes of being hunted", not broke(), errors()); print(n[0], "checks,", n[1], "failed"); shutil.rmtree(HOME, ignore_errors=True); sys.exit(bool(n[1]))

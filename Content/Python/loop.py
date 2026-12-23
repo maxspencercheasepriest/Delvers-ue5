@@ -138,6 +138,7 @@ class Loop:
         if "map" not in SOUND:
             m = SM.SoundMap()
             yield from m.load(os.path.join(ROOT, "Content", "Data", "underground_sound.tsv"))
+            yield from L.parts(m)
             SOUND["map"] = m
 
     def get_on(self, spare):
@@ -165,18 +166,21 @@ class Loop:
         for i in self.goods:
             self.show(i)
         yield from self.loose.place(m)
-        self.hunt = H.Hunt(m, self, self.r.randrange(1 << 30))
-        self.hunt.keen = lambda p: OPEN if L.place(*p) == L.GARDENS else 1.
+        hunt = H.Hunt(m, self, self.r.randrange(1 << 30))              # (nobody hunts until all of them are in their places)
+        hunt.keen = lambda p: OPEN if L.place(*p) == L.GARDENS else 1.
+        parts = yield from L.parts(m)
         me, starts = self.feet(), {}
         for i, (part, x0, x1, y0, y1) in STARTS.items():
             if i not in self.bodies:
                 continue
-            able = [p for p in (m.at[n] for n in m.main_list) if x0 < p[0] < x1 and y0 < p[1] < y1 and (L.place(*p) == part if part else L.place(*p) not in (L.TUNNELS, L.STATION)) and math.dist(p, me) > 26.]
+            yield
+            able = [p for k, some in parts.items() if (k == part if part else k not in (L.TUNNELS, L.STATION)) for p in (m.at[n] for n in some) if x0 < p[0] < x1 and y0 < p[1] < y1 and math.dist(p, me) > 26.]
             if able:
                 starts[i] = self.r.choice(able)
-        self.hunt.release(starts)
+        hunt.release(starts)
+        self.hunt = hunt
         if BO.BODY in self.bodies:
-            self.boss = BO.wake_up(self.hunt)
+            self.boss = BO.wake_up(hunt)
         for h in self.hunt.all:                                        # a model of your own can say how it is built
             h.shape = self.shapes.get(h.i) or h.shape
         self.held.targets, self.held.landed = self.hunt.all, self.dark.shot

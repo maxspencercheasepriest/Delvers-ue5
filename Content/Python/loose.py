@@ -74,9 +74,7 @@ class Loose:
     def place(self, m):
         """A generator, so the level doesn't freeze."""
         l, r = self.loop, self.loop.r
-        homes = {}
-        for n in m.main_list:
-            homes.setdefault(loot.place(*m.at[n]), []).append(n)
+        homes = yield from loot.parts(m)
         yield
         taken = [w.at for w in l.ways] + list(l.goods.values()) + [boss.LAIR, l.feet()]
         room = lambda p, far: all(math.dist(p, q) > far for q in taken)

@@ -87,6 +87,18 @@ def place(x, y, z):
 SPARSE = {TERRACES: .30, INFIRMARY: .35}                                               # how likely each thing is to be there at all, where it isn't the usual .55
 
 
+def parts(m):
+    """Every place to stand in the sound map, by what part of the underground it is in: {part: [places]}. A generator, because it takes a while; worked out once and kept with the map."""
+    if getattr(m, "parts", None) is None:
+        out = {}
+        for i, n in enumerate(m.main_list):
+            out.setdefault(place(*m.at[n]), []).append(n)
+            if i % 100 == 0:
+                yield
+        m.parts = out
+    return m.parts
+
+
 def pick(where, r, kind=None):
     """Dear things are rarer."""
     can = ONLY.get(kind) or [i for i in range(len(LOOT)) if WHERE[i] & where]
