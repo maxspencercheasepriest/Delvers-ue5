@@ -66,7 +66,6 @@ put("Works_Wall", 140, 30, 5, 0); put("Works_Wall", 140, -26, 5, 180)
 for y in (-.6, 10.6): put("Podium_Wall", 80.6, y, 0, -90)  # behind the ends of the steps
 for x, y, a in ((48, -26, 180), (48, 30, 0)):  # the corners of the close
     for z in (0, 4, 8): [put("End_Pier", q, y, z, a) for q in ((47.86, 48.01) if a == 0 else (47.49, 47.64))]
-for x in (62, 102, 142): put("Ground_Far", x, -46.5, -.15); put("Ground_Far", x, 57, -.15)
 for i in range(46):
     x, y = 87 + (i % 12) * 3.7 + R.uniform(-.5, .5), -23.4 + (i // 12) * 3.4 + R.uniform(-.3, .3)
     if R.random() < .84: put(R.choice(("Gravestone_A", "Gravestone_B", "Gravestone_A", "Gravestone_C")), x, y, 5, 180 + R.uniform(-9, 9), R.uniform(.9, 1.15))

@@ -3,20 +3,21 @@ front face, facing -Y in Blender. Shading is textures times vertex colour only, 
   python3 Art/kit.py export            write Art/Meshes/SM_*.fbx and placements for Unreal
   python3 Art/kit.py render out.png    render Lantern Row      (options: --cam NAME --w 1280 --spp 48)
   python3 Art/kit.py sheet out.png     render every piece on one sheet"""
-import bpy, bmesh, math, os, random, sys
+import bpy, bmesh, math, mathutils.noise, os, random, sys
 from mathutils import Vector as V, Matrix, Euler
 HERE = os.path.dirname(os.path.abspath(__file__)); TEX = HERE + "/Textures/"
 pi, sin, cos = math.pi, math.sin, math.cos
 #        metres per tile, metal, glow, tint
 MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
         "Cobble": (2, 0, 0), "Flesh": (2, 0, 0), "Growth": (2, 0, 0), "Earth": (2, 0, 0), "BoneWeb": (2, 0, 0), "BrickFlesh": (2, 0, 0), "IchorRock": (2, 0, 0), "Iron": (1, .35, 0), "Cloth": (2, 0, 0),
-        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0),
+        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6),
         "Blued": (.25, .9, 0), "Bright": (.25, .95, 0), "OldBrass": (.25, .9, 0), "GunWood": (.35, 0, 0), "RifleArt": (1, .35, 0), "Vial": (1, 0, 1.1), "Walnut": (.35, 0, 0), "Gunmetal": (.3, .85, 0), "Brass": (.3, .85, 0)}
 
 def cull(m):
     t = m.node_tree; o = next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL"); l = o.inputs["Surface"].links
     if not l: return m
     src = l[0].from_socket; g, tr, mx = t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeBsdfTransparent"), t.nodes.new("ShaderNodeMixShader"); t.links.new(g.outputs["Backfacing"], mx.inputs[0]); t.links.new(src, mx.inputs[1]); t.links.new(tr.outputs[0], mx.inputs[2]); t.links.new(mx.outputs[0], o.inputs["Surface"]); return m
+BORROWS = {"CaveVein": "Growth"}  # uses pictures something else already has, with its own size and glow
 def material(n):
     m = bpy.data.materials.get("M_" + n)
     return m or (_material(n) if n in ("Pane", "Water") else cull(_material(n)))
@@ -31,7 +32,7 @@ def _material(n):
         if glow: b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = glow
         return m
     def img(k, cs):
-        i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TEX}T_{n}_{k}.png", check_existing=True); i.image.colorspace_settings.name = cs; return i
+        i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TEX}T_{BORROWS.get(n, n)}_{k}.png", check_existing=True); i.image.colorspace_settings.name = cs; return i
     src = n; n = "Glass" if n == "Pane" else n
     run = None
     if n in ("Ashlar", "MossStone", "GreatStone"):  # the pattern runs on from one piece to the next: each is shifted by where it stands (place() works that out)
@@ -44,7 +45,7 @@ def _material(n):
     L(N.outputs[0], s.inputs[0]); L(s.outputs[0], c.inputs[0]); L(s.outputs[1], inv.inputs[1]); L(inv.outputs[0], c.inputs[1]); L(s.outputs[2], c.inputs[2]); L(c.outputs[0], nm.inputs["Color"]); L(nm.outputs[0], b.inputs["Normal"])
     if src == "Pane":  # dirty glass you can see through: thicker grime where the texture is lighter
         bw = t.nodes.new("ShaderNodeRGBToBW"); mr = t.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value = .008; mr.inputs[2].default_value = .09; mr.inputs[3].default_value = .10; mr.inputs[4].default_value = .62; L(B.outputs[0], bw.inputs[0]); L(bw.outputs[0], mr.inputs[0]); L(mr.outputs[0], b.inputs["Alpha"])
-    if n == "Growth": b.inputs["Coat Weight"].default_value = .6; b.inputs["Coat Roughness"].default_value = .12
+    if n in ("Growth", "CaveVein"): b.inputs["Coat Weight"].default_value = .6; b.inputs["Coat Roughness"].default_value = .12
     if glow: L(mx.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = glow
     return m
 
@@ -536,8 +537,6 @@ def Wall_Doorway(p):
 @piece
 def Blackout_Flat(p): p.face([(-2, .36, 0), (2, .36, 0), (2, .36, 4), (-2, .36, 4)], "Dark")  # for a window with somebody's room close behind it
 @piece
-def Ground_Far(p): p.face([(-20, -20, 0), (20, -20, 0), (20, 20, 0), (-20, 20, 0)], "Earth", .5)  # 40 m of plain dark earth, for behind the houses where you never go
-@piece
 def Blackout(p): p.face([(-2, 1.22, 0), (2, 1.22, 0), (2, 1.22, 4), (-2, 1.22, 4)], "Dark")  # behind the deepest door
 # --- interiors: 4 m bays, 6 m deep, behind any wall piece. Floor top is at the origin's height.
 def floor(p, hole=None, ragged=0.):
@@ -704,7 +703,7 @@ def strand(p, a, b, r0, r1, sag, rnd, twist=.5, rad=.3, kids=3):
     return pts
 def blob(p, c, r, sq=1.):
     c = V(c); n = 9; p.tube([c + V((0, 0, -r * cos(pi * i / n) * sq)) for i in range(n + 1)], [max(.01, r * sin(pi * i / n)) for i in range(n + 1)], "Growth", 14)
-def melt(me, vox=.075, keep=.45, mat="Growth"):
+def melt(me, vox=.075, keep=.45, wide=1.6, mat="Growth"):
     """Fuse overlapping tubes into one wet mass, then lay fresh UVs and mottled shading on it."""
     o = bpy.data.objects.new("x", me); bpy.context.scene.collection.objects.link(o)
     m = o.modifiers.new("r", "REMESH"); m.mode = "VOXEL"; m.voxel_size = vox; s = o.modifiers.new("s", "SMOOTH"); s.factor = .5; s.iterations = 7; d = o.modifiers.new("d", "DECIMATE"); d.ratio = keep
@@ -714,7 +713,7 @@ def melt(me, vox=.075, keep=.45, mat="Growth"):
     col = new.color_attributes.new("Col", "BYTE_COLOR", "CORNER").data
     for f in new.polygons:
         f.use_smooth = True; f.material_index = 0; ax = max(range(3), key=lambda i: abs(f.normal[i]))
-        for li in f.loop_indices: w = new.vertices[new.loops[li].vertex_index].co; uv[li].uv = ((w.y, w.z) if ax == 0 else (w.x, w.z) if ax == 1 else (w.x, w.y))[0] / 1.6, ((w.z if ax < 2 else w.y)) / 1.6; v = .55 + .45 * sin(w.x * 2.1 + sin(w.z * 1.7) * 2) * sin(w.y * 1.9 + w.z * .8); col[li].color = (v, v, v, 1)
+        for li in f.loop_indices: w = new.vertices[new.loops[li].vertex_index].co; uv[li].uv = ((w.y, w.z) if ax == 0 else (w.x, w.z) if ax == 1 else (w.x, w.y))[0] / wide, ((w.z if ax < 2 else w.y)) / wide; v = .55 + .45 * sin(w.x * 2.1 + sin(w.z * 1.7) * 2) * sin(w.y * 1.9 + w.z * .8); col[li].color = (v, v, v, 1)
     return new
 @piece
 def Growth_Facade(p):
@@ -1580,8 +1579,151 @@ def Growth_Minster(p):
         for i in range(4): strand(p, (q * .5, -.3, 6 + i * 1.5), (q * 5.9, -4 - i * 3.4, 8 + i * 1.8), .24, .12, 1.1, r, .5, .3, 6)
         for i in range(3): strand(p, (q * 1.8, -1.2, .2), (q * r.uniform(3, 5.4), -5 - i * 2.4, .04), .26, .06, -.1, r, .6, .2, 3)
     for i in range(30): a, z = r.uniform(0, 2 * pi), r.uniform(.4, 7.5); d = 1.7 - z * .13; blob(p, (cos(a) * d, sin(a) * d * .8, z), r.uniform(.3, .7))
+# ---------------------------------------------------------------- the cave: everything underground stands inside something alive
+CAVE = dict(at=(26, 2), long=150., wide=86., tall=80., foot=-6.)
+def cave_noise(x, y, z, size):
+    """0 in the folds, up to about 1 on the swellings."""
+    d = mathutils.noise.voronoi(V((x, y, z)) / size)[0]; return max(0., min(1., (d[1] - d[0]) * 1.5))
+def cave_at(u, h, sink=0.):
+    """A place on the cave's skin. u: round it, 0 to 1. h: 0 at the foot, 1 at the crown. sink: metres in towards the middle."""
+    a, b = u * 2 * pi, h * pi / 2; e = lambda v, k: math.copysign(abs(v) ** k, v); c = e(cos(b), .62); (cx, cy) = CAVE["at"]
+    q = V((cx + CAVE["long"] * c * e(cos(a), .8), cy + CAVE["wide"] * c * e(sin(a), .8), CAVE["foot"] + CAVE["tall"] * e(sin(b), .85))); m = (V((cx, cy, 22)) - q).normalized()
+    return q + m * sink
+def cave_skin(u, h):
+    q = cave_at(u, h); big, small = cave_noise(*q, 30.), cave_noise(*q, 10.); f = mathutils.noise.fractal(q / 24, 1., 2., 3); return cave_at(u, h, 1.5 + 7.5 * smooth01(big) + 1.8 * smooth01(small) + 1.6 * f), big, small
+def cave_sinew(q):
+    """Long muscles that run up the walls and over the roof, and the finer folds between them. About 0 to 1 each."""
+    N = mathutils.noise.noise; w = V((N(q / 19), N(q / 19 + V((9, 3, 5))), 0)) * 5; a = 1 - abs(N(V(((q.x + w.x) / 7.5, (q.y + w.y) / 7.5, q.z / 60)))) * 2.6; b = 1 - abs(N(V(((q.x + w.x) / 2.7, (q.y + w.y) / 2.7, q.z / 13)))) * 2.4; c = 1 - abs(N(q / 1.9 + w * .1)) * 2.2; return smooth01(a), smooth01(b), smooth01(c)
+_ribcage = []
+def cave_wall(at, way):
+    """Where a line from inside the cave meets its skin."""
+    if not _ribcage:
+        from mathutils.bvhtree import BVHTree
+        n, m = 200, 50; _ribcage.append(BVHTree.FromPolygons([cave_skin(i / n, j / m)[0] for j in range(m + 1) for i in range(n)], [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(m) for i in range(n)]))
+    return _ribcage[0].ray_cast(V(at), V(way).normalized())[0]
+def smooth01(t): t = max(0., min(1., t)); return t * t * (3 - 2 * t)
+@piece
+def Cave_Shell(p):
+    """Walls and roof of the cave: one skin of swollen flesh, 300 m long, seen from inside."""
+    n, m, W, H = 760, 190, 52, 10; g = {}
+    for j in range(m + 1):
+        for i in range(n):
+            u, h = i / n, (j / m) ** .92; q, big, small = cave_skin(u, h); a, b, c = cave_sinew(q); k = 1 - smooth01((h - .93) / .07); a, b, c = a * k, b * k, c * k
+            g[i, j] = q + (V((CAVE["at"][0], CAVE["at"][1], 22)) - q).normalized() * (3.2 * a + 1.1 * b * (.4 + .6 * a) + .3 * c), .10 + 1.15 * smooth01(big * 1.5) * (.40 + .60 * smooth01(small * 1.7)) * (.16 + .84 * a) * (.45 + .55 * b)
+    top = sum((g[i, m][0] for i in range(n)), V()) / n
+    for j in range(m):
+        for i in range(n):
+            k = [(i, j), ((i + 1) % n, j), ((i + 1) % n, j + 1), (i, j + 1)]; uv = [((i + a) / n * W, (j + b) / m * H) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))]; pts = [g[q][0] if q[1] < m else top for q in k]; sh = [g[q][1] for q in k]
+            if j == m - 1: pts, uv, sh = pts[:3], uv[:3], sh[:3]
+            t = (pts[1] - pts[0]).cross(pts[2] - pts[0]); c = sum(pts, V()) / len(pts)
+            if t.dot(V((CAVE["at"][0], CAVE["at"][1], 22)) - c) < 0: pts, uv, sh = pts[::-1], uv[::-1], sh[::-1]
+            p._add(pts, "CaveFlesh", sh, True, uv)
+@piece
+def Cave_Floor(p):
+    """The ground outside the streets, running up into the walls. Left open where the pit and the river go down."""
+    s = 3.; (cx, cy) = CAVE["at"]; rects = ((-91, -9, -18, 14), (-9, 46, -20, 20), (46, 141, -29, 38)); holes = ((-92, -58, -19, 15), (55, 65, -30, 34)); g = {}
+    for i in range(-56, 57):
+        for j in range(-34, 35):
+            x, y = cx + i * s, cy + j * s; far = min(math.hypot(max(a - x, 0, x - b), max(c - y, 0, y - d)) for a, b, c, d in rects); k = smooth01(far / 26); big, small = cave_noise(x, y, 0, 17.), cave_noise(x, y, 5, 6.)
+            g[i, j] = V((x, y, -.45 + k * (4.5 * smooth01(big) + 1.4 * smooth01(small)) + 5 * smooth01(far / 60))), .2 + .42 * smooth01(big * 1.6) * (.5 + .5 * smooth01(small * 1.7))
+    for i in range(-56, 56):
+        for j in range(-34, 34):
+            x, y = cx + i * s, cy + j * s
+            if any(x < b and x + s > a and y < d and y + s > c for a, b, c, d in holes) or abs(x + s / 2 - cx) > 152 or ((x - cx) / 158) ** 4 + ((y - cy) / 94) ** 4 > 1: continue
+            k = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]; p._add([g[q][0] for q in k], "CaveFlesh", [g[q][1] for q in k], True, [(g[q][0].x / 9, g[q][0].y / 9) for q in k])
+def curve(pts, step):
+    """A smooth line through these points."""
+    pts = [V(q) for q in pts]; e = [pts[0] * 2 - pts[1]] + pts + [pts[-1] * 2 - pts[-2]]; out = []
+    for a, b, c, d in zip(e, e[1:], e[2:], e[3:]):
+        k = max(1, int((c - b).length / step)); out += [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for t in (i / k for i in range(k))]
+    return out + [pts[-1]]
+def cord(p, pts, r, mat="CaveVein", n=14, lump=.25, step=.8):
+    """A thick living rope through these points, swollen here and there."""
+    out = curve(pts, step); ph = p.rnd.uniform(0, 90); r = r if isinstance(r, (list, tuple)) else [r] * len(pts); m = len(out) - 1
+    def wide(t): t *= len(r) - 1; i = min(int(t), len(r) - 2); return r[i] + (r[i + 1] - r[i]) * smooth01(t - i)
+    p.tube(out, [max(.03, wide(i / m) * (1 + lump * 2 * mathutils.noise.noise(V((i * step / 2.6, ph, 0))))) for i in range(m + 1)], mat, n)
+@piece
+def Cave_Ribs(p):
+    """Old ribs, sunk to different depths in the flesh. No two match, and none reaches all the way over."""
+    N, r = mathutils.noise.noise, p.rnd; mid = V((CAVE["at"][0], CAVE["at"][1], 14))
+    for k, x in enumerate((-101, -77, -58, -30, -9, 21, 44, 73, 92, 121, 143)):
+        lean = r.uniform(-.16, .16)
+        for side in (-1, 1):
+            end = r.uniform(.50, .93) * pi / 2; line = []; ph = r.uniform(0, 90); big = r.uniform(.75, 1.25)
+            for i in range(61):
+                a = -.12 + (end + .12) * i / 60; o = V((x + (mid.x - x) * .10, mid.y, mid.z)); way = V((lean * a * side + .10 * N(V((a * 1.6, ph, 1))), side * cos(a), sin(a))); q = cave_wall(o, way)
+                if q: line.append((q, -way.normalized()))
+            if len(line) < 20: continue
+            P_ = [q for q, _ in line]
+            for _ in range(5): P_ = [P_[0]] + [(a + b * 2 + c) / 4 for a, b, c in zip(P_, P_[1:], P_[2:])] + [P_[-1]]
+            pts, rad = [], []; m = len(P_) - 1
+            for i, q in enumerate(P_):
+                t = i / m; w = big * (2.2 * (1 - t) ** .7 + .35) * (1 + .22 * N(V((t * 7, ph, 5)))); pts.append(q + line[i][1] * w * (.55 + 1.5 * N(V((t * 3.4, ph, 9))) - .9 * t ** 4)); rad.append(w)
+            fine = curve(pts, .8); mm = len(fine) - 1; ring = []; n = 22; run = 0
+            for i, q in enumerate(fine):
+                f = i / mm * m; j = min(int(f), m - 1); w = rad[j] + (rad[j + 1] - rad[j]) * (f - j); t = (fine[min(i + 1, mm)] - fine[max(i - 1, 0)]).normalized(); inn = line[j][1]; inn = (inn - t * inn.dot(t)).normalized(); u = t.cross(inn); run += (q - fine[i - 1]).length if i else 0
+                if i == mm: w *= .15
+                ring.append(([q + (u * cos(2 * pi * c / n) * 1.25 + inn * sin(2 * pi * c / n) * .8) * w * (1 + .16 * N(V((run / 2.2, c / n * 4 if c < n / 2 else (n - c) / n * 4, ph))) - .22 * max(0, sin(2 * pi * c / n)) ** 14) for c in range(n)], run))
+            for i, ((A, ra), (B, rb)) in enumerate(zip(ring, ring[1:])):
+                for c in range(n): d = (c + 1) % n; p.face([A[c], B[c], B[d], A[d]], "CaveBone", .8 + .2 * N(V((ra / 5, ph, 2))), True, [(c / n * 2, ra / 5), (c / n * 2, rb / 5), ((c + 1) / n * 2, rb / 5), ((c + 1) / n * 2, ra / 5)], out=(fine[i] + fine[i + 1]) / 2)
+def tendrils(p, count, low, high, longest):
+    r = p.rnd
+    for i in range(count):
+        a = cave_skin(r.random(), r.uniform(low, high))[0]; floor = 58 if 74 < a.x < 146 and abs(a.y - 5) < 30 else 38; L = min(r.uniform(5, longest), a.z - floor)
+        if L < 3: continue
+        for k in range(r.choice((1, 1, 2, 3))):
+            o = V((r.uniform(-1.6, 1.6), r.uniform(-1.6, 1.6), 0)); w = r.uniform(.5, 1.5); l = L * r.uniform(.5, 1); cord(p, [a + V((0, 0, 3)) + o] + [a + o * (1 + j * .2) + V((r.uniform(-.7, .7), r.uniform(-.7, .7), -l * j / 5)) for j in range(1, 6)], [w * 2.2, w * .7, w * .35, w * .22, w * .4, .05], n=10)
+@piece
+def Cave_Veins(p):
+    """Ropes of growth over the walls, and tendrils hanging from the roof. Fused into one mass."""
+    r = p.rnd
+    for i in range(44):
+        u, h, q, d, w = r.random(), r.uniform(0, .08), [], r.uniform(-.007, .007), r.uniform(.9, 2.1)
+        for k in range(r.randint(9, 17)): q.append(cave_skin(u, min(.97, h))[0]); u += d + r.uniform(-.006, .006); h += r.uniform(.03, .07)
+        cord(p, q, [w, w * .7, w * .5, .2], n=12, lump=.35)
+        for k in range(3): j = r.randrange(1, len(q) - 4); uu = r.uniform(-9, 9); cord(p, [q[j], q[j].lerp(q[j + 2], .5) + V((uu * .5, uu * .4, 0)), q[j + 2] + V((uu, uu * .7, 1)), q[j + 3] + V((uu * 1.4, uu, 2))], [w * .5, w * .32, .1], n=10)
+    tendrils(p, 90, .42, .97, 24)
+@piece
+def Cave_Trunks(p):
+    """Great fused columns from the floor to the roof, out behind the houses."""
+    r = p.rnd
+    for x, y in ((-6, 36), (22, 44), (40, -38), (6, -47), (-36, 40), (-54, -46), (-108, -10), (-22, -33), (60, 60), (101, 59), (70, -50), (113, -49), (160, 14), (131, 55), (-86, 42), (-88, -44)):
+        lean = V((r.uniform(-9, 9), r.uniform(-6, 6), 0)); at = V((x, y, 0)); top = (cave_wall(at + lean + V((0, 0, 20)), (0, 0, 1)) or V((0, 0, 66))).z + 1; fat = r.uniform(.75, 1.25); ph = r.uniform(0, 6)
+        for k in range(6):
+            q, w = [], []
+            for i in range(9): t = i / 8; a = ph + k * pi / 3 + t * 2.6; out = (3.6 * (1 - t) ** 3 + 1.0 + 5.5 * max(0, t - .55) ** 1.6 * 3) * fat * r.uniform(.8, 1.2); q.append(at + lean * smooth01(t) + V((cos(a) * out, sin(a) * out, -2 + (top + 2) * t))); w.append(fat * (1.5 * (1 - t) ** 2 + .62 + 1.7 * max(0, t - .5) ** 2 * 4) * r.uniform(.8, 1.2))
+            cord(p, q, w, n=12)
+            if k % 2: a = ph + k; cord(p, [q[1], at + V((cos(a) * 7, sin(a) * 7, 2.2)) * fat, at + V((cos(a) * 12, sin(a) * 12, -1.5)) * fat], [fat, .6, .3], n=10)
+def sac(p, c, r, long=1.35):
+    """One veined, half-clear sac: brightest in the belly, dark where it grows out of the wall."""
+    N = mathutils.noise.noise; n, m = 28, 20; ph = p.rnd.uniform(0, 90); g = {}
+    for j in range(m + 1):
+        b = pi * j / m; z = cos(b)
+        for i in range(n + 1): a = 2 * pi * (i % n) / n; d = V((cos(a) * sin(b), sin(a) * sin(b), z)); w = r * (1 + .30 * N(d * 1.2 + V((ph, 0, 0))) + .07 * N(d * 4 + V((0, ph, 0)))) * (1 - .30 * smooth01(z)); g[i, j] = c + V((d.x * w, d.y * w, d.z * w * long)), .16 + .84 * smooth01(.62 - z * .62) * (.75 + .5 * N(d * 2 + V((0, 0, ph)))), (i / n * 2, j / m)
+    for j in range(m):
+        for i in range(n): k = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; k = k[:3] if j == 0 else k; k = [k[0], k[1], k[3]] if j == m - 1 else k; p.face([g[q][0] for q in k], "CaveSac", [g[q][1] for q in k], True, [g[q][2] for q in k], out=c)
+def sac_places():
+    r = random.Random(77)
+    for u, h in CAVE_SACS:
+        for k in range(r.randint(7, 13)): s = r.choice((.5, .7, .9, 1.3, 1.9, 2.5)) * r.uniform(.85, 1.15); q = cave_skin(u + r.gauss(0, .009), h + r.gauss(0, .035))[0]; yield q + (V((*CAVE["at"], 22)) - q).normalized() * (1.6 + s * .35), s
+@piece
+def Cave_Sacs(p):
+    """Clutches of glowing sacs in the folds of the walls."""
+    for q, s in sac_places(): sac(p, q, s)
+@piece
+def Cave_Webs(p):
+    """What holds the sacs: roots spread over the wall round each one, gripping its top."""
+    r = p.rnd
+    for q, s in sac_places():
+        for k in range(4 if s > .8 else 2): a = r.uniform(0, 2 * pi); m = (V((*CAVE["at"], 22)) - q).normalized(); u = m.cross(V((0, 0, 1))).normalized(); w = m.cross(u); d = u * cos(a) + w * sin(a); cord(p, [q + m * s * .5 + d * s * .55 + V((0, 0, s * .9)), q + d * s * 1.15 + V((0, 0, s * .5)), q + d * s * 2.2 - m * 1.2, q + d * s * 3.4 - m * 2.6], [s * .12, s * .2, s * .3, s * .2], n=8, step=.4)
+CAVE_SACS = [(.03, .16), (.10, .34), (.17, .20), (.24, .42), (.31, .22), (.38, .36), (.45, .18), (.52, .30), (.60, .22), (.67, .40), (.74, .20), (.81, .36), (.88, .22), (.95, .40)]
+@piece
+def Cave_Shaft(p):
+    """The lift's brick shaft, from the roof of the pit hall up to the top of the cave, with growth climbing it. Origin on the lift's line at z = 0."""
+    for i in range(4): M = Matrix.Rotation(i * pi / 2, 3, "Z"); p.face([M @ V(q) for q in ((-2.2, -2.2, 28), (2.2, -2.2, 28), (2.2, -2.2, 78), (-2.2, -2.2, 78))], "Brick", .7, out=(0, 0, 50), both=False); [p.box(M @ V((0, -2.2, z)), (4.9, .4, .5) if i % 2 == 0 else (.4, 4.9, .5), "Iron", bev=.03) for z in range(33, 74, 8)]
+    for i in range(7): a = i * .9; cord(p, [(cos(a + k * .55) * (2.7 + (k > 6) * (k - 6) * 1.6), sin(a + k * .55) * (2.7 + (k > 6) * (k - 6) * 1.6), 76 - (9 - k) * r_) for k in range(10) for r_ in (4.6 + (i % 3) * .3,)][::-1], [.95, .25], n=8)
 for _n in ("Shopfront_Dark", "Shopdoor", "Shopdoor_Boarded", "Door_Boarded", "Door_Recessed", "Wall_ArchSmashed", "Wall_ArchBoarded", "Shopfront", "Shopdoor_Open", "Shopfront_Boarded", "Wall_ArchWindow", "Wall_ArchDark", "Wall_SashDark", "Wall_SashSmashed", "Wall_SashBoarded", "Wall_SashLit", "Door_Open"): K[_n + "_Clear"] = K[_n]
-MELT = {"Growth_Facade": (.07, .5), "Growth_Root": (.06, .5), "Growth_Span": (.055, .5), "Growth_Shaft": (.07, .5), "Growth_Minster": (.10, .45), "Statue_Delver": (.035, .35)}
+MELT = {"Growth_Facade": (.07, .5), "Growth_Root": (.06, .5), "Growth_Span": (.055, .5), "Growth_Shaft": (.07, .5), "Growth_Minster": (.10, .45), "Cave_Veins": (.38, .33, 3.2), "Cave_Trunks": (.42, .4, 3.2), "Statue_Delver": (.035, .35)}
 BOTH = {"Warehouse": "Brick", "Warehouse_Shut": "Brick", "Depot_Bay": "Ashlar", "Depot_Centre": "Ashlar", "Minster_Bay": "GreatStone", "Minster_BayBroken": "GreatStone", "Minster_Front": "GreatStone", "Minster_Tower": "GreatStone", "Minster_TowerB": "GreatStone", "Boiler": "Iron"}
 def lined(p, n):
     """Big hollow pieces you can get inside or behind: every face of their main stuff gets a back."""
@@ -1591,7 +1733,7 @@ def lined(p, n):
             if d.length > 1e-9: d = d.normalized() * -.004; u, c = p.uv[i], p.c[i]; p._add([a + d for a in q][::-1], p.m[i], c[::-1] if isinstance(c, list) else c, p.sm[i], u[::-1] if u else u)
 _cache = {}
 def get(n):
-    if n not in _cache: p = P(n); K[n](p); lined(p, n); me = p.mesh(); _cache[n] = melt(me, *MELT[n], "Gunmetal" if n.startswith("Statue") else "Growth") if n in MELT else me
+    if n not in _cache: p = P(n); K[n](p); lined(p, n); me = p.mesh(); _cache[n] = melt(me, *MELT[n], mat="Gunmetal" if n.startswith("Statue") else "CaveVein" if n.startswith("Cave") else "Growth") if n in MELT else me
     return _cache[n]
 
 # ---------------------------------------------------------------- assemble, export, render
@@ -1631,7 +1773,7 @@ def grade(exr, out, cam, lights, fog=True, exposure=1.):
         yy = np.linspace(1, 0, H, dtype=np.float32)[:, None]; T = np.exp(-z / 95 * (.65 + .8 * n)); c = c * T[..., None] + np.array(HAZE, np.float32) * (1 - T[..., None]) * (.6 + 1.1 * n[..., None])
         M = cam.matrix_world.inverted(); sx = .5 * Wd / math.tan(cam.data.angle_x / 2); X, Y = np.meshgrid(np.arange(Wd) - Wd / 2, np.arange(H) - H / 2)
         for (x, y, zz, col, w, r, kind) in lights:
-            if kind in ("Ambient", "Moon"): continue
+            if kind in ("Ambient", "Moon", "Cave"): continue
             q = M @ V((x, y, zz)); d = -q.z
             if d < 1.2: continue
             u, v = q.x / d * sx, -q.y / d * sx; rr = np.sqrt((X - u) ** 2 + (Y - v) ** 2) * d / sx; vis = np.clip((z - d) / 2.5 + 1, 0, 1); a = w ** .72 * .00062 * np.exp(-d / 75) * (.55 + .9 * n) / (.10 + rr ** 1.55); a = np.minimum(a, .45) * vis * (.35 if kind == "Window" else 1); c += a[..., None] * np.array(col, np.float32)

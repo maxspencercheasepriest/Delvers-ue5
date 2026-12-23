@@ -24,7 +24,8 @@ tools = unreal.AssetToolsHelpers.get_asset_tools()
 #            metallic, glow
 TEXTURED = {"Brick": (0, 0), "Stone": (0, 0), "Ashlar": (0, 0), "MossStone": (0, 0), "GreatStone": (0, 0), "Slate": (0, 0), "Planks": (0, 0), "Panel": (0, 0), "Plate": (.6, 0), "Corrugated": (.6, 0), "Cobble": (0, 0), "Flesh": (0, 0), "Growth": (0, 0), "Earth": (0, 0),
             "BoneWeb": (0, 0), "BrickFlesh": (0, 0), "IchorRock": (0, 0), "IchorFluid": (0, 0), "Iron": (.35, 0), "Cloth": (0, 0), "Window": (0, 4), "Glass": (0, 0),
-            "Canvas": (0, 0), "Sky": (0, .3), "Blued": (.9, 0), "Bright": (.95, 0), "OldBrass": (.9, 0), "GunWood": (0, 0), "RifleArt": (.35, 0), "Vial": (0, 1.5), "Walnut": (0, 0), "Gunmetal": (.85, 0), "Brass": (.85, 0), "Leather": (0, 0), "Wool": (0, 0), "Skin": (0, 0), "TurretArt": (.35, 0), "HarmonicaArt": (.35, 0), "Strap": (.15, 0)}
+            "Canvas": (0, 0), "Sky": (0, .3), "Blued": (.9, 0), "Bright": (.95, 0), "OldBrass": (.9, 0), "GunWood": (0, 0), "RifleArt": (.35, 0), "Vial": (0, 1.5), "Walnut": (0, 0), "Gunmetal": (.85, 0), "Brass": (.85, 0), "Leather": (0, 0), "Wool": (0, 0), "Skin": (0, 0), "TurretArt": (.35, 0), "HarmonicaArt": (.35, 0), "Strap": (.15, 0), "CaveFlesh": (0, .12), "CaveBone": (0, .10), "CaveVein": (0, .5), "CaveSac": (0, 1.6)}
+BORROWS = {"CaveVein": "Growth"}  # uses pictures something else already has
 ACROSS = {"GreatStone": 1 / 1200., "Ashlar": 1 / 800., "MossStone": 1 / 800.}  # one over how wide each big wall picture is, in cm
 FLAT = {"Lamp": ((1, .36, .085), .5, 0, 6), "Gilt": ((.50, .33, .12), .38, 1, 0), "Water": ((.006, .007, .007), .035, 0, 0), "Paper": ((.20, .165, .11), .85, 0, 0), "Dark": ((.004, .004, .005), .9, 0, 0)}
 
@@ -632,7 +633,7 @@ def instances(m, f, g):
     for n, (metal, glow) in TEXTURED.items():
         i = make("MI_" + n, m, {"Metallic": metal, "Glow": glow, "Across": ACROSS.get(n, 0.)})
         for k in "BNR":
-            MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Textures/T_{n}_{k}"))
+            MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Textures/T_{BORROWS.get(n, n)}_{k}"))
         EAL.save_loaded_asset(i)
     for n, (tint, rough, metal, glow) in FLAT.items():
         EAL.save_loaded_asset(make("MI_" + n, f, {"Roughness": rough, "Metallic": metal, "Glow": glow}, tint))
@@ -761,6 +762,8 @@ def level(layout, MAP, start, facing, daylight):
             c.set_static_mesh(EAL.load_asset("/Engine/BasicShapes/Cube"))
             c.set_editor_property("visible", False)
             c.set_editor_property("cast_shadow", False)
+            own_collision(c)  # it stops you, but shots fly on to whatever you can see behind it
+            c.set_collision_response_to_channel(unreal.CollisionChannel.ECC_VISIBILITY, unreal.CollisionResponseType.ECR_IGNORE)
             a.set_actor_scale3d(unreal.Vector(float(q[5]), float(q[6]), float(q[7])))
         elif q[0] == "mesh":
             a = spawn(unreal.StaticMeshActor, at, unreal.Rotator(yaw=float(q[5])), q[1], "Kit/" + q[1].split("_")[0])
@@ -784,6 +787,8 @@ def level(layout, MAP, start, facing, daylight):
                 if q[1] == "Sky_Dome":
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
+                if q[1].startswith("Cave_"):  # far too big to be worth a shadow; bullets still hit it
+                    c.set_editor_property("cast_shadow", False)
                 if q[1].startswith(UNDERFOOT):
                     own_collision(c)
                     c.set_collision_response_to_channel(unreal.CollisionChannel.ECC_PAWN, unreal.CollisionResponseType.ECR_IGNORE)
@@ -797,11 +802,11 @@ def level(layout, MAP, start, facing, daylight):
             c.set_editor_property("light_color", unreal.Color(r=srgb(q[5]), g=srgb(q[6]), b=srgb(q[7]), a=255))
             c.set_editor_property("source_radius", float(q[9]))
             c.set_editor_property("attenuation_radius", 100 * max(6, min(90, (w * 12) ** .5)))
-            c.set_editor_property("cast_shadows", q[1] != "Ambient" and w >= 60)
-            if q[1] != "Ambient" and w < 1000:  # far-off lamps fade out, to keep the frame rate up
+            c.set_editor_property("cast_shadows", q[1] not in ("Ambient", "Cave") and w >= 60)
+            if q[1] not in ("Ambient", "Cave") and w < 1000:  # far-off lamps fade out, to keep the frame rate up
                 c.set_editor_property("max_draw_distance", 7000. if w >= 60 else 4000.)
                 c.set_editor_property("max_distance_fade_range", 1200.)
-            if q[1] == "Ambient":  # stands in for bounced light, so it must not light the fog or leave highlights
+            if q[1] in ("Ambient", "Cave"):  # stands in for bounced light, so it must not light the fog or leave highlights
                 c.set_editor_property("intensity", w * .29 * .45)
                 c.set_editor_property("volumetric_scattering_intensity", 0.)
                 c.set_editor_property("source_radius", 600.)
@@ -810,6 +815,8 @@ def level(layout, MAP, start, facing, daylight):
     for k, v in dict(fog_density=.02, fog_height_falloff=.12, fog_inscattering_luminance=unreal.LinearColor(.0012, .0015, .0022, 1), directional_inscattering_luminance=unreal.LinearColor(0, 0, 0, 1),
                      sky_atmosphere_ambient_contribution_color_scale=unreal.LinearColor(0, 0, 0, 1), enable_volumetric_fog=True, volumetric_fog_extinction_scale=.6, volumetric_fog_scattering_distribution=.35).items():
         fog.set_editor_property(k, v)
+    if not daylight:  # the cave's air is thick and faintly red, so the far walls sink into it
+        fog.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(.0045, .0022, .0018, 1))
     def dusk():  # overcast dusk: grey haze, soft light from the painted sky, a weak low sun behind the cloud
         fog.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(.030, .034, .040, 1))
         fog.set_editor_property("fog_max_opacity", .75)

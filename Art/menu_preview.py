@@ -9,7 +9,7 @@ def dummy():
     t([(0, 0, 1.44), (0, 0, 1.56)], [.055, .05]); t([(0, .005, 1.53), (0, .0, 1.58), (0, -.01, 1.68), (0, 0, 1.77), (0, .01, 1.82)], [.045, .072, .088, .075, .03])
     t([(0, 0, .90), (0, 0, .98), (0, 0, 1.12), (0, -.01, 1.30), (0, 0, 1.43), (0, 0, 1.49)], [.135, .155, .128, .165, .150, .06])
     for s in (-1, 1): t([(s * .15, 0, 1.44), (s * .215, .0, 1.40), (s * .25, .02, 1.14), (s * .27, -.04, .90), (s * .275, -.07, .80)], [.07, .062, .044, .034, .045]); t([(s * .09, 0, .93), (s * .105, -.01, .55), (s * .11, .015, .12), (s * .11, .0, .06)], [.092, .066, .045, .05]); t([(s * .11, .05, .045), (s * .12, -.16, .035)], [.05, .04])
-    m = kit.melt(p.mesh(), .012, .5, G); return m
+    m = kit.melt(p.mesh(), .012, .5, mat=G); return m
 def main(out, wanted):
     LR = kit.district("surface"); sc = kit.scene(); w = kit.opt("--w", 1600); kit.setup(sc, w, w * 9 // 16, kit.opt("--spp", 40)); [kit.place(*q, sc.collection) for q in LR.P]
     bg = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND"); bg.inputs[0].default_value = (*LR.SKY, 1); kit.HAZE = LR.FOG

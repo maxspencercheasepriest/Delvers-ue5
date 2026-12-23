@@ -20,7 +20,7 @@ def textures():
 
 def fuse(p, mat, vox, keep):
     """Join the tubes into one skin, with a texture mapping sized for something this close."""
-    me = kit.melt(p.mesh(), vox, keep, mat); s = kit.MATS[mat][0]; uv = me.uv_layers.active.data
+    me = kit.melt(p.mesh(), vox, keep, mat=mat); s = kit.MATS[mat][0]; uv = me.uv_layers.active.data
     for l in uv: l.uv = (l.uv[0] * 1.6 / s, l.uv[1] * 1.6 / s)
     for c in me.color_attributes["Col"].data: c.color = (1, 1, 1, 1)
     return me

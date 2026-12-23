@@ -1,0 +1,60 @@
+"""The cave's own surfaces: wet flesh, old bone and glowing sac. Every picture repeats without a seam.
+  python3 Art/cave_textures.py        writes T_CaveFlesh, T_CaveBone and T_CaveSac (colour, bumps, roughness) into Art/Textures"""
+import os, sys
+import cv2, numpy as np
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Textures")
+f32 = np.float32
+
+
+class Maker:
+    def __init__(s, n, seed):
+        s.n, s.r = n, np.random.default_rng(seed); s.y, s.x = np.mgrid[0:n, 0:n].astype(f32)
+    def noise(s, cells, fall=1.9, sx=1., sy=1.):
+        """Smooth repeating noise, 0 to 1. cells: how many swellings across. sx, sy: more than 1 draws it out that way."""
+        n = s.n; fy, fx = np.fft.fftfreq(n)[:, None] * n * sy, np.fft.rfftfreq(n)[None] * n * sx; k = np.hypot(fx, fy); a = np.where(k < cells * .5, 0, (np.maximum(k, 1e-6) / cells) ** -(fall + 1)) * (k > 0)
+        q = np.fft.irfft2(np.fft.rfft2(s.r.standard_normal((n, n))) * a, s=(n, n)).astype(f32); q /= q.std() * 5; return np.clip(q + .5, 0, 1)
+    def ridge(s, cells, thin, **k):
+        """Raised branching lines."""
+        return np.clip(1 - np.abs(s.noise(cells, **k) - .5) * thin, 0, 1)
+    def warp(s, img, by, cells=4):
+        a, b = s.noise(cells, 2.2) - .5, s.noise(cells, 2.2) - .5; return cv2.remap(img, (s.x + a * by * s.n) % s.n, (s.y + b * by * s.n) % s.n, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    def dots(s, count):
+        """Distance to the nearest of some scattered points, 0 at a point, about 1 half way to the next."""
+        n, p = s.n, s.n // 4; m = np.full((n, n), 255, np.uint8); m[s.r.integers(0, n, count), s.r.integers(0, n, count)] = 0; d = cv2.distanceTransform(np.pad(m, p, mode="wrap"), cv2.DIST_L2, 5)[p:-p, p:-p]; return np.clip(d / (n / count ** .5) * 1.4, 0, 1)
+    def soft(s, img, r): p = int(r * 4) + 2; return cv2.GaussianBlur(np.pad(img, p, mode="wrap"), (0, 0), r)[p:-p, p:-p]
+def ease(a, b, t): t = np.clip((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def mix(a, b, t): t = t[..., None]; return np.asarray(a, f32) * (1 - t) + np.asarray(b, f32) * t
+
+
+def save(name, colour, height, rough, bump):
+    """colour is linear light, 0 to 1."""
+    gx, gy = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * bump, (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * bump; nz = 1 / np.sqrt(gx * gx + gy * gy + 1)
+    N = np.dstack([-gx * nz, -gy * nz, nz]) * .5 + .5; c = np.clip(colour, 0, 1); c = np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055)
+    b8 = lambda q: (np.clip(q, 0, 1) * 255 + .5).astype(np.uint8)
+    for k, q in (("B", c[..., ::-1]), ("N", N[..., ::-1]), ("R", rough)): cv2.imwrite(f"{OUT}/T_{name}_{k}.png", b8(q))
+
+
+def flesh():
+    m = Maker(2048, 11); n = m.n / 2048
+    folds = m.warp(m.ridge(7, 3.2, fall=1.6), .06); fine = m.warp(m.ridge(26, 2.8, fall=1.5), .02); fibre = m.warp(m.noise(60, 1.2, sx=6), .09); lump = m.noise(5, 1.7)
+    vein = m.warp(m.ridge(5, 16, fall=2.4), .05, 7); small = m.warp(m.ridge(13, 15, fall=2.4), .03, 11); vein, small = ease(.35, 1, vein), ease(.4, 1, small) * ease(.35, .65, m.noise(4))
+    pores = m.dots(5200); pits = 1 - ease(.05, .34, pores); pits *= .6 * ease(.55, .8, m.noise(6)); fat = ease(.58, .76, m.noise(6, 1.4)) * ease(.2, .7, m.dots(2600))
+    h = .55 * lump + .85 * folds ** 1.6 + .14 * fine + .07 * fibre + .20 * vein + .09 * small + .10 * fat - .12 * pits; deep = ease(-.10, .16, h - m.soft(h, 26 * n))
+    c = mix((.15, .016, .017), (.40, .050, .040), deep * (.45 + .55 * fibre)); c = mix(c, (.52, .15, .105), ease(.7, 1, folds) * .22 * fine); c = mix(c, (.34, .13, .065), fat * .38); c = mix(c, (.085, .010, .030), vein * .75); c = mix(c, (.16, .012, .022), small * .7); c = mix(c, (.03, .003, .004), pits * .8)
+    c *= (.72 + .56 * m.noise(3, 1.8))[..., None]
+    wet = m.noise(8, 1.5); save("CaveFlesh", c, m.soft(h, .8), .34 + .28 * wet + .14 * (1 - deep) + .10 * fat + .06 * fibre, 17)
+
+
+def bone():
+    m = Maker(1024, 23); grain = m.warp(m.noise(70, 1.1, sx=1, sy=9), .02); lump = m.noise(6, 1.7); crack = ease(.55, 1, m.warp(m.ridge(6, 26, fall=2.2, sy=2.5), .05, 9)); p = m.warp(m.dots(700), .02, 20); pits = .55 * (1 - ease(.04, .34, p)) * ease(.52, .75, m.noise(4))
+    stain = ease(.42, .72, m.warp(m.noise(4, 1.6), .08)); h = .6 * lump + .16 * grain - .30 * crack - .34 * pits
+    c = mix((.42, .33, .215), (.27, .175, .095), grain); c = mix(c, (.17, .045, .025), stain * .75); c = mix(c, (.035, .010, .008), np.maximum(crack, pits) * .85); save("CaveBone", c, m.soft(h, .7), .34 + .26 * grain + .12 * stain, 22)
+
+
+def sac():
+    m = Maker(1024, 37); vein = ease(.35, 1, m.warp(m.ridge(4, 15, fall=2.4), .06, 6)); small = ease(.4, 1, m.warp(m.ridge(11, 13, fall=2.4), .04, 9)); cloud = m.warp(m.noise(4, 1.6), .08); cell = m.dots(420)
+    c = mix((.55, .065, .010), (1., .36, .055), ease(.3, .75, cloud)); c = mix(c, (1., .52, .14), (1 - ease(.1, .5, cell)) * .5); c = mix(c, (.13, .008, .004), np.maximum(vein * .92, small * .6)); save("CaveSac", c, m.soft(.3 * cloud + .3 * vein + .12 * small, .8), .16 + .14 * cloud + .1 * vein, 20)
+
+
+if __name__ == "__main__":
+    flesh(); bone(); sac()
