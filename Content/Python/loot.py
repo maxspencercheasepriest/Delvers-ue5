@@ -4,7 +4,7 @@ import random
 
 import districts
 
-HOMES, PUB, SHOPS, WORKS, PIT, CATHEDRAL, GRAVEYARD, CANAL, TUNNELS, STATION, EXCHANGE, VAULT, TERRACES, INFIRMARY = (1 << i for i in range(14))
+HOMES, PUB, SHOPS, WORKS, PIT, CATHEDRAL, GRAVEYARD, CANAL, TUNNELS, STATION, EXCHANGE, VAULT, TERRACES, INFIRMARY, GARDENS = (1 << i for i in range(15))
 #        name                      worth (shillings), room in the pack, rattle (metres on every step), where
 LOOT = [("Tin of beef",             4,  .5,  .4, HOMES | PUB | SHOPS), ("Bottle of brandy",       12,  .5,  .9, HOMES | PUB), ("Tin of tea",               9, .25,  .2, HOMES | SHOPS),
         ("Sack of flour",           7,  2.,  0., SHOPS | PUB), ("Jar of honey",           10,  .5,  .5, HOMES | SHOPS), ("Bag of salt",              6,  1.,  0., HOMES | PUB | SHOPS),
@@ -24,6 +24,8 @@ LOOT = [l[:4] + (l[4] | (EXCHANGE if l[4] & (HOMES | PUB | SHOPS) and l[1] >= 9 
 LOOT = [l[:4] + (l[4] | (TERRACES if l[4] & (HOMES | PUB) and (l[1] <= 14 or l[0] in ("Wedding ring", "Mourning brooch")) else 0),) for l in LOOT]   # nobody in the Terraces had anything worth much, and not much of that
 WARDS = ("Bottle of laudanum", "Clean bandage", "Surgeon's case", "Bottle of brandy", "Pocket watch", "Wedding ring", "Family photograph", "Bundle of letters", "Flask of ichor", "Red-veined ichor", "Cutting of the growth")
 LOOT = [l[:4] + (l[4] | (INFIRMARY if l[0] in WARDS else 0),) for l in LOOT]   # medicines, what the patients had by them, and what the doctors were studying
+BEDS = ("Flask of ichor", "Red-veined ichor", "Cutting of the growth", "Coil of good rope", "Lantern glass", "Jar of honey", "Bottle of brandy", "Silver spoon", "Child's toy", "Tin of tea", "Wedding ring", "Dead delver's tag")
+LOOT = [l[:4] + (l[4] | (GARDENS if l[0] in BEDS else 0),) for l in LOOT]   # what grows there, what it was dug with, and what people dropped on a Sunday
 NAMES = [l[0] for l in LOOT]
 WORTH, ROOM, RATTLE, WHERE = ([l[k] for l in LOOT] for k in (1, 2, 3, 4))
 BANDAGE = NAMES.index("Clean bandage")
@@ -48,11 +50,13 @@ SEARCH = {"Wardrobe": ("wardrobe", 2.4, 7., 3, None), "Suitcase_Open": ("suitcas
           "St_Trolley": ("luggage trolley", 2.4, 7., 3, None), "St_Luggage_A": ("luggage", 2.2, 6., 2, None), "St_Luggage_B": ("luggage", 2.2, 6., 2, None), "St_Luggage_C": ("luggage", 2.2, 6., 2, None),
           "In_Locker": ("bedside locker", 1.4, 4., 1, None), "In_Cabinet": ("medicine shelves", 2.2, 7., 3, None), "In_Trolley": ("instrument trolley", 1.8, 8., 2, None),
           "In_Specimens": ("specimen jars", 2.6, 9., 2, None), "In_Drawers": ("mortuary drawer", 3., 12., 2, None),
+          "Ga_Case": ("plant case", 2.8, 9., 3, None), "Ga_Cupboard": ("tool cupboard", 2., 8., 2, None), "Ga_Bench": ("potting bench", 1.6, 5., 2, None),
           "Ex_Desk": ("broker's desk", 2., 5., 2, None), "Ex_Boxes": ("deposit box", 3.2, 12., 3, None), "Ex_Bullion": ("gold rack", 4., 16., 2, None)}
 ALWAYS = {"gold rack": NAMES.index("Bar of gold")}                     # what is never empty, and what is in it
 #         what holds only some of what there is around it
 ONLY = {kind: [NAMES.index(n) for n in names] for kind, names in {"medicine shelves": ("Bottle of laudanum", "Clean bandage", "Surgeon's case"), "instrument trolley": ("Clean bandage", "Surgeon's case"),
-        "specimen jars": ("Flask of ichor", "Red-veined ichor", "Cutting of the growth"), "mortuary drawer": ("Wedding ring", "Pocket watch", "Dead delver's tag", "Family photograph")}.items()}
+        "specimen jars": ("Flask of ichor", "Red-veined ichor", "Cutting of the growth"), "plant case": ("Flask of ichor", "Red-veined ichor", "Cutting of the growth"),
+        "tool cupboard": ("Coil of good rope", "Lantern glass"), "potting bench": ("Coil of good rope", "Lantern glass", "Jar of honey", "Flask of ichor"), "mortuary drawer": ("Wedding ring", "Pocket watch", "Dead delver's tag", "Family photograph")}.items()}
 KINDS = sorted({s[0] for s in SEARCH.values()} | {"safe", "medicine cabinet", "steam pump", "body"})   # the last four are loose.py's
 LEFT = "things you left"                                               # what you put down is a place to search too
 
@@ -66,7 +70,7 @@ def place(x, y, z):
         d = districts.of(x, y, z)
         if d == "Exchange":
             return VAULT if math.hypot(x - STRONG[0], y - STRONG[1]) < STRONG[2] else EXCHANGE
-        return {"Lowgate": STATION, "Terraces": TERRACES, "Infirmary": INFIRMARY}.get(d, TUNNELS)
+        return {"Lowgate": STATION, "Terraces": TERRACES, "Infirmary": INFIRMARY, "Gardens": GARDENS}.get(d, TUNNELS)
     if 54. < x < 66. and -7. < z < 3.:                                 # (right down to the river bed)
         return CANAL
     if z < -3.:                                                        # the pit is open to the sky of The Works; anything else that deep is sewer or mine
@@ -110,7 +114,7 @@ def spots(layout, sound):
             if n is None or math.hypot(sound.at[n][0] - at[0], sound.at[n][1] - at[1]) > 2. or abs(sound.at[n][2] - at[2]) > 1.3:
                 continue
             part = place(*at)
-            here = Spot(kind, at, part if part in (TUNNELS, EXCHANGE, VAULT, TERRACES, INFIRMARY) else where or part, seconds, loud, [])
+            here = Spot(kind, at, part if part in (TUNNELS, EXCHANGE, VAULT, TERRACES, INFIRMARY, GARDENS) else where or part, seconds, loud, [])
             if all(math.dist(here.at, o.at) > .9 for o in out):       # a stack of crates is one thing to search
                 here.most = SEARCH[q[1]][3]
                 out.append(here)
@@ -124,7 +128,7 @@ def fill(places, taken, r):
     for (item, many, _, _), on in zip(REQUESTS, taken):
         if not on:
             continue
-        able = [s for s in places if s.where & WHERE[item] & ~(TUNNELS | STATION | EXCHANGE | TERRACES | INFIRMARY)]   # where the noticeboard says to look
+        able = [s for s in places if s.where & WHERE[item] & ~(TUNNELS | STATION | EXCHANGE | TERRACES | INFIRMARY | GARDENS)]   # where the noticeboard says to look
         short = many + 1 - sum(s.inside.count(item) for s in places)
         for s in r.sample(able, min(len(able), max(0, short))):
             s.inside.append(item)

@@ -37,7 +37,8 @@ STARTS = {0: (None, 12., 46., -14., 14.), 1: (None, -58., -14., -16., 16.), 2: (
           7: (L.STATION, 217., 262., -25., 60.), 8: (L.STATION, 256., 300., -25., 60.), 9: (L.TUNNELS, 66., 217., -60., 90.),
           10: (L.EXCHANGE, 331., 350., 87., 105.), 11: (L.EXCHANGE, 308., 329., 114., 136.), 12: (L.EXCHANGE, 288., 297., 145., 162.), 13: (L.EXCHANGE, 297., 306., 145., 162.),
           14: (L.TERRACES, -999., 999., -999., 999.), 15: (L.TERRACES, -999., 999., -999., 999.), 16: (L.TERRACES, -999., 999., -999., 999.), 17: (L.TERRACES, -999., 999., -999., 999.),
-          **{i: (L.INFIRMARY, -999., 999., -999., 999.) for i in (18, 19, 20, 21)}}   # the square, the arcade, and two on the trading floor
+          **{i: (L.INFIRMARY, -999., 999., -999., 999.) for i in (18, 19, 20, 21)}, **{i: (L.GARDENS, -999., 999., -999., 999.) for i in (22, 23, 24, 25)}}   # the square, the arcade, and two on the trading floor
+OPEN = 1.35                                                            # how much farther off they see you in the Gardens, where there is nothing between you
 SOUND = {}                                                             # the map of how sound travels, read once and kept until Unreal closes
 
 
@@ -165,6 +166,7 @@ class Loop:
             self.show(i)
         yield from self.loose.place(m)
         self.hunt = H.Hunt(m, self, self.r.randrange(1 << 30))
+        self.hunt.keen = lambda p: OPEN if L.place(*p) == L.GARDENS else 1.
         me, starts = self.feet(), {}
         for i, (part, x0, x1, y0, y1) in STARTS.items():
             if i not in self.bodies:

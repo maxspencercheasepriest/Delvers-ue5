@@ -204,6 +204,7 @@ class Hunt:
     """All of them, and you. world must have sees(a, b): is the line clear; and floor(x, y, z): height of the ground there, or None."""
     def __init__(self, sound, world, seed=0):
         self.map, self.world, self.r = sound, world, random.Random(seed)
+        self.keen = lambda p: 1.                                       # how far they see somewhere, against the usual
         self.jobs, self.all, self.shut, self.said, self.shaken = SM.Jobs(), [], set(), [], 0.
 
     def release(self, spots):
@@ -280,7 +281,7 @@ class Hunt:
         if prey.gone:
             return None
         d = far(h.at, prey.at)
-        reach = SM.seen_from(prey.light, prey.gait, prey.lantern)
+        reach = SM.seen_from(prey.light, prey.gait, prey.lantern) * self.keen(h.at)
         if h.mind.mood not in (STALK, RUSH) and d > 2.5:               # it hasn't noticed you yet, so which way it faces matters
             to = math.atan2(prey.at[1] - h.at[1], prey.at[0] - h.at[0])
             reach *= 1. if math.cos(to - h.yaw) > -.1 else .3
@@ -299,9 +300,12 @@ class Hunt:
         i = h.intent = h.mind.think(h.at, prey, h.heard, h.sees, h.stung, light, THINK)
         h.heard, h.stung = None, False
         if i.pick:
-            near = [n for n in (self.r.choice(self.map.main_list) for _ in range(40)) if far(self.map.at[n], h.at) < (7. if h.mind.mood == SEARCH else 25.)]
-            if near:
-                h.mind.clue = self.map.at[near[0]]
+            for _ in range(8):                                         # somewhere round about, however big the map is
+                a, d = self.r.uniform(-math.pi, math.pi), self.r.uniform(2., 7. if h.mind.mood == SEARCH else 25.)
+                n = self.map.nearest((h.at[0] + d * math.cos(a), h.at[1] + d * math.sin(a), h.at[2]), 1.5, main=True)
+                if n is not None:
+                    h.mind.clue = self.map.at[n]
+                    break
         if i.call:
             self.said.append(("roar" if h.boss else "call", h.at, h))
             if h.boss:
