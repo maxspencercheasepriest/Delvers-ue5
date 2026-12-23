@@ -283,7 +283,7 @@ class Loop:
             else:
                 if what == "roar":                                     # everything for a long way round comes to see
                     self.hunt.noise(at, 70., who)
-                    if not who.mind.angry:
+                    if not who.mind.angry and math.dist(at, p.at) < 60.:   # (you hear it from farther off, but not what it is)
                         self.say("The Verger is awake", 3.)
                 self.play_at("Hollow_" + {"tell": "wind"}.get(what, what).capitalize(), at, {"breath": .7, "wind": .9, "roar": 1.6, "crash": 1.4}.get(what, 1.), self.r.uniform(.9, 1.08) * (.62 if who.boss and what not in ("roar", "crash") else 1.))
         b = self.boss
