@@ -3,6 +3,7 @@ tagged KitBuilt. Runs by itself the first time the project opens (see init_unrea
 To run it by hand: Tools > Execute Python Script, and pick this file."""
 import hashlib
 import json
+import math
 import os
 import shutil
 import sys
@@ -10,6 +11,7 @@ import traceback
 import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bodies
 import guns
 import hud_layout as HL
 import menu_layout as ML
@@ -462,13 +464,17 @@ def hollowed(spawn):
     does = moves() if man else ("", "", "")
     for i in range(7):                                                 # the last is the big one in the church (boss.py)
         big = 1.42 if i == 6 else 1.
-        a = spawn(unreal.SkeletalMeshActor if man else unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Hollowed_%d" % i, "Hollowed")
-        a.set_editor_property("tags", ["KitBuilt", "Hollowed%d" % i, "Hollowed"] + [d or "none" for d in does] + ["none"] * 4)   # idle, walk, run, strike, roar, die, search: loop.py reads the names of the animations from here
+        who = attempt("A bought body", bodies.body, "Boss" if i == 6 else "Hollowed")
+        a = spawn(unreal.SkeletalMeshActor if who or man else unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Hollowed_%d" % i, "Hollowed")
+        shape = ["shape:Hunched"] if who and i == 6 else []            # the bought boss is bent double, so its head isn't where the stand-in's is
+        a.set_editor_property("tags", ["KitBuilt", "Hollowed%d" % i, "Hollowed"] + (bodies.tags(who) if who else [d or "none" for d in does] + ["none"] * 4) + shape)   # idle, walk, run, strike, roar, die, search: loop.py reads the names of the animations from here
         a.set_editor_property("hidden", True)
-        c = a.skeletal_mesh_component if man else a.static_mesh_component
+        c = a.skeletal_mesh_component if who or man else a.static_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         ghost(c)
-        if man:
+        if who:
+            bodies.dress(c, who, .7 * i)
+        elif man:
             c.set_skinned_asset_and_update(man)
             c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
             if still:
@@ -496,7 +502,8 @@ def people(spawn):
         c.set_editor_property("cast_shadow", False)
         c.set_material(0, EAL.load_asset(f"{KIT}/Hud/MI_Sign"))
         s.set_actor_scale3d(unreal.Vector(SCALE, .34 * SCALE, .34 * SCALE))
-        if not man:                                                    # no mannequins in this copy of Unreal: a post is better than nobody
+        who = attempt("A bought body", bodies.body, bodies.LADIES.get(name, ""))
+        if not man and not who:                                        # no mannequins in this copy of Unreal: a post is better than nobody
             a = spawn(unreal.StaticMeshActor, at + unreal.Vector(0, 0, 88), None, name, "People")
             a.set_editor_property("tags", ["KitBuilt", "Person%d" % i, "People", "Post"])
             c = a.static_mesh_component
@@ -510,10 +517,28 @@ def people(spawn):
         c = a.skeletal_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         ghost(c)
+        if who:
+            bodies.dress(c, who, 1.3 * i)
+            continue
         c.set_skinned_asset_and_update(woman if body else man)
         if still:
             c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
             c.override_animation_data(still, True, True, .8 * i, .92 + .04 * i)
+
+
+def talking(spawn):
+    """Three of the bought women, standing together with their heads turned to each other. They have nothing to ask of you."""
+    for i, (name, way) in enumerate(bodies.TALKING):
+        who = bodies.body(name)
+        if not who:
+            continue
+        (x, y, z), way = bodies.RING, math.radians(way)
+        at = unreal.Vector((x + bodies.ACROSS * math.cos(way)) * 100, (y + bodies.ACROSS * math.sin(way)) * 100, z * 100)
+        a = spawn(unreal.SkeletalMeshActor, at, unreal.Rotator(roll=0, pitch=0, yaw=math.degrees(way) + 180 - 90), "Talking " + name, "People")   # they face their own +Y
+        c = a.skeletal_mesh_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        ghost(c)
+        bodies.dress(c, who)
 
 
 def asked(spawn):
@@ -846,6 +871,7 @@ def level(layout, MAP, start, facing, daylight):
         attempt("The things people want", asked, spawn)
     else:
         attempt("The people in the square", people, spawn)
+        attempt("The women talking in the square", talking, spawn)
     attempt("The menu in " + layout, menu, spawn, MAP.split("/")[-1])
     if not les.save_current_level():
         raise RuntimeError("The level could not be saved.")
@@ -855,7 +881,7 @@ def build():
     del WRONG[:]
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     unreal.SystemLibrary.execute_console_command(world, "Interchange.FeatureFlags.Import.FBX 0")
-    total = sum(len([f for f in os.listdir(os.path.join(ART, d)) if f.endswith(e)]) for d, e in (("Textures", ".png"), ("Hud", ".png"), ("Menu", ".png"), ("Sounds", ".wav"))) + len(models()) + 1 + len(MAPS)
+    total = sum(len([f for f in os.listdir(os.path.join(ART, d)) if f.endswith(e)]) for d, e in (("Textures", ".png"), ("Hud", ".png"), ("Menu", ".png"), ("Sounds", ".wav"))) + len(models()) + 1 + len(bodies.files()) + len(MAPS)
     with unreal.ScopedSlowTask(total, "Building Delvers. This is only slow the first time.") as task:
         task.make_dialog(False)
         for step in textures():
@@ -868,6 +894,8 @@ def build():
         attempt("How far sounds carry", hearing)
         attempt("The display's materials", screen_materials)
         for step in meshes():
+            task.enter_progress_frame(1, step)
+        for step in bodies.bring_in(sys.modules[__name__]):
             task.enter_progress_frame(1, step)
         for m in MAPS:
             task.enter_progress_frame(1, "Placing " + m[0].replace("_", " "))
