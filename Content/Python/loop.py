@@ -89,6 +89,7 @@ class Loop:
         self.spot, self.search, self.binding, self.was, self.open, self.shut = None, 0., 0., {}, False, .7
         self.hurt, self.beat, self.clock, self.dying, self.rung = 0., 0., 0., 0., 0.
         self.wind, self.pant = T.Wind(), 0.
+        self.nearest = []
         self.gone = set()                                              # whose bodies are put away because they are far off
         self.bodies, self.shapes, self.doing, self.busy, self.r = {}, {}, {}, {}, random.Random()
         self.boss, self.warned = None, False
@@ -292,6 +293,9 @@ class Loop:
         self.get_on(.005)
         if self.open and not t.result:
             self.sort(down)
+        me = self.feet()                                               # the compass shows the three nearest ways out
+        self.nearest = sorted((getattr(w, "mark", w.at) for w in self.ways), key=lambda p: math.dist(p, me))[:3]
+        self.held.exit = [c * 100. for c in self.nearest[0]] if self.nearest else None
         out = self.leave(dt, tap, use)
         if out:
             return out
@@ -965,10 +969,10 @@ class Loop:
             elif n == "BossBar" and on:
                 k = max(.001, b.health / b.full)
                 size, cell, shift = (.480 * k, .009), (0., 0., k, 1.), (-.240 * (1. - k), 0.)
-        elif n in ("Exit2", "Exit3", "Exit4", "Exit5"):
-            on = self.under and i <= len(self.ways)
+        elif n in ("Exit2", "Exit3"):
+            on = self.under and i <= len(self.nearest)
             if on:
-                at, me = getattr(self.ways[i - 1], "mark", self.ways[i - 1].at), self.feet()
+                at, me = self.nearest[i - 1], self.feet()
                 shift = (HL.exit_mark(self.pc.get_control_rotation().yaw, at[0] - me[0], at[1] - me[1]), 0.)
         elif n == "Mark":
             at, me = self.mark(), self.feet()

@@ -83,4 +83,4 @@ def overlay(path, loop, save, faint=0.):
         if c[0] == "Hurt": t.putalpha(t.getchannel("A").point(lambda v: int(v * faint)))
         im.alpha_composite(Image.new("RGBA", im.size), (0, 0)); lay = Image.new("RGBA", im.size); lay.paste(t, (round(W / 2 + (x - w / 2) * H), round(H / 2 - (y + h / 2) * H))); im.alpha_composite(lay)
     im.convert("RGB").save(save, quality=92)
-if __name__ == "__main__": draw()
+if __name__ == "__main__": draw(); A.places()   # and the names of the districts

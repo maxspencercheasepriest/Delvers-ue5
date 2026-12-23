@@ -34,6 +34,8 @@ def sheet(name): w, h = SIZE[name]; return Sheet(round(w * S), round(h * S))
 def notched(x0, y0, x1, y1, n): return [(x0 + n, y0), (x1 - n, y0), (x1, y0 + n), (x1, y1 - n), (x1 - n, y1), (x0 + n, y1), (x0, y1 - n), (x0, y0 + n)]
 def dagger(x0, x1, y, h, t): return [(x0, y - h), (x1 - t, y - h), (x1, y), (x1 - t, y + h), (x0, y + h)]
 
+def places():
+    w, h = SIZE["Places"]; w, h = round(w * S), round(h * S); s = Sheet(w, h * len(HL.PLACES)); [(s.text(w - 10, h * i + h / 2, p.upper(), F(30, "SemiBold"), BONE, "rm", 3)) for i, p in enumerate(HL.PLACES)]; s.save("Places")
 def draw():
     os.makedirs(OUT, exist_ok=True)
     s = sheet("Vitals"); w, h = s.w, s.h; cx, cy, rx, ry = 92, h / 2, 79, 79                                                       # heart in an oval frame, bar to its right
@@ -57,7 +59,7 @@ def draw():
         if a % 15 == 0: s.text(x, h - 40, names.get(a % 360, str(a % 360)), F(30 if big and len(names[a % 360]) == 1 else 25 if big else 21, "SemiBold" if big else "Regular"), BONE if big else DIM, "mm")
     s.save("Compass")
     s = sheet("Diamond"); c = s.w / 2; r = c - 4; s.poly([(c, c - r), (c + r, c), (c, c + r), (c - r, c)], (10, 8, 6, 170), GOLD, 3); s.poly([(c, c - 5), (c + 5, c), (c, c + 5), (c - 5, c)], GOLD); s.save("Diamond")
-    w, h = SIZE["Places"]; w, h = round(w * S), round(h * S); s = Sheet(w, h * len(HL.PLACES)); [(s.text(w - 10, h * i + h / 2, p.upper(), F(30, "SemiBold"), BONE, "rm", 3)) for i, p in enumerate(HL.PLACES)]; s.save("Places")
+    places()
     s = sheet("Dot"); c = s.w / 2; s.poly([(c + 3.2 * math.cos(t * math.pi / 10), c + 3.2 * math.sin(t * math.pi / 10)) for t in range(20)], BONE + (235,)); s.save("Dot")
     s = sheet("Slots"); w, h = s.w, s.h; g = w / 2
     for i, (n, label) in enumerate((("Rifle", "1"), ("Lantern", "F"))):
