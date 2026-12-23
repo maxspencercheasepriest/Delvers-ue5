@@ -125,17 +125,19 @@ def small_things():
                 tex.set_editor_property(k, v)
             EAL.save_loaded_asset(tex)
             done(got, os.path.join(ART, "Menu", f))
-    for f in sorted(os.listdir(os.path.join(ART, "Sounds"))):
-        if f.endswith(".wav"):
+    where = {f: d for d in ("Sounds", "MySounds") for f in (os.listdir(os.path.join(ART, d)) if os.path.isdir(os.path.join(ART, d)) else ()) if f.endswith(".wav")}
+    for f, d in sorted(where.items()):  # your own recordings, in Art/MySounds, win over the stand-ins of the same name
+        if True:
             yield "Sounds: " + f
-            if same(got, os.path.join(ART, "Sounds", f), f"{KIT}/Sounds/{f[:-4]}"):
+            if same(got, os.path.join(ART, d, f), f"{KIT}/Sounds/{f[:-4]}"):
                 continue
-            import_file(os.path.join(ART, "Sounds", f), KIT + "/Sounds")
+            import_file(os.path.join(ART, d, f), KIT + "/Sounds")
+            got.pop(("MySounds/" if d == "Sounds" else "Sounds/") + f, None)
             if f == "Menu_Music.wav":
                 tune = EAL.load_asset(KIT + "/Sounds/Menu_Music")
                 tune.set_editor_property("looping", True)
                 EAL.save_loaded_asset(tune)
-            done(got, os.path.join(ART, "Sounds", f))
+            done(got, os.path.join(ART, d, f))
 
 
 def new_material(name):

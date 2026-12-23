@@ -33,7 +33,9 @@ def fingerprint():
     for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py"), os.path.join(ROOT, "Content", "Python", "hud_layout.py"), os.path.join(ROOT, "Content", "Python", "menu_layout.py"), os.path.join(ROOT, "Content", "Python", "guns.py")):
         with open(f, "rb") as g:
             h.update(g.read())
-    for d in ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds", "Menu"):
+    for d in ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds", "Menu", "MySounds"):
+        if not os.path.isdir(os.path.join(ROOT, "Art", d)):
+            continue
         for f in sorted(os.listdir(os.path.join(ROOT, "Art", d))):
             if not os.path.isfile(os.path.join(ROOT, "Art", d, f)):
                 continue

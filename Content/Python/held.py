@@ -2,6 +2,7 @@
 level, hidden and tagged Held; this picks them up and hangs them on the camera. Unreal's Python can't make new actors during play, so
 everything that will ever be needed (bullet marks, smoke) is already there and gets reused."""
 import math
+import os
 import random
 
 import unreal
@@ -11,6 +12,7 @@ import guns as G
 import hud_layout as HL
 
 S, V, R = unreal.GameplayStatics, unreal.Vector, unreal.Rotator
+MINE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Art", "MySounds")
 SCREEN = 14.           # cm in front of your eye that the display is drawn
 SOUNDS = tuple(sorted({"Dry", "Step_0", "Step_1", "Step_2", "Step_3", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Glass", "Hit_Soft", "Glance", "Clunk", "Rod"} | {g["shot"] for g in G.GUNS.values()}
                       | {c[1] for g in G.GUNS.values() for clip in g["clips"].values() for c in clip["cues"] if c[1] != "gives"}))
@@ -53,7 +55,11 @@ class Held:
             on_rifle = n != "Rifle_Body" and not n.startswith("Hud_") and n != "Lamp"  # every gun hangs on this one point, whichever is showing
             a.attach_to_actor(gun if on_rifle else self.cam, "None", snap, snap, keep, False)
         # (the editor's own asset library refuses to load anything during play, so these are fetched the plain way)
-        self.sounds = {n: unreal.load_asset("/Game/Kit/Sounds/" + n) for n in SOUNDS}
+        self.sounds = {n: [unreal.load_asset("/Game/Kit/Sounds/" + n)] for n in SOUNDS}
+        for n in SOUNDS:                                               # other takes of the same sound, if you have added any: Shot_b, Shot_c...
+            for x in "bcdef":
+                if os.path.exists(os.path.join(MINE, n + "_" + x + ".wav")):
+                    self.sounds[n].append(unreal.load_asset("/Game/Kit/Sounds/" + n + "_" + x))
         self.on_rifle = [n for n in self.parts if n != "Rifle_Body" and not n.startswith(("Hud_", "Hole", "Dust", "Stuck")) and n not in ("Lamp", "Smoke")]
         self.put("Lamp", HL.LAMP + (0., 0., 0.))
         self.draw()
@@ -138,7 +144,7 @@ class Held:
         a.set_actor_relative_rotation(turn(*q[3:]), False, True)
 
     def play(self, name, volume=1., spread=.04):
-        s = self.sounds.get(name)
+        s = random.choice(self.sounds.get(name) or [None])
         if s:
             S.play_sound2d(self.world, s, volume, random.uniform(1 - spread, 1 + spread))
 
