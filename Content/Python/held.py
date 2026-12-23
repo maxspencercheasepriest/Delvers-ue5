@@ -30,6 +30,7 @@ class Held:
         self.parts = {}
         for a in S.get_all_actors_with_tag(world, "Held"):
             self.parts[str(a.get_editor_property("tags")[1])] = a
+            a.set_actor_enable_collision(False)                        # or your own gun gets in your way
         self.ok = "Rifle_Body" in self.parts and self.cam is not None
         if not self.ok:
             return

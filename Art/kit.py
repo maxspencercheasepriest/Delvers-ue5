@@ -151,8 +151,8 @@ class P:
             for (xa, za), (xb, zb) in zip(pts, pts[1:] + pts[:1]):  # shards still held in the frame
                 n = max(1, round(math.hypot(xb - xa, zb - za) / .22)); m = (c, z0 + H * .5)
                 for i in range(n):
-                    if R.random() < .3: continue
-                    A = (xa + (xb - xa) * i / n, za + (zb - za) * i / n); B = (xa + (xb - xa) * (i + 1) / n, za + (zb - za) * (i + 1) / n); k = R.uniform(.12, .6); q = (A[0] + (m[0] - A[0]) * k + R.uniform(-.05, .05), A[1] + (m[1] - A[1]) * k); s.face([(A[0], back, z + A[1]), (B[0], back, z + B[1]), (q[0], back + R.uniform(-.03, .03), z + q[1])], "Glass")
+                    if R.random() < .42: continue
+                    A = (xa + (xb - xa) * i / n, za + (zb - za) * i / n); B = (xa + (xb - xa) * (i + 1) / n, za + (zb - za) * (i + 1) / n); k = R.uniform(.08, .5); q = (A[0] + (m[0] - A[0]) * k + R.uniform(-.14, .14), A[1] + (m[1] - A[1]) * k + R.uniform(-.08, .08)); s.face([(A[0], back, z + A[1]), (B[0], back, z + B[1]), (q[0], back + R.uniform(-.03, .03), z + q[1])], "Pane")
         else: s.face(poly, "Pane" if s.clear and lit in (True, False) else "Window" if lit is True else "Glass", [g * (1.15 - .85 * (q[2] - z - z0) / H) for q in poly])
         gone = lambda: lit == "smashed" and R.random() < .45
         for (xa, za), (xb, zb) in zip(pts, pts[1:] + pts[:1]): s.beam((xa, f, z + za), (xb, f, z + zb), .07, "Iron", .06, bev=.005)

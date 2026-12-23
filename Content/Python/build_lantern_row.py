@@ -349,7 +349,7 @@ def menu(spawn, name):
         a = tag(spawn(unreal.SkeletalMeshActor, unreal.Vector(0, 0, -3000), None, "Menu_Man%d" % i, "Menu"), "Man%d" % i)
         c = a.skeletal_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
-        c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        ghost(c)
         if body:
             c.set_skinned_asset_and_update(body)
         if body and still:
@@ -365,7 +365,7 @@ def menu(spawn, name):
         c = a.static_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Hud_Card"))
-        c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        ghost(c)
         c.set_editor_property("cast_shadow", False)
         c.set_material(0, EAL.load_asset(f"{KIT}/Hud/MI_{'Glow' if n == 'CardGlow' else 'Pointer' if n == 'CardPointer' else 'Panel'}"))
         c.set_editor_property("translucency_sort_priority", order)
@@ -384,7 +384,7 @@ def held(spawn):
         c = a.static_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{mesh}"))
-        c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        ghost(c)
         c.set_editor_property("cast_shadow", shadow)
         a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
         if material:
@@ -513,6 +513,23 @@ def walk_mode():
     return EAL.load_blueprint_class(path)
 
 
+def own_collision(c):
+    """A placed model goes back to its mesh's own collision when you press Play, whatever it was told, unless this is off."""
+    if isinstance(c, unreal.StaticMeshComponent):
+        c.set_editor_property("use_default_collision", False)
+
+
+def ghost(c):
+    """Nothing bumps into it."""
+    c.set_collision_profile_name("NoCollision")
+    own_collision(c)
+    c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+
+
+# small things underfoot: bullets still hit them, but you walk through them instead of catching your feet
+UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Open", "Chair_Fallen", "Ichor_Portable", "Rail_Track", "Rail_Wide", "Gun_")
+
+
 def spare(spawn):
     """A second body, out of sight. If Unreal starts you off as its flying camera instead of a person, init_unreal.py puts you in this one."""
     a = spawn(unreal.Character, unreal.Vector(0, 0, -2600), None, "Spare player", "Gameplay")
@@ -555,7 +572,7 @@ def level(layout, MAP, start, facing, daylight):
             if q[1] == "Water":
                 c.set_static_mesh(plane)
                 c.set_material(0, EAL.load_asset(f"{KIT}/Materials/MI_Water"))
-                c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+                ghost(c)
                 a.set_actor_scale3d(unreal.Vector(80, 18, 1))
             elif q[1] == "Cobble_Back":
                 c.set_static_mesh(plane)
@@ -564,10 +581,13 @@ def level(layout, MAP, start, facing, daylight):
             else:
                 c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{q[1]}"))
                 if q[1] == "Canal_Ichor":  # you wade through it
-                    c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+                    ghost(c)
                 if q[1] == "Sky_Dome":
-                    c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+                    ghost(c)
                     c.set_editor_property("cast_shadow", False)
+                if q[1].startswith(UNDERFOOT):
+                    own_collision(c)
+                    c.set_collision_response_to_channel(unreal.CollisionChannel.ECC_PAWN, unreal.CollisionResponseType.ECR_IGNORE)
                 a.set_actor_scale3d(unreal.Vector(*[float(q[6]) * SCALE] * 3))
         else:
             a = spawn(unreal.PointLight, at, None, "Light_" + q[1], "Lighting")

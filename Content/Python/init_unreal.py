@@ -2,6 +2,7 @@
 while you are playing in the editor it turns the keyboard and mouse into movement. This stands in for the C++ player,
 so it only works in the editor, not in a packaged game."""
 import hashlib
+import math
 import os
 import traceback
 
@@ -24,7 +25,7 @@ def key(name):
     return k
 
 
-KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "Enter", "Q", "X", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")}
+KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "U", "Enter", "Q", "X", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")}
 
 
 def fingerprint():
@@ -86,10 +87,41 @@ def first_open():
             f.write(now)
         if os.path.exists(ERRORS):
             os.remove(ERRORS)
-        tell("Delvers is ready.\n\nPress Play and the menu opens in the square: choose a Delver, then Deploy takes you straight underground. Or press M to close it and walk: go down the stone stair in the middle of the square to the lift at the bottom, and stand in it. It brings you out at the bottom of the pit. Stand in it again to come back up.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 to 9 to change gun, Q for the one you had before, X to look it over, F for your lantern, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
+        tell("Delvers is ready.\n\nPress Play and the menu opens in the square: choose a Delver, then Deploy takes you straight underground. Or press M to close it and walk: go down the stone stair in the middle of the square to the lift at the bottom, and stand in it. It brings you out at the bottom of the pit. Stand in it again to come back up.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 to 9 to change gun, Q for the one you had before, X to look it over, F for your lantern, U if you get stuck, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
     except Exception:
         text = report("The build stopped.", traceback.format_exc())
         tell("NOT FINISHED. The street didn't finish building. Send Claude this:\n\n" + text[-900:] + "\n\nIt is also saved in Saved/LanternRow-error.txt.")
+
+
+class Trail:
+    """Remembers where you have just been, so that if you get wedged you can be put back there."""
+    def __init__(self):
+        self.spots, self.at, self.tries, self.hung = [], None, {}, 0.
+
+    def tick(self, dt, at, way, falling):
+        """at: where you are (cm). way: which way you are trying to go (degrees), or None. Returns somewhere to put you if you are stuck."""
+        far = lambda a, b: math.dist(a, b)
+        if self.at is None or far(at, self.at) > 22.:
+            self.at, self.tries, self.hung = at, {}, 0.
+            if not falling and (not self.spots or far(at, self.spots[-1]) > 70.):
+                self.spots = (self.spots + [at])[-12:]
+            return None
+        if way is not None:
+            q = int(((way % 360.) + 45.) // 90.) % 4
+            self.tries[q] = self.tries.get(q, 0.) + dt
+        self.hung = self.hung + dt if falling else 0.
+        # Walking into a wall is only one way. Stuck is trying three different ways and going nowhere, or hanging in the air.
+        if sum(t > .3 for t in self.tries.values()) >= 3 or self.hung > 1.:
+            return self.back()
+        return None
+
+    def back(self):
+        while self.spots:
+            s = self.spots.pop()
+            if self.at is None or math.dist(s, self.at) > 60.:
+                self.at, self.tries, self.hung = None, {}, 0.
+                return s
+        return None
 
 
 class Walker:
@@ -107,7 +139,11 @@ class Walker:
         move.set_editor_property("jump_z_velocity", 420.)
         move.set_editor_property("gravity_scale", 1.4)
         move.set_editor_property("air_control", .25)
+        move.set_editor_property("max_step_height", 52.)               # kerbs, stairs, and into the lift
+        move.set_walkable_floor_angle(52.)
         pawn.set_editor_property("base_eye_height", 74.)
+        pawn.capsule_component.set_capsule_size(29., 88.)              # Unreal's is 34 across the shoulders, which catches in doorways
+        self.trail, self.u = Trail(), False
         self.pawn, self.jumping, self.crouching = pawn, False, False
         self.start, self.riding = pawn.get_actor_location(), 0
         name = str(unreal.GameplayStatics.get_current_level_name(pawn, True))
@@ -120,6 +156,9 @@ class Walker:
         self.rode = False
         self.held = None
         self.menu_key = True
+        for tag in ("Held", "Menu"):  # your gun, the display and the menu's people are never solid
+            for a in unreal.GameplayStatics.get_all_actors_with_tag(pawn, tag):
+                a.set_actor_enable_collision(False)
 
     def open_menu(self, world, pc, pawn, name):
         """If anything about the menu fails you go straight to walking."""
@@ -239,6 +278,14 @@ class Walker:
             pawn.add_movement_input(unreal.MathLibrary.get_forward_vector(flat), float(ahead))
         if side:
             pawn.add_movement_input(unreal.MathLibrary.get_right_vector(flat), float(side))
+        p, u = pawn.get_actor_location(), down("U")
+        way = look.yaw + math.degrees(math.atan2(side, ahead)) if ahead or side else None
+        to = self.trail.tick(dt, (p.x, p.y, p.z), way, pawn.get_editor_property("character_movement").is_falling())
+        if u and not self.u:
+            to = self.trail.back() or (self.start.x, self.start.y, self.start.z)
+        self.u = u
+        if to:
+            pawn.set_actor_location(unreal.Vector(to[0], to[1], to[2] + 4.), False, True)
         if crouch != self.crouching:
             pawn.crouch() if crouch else pawn.un_crouch()
             self.crouching = crouch

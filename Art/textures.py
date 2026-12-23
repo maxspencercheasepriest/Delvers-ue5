@@ -64,7 +64,7 @@ for i, t in enumerate(tops):
 joint = np.clip(np.maximum(bed, bond) + .25 * perp, 0, 1); hb = .8 * (1 - blur(joint, 1.0)) + .35 * blur(l, 1.2)
 save("Brick", b * 2.1 * (1 - .5 * joint[..., None]) * (.85 + .3 * big[..., None]), hb, np.clip(.74 - .30 * wet * drips * 1.5 + .25 * joint, .2, 1), 2.6)
 from_art("Iron", lin(SRC + "Iron.png") * .8, .22, 6, .56)
-from_art("Glass", lin(SRC + "Glass.png") * .45, .06, 3, .20)
+from_art("Glass", lin(SRC + "Glass.png") * .45, .06, .7, .30)
 from_art("Window", lin(SRC + "Window.png") ** 1.25 * np.array([1.9, 1.15, .75]), .05, 3, .30)
 from_art("BoneWeb", lin(SRC + "BoneWeb.png"), .2, 10, .42, .4)
 from_art("BrickFlesh", lin(SRC + "BrickFlesh.png"), .25, 11, .5, .6)

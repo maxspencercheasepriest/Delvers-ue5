@@ -21,6 +21,8 @@ class Menu:
     def __init__(self, world, pc, pawn, name):
         self.world, self.pc, self.pawn, self.name = world, pc, pawn, name
         self.parts = {str(a.get_editor_property("tags")[1]): a for a in S.get_all_actors_with_tag(world, "Menu")}
+        for a in self.parts.values():
+            a.set_actor_enable_collision(False)
         self.ok = "Camera" in self.parts and name in ML.VIEW
         if not self.ok:
             return
