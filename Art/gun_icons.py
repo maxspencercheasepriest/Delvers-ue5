@@ -5,7 +5,7 @@ import kit, bpy, guns as GU, gun_preview as GP, weapons_more as M_, held as H
 from PIL import Image, ImageEnhance
 def main():
     sc = kit.scene(); kit.setup(sc, 1200, 400, 48); sc.render.film_transparent = True
-    for n in GU.ORDER:
+    for n in [n for n in GU.ORDER if n in sys.argv] or GU.ORDER:
         g = GU.GUNS[n]; q = GU.pose(g, dict(aim=0., run=0., wall=0.), None, 0., 0., g["holds"]); lo, hi = [9] * 3, [-9] * 3
         for k, at in q["parts"].items():
             if at is None or k.startswith("Hand"): continue

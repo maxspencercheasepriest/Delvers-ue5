@@ -2,11 +2,11 @@
   python3 Art/gun_preview.py OUT.jpg Rifle Shotgun ... [--clip load|fire|look] [--n 6] [--w 480]      a strip for each gun: hip, aim, then the clip"""
 import os, sys, math, cv2, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "Content", "Python")]
-import kit, bpy, weapons as G, weapons_more as M_, weapons_new, held as H, guns as GU, hud_layout as HL
+import kit, bpy, steam_rifle, weapons as G, weapons_more as M_, weapons_new, held as H, guns as GU, hud_layout as HL
 from kit import V
 cache = {}
 def mesh(n):
-    if n not in cache: cache[n] = (H.PARTS.get(n) or (lambda: M_.build(n) if n in M_.PARTS else G.build(n)))()
+    if n not in cache: cache[n] = (H.PARTS.get(n) or (lambda: steam_rifle.load(n) if n.startswith("Steam_") else M_.build(n) if n in M_.PARTS else G.build(n)))()
     return cache[n]
 def frames(g):
     c = kit.opt("--clip", "load"); n = kit.opt("--n", 6); clip = GU.LOOK if c == "look" else g["clips"][c]; still = dict(aim=0., run=0., wall=0.); out = [("hip", still, None, 0., g["holds"], 0.), ("aim", dict(still, aim=1.), None, 0., g["holds"], 0.)]

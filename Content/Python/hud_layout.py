@@ -107,7 +107,8 @@ GLYPHS = "0123456789"
 SPAN = 130.                                                            # degrees of the compass you see at once
 PLACES = ["The Delve, above ground", "Lantern Row", "The Works", "The Minster", "The Tunnels"]
 #        name            picture     anchor       offset          size          draw order
-CARDS = [("Vitals",      "Vitals",   (-1, -1), (.262, .098), (.460, .150), 0),
+CARDS = [("Scope",       "Scope",    (0, 0),   (0., -DROP),  (2.800, 1.400), -5),  # what you see round the edge of a telescope: its middle is where you aim, and it hangs over every side of the screen
+         ("Vitals",      "Vitals",   (-1, -1), (.262, .098), (.460, .150), 0),
          ("Blood",       "Blood",    (-1, -1), (.302, .101), (.312, .024), 1),
          ("Air",         "White",    (-1, -1), (.302, .172), (.312, .010), 1),   # breath, only when it is running out
          ("Ammo",        "AmmoPanel", (1, -1), (-.182, .098), (.310, .124), 0),
@@ -129,7 +130,7 @@ BASE = CARDS
 CARDS = BASE + loop_layout.CARDS                                       # the pack, prompts and what you found
 
 
-GUN_NAMES = 9                                                          # rows in the picture of gun names, in guns.ORDER
+GUN_NAMES = 10                                                         # rows in the picture of gun names, in guns.ORDER
 
 
 def digit(n):
