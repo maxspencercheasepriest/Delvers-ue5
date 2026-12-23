@@ -204,6 +204,14 @@ class Walker:
         self.loop, self.trip = None, None  # the hunt, the loot and the ways out; and what you have to your name, which lasts from map to map
         self.menu, self.asked = None, False  # asked: the menu has had its turn since you pressed Play
 
+    def tidy(self, world, pawn):
+        """Unreal's flying camera is a big grey ball to everyone but whoever is flying it, so once you are a person it has to go."""
+        for a in unreal.GameplayStatics.get_all_actors_of_class(world, unreal.DefaultPawn):
+            if a != pawn:
+                a.set_actor_hidden_in_game(True)
+                a.set_actor_enable_collision(False)
+                a.destroy_actor()
+
     def setup(self, pawn, pc):
         move = pawn.get_editor_property("character_movement")
         props = move.get_editor_property("nav_agent_props")
@@ -314,6 +322,7 @@ class Walker:
             return
         self.wrong_body = 0
         if pawn != self.pawn:
+            self.tidy(world, pawn)
             self.setup(pawn, pc)
             self.menu = None
         if pawn.get_actor_location().z < -1650.:  # fell through something: back to the start

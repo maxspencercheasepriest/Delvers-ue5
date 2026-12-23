@@ -69,7 +69,7 @@ class Cam:
     @staticmethod
     def set_manual_camera_fade(k, c, a): g.fade = k
 class PC:
-    get_controlled_pawn = staticmethod(lambda: g.pawn); is_input_key_down = staticmethod(lambda k: k.name in g.keys); get_input_mouse_delta = staticmethod(lambda: (0., 0.)); get_control_rotation = staticmethod(lambda: Rot(0., g.look.pitch, g.look.yaw)); get_viewport_size = staticmethod(lambda: (1600, 900)); set_view_target_with_blend = staticmethod(lambda *a: None)
+    get_controlled_pawn = staticmethod(lambda: g.pawn); possess = staticmethod(lambda p: setattr(g, "pawn", p)); is_input_key_down = staticmethod(lambda k: k.name in g.keys); get_input_mouse_delta = staticmethod(lambda: (0., 0.)); get_control_rotation = staticmethod(lambda: Rot(0., g.look.pitch, g.look.yaw)); get_viewport_size = staticmethod(lambda: (1600, 900)); set_view_target_with_blend = staticmethod(lambda *a: None)
     @staticmethod
     def set_control_rotation(r): g.look = r
     @staticmethod
@@ -84,6 +84,9 @@ class Key:
 U.Paths, U.SystemLibrary, U.MathLibrary, U.GameplayStatics, U.Key, U.Vector, U.Rotator, U.Character, U.Actor = Paths, SystemLibrary, MathLibrary, Gameplay, Key, V, Rot, Character, Actor
 class PointLight(Actor): pass
 class StaticMeshActor(Actor): pass
+class DefaultPawn(Actor):
+    def destroy_actor(s): g.actors.remove(s)
+U.DefaultPawn = DefaultPawn
 U.PointLight, U.StaticMeshActor, U.LinearColor, U.load_asset, U.is_editor, U.log_error = PointLight, StaticMeshActor, (lambda *a: a), (lambda p: p), (lambda: False), (lambda t: None)
 for k in ("AttachmentRule", "TraceTypeQuery", "DrawDebugTrace", "MovementMode", "PropertyAccessChangeNotifyMode", "EditorDialog", "AppMsgType", "QuitPreference"): setattr(U, k, MagicMock())
 sys.modules["unreal"] = U
@@ -110,7 +113,10 @@ def down():
     os.makedirs(os.path.join(HOME, "Saved"), exist_ok=True); json.dump({"own": "baker", "who": "baker", "taken": [True, True, False, False]}, open(os.path.join(HOME, "Saved", "Menu.json"), "w")); level("LanternRow"); run(20, until=lambda: W.loop and W.loop.hunt); m = LOOP.SOUND["map"]; g.ground = lambda x, y, z: None if 56.3 < x < 63.7 and z < 5 else (lambda k: m.at[k][2] if k is not None and m.at[k][2] < z else None)(m.nearest((x, y, z), 2.)); return W.loop
 def errors(): p = os.path.join(HOME, "Saved", "LanternRow-error.txt"); return open(p).read()[-1500:] if os.path.exists(p) else ""
 if __name__ == "__main__":
-    level("Surface"); W.asked = True; run(1); ok("the square works", not broke(), errors()); q = W.loop; ok("nothing hunts you up top", q and not q.under and not q.bodies)
+    level("Surface"); W.asked = True; body = g.pawn; body.tags = ["KitBuilt", "Spare"]; ball = DefaultPawn(["DefaultPawn"], V(-800, -200, 90)); g.actors += [body, ball]; g.pawn = ball
+    for _ in range(40): W.tick(WORLD, 1 / 30.)
+    ok("if Unreal starts you as its flying camera you become a person, and its grey ball goes", g.pawn is body and ball not in g.actors and W.pawn is body, errors())
+    level("Surface"); run(1); ok("the square works", not broke(), errors()); q = W.loop; ok("nothing hunts you up top", q and not q.under and not q.bodies)
     # somebody wants something, the gunsmith sells, the menu lets you choose
     k = W.trip.kept; tell = lambda i: put(Q.PEOPLE[i][1][0] - 1.4, Q.PEOPLE[i][1][1], 0.); tell(0); run(.3); ok("you can talk to Mrs Pell", q.line == "E   Talk to Mrs Pell"); run(.1, "E"); run(.1); ok("she asks", q.page == 0 and q.card("Talk")[0]); run(.1, "E"); run(.1); ok("and you agree", k["quests"][0] == Q.ASKED and q.page is None); run(.1, "E"); put(-8, -2, 0); run(.2); ok("walking off ends it", q.page is None)
     tell(1); run(.1); run(.1, "E"); run(.1); run(.1, "E"); run(.1); ok("two people can both be waiting", k["quests"][1] == Q.ASKED)
