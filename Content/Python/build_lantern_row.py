@@ -349,6 +349,7 @@ def screen_materials():
     make("MI_Smoke", x, {"Picture": "T_Fx_Smoke"}, {"Glow": .035})
     make("MI_Spout", x, {"Picture": "T_Fx_Spout"}, {"Glow": .10})
     make("MI_Ripple", x, {"Picture": "T_Fx_Ripple"}, {"Glow": .07})
+    make("MI_Sign", x, {"Picture": "T_Hud_Mark"}, {"Glow": 1.5})
     make("MI_Flash", x, {"Picture": "T_Fx_Flash"}, {"Glow": 40.})
 
 
@@ -444,6 +445,16 @@ def hollowed(spawn):
     wet = MEL.create_material_expression(m, E.MaterialExpressionConstant, -400, 200)
     wet.set_editor_property("r", .3)
     MEL.connect_material_property(wet, "", P.MP_ROUGHNESS)
+    def edges():                                                       # a dull red round the outline, or something this dark can't be seen at all down there
+        rim = MEL.create_material_expression(m, E.MaterialExpressionFresnel, -700, 400)
+        rim.set_editor_property("exponent", 3.)
+        red = MEL.create_material_expression(m, E.MaterialExpressionConstant3Vector, -700, 550)
+        red.set_editor_property("constant", unreal.LinearColor(.55, .05, .03, 1))
+        both = MEL.create_material_expression(m, E.MaterialExpressionMultiply, -400, 450)
+        MEL.connect_material_expressions(rim, "", both, "A")
+        MEL.connect_material_expressions(red, "", both, "B")
+        MEL.connect_material_property(both, "", P.MP_EMISSIVE_COLOR)
+    attempt("The outline of what hunts you", edges)
     MEL.recompile_material(m)
     EAL.save_loaded_asset(m)
     man, _, still = mannequins()
@@ -472,10 +483,27 @@ def hollowed(spawn):
 def people(spawn):
     """The ones in the square who want things fetched. Unreal's mannequins until they have faces of their own."""
     man, woman, still = mannequins()
-    if not man:
-        return
     for i, (name, (x, y, z), body) in enumerate(quests.PEOPLE):
-        a = spawn(unreal.SkeletalMeshActor, unreal.Vector(x * 100, y * 100, z * 100), unreal.Rotator(roll=0, pitch=0, yaw=(50 * i) % 360), name, "People")
+        at = unreal.Vector(x * 100, y * 100, z * 100)
+        s = spawn(unreal.StaticMeshActor, at + unreal.Vector(0, 0, 225), None, name + "'s mark", "People")   # red, over their head while they have something to say
+        s.set_editor_property("tags", ["KitBuilt", "Sign%d" % i, "Signs"])
+        c = s.static_mesh_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Hud_Card"))
+        ghost(c)
+        c.set_editor_property("cast_shadow", False)
+        c.set_material(0, EAL.load_asset(f"{KIT}/Hud/MI_Sign"))
+        s.set_actor_scale3d(unreal.Vector(SCALE, .34 * SCALE, .34 * SCALE))
+        if not man:                                                    # no mannequins in this copy of Unreal: a post is better than nobody
+            a = spawn(unreal.StaticMeshActor, at + unreal.Vector(0, 0, 88), None, name, "People")
+            a.set_editor_property("tags", ["KitBuilt", "Person%d" % i, "People", "Post"])
+            c = a.static_mesh_component
+            c.set_mobility(unreal.ComponentMobility.MOVABLE)
+            c.set_static_mesh(EAL.load_asset("/Engine/BasicShapes/Cylinder"))
+            ghost(c)
+            a.set_actor_scale3d(unreal.Vector(.45, .45, 1.75))
+            continue
+        a = spawn(unreal.SkeletalMeshActor, at, unreal.Rotator(roll=0, pitch=0, yaw=(50 * i) % 360), name, "People")
         a.set_editor_property("tags", ["KitBuilt", "Person%d" % i, "People"])
         c = a.skeletal_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)

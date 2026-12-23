@@ -16,6 +16,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
+VERSION = 5  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -287,6 +288,12 @@ class Walker:
             import trip
             self.trip = self.trip or trip.Trip(os.path.join(ROOT, "Saved", "Delver.json"))
             self.loop = loop.Loop(world, pc, pawn, self.held, name, self.trip)
+            if name in LIFTS:
+                gone = loop.missing(self.loop)
+                unreal.SystemLibrary.print_string(world, "Delvers version %d. %s" % (VERSION, "Something hunts you here." if self.loop.under else "%d people in the square." % len(self.loop.people)), True, False, unreal.LinearColor(.8, .75, .65, 1.), 8.)
+                if gone:
+                    report("Version %d, %s: %s" % (VERSION, name, gone))
+                    on_screen(world, gone + (". Close Unreal, delete the file Saved/LanternRow.built in the project folder and open it again" if "Content Drawer" not in gone else ""))
         except Exception:
             self.lost(world)
 

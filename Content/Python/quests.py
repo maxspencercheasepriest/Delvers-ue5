@@ -2,8 +2,8 @@
 Each person asks for one thing at a time. The thing itself is put somewhere different on every trip until you bring it up; places are metres."""
 import loot
 
-#          who, where they stand in the square, which mannequin
-PEOPLE = [("Mrs Pell", (-4.5, 7.75, 0.), 1), ("Corrigan", (-26., -3.25, 0.), 0), ("Miss Thorne", (30., 20.5, 0.), 1), ("Father Abel", (27., -4., 0.), 0), ("Sergeant Voss", (12., -6.5, 0.), 0)]
+#          who, where they stand, which mannequin. The first, fourth and fifth are in front of you when you arrive; the others wait outside the pub and the Assay Office
+PEOPLE = [("Mrs Pell", (-1., 5., 0.), 1), ("Corrigan", (-26., -3.25, 0.), 0), ("Miss Thorne", (30., 20.5, 0.), 1), ("Father Abel", (9., -3., 0.), 0), ("Sergeant Voss", (4., -5.5, 0.), 0)]
 NOT, ASKED, FOUND, DONE = range(4)                                     # not asked yet, still down there, brought up but not handed over, finished
 
 

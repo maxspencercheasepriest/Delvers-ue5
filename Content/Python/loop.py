@@ -67,6 +67,7 @@ class Loop:
         self.page, self.goods, self.face, self.person = None, {}, None, None   # page: "guns", or the number of the quest somebody is telling you about; goods: things you were asked for, {quest: place}
         self.props = {int(str(a.get_editor_property("tags")[1])[5:]): a for a in S.get_all_actors_with_tag(world, "Quest")}
         self.people = {int(str(a.get_editor_property("tags")[1])[6:]): a for a in S.get_all_actors_with_tag(world, "People")}
+        self.signs = {int(str(a.get_editor_property("tags")[1])[4:]): a for a in S.get_all_actors_with_tag(world, "Signs")}
         self.sounds = {n: unreal.load_asset("/Game/Kit/Sounds/" + n) for n in SOUNDS}
         for a in S.get_all_actors_with_tag(world, "Hollowed"):
             a.set_actor_hidden_in_game(True)
@@ -83,6 +84,8 @@ class Loop:
             self.say("Search homes and crates, then get out alive", 7.)
         else:
             trip.down = False
+            if any(Q.next_for(i, trip.kept["quests"]) is not None for i in range(len(Q.PEOPLE))):
+                self.say("People here have work for you. Follow the red mark", 9.)
 
     # ---- small helpers
     def read(self):
@@ -468,6 +471,12 @@ class Loop:
             at = Q.PEOPLE[i][1]
             if near(at, 6.):
                 a.set_actor_rotation(R(roll=0., pitch=0., yaw=math.degrees(math.atan2(me[1] - at[1], me[0] - at[0])) - 90.), True)
+        eye = self.pawn.get_actor_location()
+        for i, a in self.signs.items():                                # the mark over each head turns to face you
+            q = Q.next_for(i, t.kept["quests"])
+            a.set_actor_hidden_in_game(q is None or t.kept["quests"][q] == Q.ASKED)
+            x, y, _ = Q.PEOPLE[i][1]
+            a.set_actor_location_and_rotation(V(x * 100., y * 100., 225. + 5. * math.sin(self.clock * 2.)), ML.make_rot_from_xz(V(x * 100. - eye.x, y * 100. - eye.y, 0.), V(0., 0., 1.)), False, True)
         if self.page is not None:
             if who != self.person or self.person is None and self.counter() != "gun":
                 self.page = None                                       # you walked off
@@ -494,7 +503,7 @@ class Loop:
                     self.say("Nothing more to ask of you just now", .05)
             elif tap:
                 self.page = i
-            elif not self.said:
+            elif not self.said or self.line == LL.WELCOME:
                 self.say(LL.TALK[who], .05)
         elif tap and self.counter() == "gun":
             self.page = "guns"
@@ -549,7 +558,7 @@ class Loop:
         ink = self.held.ink.get("Hurt")
         if ink and self.red > .01:
             ink.set_scalar_parameter_value("Faint", float(self.red))
-        if not self.under and not self.said and not self.trip.result and self.page is None:
+        if not self.under and (not self.said or self.line == LL.WELCOME and self.counter()) and not self.trip.result and self.page is None:
             at = self.counter()
             if at == "bandage":
                 self.say("E   Buy a bandage, 8s", .05)
@@ -660,3 +669,14 @@ class Loop:
 
 NUMBERS = ("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")
 PAGE = tuple(k % i for i in range(LL.ROWS) for k in ("Key%d", "Ware%d"))
+
+
+def missing(loop):
+    """What ought to be in this map and isn't, in words, or None."""
+    if loop.under:
+        return None if loop.bodies else "nothing is hunting you, because the Hollowed are missing from this map"
+    if len(loop.people) < len(Q.PEOPLE):
+        return "%d of the %d people are missing from the square" % (len(Q.PEOPLE) - len(loop.people), len(Q.PEOPLE))
+    if any(a.actor_has_tag("Post") for a in loop.people.values()):
+        return "Unreal's mannequins aren't in this project, so the people are plain posts. In the Content Drawer: Add, Add Feature or Content Pack, Third Person. Then rebuild"
+    return None

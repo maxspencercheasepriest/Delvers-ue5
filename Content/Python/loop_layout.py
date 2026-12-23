@@ -10,10 +10,11 @@ PROMPTS = ["E   Search the " + k for k in loot.KINDS + [loot.LEFT]] + [
     "E   Signal the barge", "The barge is making ready. Everything heard that", "The barge is ready. Stand by it", "The barge went without you",
     "Bandaging", "You have no bandages", "H   Bandage yourself", "You are not hurt",
     "E   Buy a bandage, 8s", "E   Buy a bigger pack, 40s", "E   Buy the biggest pack, 110s", "You can't afford that", "Bought", "You can't carry any more bandages", "They have nothing bigger than your pack",
-    "E   Look at the guns", "Bought. Choose what you carry under Loadout in the menu, M", "You already have one", "Nothing more to ask of you just now"] \
+    "E   Look at the guns", "Bought. Choose what you carry under Loadout in the menu, M", "You already have one", "Nothing more to ask of you just now", "People here have work for you. Follow the red mark"] \
     + ["E   Talk to " + p[0] for p in quests.PEOPLE] + ["E   Take it: " + q.thing.lower().replace("nell", "Nell").replace("voss", "Voss").replace("francis", "Francis") for q in quests.QUESTS]
 TALK = [p for p in PROMPTS if p.startswith("E   Talk to")]
 TAKE = [p for p in PROMPTS if p.startswith("E   Take it")]
+WELCOME = "People here have work for you. Follow the red mark"
 TITLES = ["Your pack", "You got out alive", "You died down there", "You drowned", "Crowther & Vale"] + [p[0] for p in quests.PEOPLE]
 SUBS = ["Press a number to leave one behind", "Handed over what was asked for and sold the rest", "Everything you were carrying is still down there", "Worth about", "Paid you", "Lost", "E   Carry on", "Gunsmiths. Press a number to buy", "E   Say you'll look for it", "E   Hand it over", "E   Leave"]
 WANTS = loot.WANTS
