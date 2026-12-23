@@ -58,6 +58,13 @@ def people():
     rows("Notes", LL.NOTES, lambda s, w, y, q: (s.text(20, y, q[0], F(31, "SemiBold"), BONE, "lm"), s.text(w - 20, y, q[1], F(29), GOLD, "rm")))
     for n, art, key in (("Dynamite", "Dynamite", "3"), ("Medkit", "Medkit", "4"), ("Tonic", "Tonic", "5"), ("Key", "Keys", ""), ("Knife", "Knife", "V"), ("Journal", "Journal", "J")):
         w, h = (round(v * S) for v in size(n)); s = A.Sheet(w, h); s.poly(A.notched(5, 5, w - 5, h - 5, 8), (9, 8, 8, 195), DIM, 2); s.art(art, (16, 18, w - 16, h - 16) if n in LL.SHELF else (18, 20, w - 18, h - 30), bright=1.15); s.text(15, 21, key, F(23, "SemiBold"), BONE); s.save(n)
+    w, h = (round(v * S) for v in size("Eye")); s = A.Sheet(w, h * 3)                                    # shut, half open, wide open
+    for i, open_ in enumerate((.0, .45, 1.)):
+        c, y, r, up = w / 2, h * i + h / 2, w * .30, h * .36 * open_; k = [j / 24 for j in range(25)]; col = (DIM, GOLD, BONE)[i]
+        top = [(c - r + 2 * r * t, y - up * 4 * t * (1 - t) + (h * .20 * 4 * t * (1 - t) if not i else 0)) for t in k]; bot = [(c - r + 2 * r * t, y + max(up, h * .2) * 4 * t * (1 - t)) for t in k]
+        if i: s.poly(top + bot[::-1], (9, 8, 8, 200), col, 2.5); q = min(h * .22, up * .95); s.poly([(c + q * math.cos(a * math.pi / 12), y + q * math.sin(a * math.pi / 12)) for a in range(24)], col)
+        else: s.poly(top + [(x, y_ - 2.5) for x, y_ in top[::-1]], col); [s.poly([(top[j][0], top[j][1]), (top[j][0] + d + 2, top[j][1] + h * .17), (top[j][0] + d, top[j][1] + h * .17)], col) for j, d in ((5, -6), (12, 0), (19, 6))]
+    s.save("Eye")
     w, h = (round(v * S) for v in size("Mark")); s = A.Sheet(w, h); c = w / 2; s.poly([(c, 3), (w - 3, c), (c, h - 3), (3, c)], A.RED + (255,), BONE, 2.5); s.save("Mark")
 def overlay(path, loop, save, faint=0.):
     """loop: anything with loop.Loop's card()."""

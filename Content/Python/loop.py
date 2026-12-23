@@ -9,6 +9,7 @@ import unreal
 
 import belt as B
 import boss as BO
+import dark
 import guns as G
 import hollowed as H
 import hud_layout as HL
@@ -24,7 +25,7 @@ MENU = os.path.join(ROOT, "Saved", "Menu.json")
 UNDER = "LanternRow"
 LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "Crank": 75., "Shotgun": 85., "Turret": 90., "Rifle": 95., "Volley": 120.}   # how far each gun is heard, m
 SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun": (3.4, -12.2, .14)}}   # the counters at the apothecary and the outfitter
-SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water")
+SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water")
 DYING = 3.
 #         where they start: (least x, most x, least y, most y) in m. One in the street, one in The Works, one in the close, one in the Minster, then one in the sewers and one in the mine (nobody, until the map has them)
 HOMES = ((12., 46., -14., 14.), (-58., -14., -16., 16.), (47., 80., -30., 26.), (90., 134., -18., 24.), (-58., 60., -40., 40.), (-140., -60., -20., 80.))
@@ -67,6 +68,7 @@ class Loop:
         self.wind, self.pant = T.Wind(), 0.
         self.bodies, self.shapes, self.doing, self.busy, self.r = {}, {}, {}, {}, random.Random()
         self.boss, self.warned = None, False
+        self.chat, self.rumour = [a for a in S.get_all_actors_with_tag(world, "Chatters")], self.r.randrange(len(LL.RUMOURS))
         self.near = unreal.load_asset("/Game/Kit/Sounds/ATT_Near")
         self.page, self.goods, self.face, self.person = None, {}, None, None   # page: "guns", or the number of the quest somebody is telling you about; goods: things you were asked for, {quest: place}
         self.props = {int(str(a.get_editor_property("tags")[1])[5:]): a for a in S.get_all_actors_with_tag(world, "Quest")}
@@ -86,7 +88,8 @@ class Loop:
             self.bag = kitbag.Bag(self)
         except Exception as why:
             unreal.log_error("The knife and the dynamite can't be used: %s" % why)
-        held.full = False
+        held.full, held.landed = False, None
+        self.dark = dark.Dark(self)
         held.health = 100
         held.carry(trip.kept["kit"])
         if self.under:
@@ -131,7 +134,7 @@ class Loop:
             self.boss = BO.wake_up(self.hunt)
         for h in self.hunt.all:                                        # a model of your own can say how it is built
             h.shape = self.shapes.get(h.i) or h.shape
-        self.held.targets = self.hunt.all
+        self.held.targets, self.held.landed = self.hunt.all, self.dark.shot
 
     def feet(self):
         p = self.pawn.get_actor_location()
@@ -230,6 +233,8 @@ class Loop:
         self.bind(dt, heal, sprint, self.pressed("mend", down("Four")) and len(self.held.order) < 3 and not self.open)
         if not self.grab(tap):
             self.rummage(dt, use and not self.binding)
+            if self.hunt:
+                self.dark.tick(tap)
         if self.hunt:
             self.hunted(dt, yaw, sprint, crouch)
         self.held.health = t.health
@@ -278,7 +283,8 @@ class Loop:
                 self.held.push -= 14. if what == "ram" else 8. if who.boss else 4.
                 self.play("Hollow_Strike", 1., self.r.uniform(.94, 1.06))
             elif what == "douse":
-                self.douse(at)
+                self.hunt.map.lit[who] = True                          # (so that putting it out does something)
+                self.dark.put(who, False)
                 self.play_at("Search_1", at, .7, .8)
             else:
                 if what == "roar":                                     # everything for a long way round comes to see
@@ -290,8 +296,23 @@ class Loop:
         if b and not self.warned and not b.awake and b.alive and math.dist(b.at, p.at) < 24. and BO.home(p.at):
             self.warned = True
             self.say("Something is asleep in front of the altar", 5.)
+        self.shove(dt)
+        self.dark.look(p)
+        self.dark.steps(dt)
         for h in self.hunt.all:
             self.stand(h)
+
+    def shove(self, dt):
+        """You can't stand inside one of them. A push, not a wall, so nobody gets stuck in a corner."""
+        x, y, z = self.feet()
+        for h in self.hunt.all:
+            dx, dy, room = x - h.at[0], y - h.at[1], h.shape[2] + .38
+            d = math.hypot(dx, dy)
+            if h.alive and d < room and abs(z - h.at[2]) < 1.8:
+                k = (room - d) * min(1., dt * 10.) * 100.
+                dx, dy = (dx / d, dy / d) if d > .01 else (math.cos(h.yaw), math.sin(h.yaw))
+                p = self.pawn.get_actor_location()
+                self.pawn.set_actor_location(V(p.x + dx * k, p.y + dy * k, p.z), True, False)   # (stops at walls)
 
     def stand(self, h):
         """Puts the body where it is, and has it walk, run or lie there."""
@@ -345,23 +366,6 @@ class Loop:
             self.doing[h.i] = do
             c.play_animation(moves[do], True)
         c.set_play_rate((.7, max(.35, h.pace / 1.9), max(.6, h.pace / 5.), 1., 1., 1., 1.)[do])
-
-    def douse(self, at):
-        """Puts a lamp out: its light, and the glow of the glass."""
-        lit = lambda a: math.dist((a.x, a.y, a.z), [c * 100. for c in at])
-        lamps = [(lit(a.get_actor_location()), i, a) for i, a in enumerate(S.get_all_actors_of_class(self.world, unreal.PointLight))]
-        if lamps and min(lamps)[0] < 60.:
-            min(lamps)[2].point_light_component.set_visibility(False)
-        dark = unreal.load_asset("/Game/Kit/Materials/MI_Dark")
-        for a in S.get_all_actors_of_class(self.world, unreal.StaticMeshActor):
-            if lit(a.get_actor_location()) < 330. and not a.actor_has_tag("Held"):
-                c = a.static_mesh_component
-                mesh = c.get_editor_property("static_mesh")
-                if mesh and mesh.get_name().startswith(("SM_Ichor",)):
-                    for i in range(c.get_num_materials()):
-                        m = c.get_material(i)
-                        if m and m.get_name() == "MI_Lamp":
-                            c.set_material(i, dark)
 
     def bullet(self, b, h, at, metres):
         """held.py says a bullet went into one of them."""
@@ -612,11 +616,19 @@ class Loop:
                 self.page = i
             elif not self.said or self.line == LL.WELCOME:
                 self.say(LL.TALK[who], .05)
+        elif tap and not self.counter() and self.chatting():
+            self.rumour = (self.rumour + 1) % len(LL.RUMOURS)
+            self.say(LL.RUMOURS[self.rumour], 6.)
         elif tap and self.counter():
             self.page = self.counter()
             for k in NUMBERS:                                          # a number already held down doesn't buy anything
                 self.was["buy" + k] = True
         self.held.sorting = self.page is not None or bool(t.result)
+
+    def chatting(self):
+        """Are you standing by one of the people who only want to talk?"""
+        me = self.pawn.get_actor_location()
+        return any(math.hypot(a.get_actor_location().x - me.x, a.get_actor_location().y - me.y) < 210. for a in self.chat)
 
     def buy(self, down):
         t = self.trip
@@ -670,6 +682,8 @@ class Loop:
             ink.set_scalar_parameter_value("Faint", float(self.red))
         if not self.under and (not self.said or self.line == LL.WELCOME and self.counter()) and not self.trip.result and self.page is None:
             at = self.counter()
+            if not at and not self.said and self.person is None and self.chatting():
+                self.say("E   Ask what they have heard", .05)
             if at:
                 self.say({"gun": "E   Look at the guns", "bandage": "E   See what the apothecary has", "pack": "E   See what the outfitter has"}[at], .05)
         self.count()
@@ -702,6 +716,8 @@ class Loop:
             if n == "Bar" and on:
                 k = max(.001, min(1., self.bar))
                 size, shift = (.240 * k, .008), (-.120 * (1. - k), 0.)
+        elif n == "Eye":
+            on, cell = self.under and self.hunt is not None and not self.open, LL.row(self.dark.eye, 3)
         elif n.startswith("Boss"):
             b = self.boss
             on = bool(b and b.awake and not self.open and self.page is None and math.dist(b.at, self.feet()) < 60.)

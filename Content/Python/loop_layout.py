@@ -14,8 +14,13 @@ PROMPTS = ["E   Search the " + k for k in loot.KINDS + [loot.LEFT]] + [
     "E   See what the apothecary has", "E   See what the outfitter has", "You have no dynamite", "Not up here", "You have no tonic", "Save it for the Delve", "You won't tire for half a minute", "You are too tired",
     "The river put it out", "You have no medkit", "Using the medkit", "It's locked, and you have no key", "Unlocking it",
     "E   Look at the guns", "Bought. Choose what you carry under Loadout in the menu, M", "You already have one", "Nothing more to ask of you just now", "People here have work for you. Follow the red mark",
-    "E   Search the Verger", "Something is asleep in front of the altar", "The Verger is awake", "It has gone back to the altar", "The Verger is dead. What it kept is yours"] \
+    "E   Search the Verger", "Something is asleep in front of the altar", "The Verger is awake", "It has gone back to the altar", "The Verger is dead. What it kept is yours",
+    "E   Put out the lamp", "E   Light the lamp", "E   Ask what they have heard"] \
     + ["E   Unlock the " + k for k in belt.LOCKED] + ["E   Talk to " + p[0] for p in quests.PEOPLE] + ["E   Take it: " + q.thing.lower().replace("nell", "Nell").replace("voss", "Voss").replace("francis", "Francis") for q in quests.QUESTS]
+RUMOURS = ["The Verger was only ever a big quiet man. He still keeps the candles.", "Put the lamps out behind you. They like to see where you've been.", "My cousin brought up a relic. Bought a house. Won't sleep in it.",
+           "Never run in the Minster. Anywhere else, run.", "Hear one overhead? Stand still. It can't tell which floor you're on.", "They won't go in the river. Neither should you.",
+           "Somebody rings that barge bell most nights. Nobody gets off it.", "Best things are behind locks. Buy a key before you go, not after.", "Make it charge a pillar, the last one told me. He was the last one."]
+PROMPTS += RUMOURS
 TALK = [p for p in PROMPTS if p.startswith("E   Talk to")]
 TAKE = [p for p in PROMPTS if p.startswith("E   Take it")]
 WELCOME = "People here have work for you. Follow the red mark"
@@ -55,7 +60,8 @@ CARDS += [("Mark",       "Mark",     (0, 1),   (0., -.084),    (.026, .026), 2),
           ("Plain",      "Plain",    (0, 0),   (0., .020),     (.900, .760), 10),   # somebody talking, or a shop
           ("Talk",       "Talk_0",   (0, 0),   (0., .020),     (.780, .420), 12)] \
     + [("Ware%d" % i,    "Wares",    (0, 0),   (.020, _y(i)),  (.780, .036), 12) for i in range(ROWS)]
-CARDS += [("BossName",   "Titles",   (0, 1),   (0., -.128),    (.520, .046), 2),    # while the big one is after you
+CARDS += [("Eye",        "Eye",      (-1, -1), (.098, .205),  (.110, .048), 1),    # how easily you can be seen
+          ("BossName",   "Titles",   (0, 1),   (0., -.128),    (.520, .046), 2),    # while the big one is after you
           ("BossBack",   "BarBack",  (0, 1),   (0., -.160),    (.486, .014), 1),
           ("BossBar",    "Blood",    (0, 1),   (0., -.160),    (.480, .009), 2)]
 SHELF = ["Knife", "Journal"]                                          # always yours

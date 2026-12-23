@@ -341,6 +341,8 @@ class Held:
                 self.late.append([far / B.SOUND, "Glance", 1.])
                 self.say("Bullet hit bullet, %.0f m away. That will never happen again." % far)
                 continue
+            if self.landed:
+                self.landed(at)
             self.mark(at, face, kind)
             if what != "out":
                 sound, when = "Glance" if what == "glance" else "Hit_" + B.STUFF[kind][3], far / B.SOUND
@@ -631,4 +633,4 @@ class Held:
                 for k, v in zip(("Left", "Top", "Wide", "High"), cell):
                     self.ink[n].set_scalar_parameter_value(k, float(v))
 
-    exit, extra, hits, targets, bangs, sorting, full = None, None, None, (), [], False, False   # extra and hits belong to loop.py: what its cards show, and who to tell when a bullet goes into something
+    exit, extra, hits, targets, bangs, sorting, full, landed = None, None, None, (), [], False, False, None   # extra and hits belong to loop.py: what its cards show, and who to tell when a bullet goes into something
