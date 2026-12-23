@@ -18,6 +18,7 @@ import districts
 import guns
 import hud_layout as HL
 import loose
+import loot
 import menu_layout as ML
 import quests
 import train
@@ -634,7 +635,7 @@ def hollowed(spawn):
     EAL.save_loaded_asset(m)
     man, _, still = mannequins()
     does = moves() if man else ("", "", "")
-    for i in range(26):                                                # number 6 is the big one in the church (boss.py)
+    for i in range(loot.BODIES):                                                # number 6 is the big one in the church (boss.py)
         big = 1.42 if i == 6 else 1.
         look, size = bodies.HOLLOWED[i % len(bodies.HOLLOWED)] if i != 6 else ("Boss", 1.)
         who = attempt("A bought body", bodies.body, look)

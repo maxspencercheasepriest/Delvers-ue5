@@ -18,6 +18,7 @@ SHAPES = {"Hollowed": (.25, 1.36, WIDE, 0., EYES, 0., .14), "Boss": (.35, 1.95, 
           "Hunched": (.35, 2.0, .42, .45, 1.95, .86, .26)}                                    # the bought boss: chest out over its toes, head hanging in front
 
 
+UNSEEN, REST = 130., 170.                                              # m from you: past the first its body is put away; past the second it waits where it is until something wakes it
 HURRY = 2.5                                                            # m/s, when it is called by something like the train
 
 
@@ -255,6 +256,8 @@ class Hunt:
             if not h.alive:
                 h.dead += dt
                 continue
+            if h.heard is None and not h.stung and h.mind.mood in (DORMANT, WANDER, LISTEN) and far(h.at, prey.at) > REST:
+                continue
             h.clock -= dt
             h.cool -= dt
             h.breath -= dt
@@ -335,7 +338,11 @@ class Hunt:
             return self.map.at[h.goal]
         best = None
         me = far(h.at, of)
-        for n in (self.r.choice(self.map.main_list) for _ in range(60)):
+        for _ in range(16):
+            a, d = self.r.uniform(-math.pi, math.pi), self.r.uniform(4., 21.)
+            n = self.map.nearest((h.at[0] + d * math.cos(a), h.at[1] + d * math.sin(a), h.at[2]), 1.5, main=True)
+            if n is None:
+                continue
             p = self.map.at[n]
             if far(p, h.at) < 22. and far(p, of) > me + 2.:
                 aside = (p[0] - h.at[0]) * (h.at[0] - of[0]) + (p[1] - h.at[1]) * (h.at[1] - of[1])

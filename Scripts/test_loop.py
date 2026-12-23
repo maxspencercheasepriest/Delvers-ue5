@@ -100,7 +100,7 @@ if __name__ == "__main__":
         r = random.Random(s); L.fill(spots, [True] * 4, r); inside = [i for q in spots for i in q.inside]; values.append(sum(L.WORTH[i] for i in inside))
         if any(inside.count(i) < k for i, k, _, _ in L.REQUESTS): ok("what you were asked for is down there", False, str(s))
         if any(not L.WHERE[i] & q.where and i not in L.ONLY.get(q.kind, ()) for q in spots for i in q.inside): ok("things are where they belong", False, str(s))
-    ok("a trip is worth making", 800 < min(values) and max(values) < 13000, f"{min(values)} to {max(values)} shillings down there")
+    ok("a trip is worth making", 800 < min(values) and max(values) < 9000 + 1000 * len(L.RING), f"{min(values)} to {max(values)} shillings down there")
     p = L.Pack(); got = 0
     while p.add(L.NAMES.index("Bag of salt")): got += 1
     ok("a pack fills up", got == 12); p.items.pop(); ok("and takes more once you leave something", p.add(0)); paid, thanks, met, left = L.settle([15, 30, 30, 30, 0], [True, True, True, False]); ok("requests are paid and the rest is kept", (paid, sum(L.WORTH[i] for i in left), thanks, met) == (110, 34, 8, [0, 1]), str((paid, left, thanks, met)))

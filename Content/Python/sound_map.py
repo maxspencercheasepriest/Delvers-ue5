@@ -67,6 +67,7 @@ class SoundMap:
     def __init__(self):
         self.at, self.under, self.echo, self.air, self.walk = [], [], [], Links(), Links()    # places; links through open air; links you can walk
         self.machines, self.lamps, self.cells, self.lit = [], [], {}, []
+        self.by_lamp = {}, []                                          # light() fills this in
 
     def load(self, path):
         """A generator. The file has y the other way round, as the layouts in Art do."""
@@ -195,7 +196,13 @@ class SoundMap:
     def light(self, p):
         """0 pitch dark, 1 under a lamp."""
         t = 0.
-        for (at, power, _), on in zip(self.lamps, self.lit):
+        if len(self.by_lamp[1]) != len(self.lamps):                    # sorted into squares, because there are a great many
+            self.by_lamp = {}, list(self.lamps)
+            for k, (at, _, _) in enumerate(self.lamps):
+                self.by_lamp[0].setdefault((int(at[0] // 16.), int(at[1] // 16.)), []).append(k)
+        i, j = int(p[0] // 16.), int(p[1] // 16.)
+        for k in [k for x in (i - 1, i, i + 1) for y in (j - 1, j, j + 1) for k in self.by_lamp[0].get((x, y), ())]:
+            (at, power, _), on = self.lamps[k], self.lit[k]
             if on and abs(at[2] - p[2]) < 5.:
                 d = far(at, p)
                 if d < 16.:

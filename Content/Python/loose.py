@@ -11,12 +11,12 @@ import sound_map as SM
 I = loot.NAMES.index
 KEY, MED, TONIC = belt.FIRST + belt.KEY, belt.FIRST + belt.MEDKIT, belt.FIRST + belt.TONIC
 #            model, how many, what you would call it, seconds to go through, how far that is heard, where, how far its back is from its middle (None: lies on the floor), how many things, and what they are
-SEARCHED = [("Safe", 6, "safe", 3.2, 8., loot.HOMES | loot.PUB | loot.SHOPS | loot.WORKS | loot.STATION | loot.EXCHANGE, .33, (2, 3), [I("String of pearls"), I("Relic"), I("Gold sovereign"), I("Gold sovereign"), I("Engine drawings"), I("Surveyor's map"), I("Pocket watch"), I("Mourning brooch")]),
-            ("Medicine_Cabinet", 8, "medicine cabinet", 2., 6., loot.HOMES | loot.SHOPS | loot.CATHEDRAL | loot.WORKS | loot.STATION | loot.EXCHANGE | loot.INFIRMARY, .20, (2, 3), [loot.BANDAGE, loot.BANDAGE, loot.BANDAGE, I("Bottle of laudanum"), I("Bottle of laudanum"), I("Surgeon's case"), MED, TONIC]),
+SEARCHED = [("Safe", 6 + bin(loot.ringed("safes")).count("1"), "safe", 3.2, 8., loot.HOMES | loot.PUB | loot.SHOPS | loot.WORKS | loot.STATION | loot.EXCHANGE | loot.ringed("safes"), .33, (2, 3), [I("String of pearls"), I("Relic"), I("Gold sovereign"), I("Gold sovereign"), I("Engine drawings"), I("Surveyor's map"), I("Pocket watch"), I("Mourning brooch")]),
+            ("Medicine_Cabinet", 6 + 2 * bin(loot.ringed("cabinets")).count("1"), "medicine cabinet", 2., 6., loot.HOMES | loot.SHOPS | loot.CATHEDRAL | loot.WORKS | loot.STATION | loot.EXCHANGE | loot.ringed("cabinets"), .20, (2, 3), [loot.BANDAGE, loot.BANDAGE, loot.BANDAGE, I("Bottle of laudanum"), I("Bottle of laudanum"), I("Surgeon's case"), MED, TONIC]),
             ("Steam_Pump", 3, "steam pump", 2.6, 12., loot.WORKS | loot.PIT | loot.TUNNELS, .40, (1, 2), [I("Pressure gauge"), I("Flask of ichor"), I("Lathe tool"), I("Coil of good rope"), belt.FIRST + belt.DYNAMITE]),
-            ("Corpse", 15, "body", 2.4, 4., ~0, None, (1, 3), [I("Dead delver's tag"), I("Dead delver's tag"), I("Box of cartridges"), I("Pocket watch"), I("Wedding ring"), I("Bundle of letters"), loot.BANDAGE, KEY, KEY, I("Gold sovereign")])]
+            ("Corpse", 9 + 2 * len(loot.RING), "body", 2.4, 4., ~0, None, (1, 3), [I("Dead delver's tag"), I("Dead delver's tag"), I("Box of cartridges"), I("Pocket watch"), I("Wedding ring"), I("Bundle of letters"), loot.BANDAGE, KEY, KEY, I("Gold sovereign")])]
 SOLID = ("Safe", "Medicine_Cabinet", "Steam_Pump")
-GLASS, SHOPFRONTS, CHAINS, FLOCKS, CROWS = 24, 8, 11, 9, 3                 # patches of glass, more of them for the Exchange, bunches of chain, and how many crows sit together
+GLASS, SHOPFRONTS, CHAINS, FLOCKS, CROWS = 14 + 3 * len(loot.RING), 8, 8 + len(loot.RING), 5 + len(loot.RING), 3                 # patches of glass, more of them for the Exchange, bunches of chain, and how many crows sit together
 #         every model there has to be, and how many
 MODELS = [(q[0], q[1]) for q in SEARCHED] + [("Glass_Broken", GLASS + SHOPFRONTS), ("Chain_Loose", CHAINS), ("Crow", FLOCKS * CROWS)]
 CHAIN = 2.8                                                            # how long the chains are
@@ -113,7 +113,7 @@ class Loose:
                     taken.append((x, y, z))
                     break
         for i in range(FLOCKS):
-            for n in look(loot.GRAVEYARD | loot.HOMES | loot.PIT | loot.SHOPS | loot.TERRACES | loot.GARDENS, 60, 9.):
+            for n in look(loot.GRAVEYARD | loot.HOMES | loot.PIT | loot.SHOPS | loot.ringed("crows"), 60, 9.):
                 yield
                 x, y, z = m.at[n]
                 if l.line_to((x, y, z + .8), (x, y, z + 6.)):          # they like the open

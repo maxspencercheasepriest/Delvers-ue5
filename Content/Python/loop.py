@@ -35,9 +35,14 @@ DYING = 3.
 #         where they start: {which body: (what part of the map or None for any above the tunnels, least x, most x, least y, most y)} in m. Body 6 is the Verger's. Nobody starts where the map has nothing yet
 STARTS = {0: (None, 12., 46., -14., 14.), 1: (None, -58., -14., -16., 16.), 2: (None, 47., 80., -30., 26.), 3: (None, 90., 134., -18., 24.), 4: (L.TUNNELS, -58., 60., -40., 40.), 5: (L.TUNNELS, -140., -60., -20., 80.),
           7: (L.STATION, 217., 262., -25., 60.), 8: (L.STATION, 256., 300., -25., 60.), 9: (L.TUNNELS, 66., 217., -60., 90.),
-          10: (L.EXCHANGE, 331., 350., 87., 105.), 11: (L.EXCHANGE, 308., 329., 114., 136.), 12: (L.EXCHANGE, 288., 297., 145., 162.), 13: (L.EXCHANGE, 297., 306., 145., 162.),
-          14: (L.TERRACES, -999., 999., -999., 999.), 15: (L.TERRACES, -999., 999., -999., 999.), 16: (L.TERRACES, -999., 999., -999., 999.), 17: (L.TERRACES, -999., 999., -999., 999.),
-          **{i: (L.INFIRMARY, -999., 999., -999., 999.) for i in (18, 19, 20, 21)}, **{i: (L.GARDENS, -999., 999., -999., 999.) for i in (22, 23, 24, 25)}}   # the square, the arcade, and two on the trading floor
+          10: (L.EXCHANGE, 331., 350., 87., 105.), 11: (L.EXCHANGE, 308., 329., 114., 136.), 12: (L.EXCHANGE, 288., 297., 145., 162.), 13: (L.EXCHANGE, 297., 306., 145., 162.)}   # the square, the arcade, and two on the trading floor
+#         the ring's start anywhere in their district. A line in START_AT keeps one to a part of it: {which body: (least x, most x, least y, most y)}
+START_AT = {}
+_i = L.FIRST_BODY
+for _name, _q in L.RING.items():
+    for _i in range(_i, _i + _q[1]):
+        STARTS[_i] = (L.PART[_name],) + START_AT.get(_i, (-9999., 9999., -9999., 9999.))
+    _i += 1
 OPEN = 1.35                                                            # how much farther off they see you in the Gardens, where there is nothing between you
 SOUND = {}                                                             # the map of how sound travels, read once and kept until Unreal closes
 
@@ -84,6 +89,7 @@ class Loop:
         self.spot, self.search, self.binding, self.was, self.open, self.shut = None, 0., 0., {}, False, .7
         self.hurt, self.beat, self.clock, self.dying, self.rung = 0., 0., 0., 0., 0.
         self.wind, self.pant = T.Wind(), 0.
+        self.gone = set()                                              # whose bodies are put away because they are far off
         self.bodies, self.shapes, self.doing, self.busy, self.r = {}, {}, {}, {}, random.Random()
         self.boss, self.warned = None, False
         self.line_out, self.train, self.rumble, self.chuff, self.beats, self.seat, self.whole, self.waiting = None, None, 0., 0., 0, None, 100., None   # the way out that is a train, the train, when it is next heard, where you are standing in it, how you were when it left, where they wait for it
@@ -167,7 +173,7 @@ class Loop:
             self.show(i)
         yield from self.loose.place(m)
         hunt = H.Hunt(m, self, self.r.randrange(1 << 30))              # (nobody hunts until all of them are in their places)
-        hunt.keen = lambda p: OPEN if L.place(*p) == L.GARDENS else 1.
+        hunt.keen = lambda p: OPEN if L.place(*p) == L.OPEN_AIR else 1.
         parts = yield from L.parts(m)
         me, starts = self.feet(), {}
         for i, (part, x0, x1, y0, y1) in STARTS.items():
@@ -382,6 +388,13 @@ class Loop:
         if h.i not in self.bodies:
             return
         a, moves = self.bodies[h.i]
+        away = math.dist(h.at, self.prey.at) > H.UNSEEN                # nobody can see that far down there
+        if away or h.i in self.gone:
+            if away != (h.i in self.gone):
+                (self.gone.add if away else self.gone.discard)(h.i)
+                a.set_actor_hidden_in_game(away)
+            if away:
+                return
         if h.dead > 1. and self.doing.get(h.i) == "down":
             return
         lift = 0. if moves[0] else 90.                                 # the plain stand-in has its middle at its middle, not its feet

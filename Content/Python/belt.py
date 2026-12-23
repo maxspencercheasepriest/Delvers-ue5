@@ -5,7 +5,7 @@ import loot
 import quests                                                          # (first, so its things keep their numbers)
 
 #         name, how many you can have, price in the square, what it fetches if you sell it, room if it has to go in your pack, where it turns up
-THINGS = [("Dynamite", 3, 30, 15, .5, loot.WORKS | loot.PIT | loot.TUNNELS), ("Medkit", 1, 35, 18, 1., loot.SHOPS | loot.CATHEDRAL | loot.WORKS | loot.STATION | loot.EXCHANGE | loot.INFIRMARY), ("Tonic", 2, 15, 7, .25, loot.HOMES | loot.PUB | loot.SHOPS | loot.STATION | loot.EXCHANGE | loot.INFIRMARY), ("Key", 3, 12, 5, .1, loot.HOMES | loot.PUB | loot.GRAVEYARD | loot.TUNNELS | loot.STATION | loot.TERRACES | loot.GARDENS)]
+THINGS = [("Dynamite", 3, 30, 15, .5, loot.WORKS | loot.PIT | loot.TUNNELS), ("Medkit", 1, 35, 18, 1., loot.SHOPS | loot.CATHEDRAL | loot.WORKS | loot.STATION | loot.EXCHANGE | loot.ringed("medicine")), ("Tonic", 2, 15, 7, .25, loot.HOMES | loot.PUB | loot.SHOPS | loot.STATION | loot.EXCHANGE | loot.ringed("medicine")), ("Key", 3, 12, 5, .1, loot.HOMES | loot.PUB | loot.GRAVEYARD | loot.TUNNELS | loot.STATION | loot.ringed("keys"))]
 DYNAMITE, MEDKIT, TONIC, KEY = range(4)
 START = [1, 1, 1, 1]                                                   # so you can try each of them
 MOST, PRICE = [t[1] for t in THINGS], [t[2] for t in THINGS]
@@ -22,7 +22,7 @@ def scatter(places, r):
     for s in places:
         s.locked = False
         able = [i for i, t in enumerate(THINGS) if t[5] & s.where]
-        if able and r.random() < (.22 if s.where == loot.INFIRMARY else .10):
+        if able and r.random() < (.22 if s.where & loot.ringed("medicine") else .10):
             s.inside.append(FIRST + r.choice(able))
     asked = {q[0] for q in loot.REQUESTS}
     able = [s for s in places if s.kind in LOCKED and not asked & set(s.inside)]
