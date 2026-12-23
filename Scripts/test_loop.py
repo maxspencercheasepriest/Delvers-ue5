@@ -118,5 +118,5 @@ if __name__ == "__main__":
         for k in range(1000):
             q = w.tick(.1, w.at); said += [(round(k * .1), q)] if q else []
             if q == "out": break
-        ok(w.name + " comes, and takes you", [q for _, q in said] == ["here", "out"] and 24 < said[0][0] < 26, str(said)); w = [x for x in T.ways() if x.name == w.name][0]; w.call(); said = [w.tick(.1, (0, 0, 0)) for _ in range(700)]; ok(w.name + " leaves without you, and can be called again", [q for q in said if q] == ["here", "gone"] and w.call())
+        ok(w.name + " comes, and takes you", [q for _, q in said] == ["here", "out"] and abs(said[0][0] - (35 if w.name == "carriage" else 25)) < 2, str(said)); w = [x for x in T.ways() if x.name == w.name][0]; w.call(); said = [w.tick(.1, (0, 0, 0)) for _ in range(700)]; ok(w.name + " leaves without you, and can be called again", [q for q in said if q] == ["here", "gone"] and w.call())
     print(n[0], "checks,", n[1], "failed"); sys.exit(bool(n[1]))

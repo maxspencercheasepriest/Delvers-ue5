@@ -113,7 +113,7 @@ for v in (24.4, 28.4, 32.4): put("Hall_Truss", 36, v, PLAT + 9)
 for v in (26, 30): put("Counter_Grille", 30.4, v, PLAT, 90)
 put("Counter_Grille", 41.6, 28, PLAT, -90); put("Contract_Board", 36, 35.74, PLAT); put("St_WayOut", 41.8, 35.7, PLAT + 3.2); put("Chandelier", 36, 28, PLAT + 8.7); light(36, 28, PLAT + 4.7, WARM, 300, .8, "Inside")
 for v in (25.4, 30.6): put("Bench", 35.6, v, PLAT, 0); put("Bench", 35.6, v + .56, PLAT, 180)
-put("Growth_Root", 41.8, 35.6, PLAT, 0, 1.2); light(41.6, 33.8, PLAT + 1.6, RED, 80, .5, "Growth"); put("Rubble", 41, 34.4, PLAT, 0, 1.3); put("St_Trolley", 39.0, 24.4, PLAT, 110); put("Suitcase_Open", 33.4, 23.4, PLAT + .02, 40); put("Papers", 34, 27.6, PLAT + .02); put("Suitcase_Open", 38.6, 32.6, PLAT + .02, 170); put("Barrel", 42.6, 23.2, PLAT); put("Crate", 29.6, 34.6, PLAT, 8, 1.1)
+put("Growth_Root", 41.8, 35.6, PLAT, 0, 1.2); light(41.6, 33.8, PLAT + 1.6, RED, 80, .5, "Growth"); put("Rubble", 41, 34.4, PLAT, 0, 1.3); put("St_Trolley", 39.0, 24.4, PLAT, 110); put("Suitcase_Open", 33.4, 23.4, PLAT + .02, 40); put("Papers", 34, 27.6, PLAT + .02); put("Suitcase_Open", 38.6, 32.6, PLAT + .02, 170); put("Crate", 29.6, 34.6, PLAT, 8, 1.1)
 # the north platform
 for u, on in ((8, 1), (15.9, 0), (57.8, 1), (68, 0)): put("IchorLamp_Wall" if on else "IchorLamp_WallDead", u, 19.95, PLAT + 3.0, 0); (light(u, 19.15, PLAT + 3.1, WARM, 200, .09) if on else None)
 post(30, 13.4, 1, yaw=180); post(56.4, 13.0, 1, yaw=180); post(20, 13.4, 0, yaw=180)
@@ -141,4 +141,7 @@ PLACES = {"Lowgate: " + k: v for k, v in PLACES.items()}
 def inside(x, y, z):
     if not -8.6 < z < -1: return False
     u, v = local(x, y); r = math.hypot(x - CORE[0], y - CORE[1])
-    return -.5 < u < LEN + 24 and -20 < v < 36.2 or abs(r - R0) < 4 and y > -20 or 27.6 < x < 30.4 and 22 < y < 37
+    return -.5 < u < LEN + 24 and -20.6 < v < 36.2 or abs(r - R0) < 4 and y > -20 or 27.6 < x < 30.4 and 22 < y < 37
+def in_hall(x, y, z):
+    """Under the great roof, where every sound rings."""
+    u, v = local(x, y); return 0 < u < LEN and -20 < v < 20 and z < BED + 10
