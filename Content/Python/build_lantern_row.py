@@ -1000,7 +1000,7 @@ def level(layout, MAP, start, facing, daylight):
                 if q[1].startswith("Ooze_"):
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
-                if q[1].startswith("Cave_"):  # far too big to be worth a shadow; bullets still hit it
+                if q[1].startswith(("Cave_", "St_Cave", "Ex_Cave")):  # far too big to be worth a shadow; bullets still hit it
                     c.set_editor_property("cast_shadow", False)
                 if q[1].startswith(UNDERFOOT):
                     own_collision(c)
@@ -1025,7 +1025,7 @@ def level(layout, MAP, start, facing, daylight):
                 c.set_editor_property("intensity", w * .29 * .45)
                 c.set_editor_property("volumetric_scattering_intensity", 0.)
                 c.set_editor_property("source_radius", 600.)
-        if layout == "lantern_row" and q[0] in ("mesh", "light"):  # districts.py draws only the parts of the city you are near
+        if layout == "lantern_row" and q[0] in ("mesh", "light") and q[1] not in ("Ooze_City", "Fx_Drips"):  # districts.py draws only the parts of the city you are near (those two are spread over all of it)
             a.set_editor_property("tags", [str(t) for t in a.get_editor_property("tags")] + ["District:" + districts.of(at.x / 100., at.y / 100., at.z / 100.)])
     fog = spawn(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), None, "Fog", "Lighting").component
     # Unreal's fog glows pale blue by default. Ours has no light of its own: it only shows where a lamp catches it.

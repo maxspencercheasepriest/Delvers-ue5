@@ -40,7 +40,7 @@ def under(n):
     f = lambda L, R, h: any(abs(p[1] - n.x) < R and abs(p[2] - n.y) < R and abs(p[3] - n.z) < h for p in L)
     return 3 if n.z < -1.9 and 55 < n.x < 65 and n.y < 33 else 2 if any(abs(p[1] - n.x) < (4.4 if p[0] == "Bridge" else 1.1) and abs(p[2] - n.y) < (4.4 if p[0] == "Bridge" else 1.1) and abs(p[3] - n.z) < 1 and (p[0] != "Bridge" or min(abs(p[1] - n.x), abs(p[2] - n.y)) < 1) for p in IRON if p[0] in ("Platform", "Bridge")) or f([p for p in IRON if p[0] == "Works_Stair"], 2.6, 4) else 4 if f(RUB, 1, .6) else 1 if any(abs(p[1] - n.x) < 2.1 and -.2 < (n.y - p[2]) * (1 if abs(p[4]) < 90 else -1) < 6.6 and abs(p[3] - n.z) < .4 for p in WOOD if p[0].startswith("Int")) else 0
 def echo(n):  # big roofed spaces ring
-    x, y, z = n; return 1.5 if LR.LG.in_hall(*n) or 84 < x < 135 and -8.5 < y < 18.5 and z > 4.5 else 1.35 if -60 < x < -28 or -28 <= x < -11 and z < 3 else 1.25 if z < -3 else 1.
+    x, y, z = n; return 1.5 if LR.LG.in_hall(*n) or LR.EX.in_hall(*n) or 84 < x < 135 and -8.5 < y < 18.5 and z > 4.5 else 1.35 if -60 < x < -28 or -28 <= x < -11 and z < 3 else 1.25 if z < -3 else 1.
 M = [(p[0], p[1], p[2], p[3]) for p in LR.P if p[0] in ("Boiler", "Flywheel")] + [("Winding engine", -75, -2, 10)]
 LOUD = {"Boiler": (.35, 9), "Flywheel": (.9, 18), "Winding engine": (.6, 16)}
 out = C.kit.HERE + "/../Content/Data/underground_sound.tsv"

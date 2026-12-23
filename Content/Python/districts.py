@@ -7,11 +7,16 @@ import math
 CORE, RADIUS = (26., 400.), 440.                                       # the heart of the beast, and the circle the railway follows round it
 OLD = "OldTown"
 #        a hall and everything round it: a corner, which way it runs (degrees), along from and to, across from and to, down and up to
-HALLS = {"Lowgate": ((218.285, 4.239), 25.913, (-1., 100.), (-45., 45.), (-13., 45.))}
+HALLS = {"Lowgate": ((218.285, 4.239), 25.913, (-1., 100.), (-45., 45.), (-13., 45.)),
+         "Exchange": ((355.674, 77.548), 127.163, (4.6, 150.), (-60., 60.), (-9., 50.))}
 #        a tunnel on the circle: metres along it, from and to, with 0 due north of the core
 LINES = {"Line1": (-24., 199.)}
+#        a tunnel that goes its own way: the middle of it, bend by bend
+TRACKS = {"Line2": [(283.2, 35.8), (304.6, 46.2), (308.2, 48.0), (315.3, 51.7), (322.3, 55.5), (329.2, 59.6), (336.0, 63.8), (342.7, 68.2), (349.2, 72.8), (355.7, 77.5), (362.0, 82.5), (368.2, 87.5), (371.2, 90.1)]}
 #        a way from one to another: where it is, and from how far off you can see through it on the first side, and on the second
-DOORS = [("OldTown", "Line1", (29., -36., -8.), 60., 60.), ("Line1", "Lowgate", (218.3, 4.2, -8.), 175., 999.)]
+DOORS = [("OldTown", "Line1", (29., -36., -8.), 60., 60.), ("Line1", "Lowgate", (218.3, 4.2, -8.), 175., 999.),
+         ("Lowgate", "Line2", (283.0, 35.7, -8.), 999., 175.), ("Line1", "Line2", (250., 20., -8.), 165., 165.),  # straight through the station
+         ("Line2", "Exchange", (352.9, 81.2, -8.), 60., 40.)]
 SPREAD = 150                                                           # how many things are switched in one frame, so that it never stutters
 
 
@@ -19,8 +24,18 @@ def along(x, y):
     return RADIUS * math.atan2(x - CORE[0], CORE[1] - y)
 
 
+def off(x, y, a, b):
+    """How far a place is from the straight line between two others."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = max(0., min(1., ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)))
+    return math.dist((x, y), (a[0] + t * dx, a[1] + t * dy))
+
+
 def of(x, y, z):
     """Which district a place is in."""
+    for name, q in TRACKS.items():
+        if -9. < z < -3. and min(off(x, y, a, b) for a, b in zip(q, q[1:])) < 4.6:
+            return name
     for name, ((x0, y0), turn, (u0, u1), (v0, v1), (z0, z1)) in HALLS.items():
         c, s, dx, dy = math.cos(math.radians(turn)), math.sin(math.radians(turn)), x - x0, y - y0
         if u0 <= dx * c + dy * s <= u1 and v0 <= dx * s - dy * c <= v1 and z0 < z < z1:
@@ -45,7 +60,7 @@ class Switch:
     """Turns districts on and off as you walk. Things nobody tagged are left alone."""
     def __init__(self, world, unreal):
         find = unreal.GameplayStatics.get_all_actors_with_tag
-        self.all = {n: list(find(world, "District:" + n)) for n in [OLD] + list(HALLS) + list(LINES)}
+        self.all = {n: list(find(world, "District:" + n)) for n in [OLD] + list(HALLS) + list(LINES) + list(TRACKS)}
         self.on, self.todo = {n: True for n in self.all}, []           # todo: [district, on, how far through it]
 
     def tick(self, x, y, z):

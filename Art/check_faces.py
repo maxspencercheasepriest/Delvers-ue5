@@ -18,7 +18,7 @@ def score(me, rays=2600):
     return bad / max(1, hit), where
 if __name__ == "__main__":
     kit.scene(); worst = []
-    for n in [k for k in kit.K if not k.startswith(('Cave_', 'Fx_', 'Ooze_')) and k not in ('Tunnel', 'St_Tunnel', 'St_TunnelDoor', 'St_Side', 'St_SideName', 'St_SideBills', 'St_Cave', 'St_Pad', 'Shaft', 'Sky_Dome', 'Canal_Ichor', 'Pend')] + list(weapons.PARTS) + list(MORE.PARTS):
+    for n in [k for k in kit.K if not k.startswith(('Cave_', 'Fx_', 'Ooze_')) and k not in ('Tunnel', 'St_Tunnel', 'St_TunnelDoor', 'St_Side', 'St_SideName', 'St_SideBills', 'St_Cave', 'St_Pad', 'Ex_Cave', 'Ex_Strong', 'Ex_Way', 'Shaft', 'Sky_Dome', 'Canal_Ichor', 'Pend')] + list(weapons.PARTS) + list(MORE.PARTS):
         me = weapons.build(n) if n in weapons.PARTS else MORE.build(n) if n in MORE.PARTS else kit.get(n); f, w = score(me); worst.append((f, n, w))
     worst.sort(key=lambda q: -q[0]); fail = [q for q in worst if q[0] > .01]
     for f, n, w in worst[:14]: print(f"{f:6.1%}  {n}  {w}")

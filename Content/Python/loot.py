@@ -49,7 +49,7 @@ KINDS = sorted({s[0] for s in SEARCH.values()} | {"safe", "medicine cabinet", "s
 LEFT = "things you left"                                               # what you put down is a place to search too
 
 
-STRONG = (280.7, 178.4, 6.2)                                           # the middle of the bank's vault, and how far its walls are from it
+STRONG = (323.8, 173.2, 5.8)                                           # the middle of the bank's vault, and how far its walls are from it
 
 
 def place(x, y, z):

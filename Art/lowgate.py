@@ -46,8 +46,8 @@ for u, yaw in ((0, 90), (LEN, -90)):
 put("St_Cave", LEN / 2, 0, BED + 10)
 for v in (-8, 8):  # on into the dark: the ring carries on, and the other line climbs to the surface
     for k in range(3): put("St_Tunnel", LEN + 4 + 8 * k, v, BED)
-    put("St_TunnelEnd", LEN + 23.4, v, BED, -90)
-put("Growth_Root", LEN + 23, -8, BED, -90, 1.3); put("Rubble", LEN + 21, -7, BED, 0, 1.8); put("Rubble", LEN + 21.4, -9.6, BED, 60, 1.5); light(LEN + 19, -8, BED + 1.8, RED, 90, .5, "Growth"); light(LEN + 14, 8, BED + 3.4, FIRE, 60, .2)
+    if v > 0: put("St_TunnelEnd", LEN + 23.4, v, BED, -90)  # (the other one goes on to the Exchange: exchange.py)
+light(LEN + 14, 8, BED + 3.4, FIRE, 60, .2)
 # --- trains
 put("Locomotive", 62, 10.3, RAIL); put("St_Carriage", 51.4, 10.3, BED); put("St_Carriage", 39, 10.3, BED)
 put("Buffer_Stop", 1.7, 5.7, BED + .1, 90); put("Buffer_Stop", 1.7, 10.3, BED + .1, 90)
@@ -141,7 +141,7 @@ PLACES = {"Lowgate: " + k: v for k, v in PLACES.items()}
 def inside(x, y, z):
     if not -8.6 < z < -1: return False
     u, v = local(x, y); r = math.hypot(x - CORE[0], y - CORE[1])
-    return -.5 < u < LEN + 24 and -20.6 < v < 36.2 or abs(r - R0) < 4 and y > -20 or 27.6 < x < 30.4 and 22 < y < 37
+    return -.5 < u < LEN + 24.5 and -20.6 < v < 36.2 or abs(r - R0) < 4 and y > -20 or 27.6 < x < 30.4 and 22 < y < 37
 def in_hall(x, y, z):
     """Under the great roof, where every sound rings."""
     u, v = local(x, y); return 0 < u < LEN and -20 < v < 20 and z < BED + 10

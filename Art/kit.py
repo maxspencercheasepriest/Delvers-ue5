@@ -1791,8 +1791,8 @@ def city():
 def Ooze_City(p):
     """Ichor creeping down the walls wherever people can go: each trickle is run down the real wall until it meets the ground or an edge."""
     r, T, spots = p.rnd, city(), standing(); made = 0; N = mathutils.noise.noise
-    for _ in range(13500):
-        if made >= 780: break
+    for _ in range(17000):
+        if made >= 950: break
         s = r.choice(spots); a = r.uniform(0, 2 * pi); d = V((cos(a), sin(a), r.uniform(.05, 1.1))).normalized(); hit, nm, _, far = T.ray_cast(s + V((0, 0, 1.6)), d, 14)
         if hit is None or far < .8 or abs(nm.z) > .45: continue
         if nm.dot(d) > 0: nm = -nm
@@ -1809,8 +1809,8 @@ def Ooze_City(p):
 def Fx_Drips(p):
     """Drops from every kind of low roof: tunnels, arches, vaults."""
     r, T, spots = p.rnd, city(), standing(); made = 0
-    for _ in range(30000):
-        if made >= 285: break
+    for _ in range(37000):
+        if made >= 350: break
         s = r.choice(spots) + V((r.uniform(-.6, .6), r.uniform(-.6, .6), 1.5)); hit = T.ray_cast(s, V((0, 0, 1)), 3.4)[0]
         if hit is None or hit.z - s.z < .7 or (s.z > -2 and r.random() < .75): continue
         made += 1; [speck(p, "FxDrip4", hit - V((0, 0, .03)), .018, .075, made, a) for a in (0, pi / 2)]
@@ -1997,6 +1997,7 @@ def lined(p, n):
             q = [p.v[k] for k in p.f[i]]; d = (q[1] - q[0]).cross(q[2] - q[0])
             if d.length > 1e-9: d = d.normalized() * -.004; u, c = p.uv[i], p.c[i]; p._add([a + d for a in q][::-1], p.m[i], c[::-1] if isinstance(c, list) else c, p.sm[i], u[::-1] if u else u)
 import station_kit; station_kit.add(sys.modules[__name__])  # Lowgate Station and the Circle Line
+import exchange_kit; exchange_kit.add(sys.modules[__name__])  # the Exchange
 _cache = {}
 def get(n):
     if n == "Mine_Rock" and n not in _cache: _cache[n] = hew()
