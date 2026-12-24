@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bodies
 import crowd
 import cave_life as CL
+import wading as WD
 import districts
 import guns
 import hud_layout as HL
@@ -247,48 +248,38 @@ def masters():
     return m, f, g
 
 
-def river_material():
-    """Dark water that runs along +Y. Two copies of the same picture slide at different speeds and sizes, laid out by where they are in
-    the world, so it doesn't break where one stretch meets the next. Seen from underneath too."""
-    P, E, S = unreal.MaterialProperty, unreal, unreal.MaterialSamplerType
-    m = new_material("M_River")
-    m.set_editor_property("two_sided", True)
-    m.set_editor_property("tangent_space_normal", False)
-    def add(cls, x, y, **props):
-        e = MEL.create_material_expression(m, cls, x, y)
-        for k, v in props.items():
-            e.set_editor_property(k, v)
-        return e
-    flat = add(E.MaterialExpressionComponentMask, -1500, 0, r=True, g=True, b=False, a=False)
-    join(add(E.MaterialExpressionWorldPosition, -1700, 0), "", flat, "")
-    def layer(size, speed, y):
-        over = add(E.MaterialExpressionMultiply, -1300, y, const_b=1. / size)
-        join(flat, "", over, "A")
-        slide = add(E.MaterialExpressionPanner, -1100, y, speed_x=0., speed_y=-speed / size)
-        join(over, "", slide, "")
-        out = []
-        for i, (k, samp) in enumerate((("B", S.SAMPLERTYPE_COLOR), ("N", S.SAMPLERTYPE_NORMAL))):
-            t = add(E.MaterialExpressionTextureSample, -800, y + 250 * i, texture=EAL.load_asset(f"{KIT}/Textures/T_IchorFluid_{k}"), sampler_type=samp)
-            join(slide, "", t, "")
-            out.append(t)
-        return out
-    def two(cls, a, b, x, y):
-        e = add(cls, x, y)
-        join(a, "", e, "A")
-        join(b, "", e, "B")
-        return e
-    (b1, n1), (b2, n2) = layer(420., 110., 0), layer(170., 150., 600)
-    tint = add(E.MaterialExpressionConstant3Vector, -500, 300, constant=unreal.LinearColor(.32, .42, 1.1, 1))
-    MEL.connect_material_property(two(E.MaterialExpressionMultiply, two(E.MaterialExpressionAdd, b1, b2, -500, 0), tint, -250, 0), "", P.MP_BASE_COLOR)
-    MEL.connect_material_property(two(E.MaterialExpressionAdd, n1, n2, -500, 600), "", P.MP_NORMAL)
-    MEL.connect_material_property(add(E.MaterialExpressionConstant, -250, 200, r=.07), "", P.MP_ROUGHNESS)
-    MEL.recompile_material(m)
-    EAL.save_loaded_asset(m)
-
-
 def join(a, out, b, into):
     if not MEL.connect_material_expressions(a, out, b, into):
         unreal.log_warning(f"Kit: could not join {out or 'output'} to {into or 'input'} on {b.get_class().get_name()}")
+
+
+#        water          the big waves: how wide (cm) and which way they go (cm a second); the small ones; how steep; what each cm swallows, and throws back; its colour if it can't be clear
+WATERS = {"SewerWater": ((210., 4., 2.), (95., -2., 3.), .13, (.0100, .0135, .0230), (.0085, .0070, .0036), (.016, .013, .007)),   # brown, gone by knee depth
+          "DeepWater": ((870., 16., 9.), (263., -9., 13.), .24, (.0085, .0062, .0066), (.0010, .0017, .0016), (.007, .011, .011)),  # the Docks and the pond: dark and slow
+          "RiverWater": ((610., 5., 110.), (223., -8., 150.), .30, (.0075, .0072, .0095), (.0022, .0021, .0014), (.012, .011, .008))}  # runs with the current in water.py
+# the graphics card's side of all the moving water: small waves, a ring from every footfall, and the churn round your legs. Gives back which way the surface leans, and how much froth
+WATER = """float2 lean = (A.xy + B.xy) * LEAN; float froth = 0.;
+float4 all[RINGS] = { ALL };
+for (int i = 0; i < RINGS; i++) {
+    float age = T - all[i].z; float2 d = P - all[i].xy; float far = length(d) + .5;
+    if (age > 0. && age < LIFE && far < 330.) {
+        float past = far - RUN * age, wide = 9. + 20. * age;
+        float tall = exp(-past * past / (wide * wide)) * exp(-1.3 * age) * (1. - age / LIFE) * all[i].w;
+        lean += d / far * cos(past * 6.2831853 / WAVE) * tall * 1.05;
+        froth += tall * saturate(1. - age * 2.6) * .55;
+    }
+}
+float2 d = P - L.xy; float near = dot(d, d);
+lean += float2(sin(P.x * .31 + P.y * .17 + T * 9.), cos(P.y * .35 - P.x * .13 - T * 8.)) * exp(-near / 1500.) * L.z * .30;
+froth += exp(-near / 520.) * L.z * (.45 + .35 * sin(P.x * .7 + T * 6.) * cos(P.y * .6 - T * 7.));
+return float4(normalize(float3(lean, 1.)), saturate(froth) * .7);"""
+ROCK_COLOUR = """float3 w = pow(abs(N), 4.); w /= dot(w, 1.);
+float3 r = Rx * w.x + Ry * w.y + Rz * w.z, f = Fx * w.x + Fy * w.y + Fz * w.z;
+float a = smoothstep(.30, .70, G + (.08 - r.r) * 2.);
+return float4(lerp(r, f, a) * S, a);"""
+ROCK_NORMAL = """float3 w = pow(abs(N), 4.); w /= dot(w, 1.);
+float2 x = lerp(Rx.xy, Fx.xy, H), y = lerp(Ry.xy, Fy.xy, H), z = lerp(Rz.xy, Fz.xy, H);
+return normalize(N + float3(0., x) * w.x + float3(y.x, 0., y.y) * w.y + float3(z, 0.) * w.z);"""
 
 
 def cave_materials():
@@ -445,6 +436,88 @@ def cave_materials():
             s = two(m, MUL, one(m, E.MaterialExpressionOneMinus, s), two(m, ADD, two(m, MUL, close, 2.), 1.))
         MEL.connect_material_property(two(m, MUL, add(m, E.MaterialExpressionVertexNormalWS), two(m, MUL, s, far)), "", P.MP_WORLD_POSITION_OFFSET)
         finish(m)
+    def custom(m, code, kind, **into):
+        """A few lines of the graphics card's own language, for sums that would take a hundred boxes."""
+        names = []
+        for n in into:
+            q = unreal.CustomInput()
+            q.set_editor_property("input_name", n)
+            names.append(q)
+        e = add(m, E.MaterialExpressionCustom, inputs=names, output_type=getattr(unreal.CustomMaterialOutputType, "CMOT_FLOAT%d" % kind), code=code)
+        for n, q in into.items():
+            must(num(m, q), "", e, n)
+        return e
+    def must(a, out, b, into):
+        if not MEL.connect_material_expressions(a, out, b, into):
+            raise RuntimeError(f"could not join {out or 'output'} to {into or 'input'} on {b.get_class().get_name()}")
+
+    def moving_water(name, clear, big, small, lean, lost, thrown, flat_colour):
+        """Water with waves on it, that you can see a little way into, with rings running out from whoever is in it. wading.py says where. big, small: how wide each set of
+        waves is (cm) and which way it drifts (cm a second). clear: False for a plain one, if Unreal's own water can't be used."""
+        m = new_material("MI_" + name)
+        for k, v in dict(used_with_nanite=False, two_sided=False, tangent_space_normal=False, shading_model=unreal.MaterialShadingModel.MSM_SINGLE_LAYER_WATER if clear else unreal.MaterialShadingModel.MSM_DEFAULT_LIT).items():
+            m.set_editor_property(k, v)
+        flat, t = one(m, E.MaterialExpressionComponentMask, add(m, E.MaterialExpressionWorldPosition), r=True, g=True, b=False, a=False), clock(m)
+        def waves(size, dx, dy):
+            return picture(m, "T_Ripple_N", S.SAMPLERTYPE_NORMAL, two(m, SUB, two(m, MUL, flat, 1. / size), two(m, JOIN, two(m, MUL, t, dx / size), two(m, MUL, t, dy / size))))
+        into = dict(P=flat, T=t, A=waves(*big), B=waves(*small))
+        def four(name):
+            q = add(m, E.MaterialExpressionVectorParameter, parameter_name=name, default_value=T(0., 0., -1000., 0.))
+            j = add(m, JOIN)
+            must(q, "", j, "A")
+            must(q, "A", j, "B")
+            return j
+        into.update({"R%d" % i: four("Ring%d" % i) for i in range(WD.RINGS)}, L=four("Legs"))
+        code = WATER
+        for k, v in dict(RINGS=WD.RINGS, ALL=", ".join("R%d" % i for i in range(WD.RINGS)), RUN=WD.RUN, WAVE=WD.WAVE, LIFE=WD.LIFE, LEAN=lean).items():
+            code = code.replace(k, str(v))
+        q = custom(m, code, 4, **into)
+        foam = one(m, E.MaterialExpressionComponentMask, q, r=False, g=False, b=False, a=True)
+        MEL.connect_material_property(one(m, E.MaterialExpressionComponentMask, q, r=True, g=True, b=True, a=False), "", P.MP_NORMAL)
+        MEL.connect_material_property(two(m, ADD, two(m, MUL, foam, .45), .06), "", P.MP_ROUGHNESS)
+        froth = add(m, E.MaterialExpressionConstant3Vector, constant=T(.30, .28, .23, 1))
+        if clear:
+            MEL.connect_material_property(froth, "", P.MP_BASE_COLOR)
+            MEL.connect_material_property(foam, "", P.MP_OPACITY)
+            w = add(m, E.MaterialExpressionSingleLayerWaterMaterialOutput)
+            for n, v in (("Scattering Coefficients", thrown), ("Absorption Coefficients", lost)):  # how much light each cm throws back, and how much it swallows
+                must(add(m, E.MaterialExpressionConstant3Vector, constant=T(*v, 1)), "", w, n)
+        else:
+            MEL.connect_material_property(two(m, ADD, two(m, MUL, froth, foam), add(m, E.MaterialExpressionConstant3Vector, constant=T(*flat_colour, 1))), "", P.MP_BASE_COLOR)
+        finish(m)
+    def water_or_plain(name, *q):
+        try:
+            moving_water(name, True, *q)
+        except Exception:
+            unreal.log_warning("Kit: no clear water: " + traceback.format_exc())
+            moving_water(name, False, *q)
+
+    def mine_rock():
+        """The mine's rock, laid on by where it is, so there are no joins. It turns to flesh where the model says so, first in the hollows."""
+        m = new_material("MI_MineRock")
+        m.set_editor_property("tangent_space_normal", False)
+        at, n = add(m, E.MaterialExpressionWorldPosition), add(m, E.MaterialExpressionVertexNormalWS)
+        def three(name, k, kind, size):
+            """The same picture from the three sides."""
+            got = []
+            for a, b in ("gb", "rb", "rg"):
+                e = picture(m, f"T_{name}_{k}", kind, two(m, MUL, two(m, JOIN, part(m, at, a), part(m, at, b)), 1. / size))
+                e.set_editor_property("sampler_source", unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
+                got.append(e)
+            return got
+        rock, flesh = three("CaveRock", "B", S.SAMPLERTYPE_COLOR, 350.), three("CaveFlesh", "B", S.SAMPLERTYPE_COLOR, 400.)
+        rn, fn, rough = three("CaveRock", "N", S.SAMPLERTYPE_NORMAL, 350.), three("CaveFlesh", "N", S.SAMPLERTYPE_NORMAL, 400.), three("CaveRock", "R", S.SAMPLERTYPE_MASKS, 350.)
+        name = lambda k, q: dict(zip((k + "x", k + "y", k + "z"), q))
+        v = add(m, E.MaterialExpressionVertexColor)
+        c = custom(m, ROCK_COLOUR, 4, N=n, S=part(m, v, "r"), G=part(m, v, "g"), **name("R", rock), **name("F", flesh))
+        some = one(m, E.MaterialExpressionComponentMask, c, r=False, g=False, b=False, a=True)
+        MEL.connect_material_property(one(m, E.MaterialExpressionComponentMask, c, r=True, g=True, b=True, a=False), "", P.MP_BASE_COLOR)
+        MEL.connect_material_property(custom(m, ROCK_NORMAL, 3, N=n, H=some, **name("R", rn), **name("F", fn)), "", P.MP_NORMAL)
+        MEL.connect_material_property(custom(m, "float3 w = pow(abs(N), 4.); w /= dot(w, 1.); return lerp(dot(w, float3(Rx.r, Ry.r, Rz.r)), .36, H);", 1, N=n, H=some, **name("R", rough)), "", P.MP_ROUGHNESS)
+        finish(m)
+    for n, q in WATERS.items():
+        attempt("Water: " + n, water_or_plain, n, *q)
+    attempt("The mine's rock", mine_rock)
     attempt("The glow inside the sacs", yolk)
     attempt("The skin of the sacs", skin)
     for n, q in CL.THROB.items():
@@ -1029,7 +1102,7 @@ def meshes():
             mi = EAL.load_asset(f"{KIT}/Materials/MI_{slot[2:]}") if slot.startswith("M_") else None
             if slot[2:] in CL.THROB and not f.startswith("SM_Litter_") and EAL.does_asset_exist(f"{KIT}/Materials/MI_Live{slot[2:]}"):
                 mi = EAL.load_asset(f"{KIT}/Materials/MI_Live{slot[2:]}")  # it throbs. The plain one stands in if that couldn't be made
-            see_through |= slot in ("M_Pane", "M_Hud", "M_SacSkin") or slot.startswith("M_Fx")
+            see_through |= slot in ("M_Pane", "M_Hud", "M_SacSkin", "M_SewerWater", "M_DeepWater", "M_RiverWater") or slot.startswith("M_Fx")
             if slot == "M_Hud":  # each card gets its own picture when it is placed
                 mesh.set_material(i, EAL.load_asset(f"{KIT}/Materials/M_Hud"))
             elif mi:
@@ -1147,9 +1220,6 @@ def level(layout, MAP, start, facing, daylight):
                 c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{q[1]}"))
                 if q[1] == "Canal_Ichor":  # water.py decides what happens in it
                     ghost(c)
-                    river = EAL.load_asset(f"{KIT}/Materials/M_River") if EAL.does_asset_exist(f"{KIT}/Materials/M_River") else None
-                    if river:
-                        c.set_material(0, river)
                 if q[1] == "Sky_Dome":
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
@@ -1163,7 +1233,9 @@ def level(layout, MAP, start, facing, daylight):
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
                     attempt("How far off litter is drawn", c.set_cull_distance, 6500.)
-                if q[1].startswith(("Ooze_", "Te_Washing", "Ga_Pond", "Ga_Lily", "Do_Water")):
+                if q[1] in ("Sewer_Water", "Sewer_Pool", "Canal_Ichor", "Do_Water", "Ga_Pond"):              # wading.py moves it
+                    a.set_editor_property("tags", ["KitBuilt", "MovingWater"])
+                if q[1].startswith(("Ooze_", "Te_Washing", "Ga_Pond", "Ga_Lily", "Do_Water", "Sewer_Water", "Sewer_Pool")):
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
                 if q[1].startswith(("Growth_", "St_Growth", "Te_Growth", "In_Growth", "Ga_Growth", "Do_Growth", "Go_Growth", "Th_Growth", "Heart_", "Cave_Trunks")):  # these throb: only up close, and without their shadows being drawn again every frame
@@ -1193,6 +1265,8 @@ def level(layout, MAP, start, facing, daylight):
                 c.set_editor_property("max_distance_fade_range", 1200.)
             if q[1] == "Cave":  # cave_life.py makes these swell and die with the sacs beside them
                 a.set_editor_property("tags", ["KitBuilt", "CaveLight"])
+            if q[1] in ("Growth", "Ambient", "Cave"):  # a glow with no lamp to be seen: without this, water and wet stone show it as a pale disc
+                c.set_editor_property("specular_scale", .10 if q[1] == "Growth" else 0.)
             if q[1] in ("Ambient", "Cave"):  # stands in for bounced light, so it must not light the fog or leave highlights
                 c.set_editor_property("intensity", w * .29 * .45 * (1. if layout == "lantern_row" else FILL))
                 c.set_editor_property("volumetric_scattering_intensity", 0.)
@@ -1256,7 +1330,6 @@ def build():
             task.enter_progress_frame(1, step)
         task.enter_progress_frame(1, "Materials")
         instances(*masters())
-        attempt("The river", river_material)
         attempt("How far sounds carry", hearing)
         attempt("The cave's materials", cave_materials)
         attempt("Broken glass", broken_materials)

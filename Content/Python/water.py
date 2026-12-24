@@ -6,6 +6,7 @@ import math
 #                       x and y are measured from "at", along axes turned by "turn" degrees
 RIVERS = {"LanternRow": [dict(at=(0., 0.), turn=0., x=(5600., 6400.), y=(-3200., 2800.), top=-115., flow=(0., 110.), loud=1.),
                          dict(at=(42978.6, 38691.1), turn=-78.337, x=(-3200., 3200.), y=(-1800., 1800.), top=-915., flow=(0., 0.), loud=.35)]}   # the dock basin, which only laps
+SHALLOW = {}                                                           # the same for water you can wade in, filled in by wading.py
 EYES = 162.                                                            # how high your eyes are above your feet
 IN, OUT = 115., 95.                                                    # depth at which you start to swim, and at which you can stand again
 FLOAT = 147.                                                           # how deep your feet hang when you keep your head up
@@ -29,13 +30,14 @@ def covers(r, x, y):
 
 def struck(name, a, b):
     """Where a bullet going from a to b (metres) meets water: metres from a, or None. Water is nothing to bump into, so it has to be asked."""
-    for r in RIVERS.get(name, ()):
+    first = None
+    for r in (*RIVERS.get(name, ()), *SHALLOW.get(name, ())):
         top = r["top"] / 100.
         if a[2] > top >= b[2]:
             k = (a[2] - top) / (a[2] - b[2])
-            if covers(r, (a[0] + (b[0] - a[0]) * k) * 100., (a[1] + (b[1] - a[1]) * k) * 100.):
-                return k * math.dist(a, b)
-    return None
+            if (first is None or k < first) and covers(r, (a[0] + (b[0] - a[0]) * k) * 100., (a[1] + (b[1] - a[1]) * k) * 100.):
+                first = k
+    return None if first is None else first * math.dist(a, b)
 
 
 class Swimmer:

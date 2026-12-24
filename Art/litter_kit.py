@@ -1,7 +1,7 @@
 """What lies about underfoot: bricks, slates, splinters, papers, tins, rags, dirt, coal, stones and bits of growth, over the whole map.
 Nothing is laid by hand. Every place you can stand is known (Content/Data/underground_sound.tsv, and Art/surface_floor.tsv for the square), and
-each thing is dropped from there on to the real floor. If the floor under it isn't flat enough for it, it isn't put down: so nothing hangs
-over a step. It can't be walked into or trip anyone. Tall things keep to the foot of a wall; the middle of a way gets only flat ones.
+each thing is dropped from there on to the real floor and fitted to it corner by corner: thin things follow it, solid ones are bedded a
+little way in. If any corner has no floor under it, it isn't put down: so nothing hangs over an edge. Art/check_litter.py looks. It can't be walked into or trip anyone. Tall things keep to the foot of a wall; the middle of a way gets only flat ones.
 The floor is cut into squares, one model each, so that a new district gets its own the next time kit.py exports: nothing to add there.
   kit.LITTER maps the start of a floor piece's name to what lies on it: a district adds its own with kit.LITTER["Ab_Floor"] = "house"."""
 import math, os, random, sys
@@ -62,7 +62,7 @@ def add(k):
 
     def sheet(p, M, a, b, mat, r, shade, curl, n=2, uv=None):
         """Something thin that has lifted at the corners."""
-        z = [[max(.004, curl * r.uniform(-.5, 1)) if (i in (0, n) or j in (0, n)) else .004 + curl * .25 * r.random() for i in range(n + 1)] for j in range(n + 1)]; q = lambda i, j: M @ V((a * (i / n - .5), b * (j / n - .5), z[j][i])); t = lambda i, j: (i / n * (uv or (1, 1))[0], j / n * (uv or (1, 1))[1])
+        z = [[max(.002, curl * r.uniform(-1.2, 1)) if (i in (0, n) or j in (0, n)) else .002 + curl * .2 * r.random() for i in range(n + 1)] for j in range(n + 1)]; q = lambda i, j: M @ V((a * (i / n - .5), b * (j / n - .5), z[j][i])); t = lambda i, j: (i / n * (uv or (1, 1))[0], j / n * (uv or (1, 1))[1])
         for i in range(n):
             for j in range(n): c = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)); [p.face([q(*c[e]) for e in f], mat, shade, True, [t(*c[e]) for e in f]) for f in ((0, 1, 2), (0, 2, 3))]
 
@@ -74,10 +74,10 @@ def add(k):
         elif n == "coal": a = r.uniform(.025, .085); lump(p, M, a, a * .8, a * .7, "IchorRock", r, .4, .4)
         elif n == "plaster": a = r.uniform(.04, .2); lump(p, M, a, a * r.uniform(.5, .9), .018, "Stone", r, 1.25, .5)
         elif n == "splinter": lump(p, M, r.uniform(.2, .7), r.uniform(.02, .11), r.uniform(.012, .03), "Planks", r, s, .3)
-        elif n == "paper": big = r.random() < .4; sheet(p, M, *((.40, .29) if big else (.21, .15)), "Paper", r, s, .035 if big else .02)
+        elif n == "paper": big = r.random() < .4; sheet(p, M, *((.40, .29) if big else (.21, .15)), "Paper", r, s, .016 if big else .010)
         elif n == "tin": h = r.uniform(.028, .042); rod(p, M, h * r.uniform(1.6, 2.8), [h, h * r.uniform(.75, 1), h], "Plate", s, 7)
         elif n == "bottle": rod(p, M, .23, [.030, .036, .036, .036, .030, .014, .012, .016], "Stone", r.uniform(1.0, 1.5), 7)
-        elif n == "rag": sheet(p, M, r.uniform(.25, .5), r.uniform(.2, .38), r.choice(("Cloth", "Canvas")), r, s * .8, .07, 3, (.25, .2))
+        elif n == "rag": sheet(p, M, r.uniform(.25, .5), r.uniform(.2, .38), r.choice(("Cloth", "Canvas")), r, s * .8, .035, 3, (.25, .2))
         elif n == "dirt": heap(p, M, r.uniform(.22, .5), r.uniform(.015, .05), "Earth", r, r.uniform(.45, .8))
         elif n == "straw": lump(p, M, r.uniform(.14, .32), .007, .006, "Canvas", r, 1.1, 0)
         elif n == "scrap": (lump(p, M, r.uniform(.08, .3), r.uniform(.02, .12), r.uniform(.006, .03), r.choice(("Iron", "Plate")), r, s, .2) if r.random() < .75 else rod(p, M, r.uniform(.1, .3), [.012, .012], "Iron", s, 5))
@@ -108,6 +108,23 @@ def add(k):
             ground[layout] = BVHTree.FromPolygons(vs, fs), own, BVHTree.FromPolygons(wv, wf) if wf else None
         return ground[layout]
 
+    SOFT = ("paper", "rag", "dirt", "growth", "straw")
+    def bed(p, was, T, at0, foot, up, t, r):
+        """Fits a thing to the floor under every one of its corners. False if it can't lie there."""
+        w = [v + at0 for v in p.v[was[0]:]]; high = [(v - foot).dot(up) for v in w]; gap = []
+        for v in w:
+            h = T.ray_cast(v + V((0, 0, .25)), V((0, 0, -1)), 1.)[0]
+            if h is None or abs(foot.z + (v - foot).z - h.z) > (.10 if t in SOFT else .07) + max(0, (v - foot).dot(up)): return False
+            gap.append(v.z - h.z)
+        if t in SOFT:
+            for i, (h, g) in enumerate(zip(high, gap)): p.v[was[0] + i].z += h - g
+            return True
+        under = [g for h, g in zip(high, gap) if h < .013] or gap
+        if max(under) - min(under) > .035: return False
+        down = max(under) + max(high) * r.uniform(.12, .45)  # none of its underside is in the air, and it is trodden in a little
+        for i in range(was[0], len(p.v)): p.v[i].z -= down
+        return True
+
     def fill(name):
         layout, spots, (cx, cy, cz) = squares[name]; DOWN, UP = V((0, 0, -1)), V((0, 0, 1))
         def make(p):
@@ -134,8 +151,9 @@ def add(k):
                         if off > (.03 if t in ("dirt", "growth", "rag") else .018): continue  # a step, an edge or a kerb
                         if wet and wet.ray_cast(hits[0][0] + V((0, 0, .02)), UP, 4)[0]: continue  # under water
                         if own[hits[0][2]].startswith(("Growth", "Rubble", "Crate", "Barrel", "Table", "Counter", "Bed", "Bench", "Pew", "Chair", "Tomb", "Shelf", "Altar")): continue
-                        lay = off if t not in ("dirt", "growth", "rag") else 0.
-                        thing(p, t, Matrix.Translation(hits[0][0] - at0 - up * lay * .5) @ tilt.to_4x4() @ Matrix.Rotation(r.uniform(0, 2 * pi), 4, "Z"), r)
+                        was = len(p.v), len(p.f); thing(p, t, Matrix.Translation(hits[0][0] - at0) @ tilt.to_4x4() @ Matrix.Rotation(r.uniform(0, 2 * pi), 4, "Z"), r)
+                        if not bed(p, was, T, at0, hits[0][0], up, t, r):
+                            for q_, k_ in ((p.v, 0), (p.f, 1), (p.m, 1), (p.c, 1), (p.sm, 1), (p.uv, 1)): del q_[was[k_]:]
             if not p.v: p.face([(0, 0, -.5), (.01, 0, -.5), (0, .01, -.5)], "Earth")
         make.__doc__ = "What lies about in one square of the map."
         return make

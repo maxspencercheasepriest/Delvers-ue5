@@ -260,7 +260,7 @@ def add(k):
     @piece
     def Ga_Pond(p):
         """What fills it. Lies at z = 0."""
-        n = 40; R = POND[2] - .35; [p.face([(0, 0, 0), (R * cos(2 * pi * i / n), R * sin(2 * pi * i / n), 0), (R * cos(2 * pi * (i + 1) / n), R * sin(2 * pi * (i + 1) / n), 0)], "IchorFluid", .9, out=(0, 0, -9), both=False) for i in range(n)]
+        n = 40; R = POND[2] - .35; [p.face([(0, 0, 0), (R * cos(2 * pi * i / n), R * sin(2 * pi * i / n), 0), (R * cos(2 * pi * (i + 1) / n), R * sin(2 * pi * (i + 1) / n), 0)], "DeepWater", .9, out=(0, 0, -9), both=False) for i in range(n)]
     @piece
     def Ga_Balustrade(p):
         """4 m along X of stone balusters, a metre high."""

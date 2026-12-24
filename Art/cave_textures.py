@@ -81,8 +81,8 @@ def growth():
 def rock():
     """Wet black slate, split in layers, with thin seams of ichor in it."""
     m = Maker(2048, 53); n = m.n / 2048; bed = m.warp(m.noise(9, 1.5, sx=.6, sy=1.3), .06); chip = 1 - m.warp(m.dots(900), .05, 14); fine = m.noise(90, 1.0); lump = m.noise(6, 1.6); split = ease(.5, 1, m.warp(m.ridge(5, 20, fall=2.2), .04, 9)); seam = ease(.62, 1, m.warp(m.ridge(4, 20, fall=2.4), .07, 8)) * ease(.52, .7, m.noise(3))
-    h = .7 * lump + .40 * bed + .42 * m.soft(np.floor(chip * 4 + bed * 3 + lump * 3) / 5, 2.2) + .08 * fine - .35 * split; deep = ease(-.10, .12, h - m.soft(h, 22 * n)); c = mix((.028, .027, .030), (.150, .142, .140), deep * (.5 + .5 * fine)); c = mix(c, (.10, .055, .035), ease(.55, .8, m.noise(4, 1.5)) * .5); c = mix(c, (.75, .17, .03), seam * .8); c = mix(c, (.006, .005, .005), split * .8)
-    wet = ease(.45, .7, m.noise(5, 1.5)); save("CaveRock", c, m.soft(h, .8), .72 - .42 * wet + .1 * fine - .25 * seam, 26)
+    h = .7 * lump + .40 * bed + .42 * m.soft(np.floor(chip * 4 + bed * 3 + lump * 3) / 5, 2.2) + .08 * fine - .35 * split; deep = ease(-.10, .12, h - m.soft(h, 22 * n)); c = mix((.028, .027, .030), (.150, .142, .140), deep * (.5 + .5 * fine)); c = mix(c, (.10, .055, .035), ease(.55, .8, m.noise(4, 1.5)) * .5); c = mix(c, (.006, .005, .005), split * .8)
+    wet = ease(.45, .7, m.noise(5, 1.5)); save("CaveRock", c, m.soft(h, .8), .72 - .42 * wet + .1 * fine, 26)
 
 
 def cloud():
@@ -90,5 +90,9 @@ def cloud():
     m = Maker(512, 71); a = m.warp(m.noise(4, 1.5), .10); b = m.warp(m.noise(11, 1.3), .05); cv2.imwrite(f"{OUT}/T_FxCloud_R.png", (np.clip(ease(.22, .80, .68 * a + .32 * b), 0, 1) * 255 + .5).astype(np.uint8))
 
 
+def ripple():
+    """Small waves crossing each other on still water, for the sewers: only their slope matters."""
+    m = Maker(1024, 71); h = sum(m.warp(m.noise(c, 1.2), .03, 5) * k for c, k in ((7, 1.), (15, .5), (34, .22))); s = m.soft(h, 1.6) * 34
+    dx, dy = (np.roll(s, -1, 1) - np.roll(s, 1, 1)) / 2, (np.roll(s, -1, 0) - np.roll(s, 1, 0)) / 2; q = np.sqrt(dx * dx + dy * dy + 1); cv2.imwrite(OUT + "/T_Ripple_N.png", (np.dstack([1 / q, -dy / q, -dx / q]) * 127.5 + 127.5).astype(np.uint8))
 if __name__ == "__main__":
-    flesh(); bone(); sac(); sacskin(); growth(); rock(); cloud()
+    for f in [globals()[n] for n in sys.argv[1:]] or (flesh, bone, sac, sacskin, growth, rock, cloud, ripple): f()  # or only the ones named

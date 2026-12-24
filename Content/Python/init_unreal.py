@@ -9,6 +9,7 @@ import traceback
 import unreal
 
 import cave_life
+import wading
 import crowd
 import districts
 import guns as G
@@ -23,7 +24,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 40  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 41  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -260,6 +261,7 @@ class Walker:
         self.crowd = None                                              # who casts a shadow
         self.lit = None                                                # the lights that swell with the ichor
         self.beat = None                                               # the great heart, heard through the tunnels
+        self.shallows = None                                           # all the water, and who is in it
         self.pawn, self.jumping, self.crouching, self.held = None, False, False, None
         self.wrong_body, self.rode, self.wait = 0, False, False  # rode: you left the last map in the lift; wait: step out before it will take you again
         self.loop, self.trip = None, None  # the hunt, the loot and the ways out; and what you have to your name, which lasts from map to map
@@ -421,7 +423,7 @@ class Walker:
         if pawn != self.pawn:
             self.tidy(world, pawn)
             self.setup(pawn, pc)
-            self.menu, self.lit, self.beat, self.city, self.crowd = None, None, None, None, None
+            self.menu, self.lit, self.beat, self.city, self.crowd, self.shallows = None, None, None, None, None, None
         if pawn.get_actor_location().z < -3400.:  # fell through something: back to the start. The bottom of the mine is at -2500
             pawn.set_actor_location(self.start, False, True)
         try:  # the ichor swells and dies
@@ -558,6 +560,7 @@ class Walker:
                 self.go_up(world, "drowned")
                 return
             self.loop.trip.health = max(.001, self.river.swim.health)  # (the river says for itself when you have drowned)
+        self.wade(world, pawn, name)
         if wet:
             self.trail, self.u = Trail(), u
             if self.crouching:
@@ -584,6 +587,24 @@ class Walker:
             elif not self.loop or pawn.get_editor_property("character_movement").is_falling() or self.loop.wind.jump():
                 pawn.jump()
             self.jumping = jump
+
+
+    def wade(self, world, pawn, name):
+        """Water moves round whoever is in it. If it fails the water just lies there."""
+        if self.shallows is False or name != "LanternRow" or not self.held:
+            return
+        try:
+            if self.shallows is None:
+                held = self.held
+                self.shallows = wading.Surface(world, unreal, os.path.join(ROOT, "Art", "lantern_row.tsv"), name, held.play, lambda at, big: held.splash_at(at, (0., 0., 1.), big))
+            at = pawn.get_actor_location()
+            who = {"you": (at.x, at.y, at.z - pawn.capsule_component.get_scaled_capsule_half_height())}
+            for h in self.loop.hunt.all if self.loop and self.loop.hunt else ():
+                who[h.i] = tuple(100. * v for v in h.at)
+            self.held.wading = self.shallows.tick(who, "you") and not self.held.wet
+        except Exception:
+            self.shallows, self.held.wading = False, False
+            report("The water stopped moving.", traceback.format_exc())
 
 
 walker, state = Walker(), {"opened": False, "busy": False, "broken": False}

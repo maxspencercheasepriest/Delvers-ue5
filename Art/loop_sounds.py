@@ -49,3 +49,10 @@ if __name__ == "__main__":
         t = T(.95); y = np.sin(2 * np.pi * (f * t + 1.6 * (1 - np.exp(-t * 16)))) * np.minimum(1, t * 26) * np.exp(-t * d) + .45 * np.sin(2 * np.pi * (2.02 * f * t + 1.2 * (1 - np.exp(-t * 20)))) * np.minimum(1, t * 30) * np.exp(-t * d * 1.5); return g * (y + wet * high(low(noise(.95), 420), 90) * np.exp(-(t - .10) ** 2 * 160) * 1.6)
     x = np.zeros(int(R * 3.0)); at(x, beat(44, 6.5, 1., .5), 0); at(x, beat(52, 8.5, .62, .35), .46); at(x, low(noise(1.4), 300) * swell(int(R * 1.4), .4, .5) * .5, .62); save("Beat_Near", hall(x, 1.4, .30), .85)
     x = np.zeros(int(R * 3.0)); at(x, beat(41, 4.2, 1., 0), 0); at(x, beat(47, 5.2, .6, 0), .46); save("Beat_Far", low(np.tanh(hall(x, 2.2, .55) * 1.6), 170), .8)
+    for k in range(4):   # wading: the foot goes in, the water closes, and drips fall off the boot
+        x = np.zeros(int(R * .75)); t = T(.3); at(x, low(noise(.3), 520 + 90 * k) * np.minimum(1, t * 45) * np.exp(-t * 15) * 4, 0); t = T(.42); at(x, high(low(noise(.42), 3600 - 300 * k), 500) * np.minimum(1, t * 14) * np.exp(-t * 9) * 1.5, .05 + .015 * k)
+        for d in np.sort(rg.uniform(.16, .62, 6)): t = T(.05); f = rg.uniform(520, 1250); at(x, np.sin(2 * np.pi * (f * t + 1500 * t ** 2)) * np.exp(-t * 75), d, rg.uniform(.15, .45))
+        save("Wade_%d" % k, x, .55)
+    x = np.zeros(int(R * 1.1)); t = T(.6); at(x, low(noise(.6), 420) * np.minimum(1, t * 50) * np.exp(-t * 9) * 6 + high(low(noise(.6), 4200), 600) * np.minimum(1, t * 25) * np.exp(-t * 6) * 1.6, 0)
+    for d in np.sort(rg.uniform(.2, 1., 12)): t = T(.05); f = rg.uniform(480, 1300); at(x, np.sin(2 * np.pi * (f * t + 1500 * t ** 2)) * np.exp(-t * 75), d, rg.uniform(.15, .5))
+    save("Wade_In", x, .6)

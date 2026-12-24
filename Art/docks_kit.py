@@ -41,9 +41,9 @@ def add(k):
         """The basin's water. Nothing to bump into. She floats in it, so it stops at her side."""
         x0, x1, y0, y1 = BASIN; sx, sy = SHIP; xs = [x0] + [sx - LONG + 2 * LONG * i / 24 for i in range(25)] + [x1]
         for a, b in zip(xs, xs[1:]):
-            if a < sx - LONG - .01 or b > sx + LONG + .01: p.face([(a, y0, WATER), (b, y0, WATER), (b, y1, WATER), (a, y1, WATER)], "Water", 1, both=False); continue
+            if a < sx - LONG - .01 or b > sx + LONG + .01: p.face([(a, y0, WATER), (b, y0, WATER), (b, y1, WATER), (a, y1, WATER)], "DeepWater", 1, both=False); continue
             u, v = half(a - sx, .9), half(b - sx, .9)
-            p.face([(a, y0, WATER), (b, y0, WATER), (b, sy - v, WATER), (a, sy - u, WATER)], "Water", 1, both=False); p.face([(a, sy + u, WATER), (b, sy + v, WATER), (b, y1, WATER), (a, y1, WATER)], "Water", 1, both=False)
+            p.face([(a, y0, WATER), (b, y0, WATER), (b, sy - v, WATER), (a, sy - u, WATER)], "DeepWater", 1, both=False); p.face([(a, sy + u, WATER), (b, sy + v, WATER), (b, y1, WATER), (a, y1, WATER)], "DeepWater", 1, both=False)
     @piece
     def Do_Way(p):
         """The passage from the railway: 5.6 m along +Y, 2.6 m wide, a brick arch with the damp in it. Floor at z = 0, front at y = 0."""

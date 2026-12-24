@@ -18,7 +18,7 @@ import water
 S, V, R = unreal.GameplayStatics, unreal.Vector, unreal.Rotator
 MINE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Art", "MySounds")
 SCREEN = 14.           # cm in front of your eye that the display is drawn
-SOUNDS = tuple(sorted({"Dry", "Step_0", "Step_1", "Step_2", "Step_3", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Glass", "Hit_Soft", "Hit_Water", "Glance", "Clunk", "Rod", "Glass_0", "Glass_1"} | {g["shot"] for g in G.GUNS.values()}
+SOUNDS = tuple(sorted({"Dry", "Step_0", "Step_1", "Step_2", "Step_3", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Glass", "Hit_Soft", "Hit_Water", "Wade_0", "Wade_1", "Wade_2", "Wade_3", "Wade_In", "Glance", "Clunk", "Rod", "Glass_0", "Glass_1"} | {g["shot"] for g in G.GUNS.values()}
                       | {c[1] for g in G.GUNS.values() for clip in g["clips"].values() for c in clip["cues"] if c[1] not in ("gives", "one")}))
 MARKS, PUFFS, STUCK, SPLASHES = 48, 10, 6, 12                                      # bullet holes, puffs of dust, spears left standing in things
 NUMBERS = ("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")  # the keys, in guns.ORDER
@@ -43,6 +43,7 @@ class Held:
             return
         self.sizes = self.parts["Rifle_Body"].get_actor_scale3d().x  # 1, unless the models came in at another size
         self.health, self.lit = 100, False
+        self.wading = False                                            # standing in the sewer water
         self.lungs, self.wet = 1., False                               # breath left, 0 to 1; wet: swimming, so the gun is put away
         self.guns = {n: {"loaded": g["holds"], "spare": g["carry"] - g["holds"], "turned": 0} for n, g in G.GUNS.items()}
         self.name, self.want, self.last, self.up = "Rifle", "Rifle", "Revolver", 1.  # in your hands, being fetched, the one before; up: 1 raised, 0 put away
@@ -458,11 +459,11 @@ class Held:
         self.hole = (self.hole + 1) % MARKS
         self.puff_at(at, face)
 
-    def splash_at(self, at, face):
-        """A bullet has hit water: a spout goes up and a ring spreads."""
+    def splash_at(self, at, face, big=1.):
+        """Something has hit water: a spout goes up and a ring spreads. big: 1 for a bullet."""
         if face[2] < .7:
             return
-        self.splashes = [q for q in self.splashes if q[0] != self.splash] + [[self.splash, at, 0., random.uniform(.8, 1.25)]]
+        self.splashes = [q for q in self.splashes if q[0] != self.splash] + [[self.splash, at, 0., big * random.uniform(.8, 1.25)]]
         self.show("Spout%d" % self.splash, True)
         self.show("Ripple%d" % self.splash, True)
         self.splash = (self.splash + 1) % SPLASHES
@@ -543,7 +544,7 @@ class Held:
         self.bob += speed * dt
         if speed > 20. and self.stride > (190. if speed > 420. else 150. if speed > 200. else 105.):
             self.stride, self.step = 0., (self.step + random.choice((1, 2, 3))) % 4
-            self.play("Step_%d" % self.step, .12 if crouch else .8 if speed > 420. else .4, .08)
+            self.play(("Wade_%d" if self.wading else "Step_%d") % self.step, .12 if crouch else .8 if speed > 420. else .4, .08)
 
     def rifle(self, dt, look_x, look_y, moving):
         q = self.hands()

@@ -56,7 +56,7 @@ for b, top in ((0, 2), (3, 2), (5, 1), (8, 3), (10, 3)): left("Downpipe_Shoe", b
 for i in range(-1, 6): put("Viaduct", i * 8 + 4, -W, 0, 180); [put("Railing", i * 8 + 1 + k * 2, -W - .15, 8, 180) for k in range(4) if i * 8 + 1 + k * 2 not in (17, 19, 33, 45, 47)]; [put("Railing", i * 8 + 1 + k * 2, -W - 2.85, 8) for k in range(4) if i * 8 + 1 + k * 2 != 47]
 light(20, -W - 2.8, 1.2, FIRE, 90, .3); light(12.4, -W - 3.0, 1.4, RED, 20, .5, "Growth")
 for i in range(-2, 11): put("Pipe_Straight", i * 4 + 2, -W + .55, 6.75)
-put("Banner", 24, -W + .75, 6.0, 180); put("Growth_Root", 13.2, -W + .55, 0, 180); put("Growth_Facade", 14, -W + .3, 8.6, 180); put("Sign_Lift", 8, -W + .62, 5.6, 180)
+put("Banner", 24, -W + .75, 6.0, 180); put("Growth_Root", 15.9, -W + .55, 0, 180); put("Growth_Facade", 14, -W + .3, 8.6, 180); put("Sign_Lift", 8, -W + .62, 5.6, 180)
 cyc = ("Wall_SashDark", "Wall_ArchDark", "Wall_SashSmashed", "Wall_SashBoarded", "Wall_SashLit", "Wall_ArchBoarded", "Wall_SashDark")
 low = ("Wall_Plain", "Door_Boarded", "Wall_SashBoarded", "Shopdoor_Boarded", "Wall_Plain", "Ground_Arch", "Wall_Overgrown", "Wall_ArchBoarded", "Door_Recessed", "Wall_Plain", "Shopfront_Boarded", "Wall_SashBoarded", "Wall_Plain")
 for b in range(-2, 11):  # the back alley's far side
