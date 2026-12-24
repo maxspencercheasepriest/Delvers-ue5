@@ -4,6 +4,13 @@ Saved/
 DerivedDataCache/
 .vs/
 *.sln
+*.slnx
+Build-log.txt
+
+# what the scripts make from Art the first time you open the project
+/Content/Kit/
+/Content/Maps/
+/Content/Walk/
 
 Sim/out/
 __pycache__/

@@ -35,6 +35,7 @@ class Actor:
     def set_actor_relative_rotation(s, r, a, b): pass
     def attach_to_actor(s, *a): pass
     def actor_has_tag(s, t): return t in s.tags
+    def get_class(s): return types.SimpleNamespace(get_name=lambda: type(s).__name__)
 class Character(Actor):
     def __init__(s, at):
         super().__init__(at=at); s.v, s.half, s.want, s.speed, s.props = V(), 88., V(), 340., {"movement_mode": 1}; s.capsule_component = MagicMock(); s.capsule_component.get_scaled_capsule_half_height = lambda: s.half
@@ -83,6 +84,7 @@ class Gameplay:
     def open_level(w, name): g.opened = name.split("/")[-1]
 class Key:
     def import_text(s, t): s.name = t
+class DelverCharacter(Character): pass   # the C++ one
 U.Paths, U.SystemLibrary, U.MathLibrary, U.GameplayStatics, U.Key, U.Vector, U.Rotator, U.Character, U.Actor = Paths, SystemLibrary, MathLibrary, Gameplay, Key, V, Rot, Character, Actor
 class PointLight(Actor): pass
 class StaticMeshActor(Actor): pass
@@ -123,6 +125,11 @@ def down():
     os.makedirs(os.path.join(HOME, "Saved"), exist_ok=True); json.dump({"own": "baker", "who": "baker", "taken": [True, True, False, False]}, open(os.path.join(HOME, "Saved", "Menu.json"), "w")); level("LanternRow"); g.rooms = True; run(60, until=lambda: W.loop and W.loop.hunt); g.rooms = False; m = LOOP.SOUND["map"]; g.ground = lambda x, y, z: None if 56.3 < x < 63.7 and z < 5 else (lambda k: m.at[k][2] if k is not None and m.at[k][2] < z else None)(m.nearest((x, y, z), 2.)); return W.loop
 def errors(): p = os.path.join(HOME, "Saved", "LanternRow-error.txt"); return open(p).read()[-1500:] if os.path.exists(p) else ""
 if __name__ == "__main__":
+    for name in ("Surface", "LanternRow"):
+        level(name); old = g.pawn; g.pawn = DelverCharacter(old.at); g.keys = {"W", "LeftShift", "M"}; look = g.look
+        for _ in range(60): W.tick(WORLD, 1 / 30.)
+        ok("%s: Python leaves the C++ player alone" % name, g.pawn.want.length() == 0. and g.look is look and g.pawn.props == {"movement_mode": 1} and not W.menu and not W.held and not W.loop, errors()); ok("and still looks after the scenery", len(W.parts) == 3 and all(p is not None for p in W.parts.values()), errors())
+    g.keys = set(); W.pawn = None
     level("Surface"); W.asked = True; body = g.pawn; body.tags = ["KitBuilt", "Spare"]; ball = DefaultPawn(["DefaultPawn"], V(-800, -200, 90)); g.actors += [body, ball]; g.pawn = ball
     for _ in range(40): W.tick(WORLD, 1 / 30.)
     ok("if Unreal starts you as its flying camera you become a person, and its grey ball goes", g.pawn is body and ball not in g.actors and W.pawn is body, errors())

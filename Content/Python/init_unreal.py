@@ -104,9 +104,9 @@ def behind():
         on = ref("HEAD")
         if not on:
             return None
-        if on != "ref: refs/heads/gameplay":
-            return "GitHub Desktop is on another branch, so you won't get new versions. Close Unreal, set Current branch at the top to gameplay, then press Fetch origin and Pull origin."
-        mine, theirs = ref("refs/heads/gameplay"), ref("refs/remotes/origin/gameplay")
+        if on != "ref: refs/heads/cpp":
+            return "GitHub Desktop is on another branch, so you won't get new versions. Close Unreal, set Current branch at the top to cpp, then press Fetch origin and Pull origin."
+        mine, theirs = ref("refs/heads/cpp"), ref("refs/remotes/origin/cpp")
         if mine and theirs and mine != theirs:
             return "GitHub Desktop has found a newer version but hasn't brought it in. Close Unreal, press Pull origin at the top of GitHub Desktop, then open Delvers again."
     except Exception:
@@ -146,7 +146,7 @@ def first_open():
             f.write(now)
         if os.path.exists(ERRORS):
             os.remove(ERRORS)
-        tell("Delvers is ready.\n\nPress Play and the menu opens in the square: choose a Delver, then Deploy takes you straight underground. Loadout is where you pick your two guns. Or press M to close it and walk: people in the square have things they want fetched, the gunsmith's is across from the apothecary, and to go down on foot take the stone stair in the middle of the square to the lift at the bottom and stand in it. It brings you out at the bottom of the pit.\n\nSomething down there hunts by sound: creep, keep to the dark, or shoot it. Hold E to search, hold Tab to see your pack, H to bandage. V is your knife, and it kills anything that hasn't noticed you. 3 throws dynamite, 4 is the medkit, 5 the tonic, J your journal. Keys open what is locked. To get out, press E by the lift or by the barge near the Minster, then stay alive until it comes. Die and you lose what you are carrying.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop. The river by the Minster is deep and it runs: WASD swims, get to the steps before your coat pulls you under.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 and 2 for the guns you brought, X to look it over, F for your lantern, U if you get stuck, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
+        tell("The C++ version of Delvers is ready.\n\nPress Play, and click in the view once if the pointer doesn't move. The top left should say DELVERS C++ version, and your team.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, F for your lantern, Esc to stop.\n\nThat is all there is so far: no guns, Hollowed, loot, menu or lift, and you can walk along the bottom of the river. The full game is still in your other folder.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
     except Exception:
         text = report("The build stopped.", traceback.format_exc())
         tell("NOT FINISHED. The street didn't finish building. Send Claude this:\n\n" + text[-900:] + "\n\nIt is also saved in Saved/LanternRow-error.txt.")
@@ -404,9 +404,36 @@ class Walker:
         why = report("The guns and the display stopped working.", traceback.format_exc())
         on_screen(world, "the guns broke, but you can still walk. Send Claude Saved/LanternRow-error.txt (" + why.strip().split("\n")[-1][:140] + ")")
 
+    def beside(self, world, pc, pawn, dt):
+        """What Python still does while the C++ player is in charge: only what you see, never what happens. Each of these goes once it is in C++ too."""
+        if pawn != self.pawn:
+            self.pawn, self.menu, self.held, self.loop, self.river = pawn, None, None, None, None
+            for tag in ("Held", "Menu"):                               # hidden, but still solid until told otherwise
+                for a in unreal.GameplayStatics.get_all_actors_with_tag(pawn, tag):
+                    a.set_actor_enable_collision(False)
+            self.parts = {}
+            for name, make in (("lights", lambda: cave_life.Lights(world, unreal)), ("districts", lambda: districts.Switch(world, unreal)), ("shadows", lambda: crowd.Crowd(world, unreal))):
+                try:
+                    self.parts[name] = make()
+                except Exception:
+                    report("Beside the C++ player, this could not start: " + name, traceback.format_exc())
+        self.adjust(world, pc)
+        at = pawn.get_actor_location()
+        x, y, z = at.x / 100., at.y / 100., at.z / 100. - .9
+        for name, go in (("lights", lambda p: p.tick()), ("districts", lambda p: p.tick(x, y, z)), ("shadows", lambda p: p.tick(dt, (x, y, z)))):
+            if self.parts.get(name):
+                try:
+                    go(self.parts[name])
+                except Exception:
+                    self.parts[name] = None
+                    report("Beside the C++ player, this stopped: " + name, traceback.format_exc())
+
     def tick(self, world, dt):
         pc = unreal.GameplayStatics.get_player_controller(world, 0)
         pawn = pc.get_controlled_pawn() if pc else None
+        if pawn and str(pawn.get_class().get_name()) == "DelverCharacter":   # the C++ player walks, looks and jumps without any help from here
+            self.beside(world, pc, pawn, dt)
+            return
         if not isinstance(pawn, unreal.Character):
             self.wrong_body += 1
             if pawn and self.wrong_body == 30:  # half a second in and still not a person: the map's player was never set

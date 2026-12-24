@@ -1,6 +1,17 @@
 # Delvers
 Extraction shooter in a sealed Victorian city under the ground, in Unreal Engine 5.5 or later.
 
+## This is the C++ branch
+The game is being moved from Python, which only runs inside the editor, to C++, which can be made into an .exe and played with other people. The full game is still on the `gameplay` branch, and what follows this section describes that one.
+
+1. Install Visual Studio 2026 with the game development and desktop C++ parts, and the 14.50 build tools.
+2. With Unreal closed, double-click `Build Delvers.bat` and wait for "IT WORKED". Do this again after every update.
+3. Open `Delvers.uproject`, wait for the map to build, and press Play.
+
+In C++ so far: walking, running, stamina, crouching, jumping, the lantern, and being put into a team. To try two players, open the menu beside Play, set Number of Players to 2 and Net Mode to Play As Listen Server. Players in a team and teams in a match are set in `Config/DefaultGame.ini`.
+
+The code is in `Source/Delvers`. Rules that need no Unreal are in `Source/Delvers/Core`, and `Scripts/test_cpp.py` holds them against the Python they came from.
+
 ## Walk Lantern Row
 You only need Unreal. No Visual Studio, nothing to compile.
 1. Open `Delvers.uproject`. If Unreal asks which version to use, or to convert the project, choose your version.
@@ -33,7 +44,7 @@ You only need Unreal. No Visual Studio, nothing to compile.
 
 If it goes wrong, the message says what to send. More detail is in `Docs/Vertical-slice.md`.
 
-## The C++ code
-`Prototype/Source` holds an early player, enemy and weapon prototype. It is kept out of the way on purpose: if a `Source` folder sits next to `Delvers.uproject`, Unreal tries to compile it, which needs Visual Studio. To use it one day, move it back and list the `Delvers` module in the project file.
+## The old prototype
+`Prototype/Source` is an earlier C++ start, kept to borrow from. Unreal doesn't compile it.
 
 The game design is in [Docs/Design.md](Docs/Design.md).

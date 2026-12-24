@@ -1,7 +1,14 @@
 {
   "FileVersion": 3,
-  "EngineAssociation": "5.5",
+  "EngineAssociation": "5.8",
   "Category": "Games",
+  "Modules": [
+    {
+      "Name": "Delvers",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
   "Plugins": [
     {
       "Name": "PythonScriptPlugin",

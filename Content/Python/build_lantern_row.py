@@ -1108,7 +1108,7 @@ def level(layout, MAP, start, facing, daylight):
     # You first. Whatever goes wrong further down, there is still somebody to walk about as.
     def settle():
         world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
-        world.get_world_settings().set_editor_property("default_game_mode", walk_mode())
+        world.get_world_settings().set_editor_property("default_game_mode", unreal.load_class(None, "/Script/Delvers.DelversGameMode") or walk_mode())  # the C++ player, or the Python one if it is missing
     attempt("The player in " + layout, settle)
     def spawn(cls, at, rot=None, label="", folder="Kit"):
         a = actors.spawn_actor_from_class(cls, at, rot or unreal.Rotator())
