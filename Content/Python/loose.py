@@ -104,7 +104,7 @@ class Loose:
                     break
             yield
         for i in range(CHAINS):
-            for n in look(~0, 60, 5.):
+            for n in look(~0, 200, 5.):                                # (few ceilings are low enough)
                 yield
                 x, y, z = m.at[n]
                 h = l.line_to((x, y, z + .8), (x, y, z + 5.))
