@@ -65,16 +65,13 @@ def add(k):
         st = (2.05, 3.2, y0 + 1.6, y1 - 1.4); hole = [st]; flat(p, -5.4, 5.4, y0 + .6, y1 - .6, H, "Planks", .6, holes=hole); flat(p, -5.4, 5.4, y0 + .6, y1 - .6, H - .2, "Planks", .4, False, holes=hole); steps(p, st[0], st[1], st[2], st[3], H, 0, "Stone"); p.box((st[1] + .04, (st[2] + st[3]) / 2, H - .1), (.08, st[3] - st[2], .22), "Planks", bev=.006); rail(p, [(st[1] + .06, st[2], H), (st[1] + .06, st[3], H), (st[0], st[3], H)])
         [flat(p, *sorted((q * 1.99, q * 5.41)), y0 + .6, y1 - .6, .04, "Stone", .6) for q in (-1, 1)]; flat(p, -5.4, 5.4, y0 + .6, y1 - .6, T - .2, "Planks", .4, False); flat(p, -6, 6, y0, y1, T, "Stone", .6)
         for x, y, a, b in ((0, y0 + .15, 12.2, .5), (0, y1 - .15, 12.2, .5), (-5.9, (y0 + y1) / 2, .5, 8), (5.9, (y0 + y1) / 2, .5, 8)): p.box((x, y, T + .12), (a + .2, b + .1, .3), "Stone", bev=.04)
-        for i in range(7): p.box((-5.4 + 1.8 * i, y0 + .2, T + .75), (1.0, .5, 1.0), "MossStone", bev=.03, shade=.7); p.box((-5.4 + 1.8 * i, y1 - .2, T + .75), (1.0, .5, 1.0), "MossStone", bev=.03, shade=.7)
         for i in range(9): t = pi * (i + .5) / 9; p.box((-1.75 * cos(t), y0 - .06, 2.35 + 1.55 * sin(t)), (.62, .3, .42), "Stone", (0, 90 - math.degrees(t) + 180, 0), .03, shade=.8)
         p.box((0, y0 - .1, 4.55), (5.6, .14, .7), "Stone", bev=.03); p.text("HER MAJESTY'S GAOL", (0, y0 - .18, 4.42), .36)
         for q in (-1, 1): k.turned(p, lambda: ([p.beam((w, 0, .1), (w, 0, 3.2), .05, "Iron", bev=.004) for w in (i * .21 for i in range(7))], [p.beam((0, 0, z), (1.28, 0, z), .08, "Iron", .03) for z in (.3, 1.7, 3.0)]), 78 if q < 0 else -82, (q * 1.42, y0 + (.7 if q < 0 else -.1), 0))
         # the wall
         for q in (-1, 1):
             a, b = 6 * q, EDGE * q; x0, x1 = min(a, b), max(a, b); wall(p, "x", WALL + .2, x0, x1, 0, WALK + 1.2, [], S, S, .4, 0); wall(p, "x", WALL + 1.6, x0, x1, 0, WALK, [], S, S, .4, 0); flat(p, x0, x1, WALL + .35, WALL + 1.85, WALK, "Stone", .6); p.box(((a + b) / 2, WALL + .2, WALK + 1.26), (x1 - x0, .56, .16), "Stone", bev=.03); p.box(((a + b) / 2, WALL + 1.72, WALK - .06), (x1 - x0, .5, .14), "Stone", bev=.03)
-            wall(p, "y", b - .2 * q, WALL, WALL + 1.8, 0, WALK + 1.2, [], S, S, .4, 0); u = [a + q * 1.0 + q * 3 * i for i in range(int((EDGE - 7) / 3) + 1)]; rail(p, [(x, WALL + 1.78, WALK) for x in (a, b - .4 * q)], .95)
-            for x in u: p.beam((x, WALL + .2, WALK + 1.3), (x, WALL + .2 - .3, WALK + 1.9), .03, "Iron"); 
-            [p.beam((a, WALL + .2 - .1 * j, WALK + 1.55 + .18 * j), (b, WALL + .2 - .1 * j, WALK + 1.55 + .18 * j), .012, "Iron", bev=.001) for j in range(2)]
+            wall(p, "y", b - .2 * q, WALL, WALL + 1.8, 0, WALK + 1.2, [], S, S, .4, 0); rail(p, [(x, WALL + 1.78, WALK) for x in (a, b - .4 * q)], .95)
 
     # ---------------------------------------------------------------- the cell block
     @piece
@@ -204,9 +201,78 @@ def add(k):
     def Go_Litter_B(p): scraps(p, 14)
 
     # ---------------------------------------------------------------- what has got in
+    # ---------------------------------------------------------------- the front, all the way up into the ceiling
+    _cave = []
+    def ceiling(x, y, low=.3):
+        """How high the cave is over a place, or nothing if that is outside it."""
+        if not _cave: from mathutils.bvhtree import BVHTree; me = k.get("Go_Cave"); _cave.append(BVHTree.FromPolygons([v.co[:] for v in me.vertices], [tuple(f.vertices) for f in me.polygons]))
+        h = _cave[0].ray_cast(V((x, y, low)), V((0, 0, 1))); return None if h[0] is None or h[1].z > .97 and h[0].z < 1 else h[0].z
+    TOP, G0, G1 = 8.8, WALL - 3, WALL + 5
+    def along(face):
+        """A line round one face of the front, half a metre at a time: where, and which way is out of the wall."""
+        q = [(-40, WALL), (-6, WALL), (-6, G0), (6, G0), (6, WALL), (40, WALL)] if face < 0 else [(-40, WALL + .4), (-6, WALL + .4), (-6, G1), (6, G1), (6, WALL + .4), (40, WALL + .4)]; got = []
+        for (x0, y0), (x1, y1) in zip(q, q[1:]):
+            n = max(2, round(math.dist((x0, y0), (x1, y1)) / .5)); got += [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n)]
+        out = []
+        for i, (x, y) in enumerate(got):  # which way is out, turning gently at the corners
+            a, b = got[max(0, i - 2)], got[min(len(got) - 1, i + 2)]; d = V((b[0] - a[0], b[1] - a[1], 0)).normalized(); o = V((d.y, -d.x, 0)) * (1 if face < 0 else -1); out.append((V((x, y, 0)), o))
+        return out
+    @piece
+    def Go_Front(p):
+        """What stands on the gatehouse and the wall: sheer stone, up and up until the cave has it. Same origin as the ground. It goes on a little past the ceiling, where nobody can see."""
+        r = p.rnd; top = max(ceiling(x, y) or 0 for x in (-6, -3, 0, 3, 6) for y in (G0, G1)) + 1.2; slits = [(x - .35, x + .35, z, z + 1.7) for z in (11.2, 15.4, 19.6) for x in (-3.6, 0, 3.6) if (x, z) != (0, 19.6)]
+        for y, h in ((G0 + .3, slits), (G1 - .3, slits[:3])): wall(p, "x", y, -6, 6, TOP, top, h, S, B, .6, 0); [bars(p, "x", y - .1, *q, .17) for q in h]
+        for q in (-1, 1): wall(p, "y", q * 5.7, G0 + .6, G1 - .6, TOP, top, [], *((S, B) if q < 0 else (B, S)), .6, 0)
+        for z in (14.2, 18.4, 22.6): p.box((0, G0 - .02, z), (12.4, .3, .34), "Stone", bev=.04); p.box((0, G1 + .02, z), (12.4, .3, .34), "Stone", bev=.04); [p.box((q * 6.02, (G0 + G1) / 2, z), (.3, 8.3, .34), "Stone", bev=.04) for q in (-1, 1)]
+        for q in (-1, 1):
+            for z0, z1, w in ((0, 9.4, 1.0), (9.4, 17, .75), (17, top, .5)): p.box((q * 5.6, G0 - w / 2 + .1, (z0 + z1) / 2), (1.1, w, z1 - z0), "MossStone", bev=.04, shade=.8); p.box((q * 5.6, G0 - w / 2 + .06, z1), (1.3, w + .16, .24), "Stone", (14, 0, 0), .03) if z1 < top else None
+        n = 9; X = [6 + (EDGE - 6) * i / n for i in range(n + 1)] + [EDGE + 5]
+        for q in (-1, 1):
+            for a, b in zip(X, X[1:]):
+                h = [ceiling(q * u, WALL + v) for u in (a, (a + b) / 2, b) for v in (0, .4)]; h = [c for c in h if c]
+                if not h: continue
+                x0, x1 = sorted((q * a, q * b)); m = (x0 + x1) / 2; t = max(h) + 1.2
+                if a >= EDGE: wall(p, "x", WALL + .2, x0, x1, 0, t, [(x0 + .1, x1, 0, 2.7)] if q < 0 else [], S, S, .4, 0); continue  # on the left you can still squeeze round the end
+                if t < WALK + 3.2: continue
+                holes = [(m - .5, m + .5, WALK + 1.36, WALK + 2.5)] if t > WALK + 4 else []; holes += [(m - .3, m + .3, 10.6, 12.2)] if t > 16 and r.random() < .7 else []
+                wall(p, "x", WALL + .2, x0, x1, WALK + 1.2, t, holes, S, S, .4, 0); [bars(p, "x", WALL + .2, *h, .16) for h in holes[1:]]; [bars(p, "x", WALL + .1, *h, .25) for h in holes[:1]]
+                for z in (9.4, 14.2, 18.4): (p.box((m, WALL + .2, z), (x1 - x0, .62, .28), "Stone", bev=.03) if z < t - 3 else None)
+            for a in X[2:-1:2]:
+                t = ceiling(q * a, WALL - .4) or 0
+                if t > 5: [p.box((q * a, WALL - w / 2 + .1, (z0 + min(z1, t + 1)) / 2), (1.0, w, min(z1, t + 1) - z0), "MossStone", bev=.04, shade=.8) for z0, z1, w in ((0, 7, .9), (7, 14, .65), (14, 40, .4)) if t > z0]
+        # where the cave has closed on it: flesh drawn down over the stone in tongues, with blocks it has pulled out
+        for face in (-1, 1):
+            q = along(face); rows = []
+            for i, (c, o) in enumerate(q):
+                t = ceiling(*(c + o * .3).xy)
+                if t is None: rows.append(None); continue
+                u = i * .5; f = .5 + .5 * N(V((u * .16, face * 3, 1))); g = max(0, N(V((u * .62, face * 5, 8)))); d = min(t * .55, 2.2 + 5.6 * f + 8 * g); row = []
+                for w, h in ((.02, 1), (.34, .93), (.55, .72), (.8, .46), (1.25, .24), (2.1, .1), (3.4, 0)):
+                    e = c + o * (w * (1 + .3 * N(V((u * .5, h * 3, face))))); tt = ceiling(e.x, e.y); tt = t if tt is None else tt; row.append(V((e.x, e.y, tt + .25 - d * h if h else tt + .5)))
+                rows.append(row)
+            for i, (a, b) in enumerate(zip(rows, rows[1:])):
+                if a and b:
+                    for j in range(6): m = (a[j] + b[j + 1]) / 2; p.face([a[j], b[j], b[j + 1], a[j + 1]], "CaveFlesh", .5 + .3 * N(V((i * .3, j * .5, face))), True, [((i + e) * .5 / 9, (j + g) / 6) for e, g in ((0, 0), (1, 0), (1, 1), (0, 1))], out=m - q[i][1] * 4 + V((0, 0, 4)))
+            for i in range(9, len(q) - 9, 7):
+                if rows[i] and rows[i][0].z > 9 and r.random() < .6: c = rows[i][1] + V((r.uniform(-.6, .6), 0, r.uniform(-.7, .3))); p.box(c + q[i][1] * .1, (r.uniform(.6, 1.1), .5, r.uniform(.35, .6)), "MossStone", (r.uniform(-25, 25), r.uniform(-25, 25), r.uniform(-20, 20)), .05, shade=.8)
     def growth(name, vox=.07, keep=.42):
         def wrap(fn): fn.__name__ = name; piece(fn); k.MELT[name] = (vox, keep); return fn
         return wrap
+    @growth("Go_Growth_Front", .13, .35)
+    def swallow(p):
+        """The veins it holds the front with: out of the ceiling and down the stone. Same origin as the ground."""
+        r = p.rnd
+        for face, many in ((-1, 46), (1, 26)):
+            q = along(face)
+            for s in range(many):
+                i = int((s + r.uniform(.1, .9)) / many * len(q)); c, o = q[i]; t = ceiling(*(c + o * .5).xy)
+                if t is None or t < 7: continue
+                L = min(t - 5.6, r.uniform(4, 9) + (6 if r.random() < .3 else 0)); w = r.uniform(.16, .4); ph = r.uniform(0, 99); lean = r.uniform(-.12, .12); n = 14; pts = []
+                for j in range(n + 1):
+                    f = j / n; k_ = min(len(q) - 1, max(0, round(i + (lean * L * f + 1.3 * N(V((ph, f * 2.6, 0)))) * 2))); a, b = q[k_]; pts.append(a + b * (2.0 * (1 - f) ** 5 + .06) + V((0, 0, t + .4 - (L + .4) * f)))
+                p.tube(pts, [w * (1.1 - f / n) + .025 for f in range(n + 1)], "Growth", 8)
+                for _ in range(2):
+                    j = r.randint(4, 10); a = pts[j]; e = r.choice((-1, 1)); m = 7; l = r.uniform(1.2, 3); side = V((-o.y, o.x, 0)) * e; p.tube([a + side * (l * u / m * .8) + V((0, 0, -l * u / m - .2 * sin(u))) for u in range(m + 1)], [w * (1 - j / n) * (1.05 - u / m) + .02 for u in range(m + 1)], "Growth", 7)
     @growth("Go_Growth_Hall")
     def hall(p):
         """It has come up out of the diggings through the end of the hall, and climbed the galleries towards the light. Origin on the hall floor at the foot of the end wall, looking back along -Y."""
