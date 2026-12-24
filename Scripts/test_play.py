@@ -65,7 +65,7 @@ class SystemLibrary:
     print_string = staticmethod(lambda w, t, *a: g.prints.append(t)); get_engine_version = staticmethod(lambda: "stand-in"); get_command_line = staticmethod(lambda: ""); quit_game = staticmethod(lambda *a: None); execute_console_command = staticmethod(lambda w, c, pc: g.commands.append(c)); get_console_variable_float_value = staticmethod(lambda n: 0.)
 class MathLibrary:
     get_forward_vector = staticmethod(lambda r: axes(r)[0]); get_right_vector = staticmethod(lambda r: axes(r)[1]); get_up_vector = staticmethod(lambda r: axes(r)[2])
-    make_rot_from_x = staticmethod(lambda v: Rot(0, math.degrees(math.atan2(v.z, math.hypot(v.x, v.y))), math.degrees(math.atan2(v.y, v.x)))); make_rot_from_xz = staticmethod(lambda x, z: Rot()); make_rot_from_yz = staticmethod(lambda y, z: Rot())
+    make_rot_from_x = staticmethod(lambda v: Rot(0, math.degrees(math.atan2(v.z, math.hypot(v.x, v.y))), math.degrees(math.atan2(v.y, v.x)))); make_rot_from_xz = staticmethod(lambda x, z: Rot()); make_rot_from_yz = staticmethod(lambda y, z: Rot(0, 90))
 class Cam:
     get_camera_rotation = staticmethod(lambda: g.look); get_camera_location = staticmethod(lambda: g.pawn.at + V(0, 0, 74)); set_editor_property = staticmethod(lambda *a: None)
     @staticmethod
@@ -237,7 +237,7 @@ if __name__ == "__main__":
     clear(q); q.warned = False; put(105, -5, 5.06, 0.); q.said = 0.; run(.3); ok("you are warned", q.line == "Something is asleep in front of the altar", str(q.line)); t.health = 100.; q.bullet(types.SimpleNamespace(name="Rifle"), z, (z.at[0], z.at[1], z.at[2] + 1.2), 15.); q.hunt.look = look; run(.4); ok("a bullet wakes it", z.awake and z.health < z.full and q.line == "The Verger is awake" and z.act == "roar", f"{z.act} {q.line}")
     on, cell, size, shift = q.card("BossBar"); ok("its health shows", on and q.card("BossName")[0] and abs(size[0] - .48 * z.health / z.full) < .001); q.trip.health = 9999.; seen = set()
     for _ in range(260): run(.1); seen.add(z.act); q.trip.health = max(q.trip.health, 900.)
-    ok("it charges", {"tell", "charge"} <= seen, str(seen)); ok("and hits hard", q.doing[6] in (0, 1, 2, 3) and q.trip.health < 9999.); z.health = 50.; had = len(q.spots); q.bullet(types.SimpleNamespace(name="Rifle"), z, (z.at[0], z.at[1], z.at[2] + 1.2), 5.); run(.3); ok("it can be killed", not z.alive and q.doing[6] == "dying" and len(q.spots) == had + 1 and "dead" in q.line, str(q.line)); run(2)
+    ok("it charges", {"tell", "charge"} <= seen, str(seen)); ok("and hits hard", q.doing[6] in (0, 1, 2, 3) and q.trip.health < 9999.); z.health = 50.; had = len(q.spots); q.bullet(types.SimpleNamespace(name="Rifle"), z, (z.at[0], z.at[1], z.at[2] + 1.2), 5.); run(.3); ok("it can be killed", not z.alive and q.doing[6] == "dying" and len(q.spots) == had + 1 and "dead" in q.line, str(q.line)); run(2); ok("it falls by its own move, and isn't tipped over as well", q.bodies[6][0].rot.pitch == 0. if isinstance(q.bodies[6], (tuple, list)) else q.bodies[6].rot.pitch == 0.)
     s = q.spots[-1]; put(s.at[0] - 1., s.at[1], s.at[2], 0.); q.trip.pack.items = []; q.said = 0.; run(.3); ok("and searched", q.line == "E   Search the Verger", str(q.line)); run(3.4, "E"); ok("for what it swallowed", q.trip.pack.worth > 180, str(q.trip.pack.worth)); q.trip.health = 100.; q.hunt.look = lambda *a: None
     t.pack.items = [L.NAMES.index("Family photograph"), L.NAMES.index("Relic")]
     # out by the lift

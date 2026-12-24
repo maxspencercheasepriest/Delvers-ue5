@@ -406,18 +406,18 @@ class Loop:
         if h.i not in self.doing:
             a.set_actor_hidden_in_game(False)
             self.doing[h.i] = None
-        if not h.alive:                                                # goes over backwards
+        if not h.alive and moves[5]:                                   # a bought body falls by itself, so leave it upright and let it
+            if self.doing[h.i] != "dying":
+                self.doing[h.i] = "dying"
+                a.set_actor_location_and_rotation(V(x, y, z), R(roll=0., pitch=0., yaw=math.degrees(h.yaw) - 90.), False, True)
+                a.skeletal_mesh_component.play_animation(moves[5], False)
+                a.skeletal_mesh_component.set_play_rate(1.)
+            return
+        if not h.alive:                                                # a stand-in goes over backwards
             k = HL.smooth(min(1., h.dead / .7)) * math.pi / 2.
             f, c, s = (math.cos(h.yaw), math.sin(h.yaw)), math.cos(k), math.sin(k)
             up, ahead = V(-f[0] * s, -f[1] * s, c), V(f[0] * c, f[1] * c, s)
             a.set_actor_location_and_rotation(V(x, y, z + lift * c + 12. * s), ML.make_rot_from_yz(ahead, up), False, True)
-            if moves[5]:
-                if self.doing[h.i] != "dying":
-                    self.doing[h.i] = "dying"
-                    a.set_actor_location_and_rotation(V(x, y, z), R(roll=0., pitch=0., yaw=math.degrees(h.yaw) - 90.), False, True)
-                    a.skeletal_mesh_component.play_animation(moves[5], False)
-                    a.skeletal_mesh_component.set_play_rate(1.)
-                return
             if moves[0] and self.doing[h.i] != "down":
                 a.skeletal_mesh_component.set_play_rate(0.)
             if h.dead > 1. or not moves[0]:
