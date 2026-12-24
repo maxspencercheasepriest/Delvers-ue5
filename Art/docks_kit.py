@@ -32,7 +32,7 @@ def add(k):
     def Do_Ground(p):
         """The quays and the floor of the basin."""
         x0, x1, y0, y1 = BASIN; o = .5; hole = (x0 - o, x1 + o, y0 - o, y1 + o)
-        [flat(p, *sorted((q * 1.3, q * 30)), -4.7, -.2, 0, "Cobble", .55) for q in (-1, 1)]; flat(p, -30, 30, -.2, 3, 0, "Cobble", .7); flat(p, -46, 46, 3, 14, 0, "Cobble", .7); flat(p, -56, 56, 14, 62, 0, "Cobble", .7, holes=[hole]); flat(p, -56, 56, 62, 98, 0, "Earth", .55, holes=[(26.2, 31.8, 75.4, 77.6)])  # (where the Dead Road comes up: ways_kit.py)
+        [flat(p, *sorted((q * 1.3, q * 30)), -4.7, -.2, 0, "Cobble", .55) for q in (-1, 1)]; flat(p, -30, 30, -.2, 3, 0, "Cobble", .7); flat(p, -46, 46, 3, 14, 0, "Cobble", .7); flat(p, -56, 56, 14, 62, 0, "Cobble", .7, holes=[hole, (-49.2, -43.7, 59.7, 61.9)]); flat(p, -56, 56, 62, 98, 0, "Earth", .55, holes=[(26.2, 31.8, 75.4, 77.6)])  # (where the Dead Road comes up, and the last hole before it is the Scenery Canal's: ways_kit.py)
         flat(p, x0 - .6, x1 + .6, y0 - .6, y1 + .6, BED, "Earth", .4)
         r = p.rnd
         for _ in range(60): p.box((r.uniform(x0 + 1, x1 - 1), r.uniform(y0 + 1, y1 - 1), BED + .05), [r.uniform(.2, .7) for _ in range(3)], "Stone", [r.uniform(0, 90) for _ in range(3)], .03, shade=.5)

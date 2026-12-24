@@ -136,7 +136,7 @@ for i in range(4):
     if i != 2: put("Counter_Grille", c, K + 8.4)
 for b in (4, 8, 12): put("Hall_Truss", M, K + b, 9)
 put("Ex_VaultWall", M, V0 - 1); put("Ex_VaultDoor", M - 2.5, V0 - 2.7, 0, 66); put("Ex_Strong", M, V0); put("Chandelier", M, K + 4.4, 8.7); light(M, K + 4.4, 4.7, WARM, 420, .8, "Inside")
-for a, b, y in ((-2, 7.68, 0), (2, 7.68, 0), (-3.68, 2.4, 90), (-3.68, 6.0, 90), (3.68, 6.0, -90)): put("Ex_Boxes", M + a, V0 + b - (.3 if y == 0 else 0), 0, y)
+for a, b, y in ((-2, 7.68, 0), (3.68, 2.2, -90), (-3.68, 2.4, 90), (-3.68, 6.0, 90), (3.68, 6.0, -90)): put("Ex_Boxes", M + a, V0 + b - (.3 if y == 0 else 0), 0, y)
 put("Ex_Bullion", M + 1.4, V0 + 4.4, 0, 20); put("Table", M - 1.0, V0 + 4.6, 0, 80); put("Suitcase_Open", M + .6, V0 + 2.2, .02, 40); put("Ichor_Portable", M - 1.0, V0 + 4.6, .8); light(M - 1.0, V0 + 4.6, 1.5, WARM, 90, .1, "Inside"); light(M + 2.4, V0 + 1.6, 2.6, RED, 24, .3, "Growth")
 lamp("IchorLamp_Wall", M - 7.5, K + 12, 3.4, 90, 1, 180); lamp("IchorLamp_Wall", M + 7.5, K + 12, 3.4, -90, 1, 160)
 for n, a, b, y, s in (("Bench", -5.6, 3.4, 90, 1), ("Bench", 5.6, 3.4, -90, 1), ("Ex_Desk", -5.4, 11.6, 0, 1), ("Ex_Desk", 5.2, 12.0, 8, 1), ("Chair_Fallen", -4.8, 13.2, 40, 1), ("Wardrobe", 7.0, 14.0, -90, 1), ("Papers", 1.8, 6.6, 20, 1), ("Papers", -2, 11, 80, 1), ("Suitcase_Open", 3.0, 10.4, 120, 1), ("Table", -6.6, 14.4, 0, 1)): put(n, M + a, K + b, .02 if n in ("Papers", "Suitcase_Open") else 0, y, s)

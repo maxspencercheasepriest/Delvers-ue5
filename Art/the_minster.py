@@ -61,7 +61,7 @@ for x in range(82, 138, 4):
 for y in range(-26, 32, 4):  # paved right up to the walls and under the church, so there is no strip to fall down behind it
     put("Ground_Cobble", 138, y, 5, 90 * (y // 4 % 4)); [put("Ground_Cobble", x, y, 5, 90 * ((x + y) // 4 % 4)) for x in range(86, 138, 4) if -6 <= y <= 14]
 for x in range(84, 136, 8): put(R.choice(("Works_Wall", "Works_WallSmashed")), x, 30, 5, 0); put(R.choice(("Works_Wall", "Works_WallSmashed")), x, -26, 5, 180)
-for y in (-22, -14, -6, 2, 10, 18, 26): put("Works_Wall", 138, y, 5, -90)
+for y in (-22, -14, -6, 2, 10, 18, 26): put("Wy_GateWall" if y == -14 else "Works_Wall", 138, y, 5, -90)  # (the Mourners' Way goes out by it: ways_kit.py)
 put("Works_Wall", 140, 30, 5, 0); put("Works_Wall", 140, -26, 5, 180)
 for y in (-.6, 10.6): put("Podium_Wall", 80.6, y, 0, -90)  # behind the ends of the steps
 for x, y, a in ((48, -26, 180), (48, 30, 0)):  # the corners of the close

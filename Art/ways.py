@@ -1,7 +1,8 @@
-"""The ways round that are not the railway: the Dead Road, from the Infirmary's mortuary to the Docks, and the Gullet, from under the Gaol to the Gardens.
+"""The ways round that are not the railway: the Dead Road, from the Infirmary's mortuary to the Docks; the Gullet, from under the Gaol to the Gardens;
+the Mourners' Way, from the Minster's graveyard to Lowgate; the Robbers' Cut, from the Exchange's strongroom to the Infirmary; and the Cleft, from the Terraces to the Gardens.
 Where they run is in ways_kit.py. Everything here is laid out by how far along one it is, and how far to the left of its middle."""
 import math, random
-from ways_kit import WAYS, CUTS, WATER
+from ways_kit import WAYS, CUTS, WATER, bridge_ends
 
 BED = -8.
 P, L, R = [], [], random.Random(41)
@@ -39,18 +40,68 @@ put("St_CarriageDead", "Gullet", (B0 + B1) / 2 + .2, 1.7, -.82, 183)  # it swall
 light("Gullet", (B0 + B1) / 2 - 2, 1.7, 1.6, FIRE, 26, .08, "Fire"); put("Suitcase_Open", "Gullet", B0 + 2.6, -1.6, .02, 30); put("In_Body", "Gullet", B1 - 2.4, -1.6, .02, 70); put("St_Luggage_A", "Gullet", B1 - 4.6, -2.5, .02, 12)
 for s in (F0 + 6, B0 + 4, B1 - 2, F1 - 6): put("Fx_Mist", "Gullet", s, 0, 0, s * 47 % 180, .4)
 
-for way in ("Road", "Gullet"):  # a street lamp beside each way out, so that you can find it from above
+# ---------------------------------------------------------------- the Mourners' Way: from the Minster's graveyard down to Lowgate, for the funeral trains
+mo = WAYS["Mourners"]; HALL = [s for s, *_, wide, high in mo.fine if wide > 2.9]; H0, H1 = HALL[0], HALL[-1]; HM = (H0 + H1) / 2
+for s, side, w in ((4.5, 1, 130), (22.5, -1, 0), (H0 + 1.4, 1, 150), (H1 - 1.4, -1, 150), (44, 1, 90), (60, 1, 130), (69, -1, 0), (75, 1, 110)): lamp("Mourners", s, side, w)
+put("Wy_Bier", "Mourners", HM - 1.0, -1.7, 0, 3); put("Wy_Bier", "Mourners", HM + 2.6, 1.55, 0, -4); put("Wy_Bier", "Mourners", 65.5, -.55, 0, 14)
+put("Bench", "Mourners", HM - 2.2, 2.55, 0, 180); put("Bench", "Mourners", HM + 1.8, -2.55, 0, 0); put("Papers", "Mourners", HM, .3, .005, 20); put("Suitcase_Open", "Mourners", HM - .6, 2.2, .02, 200)
+light("Mourners", HM + .4, 0, 1.3, FIRE, 40, .1, "Fire"); light("Mourners", 55, .3, 1.5, COLD, 26, .3, "Inside"); light("Mourners", 14, 0, 2.2, COLD, 24, .3, "Inside")
+put("Growth_Root", "Mourners", H1 - .8, 2.75, 0, 90, .5); light("Mourners", H1 - 1.2, 2.2, .7, RED, 26, .3, "Growth"); put("In_Body", "Mourners", 50.6, .55, 0, 4)
+for s in (HM, 58, 72): put("Fx_Mist", "Mourners", s, 0, 0, s * 47 % 180, .4)
+
+# ---------------------------------------------------------------- the Robbers' Cut: out of the back of the Exchange's strongroom
+cut = WAYS["Cut"]
+lamp("Cut", 6.0, 1, 100); light("Cut", 17.5, -.4, .5, FIRE, 40, .08, "Fire"); light("Cut", 34, .8, .6, FIRE, 46, .08, "Fire"); lamp("Cut", 48, -1, 100)
+put("Tools_Dropped", "Cut", 17.0, .35, 0, 60); put("Crate", "Cut", 32.2, -1.15, 0, 12, .9); put("Barrel", "Cut", 33.5, -1.2, 0, 0, .9); put("Crate", "Cut", 34.6, -1.15, 0, 80, .8); put("In_Body", "Cut", 30.6, .8, 0, 10); put("Suitcase_Open", "Cut", 35.8, .9, .02, 60)
+put("Suitcase_Open", "Cut", 37.4, -1.1, .02, 90)
+for s in (25, 52): put("Fx_Mist", "Cut", s, 0, 0, s * 47 % 180, .35)
+
+# ---------------------------------------------------------------- the Cleft: a crack in the rock from the Terraces to the Gardens, and a rope bridge
+cl = WAYS["Cleft"]; ba, bb = bridge_ends(); DEEP = (ba + bb) / 2; far = lambda v: min(cl.fine, key=lambda q: math.dist(q[1:3], (v.x, v.y)))[0]; C0, C1 = far(ba), far(bb); CM = (C0 + C1) / 2
+P.append(("Wy_Bridge", ba.x, ba.y, BED + ba.z, math.degrees(math.atan2(bb.y - ba.y, bb.x - ba.x)), 1))
+lamp("Cleft", 5, 1, 110); [L.append((v.x, v.y, BED + v.z + 1.6, WARM, 150, .1, "Lamp")) or P.append(("Mine_Lamp", v.x, v.y, BED + v.z + 1.6, 0, 1)) for v in (ba.lerp(bb, -.035) + (ba - bb).cross((0, 0, 1)).normalized() * .72, bb.lerp(ba, -.035) + (ba - bb).cross((0, 0, 1)).normalized() * .72)]
+for s, v, z, w in ((CM - 8, 3.4, 1.2, 130), (CM + 1, -3.6, 1.4, 190), (CM + 9, 3.2, 1.6, 120)): light("Cleft", s, v, z, RED, w, .6, "Growth")
+light("Cleft", CM, 0, 13, COLD, 260, 1.5, "Inside"); light("Cleft", C1 + 14, .4, 1.8, RED, 50, .4, "Growth"); lamp("Cleft", cl.long - 6, -1, 110)
+for n, s, v, yaw, size in (("Growth_Root", CM - 8, 4.4, 90, .9), ("Growth_Root_C", CM + 1, -4.6, -90, 1.), ("Growth_Root_D", CM + 9, 4.2, 90, .8), ("Growth_Root", C1 + 14, 1.4, 90, .5), ("In_Body", CM + 2.2, .8, 40, 1), ("In_Body", CM - 1.4, -1.6, 160, 1), ("Suitcase_Open", CM + 3.4, -.6, 70, 1), ("Planks_Fallen", CM + .6, 1.4, 30, 1), ("Rubble", CM - 4.6, -2.8, 0, 1), ("Rubble", CM + 6, 2.2, 80, .8), ("Barrel", C0 - 4.4, 1.2, 0, .9), ("Crate", C1 + 4.6, -1.8, 20, .9)): put(n, "Cleft", s, v, 0, yaw, size)
+for s, z in ((CM - 6, 0), (CM + 5, 0), (CM, 3), (C1 + 20, 0)): put("Fx_Mist", "Cleft", s, 0, z, s * 47 % 180, .9 if s < C1 else .4)
+
+# ---------------------------------------------------------------- the Scenery Canal: from under the Theatre's stage to the Docks
+ca = WAYS["Canal"]; K0, K1 = ca.span("drain")[0]; KP = ca.span("pit")[0]
+lamp("Canal", 8.2, -1, 110); lamp("Canal", K0 + 11, -1, 130); lamp("Canal", K1 + 2.4, 1, 130); light("Canal", K0 + 3.4, -.6, 1.3, FIRE, 34, .08, "Fire"); light("Canal", K0 + 18.6, -.7, 1.4, COLD, 40, .3, "Growth")
+for i in range(3): put("Wy_Water", "Canal", K0 + .2 + (K1 - K0 - .4) * (i + .5) / 3, -.55, WATER)
+put("Wy_Punt", "Canal", K0 + 6.4, -.85, WATER, 3); put("Wy_Punt", "Canal", K0 + 16.8, -.95, WATER, -6)
+put("Th_Flat_A", "Canal", 7.6, .75, 0, 4, .8); put("Do_Rope", "Canal", K1 + 1.6, -.8); put("Crate", "Canal", K1 + 4.4, .8, 0, 12, .9); put("Papers", "Canal", 6.4, 0, .005, 40); put("In_Body", "Canal", K1 + 7.4, .5, 0, 3)
+for s in (K0 + 5, K0 + 17, K1 + 6): put("Fx_Mist", "Canal", s, 0, 0, s * 47 % 180, .4)
+
+# ---------------------------------------------------------------- the Main: the gallery of the great ichor pipe, from Lowgate to the Terraces
+ma = WAYS["Main"]; ROUND = [s for s, *_, wide, high in ma.fine if wide > 3.2]; V0, V1 = ROUND[0], ROUND[-1]; VM = (V0 + V1) / 2
+for s, w in ((3.4, 160), (17, 170), (33, 0), (47, 170), (V0 + .6, 190), (V1 + 11, 0), (V1 + 24, 170), (V1 + 38, 160), (V1 + 54, 0), (V1 + 66, 170), (ma.long - 4, 100)): lamp("Main", s, -1, w)
+put("Ichor_Tank", "Main", VM, -2.2, 0, 90, 1); light("Main", VM, -1.2, 1.3, WARM, 90, .3, "Inside"); put("Tools_Dropped", "Main", VM - 1.6, .4, 0, 30); put("Crate", "Main", V1 - .4, -2.5, 0, 20, .9); put("Barrel", "Main", V0 + 1.0, -2.5, 0, 0, .9)
+for s in (25.2, V1 + 18.4): put("Fx_Steam", "Main", s, .9, .95, 0, .5); light("Main", s, .4, 1.5, RED, 20, .3, "Growth")
+put("In_Body", "Main", 39.5, -.6, 0, 5); put("Growth_Root", "Main", V1 + 46, .5, 0, 90, .5); light("Main", V1 + 46, .1, 1.3, RED, 36, .3, "Growth"); put("Bench", "Main", V1 + 31, -1.3, 0, 0, .9)
+for s in (20, VM, V1 + 30, V1 + 58): put("Fx_Mist", "Main", s, 0, 0, s * 47 % 180, .4)
+
+for way in ("Road", "Gullet", "Canal"):  # a street lamp beside each way out, so that you can find it from above
     s = WAYS[way].long - 2.2; put("IchorLamp_Post", way, s, -2.3, WAYS[way].at(WAYS[way].long)[0].z - WAYS[way].at(s)[0].z); q = P[-1]; L.append((q[1], q[2], q[3] + 3.3, WARM, 260, .12, "Lamp"))
 
 def cam(way, a, va, za, b, vb, zb, lens): p, q = on(way, a, va), on(way, b, vb); return ((p[0], p[1], p[2] + za), (q[0], q[1], q[2] + zb), lens)
 CAMS = {"y_shelves": cam("Road", 14.6, .5, 1.7, 22, -.4, 1.2, 15), "y_skulls": cam("Road", S0 + .2, .5, 1.75, ROOM + 1, -.6, 1.7, 14), "y_drain": cam("Road", D0 - .4, 1.2, 1.7, D0 + 9, -.3, .8, 15), "y_pit": (tuple(on("Road", road.long, 2.6)[:2]) + (BED + 1.7,), on("Road", PIT[0], -.4), 14), "y_mortuary": cam("Road", -3.4 + 3.5, 0, 1.7, 9, 0, .6, 15),
+        "y_mourn": cam("Mourners", 1.2, .5, 1.7, 9, -.2, 1.3, 16), "y_biers": cam("Mourners", H0 + .2, 1.6, 1.75, H1, -1.2, 1.2, 14), "y_platform": cam("Mourners", 62, .7, 1.7, 72, -.3, 1.2, 15), "y_cut": cam("Cut", 9, .3, 1.7, 17, -.1, 1.0, 15), "y_store": cam("Cut", 27.4, .5, 1.7, 34.4, -.5, .8, 14),
+        "y_bridge": cam("Cleft", C0 + 1.2, .15, 1.8, C0 + 14, 0, 4.6, 13), "y_below": cam("Cleft", CM - 7, -2.6, 1.7, CM + 7, 1.2, 7.4, 13), "y_crack": cam("Cleft", C1 + 7, .3, 1.7, C1 + 16, 0, 1.6, 15),
+        "y_canal": cam("Canal", K0 - 1.2, .9, 1.7, K0 + 9, -.5, .7, 14), "y_main": cam("Main", 9, -.6, 1.75, 19, .2, 1.1, 14), "y_valves": cam("Main", V0 - 1.2, -.3, 1.8, VM + 3, .1, 1.1, 13),
         "y_dug": cam("Gullet", 8.2, .2, 1.7, 15, 0, 1.2, 15), "y_gullet": cam("Gullet", F0 + 6, 0, 1.7, F0 + 14, .1, 1.3, 14), "y_belly": cam("Gullet", B0 + 1.2, -1.6, 1.8, B1 - 3, 1.2, 1.7, 14), "y_up": cam("Gullet", UP0 - 6.4, 0, 1.7, UP0 + 4, 0, 2.6, 15)}
 SPOTS = {("Road", "Dead Road"): {"under the mortuary": (11, 0), "among the shelves": (24, 0), "round room": (ROOM - 2.6, 0), "round room, far side": (ROOM + 2.4, 1.), "drain, dry side": ((D0 + D1) / 2, 1.4), "near the Docks": (PIT[0] - 9, 0), "out in the yard": (road.long, 0)},
+         ("Canal", "Scenery Canal"): {"under the stage": (1.4, 0), "by the water": (8.4, 0), "on the ledge": ((K0 + K1) / 2, 1.4), "near the Docks": (K1 + 5, 0), "out on the quay": (ca.long, 0)},
+         ("Main", "Main"): {"by the platform": (2, 0), "valve room": (VM, .5), "far part": (V1 + 40, -.4), "by the Terraces": (ma.long - 2, 0)},
+         ("Mourners", "Mourners' Way"): {"by the graveyard": (3, 0), "where the coffins wait": (HM, 0), "between the stairs": (43, 0), "by the station": (mo.long - 2, 0)},
+         ("Cut", "Robbers' Cut"): {"behind the strongroom": (2, 0), "their store": (32, .5), "by the Infirmary": (cut.long - 2, 0), "out in the yard": (cut.long + 0, 0)},
+         ("Cleft", "Cleft"): {"by the Terraces": (3, 0), "near lip": (C0 - 1, 0), "far lip": (C1 + 1.5, 0), "the bottom": (CM, 0), "by the Gardens": (cl.long - 3, 0)},
          ("Gullet", "Gullet"): {"where they broke through": (3, 0), "first of the flesh": (F0 + 4, 0), "in its belly": ((B0 + B1) / 2, -2.), "past the belly": (B1 + 9, 0), "near the Gardens": (UP0 - 9, 0), "behind the glasshouse": (gut.long, 0)}}
 PLACES = {f"{name}: {what}": on(way, *q) for (way, name), spots in SPOTS.items() for what, q in spots.items()}
+PLACES["Cleft: middle of the bridge"] = (DEEP.x, DEEP.y, BED + DEEP.z - 1.5)
 def near(way, x, y): return min((math.dist((x, y), q[1:3]) - q[4], q[3]) for q in WAYS[way].fine[::4])
 def inside(x, y, z):
     for way in WAYS:
         d, f = near(way, x, y)
-        if d < 1.1 and f - 1.2 < z - BED < f + 3: return True
+        if d < 1.1 and f - 1.2 < z - BED < f + (12 if way == "Cleft" else 3): return True
     return False

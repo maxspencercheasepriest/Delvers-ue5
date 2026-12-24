@@ -108,7 +108,7 @@ def add(k):
         for q in (-1, 1): p.box((q * 7.3, STAGE - .34, 4.1), (.6, .3, 8.2), "Gilt", bev=.06, shade=.7); p.lathe((q * 7.3, STAGE - .5, 0), [(.4, 0), (.4, .4), (.26, .6), (.24, 7.2), (.4, 7.6), (.44, 8.2)], "Gilt", 16, .7)
         p.box((0, STAGE - .34, 8.5), (15.6, .34, .7), "Gilt", bev=.06, shade=.7); p.lathe((0, STAGE - .5, 8.3), [(0, 0), (.7, .1), (.95, .6), (.7, 1.2), (0, 1.4)], "Gilt", 18); [bulb(p, -6.8 + i * .5, STAGE - .3, .16, .06) for i in range(28) if r.random() < .8]; p.box((0, STAGE - .46, .1), (14, .06, .26), "Iron", bev=.01)
         # under the stage
-        w = 7.2; [wall(p, "y", q * w, a, b, DEEP, -.1, [], *((None, B) if q < 0 else (B, None)), .3, DEEP) for q in (-1, 1)]; wall(p, "x", b + .1, -w, w, DEEP, -.1, [], B, None, .3, DEEP); flat(p, -w, w, STAGE - .3, b, DEEP, "Earth", .5)
+        w = 7.2; [wall(p, "y", q * w, a, b, DEEP, -.1, [(48.25, 49.75, DEEP, DEEP + 2.05)] if q > 0 else [], *((None, B) if q < 0 else (B, None)), .3, DEEP) for q in (-1, 1)]; wall(p, "x", b + .1, -w, w, DEEP, -.1, [], B, None, .3, DEEP); flat(p, -w, w, STAGE - .3, b, DEEP, "Earth", .5)
         [p.beam((x, y, DEEP), (x, y, -.16), .2, "Planks") for x in (-4.2, 0, 4.2) for y in (47.4, 50.6, 54)]; [p.beam((-w, y, -.32), (w if y > 57 or y < 51.4 else DOWN[0] - .1, y, -.32), .16, "Planks", .26) for y in (47.4, 50.6, 54)]
         x0, x1, y0, y1 = DOWN; steps(p, x0, x1, y0, y1, DEEP, 0, "Planks"); rail(p, [(x0, y1, 0), (x0, y0, 0), (x1, y0, 0), (x1, y1, 0)]); p.box((-1.4, 49, DEEP + .5), (1.5, 1.5, 1.0), "Planks", bev=.02, shade=.6); [p.beam((-1.4 + u, 49 + v, DEEP), (-1.4 + u, 49 + v, -.2), .1, "Iron") for u in (-.8, .8) for v in (-.8, .8)]
         # the galleries over it

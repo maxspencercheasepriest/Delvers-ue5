@@ -170,7 +170,7 @@ def add(k):
     @piece
     def Ex_Strong(p):
         """Inside the vault: 8 m square and 3.4 m high, lined with riveted plate. Origin in the middle of the side you come in by; it runs back along +Y."""
-        for a, b, c, d, o in (((-4, 0, 0), (4, 0, 0), (4, 8, 0), (-4, 8, 0), (0, 4, -9)), ((-4, 0, 3.4), (4, 0, 3.4), (4, 8, 3.4), (-4, 8, 3.4), (0, 4, 99)), ((-4, 0, 0), (-4, 8, 0), (-4, 8, 3.4), (-4, 0, 3.4), (-99, 4, 1)), ((4, 0, 0), (4, 8, 0), (4, 8, 3.4), (4, 0, 3.4), (99, 4, 1)), ((-4, 8, 0), (4, 8, 0), (4, 8, 3.4), (-4, 8, 3.4), (0, 99, 1))): p.face([a, b, c, d], "Plate", .75, out=o)
+        for a, b, c, d, o in (((-4, 0, 0), (4, 0, 0), (4, 8, 0), (-4, 8, 0), (0, 4, -9)), ((-4, 0, 3.4), (4, 0, 3.4), (4, 8, 3.4), (-4, 8, 3.4), (0, 4, 99)), ((-4, 0, 0), (-4, 8, 0), (-4, 8, 3.4), (-4, 0, 3.4), (-99, 4, 1)), ((4, 0, 0), (4, 8, 0), (4, 8, 3.4), (4, 0, 3.4), (99, 4, 1)), ((-4, 8, 0), (.2, 8, 0), (.2, 8, 3.4), (-4, 8, 3.4), (0, 99, 1)), ((1.8, 8, 0), (4, 8, 0), (4, 8, 3.4), (1.8, 8, 3.4), (0, 99, 1)), ((.2, 8, 2.15), (1.8, 8, 2.15), (1.8, 8, 3.4), (.2, 8, 3.4), (0, 99, 1))): p.face([a, b, c, d], "Plate", .75, out=o)
         for q in (-1, 1): p.box((q * 3.9, 4, 3.25), (.2, 8, .3), "Iron", bev=.02)
         for y in (.1, 2.7, 5.3, 7.9): p.box((0, y, 3.28), (8, .18, .24), "Iron", bev=.02)
     @piece
@@ -205,8 +205,8 @@ def add(k):
         for j in range(m):
             for i in range(n):
                 q = [(i, j), ((i + 1) % n, j), ((i + 1) % n, j + 1), (i, j + 1)][:3 if j == m - 1 else 4]; uv = [((i + a) / n * 36, (j + b) / m * 8) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))][:len(q)]; p.face([g[t][0] for t in q], "CaveFlesh", [g[t][1] for t in q], True, uv, out=sum((g[t][0] for t in q), V()) / len(q) * 3)
-        x0, x1 = 4 - 62, 21 - 62  # (the stair from the railway comes up here)
-        for a, b, c, d in ((-A, x0, -B, B), (x1, A, -B, B), (x0, x1, -B, -8), (x0, x1, 0, B)): p.face([(a, c, -.35), (b, c, -.35), (b, d, -.35), (a, d, -.35)], "Earth", .5, both=False)
+        x0, x1 = 4 - 62, 21 - 62  # (the stair from the railway comes up here, and the Robbers' Cut goes down through it further on)
+        for a, b, c, d in ((-A, x0, -B, B), (x1, 32.2, -B, B), (35.8, A, -B, B), (32.2, 35.8, -B, 36.5), (32.2, 35.8, 41.4, B), (x0, x1, -B, -8), (x0, x1, 0, B)): p.face([(a, c, -.35), (b, c, -.35), (b, d, -.35), (a, d, -.35)], "Earth", .5, both=False)
     @piece
     def Fx_ExchangeHaze(p):
         """Smoke lying over the glass. Same origin as Ex_Cave."""

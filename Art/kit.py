@@ -1845,7 +1845,7 @@ def Cave_Shell(p):
             if j == m - 1: pts, uv, sh = pts[:3], uv[:3], sh[:3]
             t = (pts[1] - pts[0]).cross(pts[2] - pts[0]); c = sum(pts, V()) / len(pts)
             if t.dot(V((CAVE["at"][0], CAVE["at"][1], 22)) - c) < 0: pts, uv, sh = pts[::-1], uv[::-1], sh[::-1]
-            if c.x > 60 and c.z < -1.2 and abs(math.hypot(c.x - 26, c.y + 400) - 440) < 4.8: continue  # the railway tunnel goes through here (lowgate.py)
+            if c.x > 60 and c.z < -1.2 and abs(math.hypot(c.x - 26, c.y + 400) - 440) < 4.8 or 160 < c.x < 185 and -24 < c.y < -6 and c.z < 5 and ways_kit.within("Mourners", c): continue  # the railway tunnel (lowgate.py) and the Mourners' Way (ways.py) go through here
             p._add(pts, "CaveFlesh", sh, True, uv)
 @piece
 def Cave_Floor(p):
@@ -1859,7 +1859,15 @@ def Cave_Floor(p):
         for j in range(-34, 34):
             x, y = cx + i * s, cy + j * s
             if any(x < b and x + s > a and y < d and y + s > c for a, b, c, d in holes) or abs(x + s / 2 - cx) > 152 or ((x - cx) / 158) ** 4 + ((y - cy) / 94) ** 4 > 1: continue
-            k = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]; p._add([g[q][0] for q in k], "CaveFlesh", [g[q][1] for q in k], True, [(g[q][0].x / 9, g[q][0].y / 9) for q in k])
+            k = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            if 141 < x + s and x < 170 and y < -11 and y + s > -17:  # the Mourners' Way goes down through these: cut small, and left open inside it
+                at = lambda a, b, o: (g[k[0]][o] * (1 - a) + g[k[1]][o] * a) * (1 - b) + (g[k[3]][o] * (1 - a) + g[k[2]][o] * a) * b
+                for a in range(12):
+                    for b in range(12):
+                        c = [((a + e) / 12, (b + h) / 12) for e, h in ((0, 0), (1, 0), (1, 1), (0, 1))]; v = [at(*q, 0) for q in c]
+                        if not ways_kit.within("Mourners", (v[0] + v[2]) / 2, .1): p._add(v, "CaveFlesh", [at(*q, 1) for q in c], True, [(q.x / 9, q.y / 9) for q in v])
+                continue
+            p._add([g[q][0] for q in k], "CaveFlesh", [g[q][1] for q in k], True, [(g[q][0].x / 9, g[q][0].y / 9) for q in k])
 def curve(pts, step):
     """A smooth line through these points."""
     pts = [V(q) for q in pts]; e = [pts[0] * 2 - pts[1]] + pts + [pts[-1] * 2 - pts[-2]]; out = []

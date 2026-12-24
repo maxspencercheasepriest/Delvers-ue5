@@ -41,7 +41,7 @@ for i in range(18):
     u = 4 * i + 2
     for v, yaw in ((-12, 180), (-16, 180), (-4, 0), (4, 180), (12, 0), (16, 0)): put("Dock", u, v, BED, yaw)
 for u, yaw in ((0, 90), (LEN, -90)):
-    for v in (-16, 0, 16): put("St_End", u, v, BED, yaw)
+    for v in (-16, 0, 16): put("Wy_StationWall" if (u, v) == (0, -16) else "Wy_MainWall" if (u, v) == (LEN, 16) else "St_End", u, v, BED, yaw)  # (the Mourners' Way comes in by one of them, and the Main goes out by another: ways_kit.py)
     put("St_Portal", u, -8, BED, yaw); put("St_Portal", u, 8, BED, yaw); put("St_Fan", u + (.2 if u == 0 else -.2), 0, BED + 10, 90)
 put("St_Cave", LEN / 2, 0, BED + 10)
 for k in range(3): put("St_Tunnel", LEN + 4 + 8 * k, -8, BED)  # on into the dark: the ring carries on to the Exchange (exchange.py)
