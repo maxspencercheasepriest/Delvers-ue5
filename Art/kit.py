@@ -25,6 +25,11 @@ def fx_material(n):
     """What the moving materials look like, stopped."""
     m = bpy.data.materials.new("M_" + n); m.use_nodes = True; t = m.node_tree; b = next(x for x in t.nodes if x.type == "BSDF_PRINCIPLED"); L = t.links.new; N = lambda k: t.nodes.new("ShaderNode" + k)
     import sys as _s; _s.path.insert(0, HERE + "/../Content/Python"); import cave_life as CL
+    if n in CL.PUFFS:
+        k = CL.PUFFS[n]; i = N("TexImage"); i.image = bpy.data.images.load(TEX + "T_FxPuff_R.png", check_existing=True); i.image.colorspace_settings.name = "Non-Color"; v, w, dot, sp = N("VertexColor"), N("VertexColor"), N("VectorMath"), N("SeparateColor"); v.layer_name, w.layer_name, dot.operation = "Col", "Pick", "DOT_PRODUCT"; L(i.outputs[0], dot.inputs[0]); L(w.outputs[0], dot.inputs[1]); L(v.outputs[0], sp.inputs[0])
+        a, c = N("Math"), N("Math"); a.operation, c.operation = "SUBTRACT", "MULTIPLY"; a.use_clamp = True; L(dot.outputs["Value"], a.inputs[0]); L(sp.outputs[1], a.inputs[1]); L(a.outputs[0], c.inputs[0]); e2 = N("Math"); e2.operation = "MULTIPLY"; e2.inputs[1].default_value = 1.5; L(sp.outputs[0], e2.inputs[0]); L(e2.outputs[0], c.inputs[1])
+        d, d2, mx0, e, s, tr, mx = (N(q) for q in ("BsdfTranslucent", "BsdfDiffuse", "MixShader", "Emission", "AddShader", "BsdfTransparent", "MixShader")); [setattr(q.inputs["Color"], "default_value", (*k["colour"], 1)) for q in (d, d2)]; e.inputs[0].default_value = (*k["colour"], 1); e.inputs[1].default_value = k["own"]
+        L(d.outputs[0], mx0.inputs[1]); L(d2.outputs[0], mx0.inputs[2]); L(mx0.outputs[0], s.inputs[0]); L(e.outputs[0], s.inputs[1]); L(c.outputs[0], mx.inputs[0]); L(tr.outputs[0], mx.inputs[1]); L(s.outputs[0], mx.inputs[2]); L(mx.outputs[0], next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL").inputs["Surface"]); return m
     if n in CL.SMOKE:
         strong, _, tint, own, size, _ = CL.SMOKE[n]
         def math_(op, a, c=None, clamp=False):
@@ -35,7 +40,7 @@ def fx_material(n):
         uv = N("UVMap"); xyz = N("SeparateXYZ"); L(uv.outputs[0], xyz.inputs[0]); inf = N("ObjectInfo")
         def cloud(k, o):
             c = N("CombineXYZ"); L(math_("ADD", math_("MULTIPLY", xyz.outputs[0], size[0] * k), math_("MULTIPLY", inf.outputs["Random"], o)), c.inputs[0]); L(math_("ADD", math_("MULTIPLY", xyz.outputs[1], size[1] * k), o), c.inputs[1]); i = N("TexImage"); i.image = bpy.data.images.load(TEX + "T_FxCloud_R.png", check_existing=True); i.image.colorspace_settings.name = "Non-Color"; L(c.outputs[0], i.inputs[0]); return i.outputs[0]
-        edge = lambda q: math_("MULTIPLY", math_("MULTIPLY", q, math_("SUBTRACT", 1., q)), 4., True); a = math_("SUBTRACT", math_("MULTIPLY", math_("MULTIPLY", cloud(1, 7.3), cloud(2.3, 3.1)), 4.2), .35, True); a = math_("MULTIPLY", math_("MULTIPLY", a, math_("POWER", edge(xyz.outputs[0]), 1.4)), math_("MULTIPLY", math_("POWER", edge(xyz.outputs[1]), 1.1), strong)); d = N("BsdfTranslucent"); d2 = N("BsdfDiffuse"); mx0 = N("MixShader"); [setattr(q.inputs["Color"], "default_value", (*tint, 1)) for q in (d, d2)]; L(d.outputs[0], mx0.inputs[1]); L(d2.outputs[0], mx0.inputs[2]); e = N("Emission"); e.inputs[0].default_value = (*tint, 1); e.inputs[1].default_value = own; s = N("AddShader"); L(mx0.outputs[0], s.inputs[0]); L(e.outputs[0], s.inputs[1]); tr = N("BsdfTransparent"); mx = N("MixShader"); L(a, mx.inputs[0]); L(tr.outputs[0], mx.inputs[1]); L(s.outputs[0], mx.inputs[2]); L(mx.outputs[0], next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL").inputs["Surface"]); return m
+        edge = lambda q: math_("MULTIPLY", math_("MULTIPLY", q, math_("SUBTRACT", 1., q)), 4., True); a = math_("SUBTRACT", math_("MULTIPLY", math_("MULTIPLY", cloud(1, 7.3), cloud(2.3, 3.1)), 2.7), .16, True); a = math_("MULTIPLY", math_("MULTIPLY", a, math_("POWER", edge(xyz.outputs[0]), 1.4)), math_("MULTIPLY", math_("POWER", edge(xyz.outputs[1]), 1.1), strong)); d = N("BsdfTranslucent"); d2 = N("BsdfDiffuse"); mx0 = N("MixShader"); [setattr(q.inputs["Color"], "default_value", (*tint, 1)) for q in (d, d2)]; L(d.outputs[0], mx0.inputs[1]); L(d2.outputs[0], mx0.inputs[2]); e = N("Emission"); e.inputs[0].default_value = (*tint, 1); e.inputs[1].default_value = own; s = N("AddShader"); L(mx0.outputs[0], s.inputs[0]); L(e.outputs[0], s.inputs[1]); tr = N("BsdfTransparent"); mx = N("MixShader"); L(a, mx.inputs[0]); L(tr.outputs[0], mx.inputs[1]); L(s.outputs[0], mx.inputs[2]); L(mx.outputs[0], next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL").inputs["Surface"]); return m
     c, e, r = {"FxAsh": ((.30, .28, .27), .02, .9), "FxEmber": ((1, .25, .05), 5, .8)}.get(n, ((.32, .055, .010), .35, .08)); b.inputs["Base Color"].default_value = b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = e; b.inputs["Roughness"].default_value = r; return m
 def _material(n):
     m = bpy.data.materials.get("M_" + n)
@@ -1974,14 +1979,29 @@ def Cave_Shaft(p):
     for i in range(4): M = Matrix.Rotation(i * pi / 2, 3, "Z"); p.face([M @ V(q) for q in ((-2.2, -2.2, 28), (2.2, -2.2, 28), (2.2, -2.2, 78), (-2.2, -2.2, 78))], "Brick", .7, out=(0, 0, 50), both=False); [p.box(M @ V((0, -2.2, z)), (4.9, .4, .5) if i % 2 == 0 else (.4, 4.9, .5), "Iron", bev=.03) for z in range(33, 74, 8)]
     for i in range(7): a = i * .9; cord(p, [(cos(a + k * .55) * (2.7 + (k > 6) * (k - 6) * 1.6), sin(a + k * .55) * (2.7 + (k > 6) * (k - 6) * 1.6), 76 - (9 - k) * r_) for k in range(10) for r_ in (4.6 + (i % 3) * .3,)][::-1], [.95, .25], n=8)
 # ---------------------------------------------------------------- smoke, drips and ooze. Content/Python/cave_life.py has the numbers that move them
-def card(p, mat, w, z0, z1, yaw, at=(0, 0)):
-    c, s = cos(math.radians(yaw)) * w / 2, sin(math.radians(yaw)) * w / 2; x, y = at; p._add([(x - c, y - s, z0), (x + c, y + s, z0), (x + c, y + s, z1), (x - c, y - s, z1)], mat, 1, False, [(0, 0), (1, 0), (1, 1), (0, 1)])
+def life():
+    sys.path.insert(0, HERE + "/../Content/Python"); import cave_life; return cave_life
+def puffs(p, mat):
+    """A handful of tiny squares. The material spreads each into a puff that faces you and moves it (cave_life.puff); which is which is in the whole part of its place on
+    the picture. The two specks numbered -1 only say how much room it all takes up."""
+    k = life().PUFFS[mat]; w = (k["WIDE"] / 2 + k["SIZE1"] * .65 + k["SWAY"]) / 100
+    for i in range(k["MANY"]): x = i * .03; p._add([(x, 0, .3), (x + .02, 0, .3), (x + .02, 0, .32), (x, 0, .32)], mat, 1, False, [(i + .1, .1), (i + .9, .1), (i + .9, .9), (i + .1, .9)])
+    for x, y, z in ((-w, -w, (k["LOW"] - k["SIZE1"] * .3) / 100), (w, w, (k["LOW"] + k["RISE"] + k["SIZE1"] * .6) / 100)): p._add([(x, y, z), (x + .01, y, z), (x + .01, y, z + .01), (x, y, z + .01)], mat, 1, False, [(-.9, .1), (-.1, .1), (-.1, .9), (-.9, .9)])
+def puffed(n, at, size):
+    """For previews: the same puffs where they would be at one moment, facing the camera."""
+    CL = life(); mat = n.replace("_", ""); k = CL.PUFFS[mat]; ph = (at.x * .137 + at.y * .171) % 1; look = (V(_eye[1]) - V(_eye[0])).normalized(); u = look.cross(V((0, 0, 1))).normalized(); w = u.cross(look); vs, uv, col, pick = [], [], [], []
+    for i in range(k["MANY"]):
+        q, s, turn, t, a = CL.puff(mat, i, 40., ph); q = V(q)
+        for x, y in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)): vs.append((q + u * ((x * cos(turn) - y * sin(turn)) * s) + w * ((x * sin(turn) + y * cos(turn)) * s * k["FLAT"])) / 100 * size); uv.append((x + .5, y + .5)); col.append((a, .35 * t, 0, 1)); pick.append((i % 3 == 0, i % 3 == 1, i % 3 == 2, 1))
+    me = bpy.data.meshes.new(n); me.from_pydata(vs, [], [tuple(range(j, j + 4)) for j in range(0, len(vs), 4)]); me.materials.append(material(mat)); q = me.uv_layers.new(name="UVMap").data; c, d = (me.color_attributes.new(x, "FLOAT_COLOR", "CORNER").data for x in ("Col", "Pick"))
+    for l in me.loops: i = l.vertex_index; q[l.index].uv = uv[i]; c[l.index].color = col[i]; d[l.index].color = pick[i]
+    return me
 @piece
-def Fx_Plume(p): [card(p, "FxPlume", 6.5, -3.5, 17, a) for a in (20, 80, 140)]
+def Fx_Plume(p): puffs(p, "FxPlume")
 @piece
-def Fx_Steam(p): [card(p, "FxSteam", 2.0, -.7, 3.6, a) for a in (35, 125)]
+def Fx_Steam(p): puffs(p, "FxSteam")
 @piece
-def Fx_Mist(p): [card(p, "FxMist", 10, -1.0, 2.5, a, o) for a, o in ((8, (0, -.8)), (70, (1, .5)), (128, (-1, .4)))]
+def Fx_Mist(p): puffs(p, "FxMist")
 @piece
 def Fx_Ceiling(p):
     """Smoke and dark hanging under the roof of the cave, so you never see all of it."""
@@ -2306,7 +2326,7 @@ def get(n):
     return _cache[n]
 
 # ---------------------------------------------------------------- assemble, export, render
-_preview = []  # not empty while a picture is being made
+_preview, _eye = [], []  # not empty while a picture is being made
 def falling(n):
     """For previews: falling things, stopped at one moment, as the material would have them."""
     if n not in ("Fx_Ash", "Fx_Ember", "Fx_Drips", "Fx_Drip40"): return get(n)
@@ -2324,6 +2344,7 @@ def place(n, x, y, z, yaw, s, col):
         me = bpy.data.meshes.get("Back") or bpy.data.meshes.new("Back")
         if not me.vertices: me.from_pydata([(-4, -3, 0), (4, -3, 0), (4, 2, 0), (-4, 2, 0), (-4, -2, 0), (4, -2, 0), (4, -2, 8), (-4, -2, 8)], [], [(0, 1, 2, 3), (4, 5, 6, 7)]); me.materials.append(material("Stone")); me.uv_layers.new(name="UVMap"); [setattr(me.uv_layers[0].data[i], "uv", (me.vertices[l.vertex_index].co.x / 2, (me.vertices[l.vertex_index].co.y + me.vertices[l.vertex_index].co.z) / 2)) for i, l in enumerate(me.loops)]; c = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER"); [setattr(d, "color", (.5, .5, .5, 1)) for d in c.data]
     else: me = falling(n) if _preview else get(n)
+    if _eye and n in ("Fx_Plume", "Fx_Steam", "Fx_Mist"): me = puffed(n, V((x, y, z)), s); yaw, s = 0, 1
     o = bpy.data.objects.new(n, me); col.objects.link(o); o.location = (x, y, z); o.rotation_euler = (0, 0, math.radians(yaw)); o.scale = (s,) * 3; a = math.radians(yaw); o["shift"] = (x * cos(a) + y * sin(a) + .37 * (y * cos(a) - x * sin(a)), z, 0.); return o
 def scene(): bpy.ops.wm.read_factory_settings(use_empty=True); _cache.clear(); return bpy.context.scene
 def setup(sc, w, h, spp):
@@ -2369,7 +2390,7 @@ def cave_glow(x):
 def render_street(out):
     global HAZE
     _preview.append(1)
-    LR = district(opt("--map", "lantern_row")); HAZE = getattr(LR, "FOG", HAZE)
+    LR = district(opt("--map", "lantern_row")); HAZE = getattr(LR, "FOG", HAZE); _eye[:] = LR.CAMS[opt("--cam", "street")][:2]
     sc = scene(); w = opt("--w", 1280); setup(sc, w, w * 9 // 16, opt("--spp", 48)); sky = getattr(LR, "SKY", None); bg = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND"); bg.inputs[0].default_value = (*sky, 1) if sky else bg.inputs[0].default_value; [place(*q, sc.collection) for q in LR.P]
     for x, y, z, c, pw, r, kind in LR.L:
         d = bpy.data.lights.new("l", "POINT"); d.color = c; d.energy = pw * 1.5 * (cave_glow(x) if kind == "Cave" else 1); d.shadow_soft_size = r; o = bpy.data.objects.new("l", d); o.location = (x, y, z); sc.collection.objects.link(o)

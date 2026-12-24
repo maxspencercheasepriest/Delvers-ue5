@@ -20,7 +20,8 @@ MINE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.proj
 SCREEN = 14.           # cm in front of your eye that the display is drawn
 SOUNDS = tuple(sorted({"Dry", "Step_0", "Step_1", "Step_2", "Step_3", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Glass", "Hit_Soft", "Hit_Water", "Wade_0", "Wade_1", "Wade_2", "Wade_3", "Wade_In", "Glance", "Clunk", "Rod", "Glass_0", "Glass_1"} | {g["shot"] for g in G.GUNS.values()}
                       | {c[1] for g in G.GUNS.values() for clip in g["clips"].values() for c in clip["cues"] if c[1] not in ("gives", "one")}))
-MARKS, PUFFS, STUCK, SPLASHES = 48, 10, 6, 12                                      # bullet holes, puffs of dust, spears left standing in things
+MARKS, PUFFS, STUCK, SPLASHES, HAZE = 48, 10, 6, 12, 6                             # bullet holes, puffs of dust, spears left standing in things, puffs of gunsmoke
+HANGS = 1.15                                                           # seconds before gunsmoke is gone
 NUMBERS = ("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")  # the keys, in guns.ORDER
 EXTRA = loop_layout.NAMES                                              # cards that loop.py looks after
 RELOAD_ON_EMPTY = True  # pulling the trigger on an empty gun starts loading
@@ -60,7 +61,7 @@ class Held:
         snap, keep = unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.KEEP_WORLD
         gun = self.parts["Rifle_Body"]
         for n, a in self.parts.items():
-            if n.startswith(("Hole", "Dust", "Stuck", "Spout", "Ripple", "Shard")) or n == "Smoke":
+            if n.startswith(("Hole", "Dust", "Stuck", "Spout", "Ripple", "Shard", "Haze")):
                 continue
             on_rifle = n != "Rifle_Body" and not n.startswith("Hud_") and n != "Lamp"  # every gun hangs on this one point, whichever is showing
             a.attach_to_actor(gun if on_rifle else self.cam, "None", snap, snap, keep, False)
@@ -70,7 +71,7 @@ class Held:
             for x in "bcdef":
                 if os.path.exists(os.path.join(MINE, n + "_" + x + ".wav")):
                     self.sounds[n].append(unreal.load_asset("/Game/Kit/Sounds/" + n + "_" + x))
-        self.on_rifle = [n for n in self.parts if n != "Rifle_Body" and not n.startswith(("Hud_", "Hole", "Dust", "Stuck", "Spout", "Ripple", "Shard")) and n not in ("Lamp", "Smoke")]
+        self.on_rifle = [n for n in self.parts if n != "Rifle_Body" and not n.startswith(("Hud_", "Hole", "Dust", "Stuck", "Spout", "Ripple", "Shard", "Haze")) and n != "Lamp"]
         self.put("Lamp", HL.LAMP + (0., 0., 0.))
         self.draw()
         self.ink, self.pictures, self.thick, self.standing = {}, {}, 1., {}
@@ -79,8 +80,11 @@ class Held:
             if a:
                 m = a.static_mesh_component
                 self.ink[c[0]] = m.create_dynamic_material_instance(0, m.get_material(0), "None")
-        m = self.parts["Smoke"].static_mesh_component
-        self.haze = m.create_dynamic_material_instance(0, m.get_material(0), "None")
+        self.haze, self.hanging, self.hung = {}, [], 0                 # gunsmoke: what it is drawn with, what is in the air now, and which is used next
+        for i in range(HAZE):
+            if "Haze%d" % i in self.parts:
+                m = self.parts["Haze%d" % i].static_mesh_component
+                self.haze[i] = m.create_dynamic_material_instance(0, m.get_material(0), "None")
         self.cloud = []
         self.spray, self.splashes, self.splash = {}, [], 0
         for n, a in self.parts.items():
@@ -498,6 +502,34 @@ class Held:
             self.spray[ring].set_scalar_parameter_value("Strength", .7 * (1. - age / 1.5) ** 1.5)
         self.splashes = left
 
+    def gunsmoke(self, at, f, s, aim):
+        """A slight puff at the muzzle, more from the bigger guns. It leaves with the shot, then drifts up and aside, and goes sooner when you aim, so it never hides what you shot at."""
+        for k in range(3 if self.thick > 1. else 2):
+            i, self.hung = self.hung, (self.hung + 1) % HAZE
+            self.hanging = [q for q in self.hanging if q[0] != i]
+            if i in self.haze:
+                go = f * (random.uniform(24., 44.) * (.6 + .9 * k)) + s * (random.uniform(5., 16.) + 12. * aim) + V(0., 0., random.uniform(12., 22.))
+                self.hanging.append([i, at, go, 0., self.thick ** .5 * random.uniform(.8, 1.15), aim])
+                self.haze[i].set_scalar_parameter_value("Turn", random.uniform(0., 6.28))
+                self.show("Haze%d" % i, True)
+
+    def drifting(self, dt):
+        left = []
+        for q in self.hanging:
+            i, at, go, age, big, aim = q
+            q[3] = age = age + dt
+            g = age / (HANGS * (1. - .3 * aim))
+            if g >= 1.:
+                self.show("Haze%d" % i, False)
+                continue
+            left.append(q)
+            size = (12. + 38. * g ** .5) * big / 100. * self.sizes
+            a = self.parts["Haze%d" % i]
+            a.set_actor_location_and_rotation(at + go * (1. - math.exp(-3.2 * g)), unreal.MathLibrary.make_rot_from_x(self.camera()[1]), False, True)
+            a.set_actor_scale3d(V(1., size, size))
+            self.haze[i].set_scalar_parameter_value("Strength", (.62 - .27 * aim) * min(1., .75 * big) * (1. - g) ** 1.6)
+        self.hanging = left
+
     def puff_at(self, at, face):
         self.puffs = [q for q in self.puffs if q[0] != self.dust] + [[self.dust, at, face, 0.]]
         self.show("Dust%d" % self.dust, True)
@@ -528,8 +560,7 @@ class Held:
             self.show("Flash", True)
             self.show("FlashLight", True)
         self.smoke, self.thick, on = 0., g["smoke"], 35. + g["muzzle"][0]
-        self.puff = at + f * on + s * (8. * side) - u * (low * on + 5. * side)
-        self.show("Smoke", True)
+        self.gunsmoke(at + f * on + s * (8. * side) - u * (low * on + 5. * side), f, s, 1. - side)
         d, q, k = f - u * low, g["spread"], HL.smooth(self.aim)
         air = self.pawn.get_editor_property("character_movement").is_falling()
         wide = q["hip"] + (q["aim"] - q["hip"]) * k + (q["walk"] * (1. - .6 * k) if moving else 0.) + (q["air"] if air else 0.)
@@ -575,15 +606,7 @@ class Held:
             self.show("Flash", False)
             self.show("FlashLight", False)
         self.smoke += dt
-        if self.smoke < 1.6:
-            a, g = self.parts["Smoke"], self.smoke / 1.6
-            _, f, _, _ = self.camera()
-            size = (18. + 95. * g ** .5) / 100. * self.sizes * self.thick ** .5
-            a.set_actor_location_and_rotation(self.puff + V(0, 0, 38. * g), unreal.MathLibrary.make_rot_from_x(f), False, True)
-            a.set_actor_scale3d(V(1., size, size))
-            self.haze.set_scalar_parameter_value("Strength", min(.8, .55 * self.thick ** .5) * (1. - g) ** 1.5)
-        else:
-            self.show("Smoke", False)
+        self.drifting(dt)
         if abs(q["fov"] - self.fov) > .01:
             self.fov = q["fov"]
             self.cam.set_editor_property("default_fov", self.fov, unreal.PropertyAccessChangeNotifyMode.NEVER)

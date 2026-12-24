@@ -274,6 +274,18 @@ float2 d = P - L.xy; float near = dot(d, d);
 lean += float2(sin(P.x * .31 + P.y * .17 + T * 9.), cos(P.y * .35 - P.x * .13 - T * 8.)) * exp(-near / 1500.) * L.z * .30;
 froth += exp(-near / 520.) * L.z * (.45 + .35 * sin(P.x * .7 + T * 6.) * cos(P.y * .6 - T * 7.));
 return float4(normalize(float3(lean, 1.)), saturate(froth) * .7);"""
+# puffs of smoke: where each corner goes, and how thick it is. The same sums as cave_life.puff
+PUFF_MOVE = """float i = floor(U.x); if (i < 0.) return float3(0., 0., 0.);
+float2 c = (frac(U) - .5) / .8;
+float3 h = frac(i * float3(.6180, .7549, .5698) + F * float3(1., 1.7, 2.3));
+float t = frac(T / LIFE + i / MANY + F);
+float s = lerp(SIZE0, SIZE1, pow(t, .7)) * (.75 + .5 * h.y), a = 6.2832 * h.z + (h.x - .5) * TURN * t;
+float2 q = float2(c.x * cos(a) - c.y * sin(a), (c.x * sin(a) + c.y * cos(a)) * FLAT) * s;
+float3 at = float3((h.x - .5) * WIDE + sin(t * 5. + h.y * 6.3) * SWAY * t, (h.z - .5) * WIDE + cos(t * 4. + h.z * 6.3) * SWAY * t, LOW + RISE * pow(t, .85));
+return (at + ResolvedView.ViewRight * q.x + ResolvedView.ViewUp * q.y) * (1. + G);"""
+PUFF_THICK = """float i = floor(U.x); if (i < 0.) return 0.;
+float t = frac(T / LIFE + i / MANY + F), w = fmod(i, 3.), m = w < .5 ? K.r : w < 1.5 ? K.g : K.b;
+return saturate(m - .35 * t) * 1.5 * STRONG * smoothstep(0., .18, t) * pow(1. - t, 1.3);"""
 ROCK_COLOUR = """float3 w = pow(abs(N), 4.); w /= dot(w, 1.);
 float3 r = Rx * w.x + Ry * w.y + Rz * w.z, f = Fx * w.x + Fy * w.y + Fz * w.z;
 float a = smoothstep(.30, .70, G + (.08 - r.r) * 2.);
@@ -379,7 +391,7 @@ def cave_materials():
         def cloud(k, drift):
             where = two(m, JOIN, two(m, ADD, two(m, MUL, across, size[0] * k), two(m, MUL, clock(m), drift)), two(m, ADD, two(m, MUL, up, size[1] * k), two(m, MUL, clock(m), rise * k)))
             return part(m, picture(m, "T_FxCloud_R", S.SAMPLERTYPE_MASKS, where), "r")
-        a = one(m, E.MaterialExpressionSaturate, two(m, SUB, two(m, MUL, two(m, MUL, cloud(1., rise * .15), cloud(2.3, -rise * .22)), 4.2), .35))
+        a = one(m, E.MaterialExpressionSaturate, two(m, SUB, two(m, MUL, two(m, MUL, cloud(1., rise * .15), cloud(2.3, -rise * .22)), 2.7), .16))
         edge = lambda q: one(m, E.MaterialExpressionSaturate, two(m, MUL, two(m, MUL, q, one(m, E.MaterialExpressionOneMinus, q)), 4.))
         a = two(m, MUL, two(m, MUL, a, power(m, edge(across), 1.4)), two(m, MUL, power(m, edge(up), 1.1), strong))
         near = one(m, E.MaterialExpressionSaturate, two(m, MUL, two(m, SUB, add(m, E.MaterialExpressionPixelDepth), 60.), 1. / 320.))
@@ -389,6 +401,44 @@ def cave_materials():
         MEL.connect_material_property(colour, "", P.MP_BASE_COLOR)
         MEL.connect_material_property(two(m, MUL, colour, own), "", P.MP_EMISSIVE_COLOR)
         MEL.connect_material_property(fade, "", P.MP_OPACITY)
+        finish(m)
+
+    def thin(m, a, soft, close, far):
+        """Thins out where it meets something, and right in front of your eyes."""
+        near = one(m, E.MaterialExpressionSaturate, two(m, MUL, two(m, SUB, add(m, E.MaterialExpressionPixelDepth), close), 1. / (far - close)))
+        fade = add(m, E.MaterialExpressionDepthFade, fade_distance_default=float(soft))
+        join(two(m, MUL, a, near), "", fade, "")
+        return fade
+    def misty(name, colour, own, **more):
+        m = new_material("MI_" + name)
+        for k, v in dict(used_with_nanite=False, blend_mode=B.BLEND_TRANSLUCENT, two_sided=True, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL, **more).items():
+            m.set_editor_property(k, v)
+        c = add(m, E.MaterialExpressionConstant3Vector, constant=T(*colour, 1))
+        MEL.connect_material_property(c, "", P.MP_BASE_COLOR)
+        MEL.connect_material_property(two(m, MUL, c, own), "", P.MP_EMISSIVE_COLOR)
+        return m
+    def puffs(name, colour, own, soft, **k):
+        """Soft puffs that face you, rise, grow, thin out and start again. The model is a handful of specks; this spreads and moves them. cave_life.puff is the same sums."""
+        m = misty(name, colour, own)
+        def sums(code):
+            for a, v in k.items():
+                code = code.replace(a, str(float(v)))
+            return code
+        def told(i, name):                                             # set for each one where it is placed, so that no two move together
+            return add(m, E.MaterialExpressionScalarParameter, parameter_name=name, default_value=0., use_custom_primitive_data=True, primitive_data_index=i)
+        MEL.connect_material_property(custom(m, sums(PUFF_MOVE), 3, U=uv(m), T=clock(m), F=told(0, "Phase"), G=told(1, "Bigger")), "", P.MP_WORLD_POSITION_OFFSET)
+        place = custom(m, "return saturate((frac(U) - .1) / .8);", 2, U=uv(m))
+        a = custom(m, sums(PUFF_THICK), 1, U=uv(m), T=clock(m), F=told(0, "Phase"), K=picture(m, "T_FxPuff_R", S.SAMPLERTYPE_MASKS, place))
+        MEL.connect_material_property(thin(m, a, soft, 40., 90. if name == "FxSteam" else 420.), "", P.MP_OPACITY)
+        finish(m)
+    def one_puff():
+        """A single puff on a card: gunsmoke, dust and what dynamite leaves. held.py and kitbag.py move it. Turn: how far round it is; which of the three pictures goes with that."""
+        m = misty("Puff", (.46, .43, .39), .09)
+        number = lambda name, v: add(m, E.MaterialExpressionScalarParameter, parameter_name=name, default_value=v)
+        turn = number("Turn", 0.)
+        place = custom(m, "float2 c = U - .5; float s = sin(W), k = cos(W); return saturate(float2(c.x * k - c.y * s, c.x * s + c.y * k) + .5);", 2, U=uv(m), W=turn)
+        a = custom(m, "float w = fmod(floor(abs(W) * 3.7), 3.); return saturate((w < .5 ? K.r : w < 1.5 ? K.g : K.b) * 1.3) * A;", 1, K=picture(m, "T_FxPuff_R", S.SAMPLERTYPE_MASKS, place), W=turn, A=number("Strength", 1.))
+        MEL.connect_material_property(thin(m, a, 12., 4., 25.), "", P.MP_OPACITY)
         finish(m)
 
     def falling(name, high, every, part_of, sway, drop):
@@ -527,6 +577,9 @@ def cave_materials():
     attempt("Glowing ooze", ooze, "OozeHot", (1.6, .42, .10), .35, .05)
     for n, q in CL.SMOKE.items():
         attempt("Smoke: " + n, smoke, n, *q)
+    for n, q in CL.PUFFS.items():
+        attempt("Smoke: " + n, lambda: puffs(n, **q))
+    attempt("Gunsmoke", one_puff)
     for n, q in CL.FALLS.items():
         attempt("Falling: " + n, falling, n, *q)
 
@@ -663,7 +716,6 @@ def screen_materials():
         make("MI_Hud_" + n, h, {"Picture": "T_Hud_" + n, "Mask": "T_Hud_Fade" if n == "Compass" else "T_Hud_White"})
     for n, t in (("MI_Panel", "T_Menu_Glow"), ("MI_Pointer", "T_Menu_Cursor"), ("MI_Glow", "T_Menu_Glow")):
         make(n, h, {"Mask": "T_Hud_White"}, {"Faint": .10 if n == "MI_Glow" else 1.}, menu={"Picture": t})
-    make("MI_Smoke", x, {"Picture": "T_Fx_Smoke"}, {"Glow": .035})
     make("MI_Spout", x, {"Picture": "T_Fx_Spout"}, {"Glow": .10})
     make("MI_Ripple", x, {"Picture": "T_Fx_Ripple"}, {"Glow": .07})
     make("MI_Sign", x, {"Picture": "T_Hud_Mark"}, {"Glow": 1.5})
@@ -959,6 +1011,7 @@ def railway(spawn):
     for i, (mesh, _, _, size) in enumerate(train.SMOKE):
         if not any(w.startswith("Smoke: ") for w in WRONG):
             c = model("Smoke%d" % i, mesh, size)
+            attempt("The train's steam", own_puffs, c, i * .37, size)
             ghost(c)
             c.set_editor_property("cast_shadow", False)
     for name, _, _, candela, (r, g, b), reach, shadows in train.LAMPS:
@@ -995,7 +1048,7 @@ def held(spawn):
         c.set_editor_property("cast_shadow", shadow)
         a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
         if material:
-            c.set_material(0, EAL.load_asset(f"{KIT}/Hud/{material}"))
+            c.set_material(0, EAL.load_asset(f"{KIT}/{'Materials' if material == 'MI_Puff' else 'Hud'}/{material}"))
             c.set_editor_property("translucency_sort_priority", order)
         return a
     for n, mesh in guns.meshes().items():
@@ -1004,7 +1057,9 @@ def held(spawn):
         attempt("A spear", model, "Stuck%d" % i, "Harpoon_Spear")
     for c in HL.CARDS:
         attempt("The display's " + c[0], model, "Hud_" + c[0], "Hud_Card", "MI_Hud_" + c[1], 100 + c[5], False)
-    model("Smoke", "Hud_Card", "MI_Smoke", 1, False)
+    puff = lambda n: model(n, "Hud_Card", "MI_Puff", 1, False)
+    for i in range(6):
+        attempt("Gunsmoke", puff, "Haze%d" % i)
     model("Flash", "Hud_Card", "MI_Flash", 2, False).set_actor_scale3d(unreal.Vector(SCALE, .42 * SCALE, .42 * SCALE))
     def lamp(name, candela, colour, reach, shadows):
         c = tag(spawn(unreal.PointLight, away, None, "Held_" + name, "Held"), name).point_light_component
@@ -1014,7 +1069,7 @@ def held(spawn):
     for q in (("Lamp", 7., (255, 168, 92), 1700., True), ("FlashLight", 220., (255, 176, 104), 2600., False)):
         attempt("The light " + q[0], lamp, *q)
     for i in range(10):
-        model("Dust%d" % i, "Hud_Card", "MI_Smoke", 1, False)
+        puff("Dust%d" % i)
     for i in range(12):
         attempt("A splash", model, "Spout%d" % i, "Hud_Card", "MI_Spout", 2, False)
         attempt("A ripple", model, "Ripple%d" % i, "Hud_Card", "MI_Ripple", 1, False)
@@ -1047,9 +1102,9 @@ def bag(spawn):
         a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
         if material:
             c.set_editor_property("cast_shadow", False)
-            c.set_material(0, EAL.load_asset(f"{KIT}/Hud/{material}"))
+            c.set_material(0, EAL.load_asset(f"{KIT}/{'Materials' if material == 'MI_Puff' else 'Hud'}/{material}"))
             c.set_editor_property("translucency_sort_priority", order)
-    for q in [("Hand", "Hand_Pistol"), ("Knife", "Knife"), ("Dynamite", "Dynamite"), ("Glare", "Hud_Card", "MI_Flash", 3)] + [("Stick%d" % i, "Dynamite") for i in range(3)] + [("Puff%d" % i, "Hud_Card", "MI_Smoke", 1) for i in range(6)]:
+    for q in [("Hand", "Hand_Pistol"), ("Knife", "Knife"), ("Dynamite", "Dynamite"), ("Glare", "Hud_Card", "MI_Flash", 3)] + [("Stick%d" % i, "Dynamite") for i in range(3)] + [("Puff%d" % i, "Hud_Card", "MI_Puff", 1) for i in range(6)]:
         attempt("The " + q[0].lower(), model, *q)
     for name, candela, reach, shadows in (("Spark", 3., 500., False), ("BlastLight", 9000., 4500., True)):
         c = tag(spawn(unreal.PointLight, away, None, "Bag_" + name, "Bag"), name).point_light_component
@@ -1163,6 +1218,12 @@ def own_collision(c):
         c.set_editor_property("use_default_collision", False)
 
 
+def own_puffs(c, phase, size):
+    """Tells one lot of smoke where in its round it starts, and how much bigger than usual it is."""
+    c.set_default_custom_primitive_data_float(0, phase)
+    c.set_default_custom_primitive_data_float(1, size - 1.)
+
+
 def ghost(c):
     """Nothing bumps into it."""
     c.set_collision_profile_name("NoCollision")
@@ -1240,6 +1301,8 @@ def level(layout, MAP, start, facing, daylight):
                     if any(w.startswith(("Smoke: ", "Falling: ")) for w in WRONG):  # plain grey sheets would be worse than none
                         actors.destroy_actor(a)
                         continue
+                    if q[1] in ("Fx_Plume", "Fx_Steam", "Fx_Mist"):
+                        attempt("Smoke that doesn't all move together", own_puffs, c, (at.x * .00137 + at.y * .00171) % 1., float(q[6]))
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
                 if q[1].startswith("Litter_"):  # small things underfoot: nothing to trip on, and not worth drawing from far off

@@ -90,9 +90,14 @@ def cloud():
     m = Maker(512, 71); a = m.warp(m.noise(4, 1.5), .10); b = m.warp(m.noise(11, 1.3), .05); cv2.imwrite(f"{OUT}/T_FxCloud_R.png", (np.clip(ease(.22, .80, .68 * a + .32 * b), 0, 1) * 255 + .5).astype(np.uint8))
 
 
+def puff():
+    """Three soft puffs of smoke, one in each colour, thick in the middle and gone well before the edge."""
+    m = Maker(512, 83); r = np.hypot(m.x / 256 - 1, m.y / 256 - 1); out = []
+    for k in range(3): n = m.warp(.46 * m.noise(3, 1.7) + .30 * m.noise(8, 1.3) + .24 * m.noise(22, 1.1), .16, 4); edge = r + (m.noise(3, 1.8) - .5) * .55; out.append(cv2.GaussianBlur((ease(1.0, .05, edge) * (.15 + 1.35 * n) * ease(.98, .66, r)).astype(f32), (0, 0), 1.6))
+    cv2.imwrite(f"{OUT}/T_FxPuff_R.png", (np.clip(np.dstack(out), 0, 1) * 255 + .5).astype(np.uint8))
 def ripple():
     """Small waves crossing each other on still water, for the sewers: only their slope matters."""
     m = Maker(1024, 71); h = sum(m.warp(m.noise(c, 1.2), .03, 5) * k for c, k in ((7, 1.), (15, .5), (34, .22))); s = m.soft(h, 1.6) * 34
     dx, dy = (np.roll(s, -1, 1) - np.roll(s, 1, 1)) / 2, (np.roll(s, -1, 0) - np.roll(s, 1, 0)) / 2; q = np.sqrt(dx * dx + dy * dy + 1); cv2.imwrite(OUT + "/T_Ripple_N.png", (np.dstack([1 / q, -dy / q, -dx / q]) * 127.5 + 127.5).astype(np.uint8))
 if __name__ == "__main__":
-    for f in [globals()[n] for n in sys.argv[1:]] or (flesh, bone, sac, sacskin, growth, rock, cloud, ripple): f()  # or only the ones named
+    for f in [globals()[n] for n in sys.argv[1:]] or (flesh, bone, sac, sacskin, growth, rock, cloud, puff, ripple): f()  # or only the ones named
