@@ -208,14 +208,14 @@ def add(k):
         if not _cave: from mathutils.bvhtree import BVHTree; me = k.get("Go_Cave"); _cave.append(BVHTree.FromPolygons([v.co[:] for v in me.vertices], [tuple(f.vertices) for f in me.polygons]))
         h = _cave[0].ray_cast(V((x, y, low)), V((0, 0, 1))); return None if h[0] is None or h[1].z > .97 and h[0].z < 1 else h[0].z
     TOP, G0, G1 = 8.8, WALL - 3, WALL + 5
-    def along(face):
-        """A line round one face of the front, half a metre at a time: where, and which way is out of the wall."""
+    def along(face, step=.5):
+        """A line round one face of the front, half a metre at a time unless you say: where, and which way is out of the wall."""
         q = [(-40, WALL), (-6, WALL), (-6, G0), (6, G0), (6, WALL), (40, WALL)] if face < 0 else [(-40, WALL + .4), (-6, WALL + .4), (-6, G1), (6, G1), (6, WALL + .4), (40, WALL + .4)]; got = []
         for (x0, y0), (x1, y1) in zip(q, q[1:]):
-            n = max(2, round(math.dist((x0, y0), (x1, y1)) / .5)); got += [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n)]
+            n = max(2, round(math.dist((x0, y0), (x1, y1)) / step)); got += [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n)]
         out = []
         for i, (x, y) in enumerate(got):  # which way is out, turning gently at the corners
-            a, b = got[max(0, i - 2)], got[min(len(got) - 1, i + 2)]; d = V((b[0] - a[0], b[1] - a[1], 0)).normalized(); o = V((d.y, -d.x, 0)) * (1 if face < 0 else -1); out.append((V((x, y, 0)), o))
+            e = round(1 / step); a, b = got[max(0, i - e)], got[min(len(got) - 1, i + e)]; d = V((b[0] - a[0], b[1] - a[1], 0)).normalized(); o = V((d.y, -d.x, 0)) * (1 if face < 0 else -1); out.append((V((x, y, 0)), o))
         return out
     @piece
     def Go_Front(p):
@@ -245,24 +245,24 @@ def add(k):
         ax = abs(x); f = z / max(1, top); t = -.02 + .95 * N(V((u * .13, z * .10, face * 4))) + .5 * N(V((u * .37, z * .2, 9 + face))) + .55 * k.smooth01((ax - 12) / 20) + .75 * k.smooth01((f - .55) / .45) + .28 * k.smooth01(1 - z / 4.5) * (ax > 7)
         keep = [(-3.4, 3.4, -1, 5.7), (-5.4, -3, 1, 3), (3, 5.4, 1, 3)] + [(a - .9, a + .9, WALK + .5, WALK + 3) for a in (-4, -1.4, 1.4, 4)] + [(a - .75, a + .75, b - .4, b + 2.1) for a in (-3.6, 0, 3.6) for b in (11.2, 15.4)] + [(q - .6, q + .6, WALK - .4, WALK + 2.6) for q in (-6, 6)] if ax < 6.6 else [(-41, -34.6, -1, 3), (-10.8, -8, -1, 1.6), (-19, -17, 2.6, 4.4), (17, 19, 2.6, 4.4), (-99, 99, WALK - (.3 if face > 0 else -.8), WALK + (2.6 if face > 0 else 2.9))]
         for a, b, lo, hi in keep: t = min(t, 1.6 * max(a - x, x - b, lo - z, z - hi))
-        return (max(-.3, t) if t <= 0 else .3 * min(1, t * 4) ** .5 + .75 * k.smooth01(t / 1.0) + .10 * min(1, t * 4) * N(V((u * 1.3, z * .5, 3)))), t
+        return (max(-.36, t) if t <= 0 else 1.25 * t / (1 + .45 * t) + .10 * min(1, t * 4) * N(V((u * 1.3, z * .5, 3)))), t
     @piece
     def Go_Swallowed(p):
         """The living half of the front: cave that has come through the stone from the ceiling to the ground, both faces of it. Same origin as the ground."""
         for face in (-1, 1):
-            q = along(face); cols = []
+            q = along(face, .27); cols = []
             for i, (c, o) in enumerate(q):
                 top = ceiling(*(c + o * .3).xy)
                 if top is None: cols.append(None); continue
-                col = []; m = 58
+                col = []; m = 110
                 for j in range(m + 1):
-                    z = -.1 + (top + .5) * (j / m); d, t = grown(i * .5, c.x, z, top, face); e = c + o * (d + 3.6 * max(0, 1 - (top - z) / max(.4, min(3.4, top - WALK - 2.7))) ** 3 + (1.4 if face > 0 and abs(c.x) > 6.05 and z < WALK else 0)); tt = ceiling(e.x, e.y) if j > m - 8 else None; col.append((V((e.x, e.y, min(z, tt + .4) if tt else z)), t if j < m - 5 else 1.))
+                    z = -.1 + (top + .5) * (j / m); d, t = grown(i * .27, c.x, z, top, face); e = c + o * (d + 3.6 * min(1.2, max(0, 1 - (top - z) / max(.4, min(3.4, top - WALK - 2.7)))) ** 3 + (1.4 if face > 0 and abs(c.x) > 6.05 and z < WALK else 0)); tt = ceiling(e.x, e.y) if j > m - 15 else None; col.append((V((e.x, e.y, min(z, tt + .4) if tt else z)), t if j < m - 9 else 1.))
                 cols.append(col)
             for i, (a, b) in enumerate(zip(cols, cols[1:])):
-                for j in range(58) if a and b else ():
+                for j in range(110) if a and b else ():
                     f = [a[j], b[j], b[j + 1], a[j + 1]]
                     if max(t for _, t in f) <= -.6 or (f[2][0] - f[0][0]).length > 4: continue
-                    s = [.5 + .32 * N(V((h[0].x * .35, h[0].y * .35, h[0].z * .35))) + .12 * min(1, max(0, h[1])) for h in f]; p.face([h[0] for h in f], "CaveFlesh", s, True, [((i + e) * .5 / 9, h[0].z / 9) for e, h in zip((0, 1, 1, 0), f)], out=sum((h[0] for h in f), V((0, 0, 0))) / 4 - q[i][1] * 4)
+                    s = [.5 + .32 * N(V((h[0].x * .35, h[0].y * .35, h[0].z * .35))) + .12 * min(1, max(0, h[1])) for h in f]; p.face([h[0] for h in f], "CaveFlesh", s, True, [((i + e) * .27 / 9, h[0].z / 9) for e, h in zip((0, 1, 1, 0), f)], out=sum((h[0] for h in f), V((0, 0, 0))) / 4 - q[i][1] * 4)
     def growth(name, vox=.07, keep=.42):
         def wrap(fn): fn.__name__ = name; piece(fn); k.MELT[name] = (vox, keep); return fn
         return wrap
