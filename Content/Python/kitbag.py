@@ -98,7 +98,9 @@ class Bag:
                     l.hunt.noise(l.feet(), 3.)
                     got = B.stab(l.hunt.all, l.feet(), math.radians(yaw))
                     if got:
-                        if l.hunt.hurt(*got):
+                        dead = l.hunt.hurt(*got)
+                        self.held.struck(dead)
+                        if dead:
                             l.felled(got[0])
                         l.play("Hit_Soft", .9)
             else:
@@ -158,7 +160,9 @@ class Bag:
             for h in l.hunt.all:
                 much = B.blast(at, middle(h.at), l.sees(up, middle(h.at))) if h.alive else 0.
                 if much:
-                    if l.hunt.hurt(h, much):
+                    dead = l.hunt.hurt(h, much)
+                    self.held.struck(dead)
+                    if dead:
                         l.felled(h)
         yours = B.YOURS * B.blast(at, middle(me), l.sees(up, middle(me)))
         if yours > 1.:

@@ -43,6 +43,7 @@ class Held:
             return
         self.sizes = self.parts["Rifle_Body"].get_actor_scale3d().x  # 1, unless the models came in at another size
         self.health, self.lit = 100, False
+        self.mark_ = [9., False]                                       # how long ago you last hurt something, and whether that killed it
         self.wading = False                                            # standing in the sewer water
         self.lungs, self.wet = 1., False                               # breath left, 0 to 1; wet: swimming, so the gun is put away
         self.guns = {n: {"loaded": g["holds"], "spare": g["carry"] - g["holds"], "turned": 0} for n, g in G.GUNS.items()}
@@ -289,6 +290,7 @@ class Held:
                 self.clip = None
                 if loading and g.get("block"):
                     self.turned = g["holds"] - self.loaded             # a part-filled block starts further along
+        self.mark_[0] += dt
         self.shots(dt)
         self.steps(dt, crouch)
         self.rifle(dt, look_x, look_y, moving)
@@ -499,6 +501,13 @@ class Held:
         self.show("Dust%d" % self.dust, True)
         self.dust = (self.dust + 1) % PUFFS
 
+    def struck(self, kill=False):
+        """The mark where you aim, for a moment. Call it whenever something of yours hurts something; kill=True if that finished it."""
+        fresh = HL.struck(*self.mark_) is not None
+        if fresh and self.mark_[1] and not kill:                       # the rest of the same blast doesn't wipe out a kill
+            return
+        self.mark_ = [0., bool(kill)]
+
     def say(self, text):
         unreal.SystemLibrary.print_string(self.world, text, True, False, unreal.LinearColor(.85, .7, .4, 1.), 6., "None")
 
@@ -649,6 +658,11 @@ class Held:
                 cell = (0., HL.place(name, at.x, at.y, at.z) / float(len(HL.PLACES)), 1., 1. / len(HL.PLACES))
             elif n == "Scope":
                 on = self.through()
+            elif n == "Struck":
+                k = HL.struck(*self.mark_)
+                on = k is not None
+                if on:
+                    cell, size = (0., .5 * self.mark_[1], 1., .5), (card[4][0] * k, card[4][1] * k)
             elif n == "Dot":
                 on = self.aim < .5 and self.load is None and self.clip is not G.LOOK and self.up > .5 and self.wall < .5 and self.run < .5
             elif n == "LampLit":

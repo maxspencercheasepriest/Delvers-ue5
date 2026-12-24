@@ -122,6 +122,7 @@ CARDS = [("Scope",       "Scope",    (0, 0),   (0., -DROP),  (2.800, 1.400), -5)
          ("Exit",        "Diamond",  (0, 1),   (0., -.084),  (.024, .024), 1),
          ("Place",       "Places",   (1, 1),   (-.212, -.052), (.360, .045), 0),
          ("Dot",         "Dot",      (0, 0),   (0., -DROP),  (.022, .022), 0),
+         ("Struck",      "Struck",   (0, 0),   (0., -DROP),  (.060, .060), 3),   # you hurt something: the top half of its picture, or killed it: the bottom
          ("Slots",       "Slots",    (-1, -1), (.602, .098),  (.196, .092), 0),
          ("SlotGun",     "Gun_Rifle", (-1, -1), (.555, .094), (.080, .025), 1),
          ("LampLit",     "LampLit",  (-1, -1), (.652, .098), (.096, .092), 1),
@@ -131,6 +132,16 @@ CARDS = BASE + loop_layout.CARDS                                       # the pac
 
 
 GUN_NAMES = 10                                                         # rows in the picture of gun names, in guns.ORDER
+
+
+HIT, KILL = .22, .55                                                   # how long the mark for each stays, seconds
+
+
+def struck(age, kill):
+    """How big the mark is this long after, as a share of its size, or None once it has gone. It starts wide and snaps in; a kill is bigger."""
+    if age >= (KILL if kill else HIT):
+        return None
+    return (1.3 if kill else 1.) * (1. + .45 * (1. - smooth(age / .09)))
 
 
 def digit(n):

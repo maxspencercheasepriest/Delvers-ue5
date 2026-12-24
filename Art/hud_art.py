@@ -50,7 +50,7 @@ def draw():
     s = sheet("AmmoPanel"); w, h = s.w, s.h; q = notched(8, 8, w - 8, h - 8, 14); s.poly(q, (9, 8, 8, 200), DIM, 2.4); s.line([(24, h - 47), (w - 24, h - 47)], (92, 80, 60), 1.2)
     for x, y, a, b in ((8, 8, 1, 1), (w - 8, 8, -1, 1), (8, h - 8, 1, -1), (w - 8, h - 8, -1, -1)): s.line([(x + a * 34, y + b * 5), (x + a * 5, y + b * 34)], GOLD, 1.4)
     s.art("Ammo", (22, 26, 96, h - 58), bright=1.25); lx = (-.200 + .182 + .155) * S + 22; s.line([(lx + 2, h * .66 - 8), (lx + 14, h * .66 - 44)], DIM, 2.4); s.save("AmmoPanel")
-    gun_names(); scope()
+    gun_names(); scope(); struck()
     f = F(74, "SemiBold"); cw, ch = 48, 78; s = Sheet(cw * 10, ch); [s.text(cw * i + cw / 2, ch * .74, str(i), f, BONE, "ms") for i in range(10)]; s.save("Digits")
     W = round(SIZE["Compass"][0] * S * 360 / HL.SPAN); h = round(SIZE["Compass"][1] * S); s = Sheet(W, h); s.line([(0, h - 10), (W, h - 10)], DIM, 1.6)
     names = {0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW"}
@@ -77,6 +77,14 @@ def draw():
     a = a.filter(ImageFilter.GaussianBlur(6)); core = Image.new("L", (n, n), 0); ImageDraw.Draw(core).ellipse((88, 88, 168, 168), fill=255); core = core.filter(ImageFilter.GaussianBlur(14)); hot = Image.new("RGBA", (n, n), (255, 226, 160, 255)); im.paste(hot, (0, 0), core); im.putalpha(ImageChops.lighter(a, core)); im.save(OUT + "T_Fx_Flash.png")
     im = Image.new("L", (128, 128), 0); d = ImageDraw.Draw(im); [d.line([(64, 64), (64 + R * math.cos(t), 64 + R * math.sin(t))], 190, 2) for t, R in ((r.uniform(0, 6.28), r.uniform(18, 50)) for _ in range(13))]; d.ellipse((46, 46, 82, 82), fill=255); im = im.filter(ImageFilter.GaussianBlur(2.2)); w_ = Image.new("RGBA", (128, 128), (10, 8, 7, 255)); w_.putalpha(im); w_.save(OUT + "T_Fx_Hole.png")
 
+def struck():
+    """Four strokes round the place you aim, bone for a hit; for a kill, red, longer and barbed."""
+    w = round(SIZE["Struck"][0] * S * 1.6); s = Sheet(w, w * 2); c = w / 2
+    for row, a, b, t, ink in ((0, .15, .33, 3.4, BONE), (1, .13, .43, 5.2, (206, 40, 30))):
+        for i in range(4):
+            q = math.pi / 4 + i * math.pi / 2; x, y = math.cos(q), math.sin(q); at = lambda r, o: (c + (x * r - y * o) * 1., c + w * row + (y * r + x * o) * 1.)
+            s.poly([at(a * w, 0), at((a + .05) * w, t), at(b * w, t * .5), at((b + .03) * w, 0), at(b * w, -t * .5), at((a + .05) * w, -t)], ink + (245,))
+    s.save("Struck")
 def scope():
     """The telescope: brass-dark all round, a soft edge, a fine cross with marks below the middle for how far a shot drops."""
     import numpy as np
@@ -108,10 +116,10 @@ def overlay(path, st, save=None):
         if n == "Exit": shift = (HL.exit_mark(0, math.cos(math.radians(st["exit"] - st["yaw"])), math.sin(math.radians(st["exit"] - st["yaw"]))), 0)
         if n == "Place": cell = (0, st["place"] / len(HL.PLACES), 1, 1 / len(HL.PLACES))
         if n == "Scope" and not st.get("scope"): continue
-        if n == "Air" or (n == "Dot" and st["aim"]) or (n == "LampLit" and not st["lamp"]) or (n == "Hint" and (st["loaded"] or st["load"])): continue
+        if n == "Air" or n == "Struck" or (n == "Dot" and st["aim"]) or (n == "LampLit" and not st["lamp"]) or (n == "Hint" and (st["loaded"] or st["load"])): continue
         t = Image.open(f"{OUT}T_Hud_{pic}.png").convert("RGBA"); x, y, w, h = HL.on_screen(card, size, shift, W / H); t2 = Image.new("RGBA", (t.width * 2, t.height)); t2.paste(t, (0, 0)); t2.paste(t, (t.width, 0))
         t = t2.crop((int(cell[0] * t.width), int(cell[1] * t.height), int((cell[0] + cell[2]) * t.width), int((cell[1] + cell[3]) * t.height))).resize((max(1, round(w * H)), max(1, round(h * H))), Image.LANCZOS)
         if fade: t.putalpha(ImageChops.multiply(t.getchannel("A"), Image.open(OUT + "T_Hud_Fade.png").convert("L").resize(t.size)))
         at = round(W / 2 + (x - w / 2) * H), round(H / 2 - (y + h / 2) * H); im.alpha_composite(t, (max(0, at[0]), max(0, at[1])), (max(0, -at[0]), max(0, -at[1])))
     im.convert("RGB").save(save or path, quality=93)
-if __name__ == "__main__": (gun_names(), scope()) if "guns" in sys.argv else draw()          # "guns": only what a new gun changes
+if __name__ == "__main__": struck() if "struck" in sys.argv else (gun_names(), scope()) if "guns" in sys.argv else draw()          # "guns": only what a new gun changes
