@@ -32,7 +32,12 @@ RING = {"Terraces": ("The Terraces", 4, .30, tuple(l[0] for l in LOOT if l[4] & 
         "Gaol": ("The Gaol", 5, .32, ("Tin of beef", "Clean bandage", "Bottle of brandy", "Pocket watch", "Wedding ring", "Gold sovereign", "Mourning brooch", "Family photograph", "Bundle of letters", "Coil of good rope", "Box of cartridges", "Dead delver's tag", "Red-veined ichor", "Cutting of the growth"), ("safes", "keys")),
         "Theatre": ("The Theatre", 5, .30, ("Bottle of brandy", "Silver spoon", "Pocket watch", "Wedding ring", "Mourning brooch", "String of pearls", "Family photograph", "Bundle of letters", "Child's toy", "Tin of tea", "Lantern glass", "Coil of good rope", "Gold sovereign", "Red-veined ichor"), ("safes", "crows", "keys")),
         "Dead Road": ("The Dead Road", 2, .45, ("Wedding ring", "Pocket watch", "Dead delver's tag", "Family photograph", "Clean bandage", "Bottle of laudanum", "Coil of good rope", "Lantern glass", "Flask of ichor"), ("keys",)),   # the ways between, not on the railway
-        "Gullet": ("The Gullet", 3, .60, ICHOR + ("Dead delver's tag", "Pocket watch", "Gold sovereign", "Bundle of letters", "Surveyor's map", "Coil of good rope"), ())}
+        "Gullet": ("The Gullet", 3, .60, ICHOR + ("Dead delver's tag", "Pocket watch", "Gold sovereign", "Bundle of letters", "Surveyor's map", "Coil of good rope"), ()),
+        "Mourners Way": ("The Mourners' Way", 1, .50, ("Mourning brooch", "Wedding ring", "Family photograph", "Bundle of letters", "Parish register", "Altar candlestick", "Dead delver's tag"), ()),
+        "Robbers Cut": ("The Robbers' Cut", 2, .45, ("Coil of good rope", "Lantern glass", "Box of cartridges", "Bottle of brandy", "Pocket watch", "Gold sovereign", "Tin of beef", "Dead delver's tag"), ()),   # no gold: whoever dug it never got any out
+        "Cleft": ("The Cleft", 2, .60, ICHOR + ("Coil of good rope", "Lantern glass", "Surveyor's map", "Dead delver's tag"), ()),
+        "Scenery Canal": ("The Scenery Canal", 1, .50, ("Bottle of brandy", "Mourning brooch", "Bundle of letters", "Coil of good rope", "Lantern glass", "Child's toy"), ()),
+        "The Main": ("The Main", 1, .45, ("Flask of ichor", "Pressure gauge", "Coil of good rope", "Lantern glass", "Box of cartridges", "Dead delver's tag"), ())}
 PART = {name: 1 << (12 + i) for i, name in enumerate(RING)}            # the ones before the ring are above
 CHANCE = {PART[n]: q[2] for n, q in RING.items()}
 LOOT = [l[:4] + (l[4] | sum(PART[n] for n, q in RING.items() if l[0] in q[3]),) for l in LOOT]

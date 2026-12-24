@@ -38,6 +38,7 @@ DYING = 3.
 #         how many of them there are in each part on an ordinary trip, not counting the Verger, who is body 6. OLD is everything round Lantern Row above the tunnels. arrivals.py puts them somewhere different every time
 OLD = "old"
 USUAL = {OLD: 4, L.TUNNELS: 3, L.STATION: 2, L.EXCHANGE: 4, **{L.PART[n]: q[1] for n, q in L.RING.items()}}
+ALWAYS = {L.PART["Robbers Cut"]: 2}                                    # it is the back way into the strongroom, so it is never empty
 NOT_OLD = {L.TUNNELS, L.STATION, L.EXCHANGE, L.VAULT, *L.PART.values()}
 OPEN = 1.35                                                            # how much farther off they see you in the Gardens, where there is nothing between you
 SOUND = {}                                                             # the map of how sound travels, read once and kept until Unreal closes
@@ -184,7 +185,7 @@ class Loop:
         hunt.keen = lambda p: OPEN if L.place(*p) == L.OPEN_AIR else 1.
         parts = yield from L.parts(m)
         parts = {OLD: [n for k, some in parts.items() if k not in NOT_OLD for n in some], **parts}
-        starts = yield from arrivals.spread([i for i in self.bodies if i != BO.BODY], USUAL, parts, m.at, self.feet(), self.r)
+        starts = yield from arrivals.spread([i for i in self.bodies if i != BO.BODY], USUAL, parts, m.at, self.feet(), self.r, ALWAYS)
         hunt.release(starts)
         self.hunt = hunt
         if BO.BODY in self.bodies:

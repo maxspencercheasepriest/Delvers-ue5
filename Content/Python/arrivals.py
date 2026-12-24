@@ -29,22 +29,26 @@ def choose(r, last=None, all_=None):
     return r.choice([p for p in all_ if p[0] != last] or all_)
 
 
-def spread(bodies, usual, parts, at, me, r):
+def spread(bodies, usual, parts, at, me, r, least=None):
     """{which body: where}. bodies: which there are to place. usual: {part of the map: how many are there on an ordinary trip}. parts: {part: [places]}, at: where each place is.
+    least: {part: how many are there on every trip}.
     A generator, so that the level doesn't stop while it works."""
     share = {k: n * r.uniform(FEWEST, MOST) for k, n in usual.items() if parts.get(k)}
     most = {k: 2 * usual[k] + 1 for k in share}
     out, count, last = {}, dict.fromkeys(share, 0), None
     bodies = list(bodies)
     r.shuffle(bodies)
+    sure = [k for k, n in (least or {}).items() if parts.get(k) for _ in range(n)]
+    for k in sure:
+        most[k] = max(most[k], least[k])
     for i in bodies:
         yield
         for go in range(60):
-            together = last and go < 12 and r.random() < PACK
+            together = last and not sure and go < 12 and r.random() < PACK
             open_ = [k for k in share if count[k] < most[k]]
             if not open_:
                 break
-            part = last[0] if together and count[last[0]] < most[last[0]] else r.choices(open_, [share[k] for k in open_])[0]
+            part = sure[0] if sure else last[0] if together and count[last[0]] < most[last[0]] else r.choices(open_, [share[k] for k in open_])[0]
             p = at[r.choice(parts[part])]
             if math.dist(p, me) < CLEAR:
                 continue
@@ -58,5 +62,7 @@ def spread(bodies, usual, parts, at, me, r):
                 continue
             out[i], last = p, (part, i)
             count[part] += 1
+            if sure:
+                sure.pop(0)
             break
     return dict(sorted(out.items()))
