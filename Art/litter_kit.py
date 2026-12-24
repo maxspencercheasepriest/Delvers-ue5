@@ -11,11 +11,11 @@ pi, sin, cos = math.pi, math.sin, math.cos
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIDE = 32.                                                                  # metres across one square
 FLOORS = {"lantern_row": HERE + "/../Content/Data/underground_sound.tsv", "surface": HERE + "/surface_floor.tsv"}
-WET = ("Water", "Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Works_Water", "Do_Water")
+WET = ("Water", "Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Works_Water", "Do_Water", "Wy_Water")
 AIR = ("Te_Washing", "In_Litter", "In_Growth", "In_Sacs", "Ga_Litter", "Do_Litter", "Do_Growth", "Go_Litter", "Go_Growth", "Th_Litter", "Th_Growth", "Ga_Sacs", "Ga_Pond", "Ga_Lily", "Ga_Growth", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast", "Fx_", "Ooze_", "Litter_", "Papers", "Cobble_Back", "Sky_Dome", "Cave_Veins", "Cave_Sacs", "Cave_Webs", "Cave_Ribs", "Blackout")
 #        what the floor is made of says where you are; the first that fits
 LITTER = {"Int_": "house", "Minster_": "church", "Works_": "works", "Hall_": "house", "Depot": "works", "Bridge": "bare", "Gantry": "bare", "Stair": "bare", "Lift": "bare", "Railing": "bare", "Catwalk": "bare",
-          "Mine_": "mine", "Heart": "mine", "Sewer_": "sewer", "Cave_": "cave", "Ex_Cave": "cave", "St_Cave": "cave", "St_Tunnel": "line", "St_": "station", "Ex_": "street",
+          "Mine_": "mine", "Heart": "mine", "Sewer_": "sewer", "Wy_Road": "sewer", "Wy_Gullet": "cave", "Wy_": "bare", "Cave_": "cave", "Ex_Cave": "cave", "St_Cave": "cave", "St_Tunnel": "line", "St_": "station", "Ex_": "street",
           "Te_House": "house", "Te_Shack": "house", "Te_Doss": "house", "Te_Bridge": "bare", "Te_Steps": "bare", "Te_Shaft": "bare", "Te_Cave": "cave", "Te_": "street", "In_Cave": "cave", "In_Ground": "street", "In_Way": "station", "In_": "ward", "Ga_Cave": "cave", "Ga_House": "glass", "Ga_Boilers": "works", "Ga_": "park", "Do_Cave": "cave", "Do_Customs": "house", "Do_Shed": "works", "Do_Light": "bare", "Do_Ship": "bare", "Do_House": "house", "Do_Lighter": "bare", "Do_Gangway": "bare", "Do_Ladder": "bare", "Do_Smack": "bare", "Do_Ribs": "bare", "Do_Way": "station", "Do_": "works", "Th_Cave": "cave", "Th_Ground": "street", "Th_Way": "station", "Th_": "house", "Go_Cave": "cave", "Go_Gate": "bare", "Go_Diggings": "mine", "Go_Way": "station", "Go_Block": "house", "Go_Governor": "house", "Go_": "street"}
 #        how much, and of what: (thing, how often)
 MIX = {"street": (2.3, dict(brick=8, slate=6, stone=5, splinter=5, paper=11, tin=2, bottle=3, rag=2, dirt=9, straw=5, growth=2, coal=3)),
@@ -166,7 +166,7 @@ def add(k):
             x, y, z = (float(c) for c in q[1:4]); d = districts.of(x, -y, z) if layout == "lantern_row" else "Square"; key = (d, math.floor(x / SIDE), math.floor(y / SIDE), round(z / 6))
             squares.setdefault("Litter_%s_%d_%d_%d" % (d, key[1], key[2], key[3]), (layout, [], None))[1].append((x, y, z))
     for n, (layout, spots, _) in list(squares.items()):
-        n2 = n.replace("-", "m"); del squares[n]; squares[n2] = (layout, spots, tuple(round(sum(c) / len(spots), 1) for c in zip(*spots))); k.K[n2] = fill(n2)
+        n2 = n.replace("-", "m").replace(" ", ""); del squares[n]; squares[n2] = (layout, spots, tuple(round(sum(c) / len(spots), 1) for c in zip(*spots))); k.K[n2] = fill(n2)
 
 
 def lay(P, layout):

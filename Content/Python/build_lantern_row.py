@@ -1309,9 +1309,9 @@ def level(layout, MAP, start, facing, daylight):
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
                     attempt("How far off litter is drawn", c.set_cull_distance, 6500.)
-                if q[1] in ("Sewer_Water", "Sewer_Pool", "Canal_Ichor", "Do_Water", "Ga_Pond"):              # wading.py moves it
+                if q[1] in ("Sewer_Water", "Sewer_Pool", "Canal_Ichor", "Do_Water", "Ga_Pond", "Wy_Water"):  # wading.py moves it
                     a.set_editor_property("tags", ["KitBuilt", "MovingWater"])
-                if q[1].startswith(("Ooze_", "Te_Washing", "Ga_Pond", "Ga_Lily", "Do_Water", "Sewer_Water", "Sewer_Pool")):
+                if q[1].startswith(("Ooze_", "Te_Washing", "Ga_Pond", "Ga_Lily", "Do_Water", "Sewer_Water", "Sewer_Pool", "Wy_Water")):
                     ghost(c)
                     c.set_editor_property("cast_shadow", False)
                 if q[1].startswith(("Growth_", "St_Growth", "Te_Growth", "In_Growth", "Ga_Growth", "Do_Growth", "Go_Growth", "Th_Growth", "Heart_", "Cave_Trunks")):  # these throb: only up close, and without their shadows being drawn again every frame

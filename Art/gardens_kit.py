@@ -115,7 +115,7 @@ def add(k):
             a, b = 2 * pi * i / n + pi / 4, 2 * pi * (i + 1) / n + pi / 4; c = [(x + R * cos(t), y + R * sin(t)) for t in (a, b)]; e = [edge(t) for t in (a, b)]
             p.face([(*c[0], 0), (*e[0], 0), (*e[1], 0), (*c[1], 0)], "Cobble", .75, out=(*c[0], -9), both=False); i0 = [(x + (R - .4) * cos(t), y + (R - .4) * sin(t)) for t in (a, b)]
             p.beam((*[(u + v) / 2 for u, v in zip(c[0], i0[0])], .2), (*[(u + v) / 2 for u, v in zip(c[1], i0[1])], .2), .5, "Stone", .5, bev=.03, shade=.8); p.face([(*i0[0], .3), (*i0[1], .3), (*i0[1], -.5), (*i0[0], -.5)], "Stone", .4, both=True); p.face([(x, y, -.45), (*i0[0], -.45), (*i0[1], -.45)], "Stone", .3, out=(x, y, -9), both=False)
-        h = [HOLE, AREA]; flat(p, -56, 56, EDGE, 52, UP, "Cobble", .7); flat(p, -56, 56, 52, 98, UP, "Earth", .55, holes=h)
+        h = [HOLE, AREA, (24., 29.2, 74.35, 76.65)]; flat(p, -56, 56, EDGE, 52, UP, "Cobble", .7); flat(p, -56, 56, 52, 98, UP, "Earth", .55, holes=h)
         cuts = sorted(STEPS); u = -56
         for a, b in cuts + [(56, 56)]:
             m = max(1, round((a - u) / 4))

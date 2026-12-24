@@ -126,7 +126,10 @@ def add(k):
         u = 0
         for (A, ca), (C, cb) in zip(rings, rings[1:]):
             L = (cb - ca).length; c = (ca + cb) / 2
-            for j in range(n): q = [A[j], A[j + 1], C[j + 1], C[j]]; m = sum(q, V((0, 0, 0))) / 4; p.face(q, "CaveBone", [.35 + .5 * abs(N(v * .5)) for v in q], True, [(u / 3, j / n * 3), (u / 3, (j + 1) / n * 3), ((u + L) / 3, (j + 1) / n * 3), ((u + L) / 3, j / n * 3)], both=True)
+            for j in range(n):
+                q = [A[j], A[j + 1], C[j + 1], C[j]]; m = sum(q, V((0, 0, 0))) / 4
+                if m.x < -2.5 and abs(m.y - 85) < 1.5 and m.z < DEEP + 1.9: continue  # where they broke through into the Gullet: ways_kit.py
+                p.face(q, "CaveBone", [.35 + .5 * abs(N(v * .5)) for v in q], True, [(u / 3, j / n * 3), (u / 3, (j + 1) / n * 3), ((u + L) / 3, (j + 1) / n * 3), ((u + L) / 3, j / n * 3)], both=True)
             q = [A[0], C[0], C[-1], A[-1]]; p.face(q, "Earth", .5, out=c - V((0, 0, 30)), both=False); u += L
         for i, (x, y, z, w, h) in enumerate(pts):  # ribs of it standing out of the walls
             if i % 3 or i in (0, len(pts) - 1) or z > DEEP + .1: continue

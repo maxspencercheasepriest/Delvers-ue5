@@ -230,7 +230,7 @@ def add(k):
     @piece
     def In_Mortuary(p):
         """Under the yard: 12 m by 9.6, cold, with a stair down from the surgeons' room and another up to where the hearse waited."""
-        x0, x1, y0, y1 = 8., 20., 22., 31.6; B, C = DEEP, -.3; s, e = STAIR, AREA; wall(p, "x", y0, x0, x1, B - .1, C, [(s[0], s[1], B, C - .1)], None, IN, .4, B); wall(p, "x", y1, x0, x1, B - .1, C, [(e[0], e[1], B, B + 2.4)], IN, BROWN, .4, B); wall(p, "y", x0, y0, y1, B - .1, C, [], None, IN, .4, B); wall(p, "y", x1, y0, y1, B - .1, C, [], IN, None, .4, B)
+        x0, x1, y0, y1 = 8., 20., 22., 31.6; B, C = DEEP, -.3; s, e = STAIR, AREA; wall(p, "x", y0, x0, x1, B - .1, C, [(s[0], s[1], B, C - .1)], None, IN, .4, B); wall(p, "x", y1, x0, x1, B - .1, C, [(e[0], e[1], B, B + 2.4), (9.0, 10.4, B, B + 2.2)], IN, BROWN, .4, B); wall(p, "y", x0, y0, y1, B - .1, C, [], None, IN, .4, B); wall(p, "y", x1, y0, y1, B - .1, C, [], IN, None, .4, B)
         flat(p, x0, x1, y0 - .3, y1 + .3, B, "TileFloor", .8); ceiling(p, x0, x1, y0, y1, C, False); [p.box((x, 26.8, C - .1), (.2, 9.6, .22), "Iron", bev=.006, shade=.7) for x in (11, 14, 17)]; [p.lathe((x, 26.8, B), [(.2, 0), (.2, .15), (.12, .2), (.11, 2.6), (.24, 2.95)], "Iron", 12) for x in (11, 17)]
         p.box((14, 26.8, B + .004), (.3, 7, .01), "Iron", bev=.001)
         steps(p, e[0], e[1], e[2], e[3], B, 0.); [wall(p, "y", x, e[2], e[3], B - .4, .02, [], *q, .12, B) for x, q in ((e[0] - .06, (None, BROWN)), (e[1] + .06, (BROWN, None)))]

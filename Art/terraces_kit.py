@@ -76,7 +76,8 @@ def add(k):
                     p.face(c, "Slate", r.uniform(.5, .85), uv=uv); p.face([v - V((0, 0, .07)) for v in c], "Planks", .5)
         [p.beam(at(-1, i, m) + V((0, 0, .04)), at(-1, i + 1, m) + V((0, 0, .04)), .16, "Slate", .1) for i in range(n)]
     def gable(p, z, w, d, rise, mat):
-        for x in (-w / 2 + .1, w / 2 - .1): p.face([(x - .1, 0, z), (x - .1, d, z), (x - .1, d / 2, z + rise - .12)], mat, .7, both=False); p.face([(x - .1, d, z), (x - .1, 0, z), (x - .1, d / 2, z + rise - .12)], mat, .7, both=False)
+        for x in (-w / 2 + .1, w / 2 - .1):
+            for q in (-.1, .1): p.face([(x + q, 0, z), (x + q, d, z), (x + q, d / 2, z + rise - .12)], mat, .7, out=(x - q, d / 2, z + .3), both=False)
     def stack(p, x, y, z, h):
         p.box((x, y, z + h / 2), (.62, .5, h), "Brick", (0, p.rnd.uniform(-2, 2), 0), .015, shade=.7); p.box((x, y, z + h + .05), (.74, .62, .12), "Brick", bev=.02, shade=.6); [p.lathe((x + q * .15, y, z + h + .1), [(.10, 0), (.085, .34), (.11, .36), (.08, .37)], "Brick", 10) for q in (-1, 1)]
     def floor(p, z, holes=()):
@@ -288,7 +289,10 @@ def add(k):
                 a, b = f(GUT, B); upright((a, e), (b, e), z - H, z - H, z)
                 y1 = EDGES[i + 1] if i < 4 else 74.
                 y = e
-                while y < y1 - .01: w = min(y + 1.3, y1); s = ((q * GUT, w), (q * GUT, y)) if q > 0 else ((q * GUT, y), (q * GUT, w)); upright(*s, gut(s[0][1]), gut(s[1][1]), z); y = w
+                while y < y1 - .01:
+                    w = min(y + 1.3, y1); s = ((q * GUT, w), (q * GUT, y)) if q > 0 else ((q * GUT, y), (q * GUT, w)); upright(*s, gut(s[0][1]), gut(s[1][1]), z)
+                    if max(gut(y), gut(w)) > z + .01: p.face([(q * GUT, y - O, z - .1), (q * GUT, w - O, z - .1), (q * GUT, w - O, max(z, gut(w)) + .01), (q * GUT, y - O, max(z, gut(y)) + .01)], "MossStone", .6, out=(0, y - O, z), both=False)  # up here the gut stands higher than the lane
+                    y = w
         n = 0; y = FRONTS[0]
         while y < 74.:  # the bottom of the gut, worn into a channel
             w = y + 1.3

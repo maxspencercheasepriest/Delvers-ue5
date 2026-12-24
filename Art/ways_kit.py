@@ -1,0 +1,210 @@
+"""Two ways round the ring that are not the railway. kit.py adds the pieces to its own; ways.py lays them out.
+The Dead Road runs from the Infirmary's mortuary to the yard behind the Docks: burial shelves, a round room walled with skulls, a drain you can wade or keep to the side of.
+The Gullet starts in the diggings under the Gaol, where the prisoners broke through into something, and comes up behind the Gardens' glasshouse.
+Each is one line of bends, in the layouts' own metres with heights from the railway's level, cut into lengths so that each is its own model. Under a cave its roof
+must stay below -1.5, which is where the caves end."""
+import math
+import bpy  # (mathutils comes with it)
+from math import sin, cos, pi
+from mathutils import Vector as V
+from mathutils.noise import noise as N
+
+#       x, y, floor, half as wide, how high, and what it is like from here to the next
+ROAD = [(407.61, -226.26, -3.4, .8, 2.25, "brick"), (404.72, -227.38, -3.4, 1.1, 2.45, "stair"), (400.16, -229.17, -5.8, 1.1, 2.6, "shelves"), (396.3, -237.0, -5.8, 1.3, 2.7, "shelves"), (395.0, -248.0, -5.8, 1.3, 2.7, "shelves"),
+        (393.4, -256.0, -5.8, 1.3, 2.7, "skulls"), (392.6, -258.6, -5.8, 3.6, 4.2, "skulls"), (392.0, -261.0, -5.8, 4.3, 4.7, "skulls"), (391.4, -263.4, -5.8, 3.6, 4.2, "skulls"), (390.8, -266.0, -5.8, 1.3, 2.7, "shelves"),
+        (390.2, -276.0, -5.8, 1.3, 2.7, "brick"), (391.0, -283.0, -5.8, 1.9, 3.0, "drain"), (396.0, -307.0, -5.8, 1.9, 3.0, "brick"), (399.2, -318.0, -5.8, 1.3, 2.7, "shelves"), (401.0, -330.0, -5.8, 1.3, 2.7, "brick"), (399.56, -342.89, -5.6, 1.1, 2.6, "stair"),
+        (398.51, -347.98, -2.85, 1.1, 2.6, "pit"), (397.38, -353.47, 0., 1.1, 2.6, "end")]
+GULLET = [(547.0, -490.95, -4.8, 1.25, 2.3, "dug"), (549.6, -485.0, -4.8, 1.2, 2.4, "dug"), (554.5, -475.6, -4.9, 1.25, 2.4, "dug"), (560.0, -463.0, -5.2, 1.3, 2.6, "flesh"), (569.0, -446.0, -5.6, 1.7, 3.0, "flesh"), (580.0, -430.0, -6.0, 1.7, 3.0, "flesh"),
+          (586.4, -416.0, -6.2, 2.0, 3.3, "flesh"), (588.4, -409.0, -6.2, 4.4, 5.0, "belly"), (588.6, -402.0, -6.2, 4.6, 5.2, "belly"), (587.4, -395.0, -6.2, 4.3, 4.8, "belly"), (584.6, -388.0, -6.1, 1.9, 3.2, "flesh"), (578.0, -372.0, -5.8, 1.6, 3.0, "flesh"),
+          (574.8, -358.0, -5.5, 1.5, 2.8, "dug"), (571.6, -347.0, -5.4, 1.3, 2.6, "dug"), (570.13, -338.88, -5.3, 1.15, 3.1, "stair"), (569.64, -332.1, -1.65, 1.15, 2.6, "pit"), (569.27, -326.91, 1.2, 1.15, 2.6, "end")]
+
+
+class Line:
+    """A way, bend by bend. at(s) is where you are after s metres: x, y, floor, half width, height, and which way is on; kind(s) what it is like there."""
+    def __init__(self, bends):
+        self.fine, self.kinds, s = [], [], 0.; q = [V(b[:5]) for b in bends]
+        for i in range(len(q) - 1):
+            a, b = q[i], q[i + 1]; before, after = q[max(0, i - 1)], q[min(len(q) - 1, i + 2)]; hard = bends[i][5] in ("stair", "pit", "drain"); L = math.dist(a[:2], b[:2]); n = max(2, round(L / .25)); self.kinds.append((s, bends[i][5])); last = None
+            ta, tb = ((b - before) / 2 if i and bends[i - 1][5] not in ("stair", "pit", "drain") else b - a, (after - a) / 2 if i + 2 < len(q) and bends[i + 1][5] not in ("stair", "pit", "drain") else b - a)
+            for d in (ta, tb): m = math.hypot(d[0], d[1]); d[0] *= L / m; d[1] *= L / m
+            for j in range(n + (i == len(q) - 2)):
+                t = j / n; h = (2 * t ** 3 - 3 * t * t + 1, t ** 3 - 2 * t * t + t, -2 * t ** 3 + 3 * t * t, t ** 3 - t * t); e = t if hard else t * t * (3 - 2 * t)
+                x, y = (a[k] + (b[k] - a[k]) * t if hard else h[0] * a[k] + h[1] * ta[k] + h[2] * b[k] + h[3] * tb[k] for k in (0, 1)); c = [a[2] + (b[2] - a[2]) * t] + [a[k] + (b[k] - a[k]) * e for k in (3, 4)]
+                if self.fine: s += math.dist((x, y), self.fine[-1][1:3])
+                if j == 0: self.kinds[-1] = (s, bends[i][5])
+                self.fine.append((s, x, y, *c))
+        self.long = s
+    def at(self, s):
+        f = self.fine; s = min(max(s, 0.), self.long); lo, hi = 0, len(f) - 1
+        while hi - lo > 1: m = (lo + hi) // 2; lo, hi = (m, hi) if f[m][0] <= s else (lo, m)
+        a, b = f[lo], f[hi]; t = (s - a[0]) / max(1e-6, b[0] - a[0]); c = [u + (v - u) * t for u, v in zip(a, b)]; p, q = f[max(0, lo - 1)], f[min(len(f) - 1, hi + 1)]; d = V((q[1] - p[1], q[2] - p[2], 0)).normalized()
+        return V(c[1:4]), c[4], c[5], d
+    def kind(self, s): return [k for a, k in self.kinds if a <= s + 1e-4][-1]
+    def span(self, kind): return [(a, b) for (a, k), (b, _) in zip(self.kinds, self.kinds[1:] + [(self.long, "")]) if k == kind]
+    def heading(self, s): d = self.at(s)[3]; return math.degrees(math.atan2(d.y, d.x))
+
+
+WAYS = {"Road": Line(ROAD), "Gullet": Line(GULLET)}; CHUNK = 22.
+CUTS = {n: [w.long * i / round(w.long / CHUNK) for i in range(round(w.long / CHUNK) + 1)] for n, w in WAYS.items()}
+WATER, BEDDED, SIDE = -.14, -.72, 1.1            # in the drain: how high the water stands, how deep its bed is, and how wide the dry side is, all from the floor
+
+
+def add(k):
+    piece = k.piece; flat, rail = k.built["flat"], k.built["gaol_rail"]
+    def skull(p, c, d, s=1., shade=.8):
+        """A skull at c looking along d."""
+        d = V(d).normalized(); e = V((-d.y, d.x, 0)); u = V((0, 0, 1)); g = []; m = 9
+        for h, back, front, side in ((-.062, .045, .052, .046), (-.03, .083, .072, .064), (.012, .098, .076, .070), (.052, .088, .074, .066), (.084, .052, .040, .040)): g.append([c + (d * ((front if cos(t) > 0 else back) * cos(t)) + e * (side * sin(t))) * s + u * (h * s) for t in (2 * pi * i / m for i in range(m))])
+        for a, b in zip(g, g[1:]): [p.face([a[i], a[(i + 1) % m], b[(i + 1) % m], b[i]], "CaveBone", shade, True, out=c) for i in range(m)]
+        p.face(g[-1], "CaveBone", shade, True, out=c); front = lambda x, y, z: c + (d * x + e * y + u * z) * s
+        for z0, z1, w, x, sh in ((-.066, -.050, .032, .064, .75), (-.092, -.069, .029, .060, .6)): p.face([front(x, -w, z0), front(x, w, z0), front(x + .004, w, z1), front(x + .004, -w, z1)], "CaveBone", shade * sh, out=c - d, both=False); [p.face([front(x, q * w, z0), front(x + .004, q * w, z1), front(-.01, q * (w + .012), z1), front(-.01, q * (w + .012), z0)], "CaveBone", shade * sh * .8, out=c, both=False) for q in (-1, 1)]
+        for q in (-1, 1): p.face([front(.0785 - .006 * abs(y) / .02, q * .029 + y, z + .002) for y, z in ((-.019, -.012), (.0, -.021), (.019, -.013), (.021, .008), (.0, .017), (-.018, .010))], "Dark", 0, out=c - d, both=False)
+        p.face([front(.0745, -.010, -.043), front(.0745, .010, -.043), front(.0775, 0, -.018)], "Dark", 0, out=c - d, both=False)
+    def candle(p, c, h):
+        p.tube([c, c + V((0, 0, h))], .024, "Paper", 7, .9); p.tube([c + V((0, 0, h)), c + V((0, 0, h + .05))], [.011, .002], "Lamp", 5)
+    def shut(p, c, along, out, L, D, r, i):
+        """What lies on a burial shelf: c the middle of it, on its floor; along and out which way it runs."""
+        what = r.random(); u = V((0, 0, 1))
+        if what < .34:  # wrapped
+            q = [c + along * (L * (t - .5) * .86) + u * h for t, h in ((0, .10), (.1, .13), (.3, .17), (.5, .15), (.72, .12), (.9, .11), (1, .10))]; p.tube(q, [.06, .11, .19, .16, .12, .09, .05], "Cloth", 9, r.uniform(.5, .8)); [p.tube([c + along * (L * f) + u * .02 + out * .16, c + along * (L * f) + u * .31, c + along * (L * f) + u * .02 - out * .16], .012, "Strap" if "Strap" in k.MATS else "Cloth", 5, .4) for f in (-.22, .0, .2)]
+        elif what < .56:  # a coffin, seen from the side
+            a = math.degrees(math.atan2(along.y, along.x)); p.box(c + u * .17, (L * .9, D * .72, .32), "Planks", (0, 0, a), .015, shade=r.uniform(.45, .7)); p.box(c + u * .35, (L * .93, D * .78, .04), "Planks", (0, 0, a + (r.uniform(-7, 7) if r.random() < .4 else 0)), .01, shade=.6)
+        elif what < .9:  # what was moved to make room
+            n = r.randint(5, 9); [skull(p, c + along * (L * (.44 - .88 * (j + .5) / n) + r.uniform(-.03, .03)) - out * r.uniform(.1, .22) + u * .085, -out + along * r.uniform(-.5, .5), r.uniform(.95, 1.1), r.uniform(.35, .6)) for j in range(n)]
+            for j in range(14): f = r.uniform(-.42, .42); a = c + along * (L * f) + out * r.uniform(-.05, .2) + u * r.uniform(.03, .16); b = a + along * r.uniform(.25, .4) * r.choice((-1, 1)) + out * r.uniform(-.1, .1) + u * r.uniform(-.02, .05); p.tube([a, a.lerp(b, .12), a.lerp(b, .88), b], [.03, .014, .014, .03], "CaveBone", 5, r.uniform(.4, .7))
+    def sleeve(p, w, o, s0, s1, first, last):
+        """A length of the Dead Road, from s0 to s1 metres along it. o: the model's own origin."""
+        r = p.rnd; S = [s0]; long = False
+        while S[-1] < s1 - .05:
+            q = w.kind(S[-1]); d = (.5 if long else 2.0) if q == "shelves" else .5 if q in ("stair", "pit") else .8; long = not long if q == "shelves" else True
+            stop = min([a for a, _ in w.kinds if a > S[-1] + .05] + [s1]); S.append(min(S[-1] + d, stop) if stop - S[-1] - d > .3 else stop)
+        def ring(s): c, wide, high, d = w.at(s); return c - o, wide, high, V((-d.y, d.x, 0)), d
+        for a, b in zip(S, S[1:]):
+            kind = w.kind((a + b) / 2); A, B = ring(a), ring(b); mid = (A[0] + B[0]) / 2 + V((0, 0, 1.2)); u = V((0, 0, 1)); g = r.uniform(.55, .8)
+            tone = lambda q: g * (1 + .5 * N((q + o) * .35)) * (.72 + .28 * min(1, max(0, (q.z - A[0].z) / 1.0)))
+            put = lambda q, mat, sh=1.: p.face(q, mat, [tone(v) * sh for v in q], out=sum(q, V((0, 0, 0))) / len(q) * 2 - mid, both=False)
+            top = lambda R: max(1.3, R[2] - min(R[1], 1.35) * .85); low = -.75 if kind == "drain" else 0.
+            for sd in (-1, 1):
+                at = lambda R, z, out=0.: R[0] + R[3] * (sd * (R[1] + out)) + u * z
+                if kind == "pit": h = [-R[0].z - o.z + .02 for R in (A, B)]; put([at(A, 0), at(B, 0), at(B, h[1]), at(A, h[0])], "MossStone"); continue
+                hole = kind == "shelves" and b - a > 1.2 and not (r.random() < .08); z = low
+                if hole:
+                    D = .66; H = [(.28, .82), (1.0, 1.52)]
+                    for z0, z1 in H:
+                        put([at(A, z), at(B, z), at(B, z0), at(A, z0)], "MossStone"); z = z1; put([at(A, z0, D), at(B, z0, D), at(B, z1, D), at(A, z1, D)], "Brick", .45)
+                        p.face([at(A, z0), at(B, z0), at(B, z0, D), at(A, z0, D)], "Stone", .5, out=mid - u * 9, both=False); p.face([at(A, z1), at(B, z1), at(B, z1, D), at(A, z1, D)], "Stone", .25, out=mid + u * 9, both=False)
+                        for R, S_ in ((A, B), (B, A)): p.face([at(R, z0), at(R, z0, D), at(R, z1, D), at(R, z1)], "Brick", .4, out=R[0] * 2 - S_[0] + R[3] * sd * 2, both=False)
+                        c = (at(A, z0, D / 2) + at(B, z0, D / 2)) / 2; e = (B[0] - A[0]).normalized(); shut(p, c, e, A[3] * sd, (B[0] - A[0]).length, D, r, 0); p.box((at(A, z0 - .03, -.02) + at(B, z0 - .03, -.02)) / 2, ((B[0] - A[0]).length + .05, .1, .08), "Stone", (0, 0, math.degrees(math.atan2(e.y, e.x))), .012, shade=.7)
+                put([at(A, z), at(B, z), at(B, top(B)), at(A, top(A))], "MossStone" if kind != "brick" else "Brick")
+                if kind == "skulls":  # rows of them, with the ends of long bones between
+                    n = max(1, round((at(B, 0) - at(A, 0)).length / .19))
+                    for row in range(int((top(A) - .25) / .3)):
+                        z = .22 + row * .3
+                        for i in range(n):
+                            f = (i + .5) / n; c = at(A, z).lerp(at(B, z), f); face = (A[0] - at(A, 0)).lerp(B[0] - at(B, 0), f)
+                            if r.random() > .05: skull(p, c + face.normalized() * .04 + u * r.uniform(-.012, .012), face + A[4] * r.uniform(-.5, .5), r.uniform(.95, 1.12), r.uniform(.5, .95))
+                            for t in (.0, .5): q = at(A, z + .15).lerp(at(B, z + .15), f + (t - .25) / n); d = face.normalized(); e = V((-d.y, d.x, 0)); R_ = r.uniform(.032, .044); p.face([q + d * r.uniform(.03, .05) + (e * cos(j * pi / 3) + u * sin(j * pi / 3)) * R_ for j in range(6)], "CaveBone", r.uniform(.4, .8), out=q - d, both=False)
+            if kind != "pit":  # the vault
+                n = 10; arc = lambda R: [R[0] + R[3] * (R[1] * cos(pi * j / n)) + u * (top(R) + (R[2] - top(R)) * sin(pi * j / n)) for j in range(n + 1)]; X, Y = arc(A), arc(B)
+                for j in range(n): put([X[j], Y[j], Y[j + 1], X[j + 1]], "Brick" if kind != "shelves" or b - a > 1.2 else "MossStone", .8)
+                if kind == "shelves" and b - a < 1.2 or kind == "drain" and round(a / .8) % 4 == 0: p.tube([X[0] - u * (top(A) - low)] + [q.lerp(A[0] + u, .02) for q in X] + [X[-1] - u * (top(A) - low)], .11, "Stone", 6, .6)
+            if kind in ("stair", "pit"): continue
+            e = lambda R, v, z=0.: R[0] + R[3] * v + u * z
+            for R, S_ in ((A, a), (B, b)):  # each end of the water: a wall, and steps up out of it
+                if kind == "drain" and any(abs(S_ - q) < .02 for q in w.span("drain")[0]):
+                    way_ = R[4] * (1 if R is A else -1); c = 1.9 - SIDE; p.face([e(R, -1.94, BEDDED - .05), e(R, c, BEDDED - .05), e(R, c, .01), e(R, -1.94, .01)], "MossStone", .5, out=R[0] - way_ * 9, both=False)
+                    for q, h in ((.2, -.24), (.6, -.48)): v = e(R, -.6) + way_ * q; p.box(V((v.x, v.y, R[0].z + (h + BEDDED) / 2)), (.42, 1.4, h - BEDDED), "Stone", (0, 0, math.degrees(math.atan2(R[4].y, R[4].x))), .012, shade=.6)
+            if kind == "drain":  # a dry side to the left of you as you go towards the Docks, and the water
+                c = 1.9 - SIDE; p.face([e(A, c), e(B, c), e(B, 1.92), e(A, 1.92)], "Stone", g, out=mid - u * 9, both=False); p.face([e(A, c, BEDDED), e(B, c, BEDDED), e(B, c), e(A, c)], "MossStone", g * .7, out=e(A, 9), both=False); p.face([e(A, -1.92, BEDDED), e(B, -1.92, BEDDED), e(B, c, BEDDED), e(A, c, BEDDED)], "MossStone", .4, out=mid - u * 9, both=False)
+                p.box((e(A, c + .1, .0) + e(B, c + .1, .0)) / 2, ((B[0] - A[0]).length + .02, .24, .08), "Stone", (0, 0, math.degrees(math.atan2(A[4].y, A[4].x))), .015, shade=.8)
+            else: p.face([e(A, -A[1] - .02), e(B, -B[1] - .02), e(B, B[1] + .02), e(A, A[1] + .02)], "Stone" if kind != "skulls" else "MossStone", [g * .9] * 4, out=mid - u * 9, both=False)
+        treads(p, w, o, s0, s1); ends(p, w, o, s0, s1)
+    def treads(p, w, o, s0, s1):
+        for a, b in w.span("stair") + w.span("pit"):
+            if b < s0 or a >= s1: continue
+            A, B = w.at(a), w.at(b); n = round(abs(B[0].z - A[0].z) / .18)
+            for i in range(n):
+                s = a + (b - a) * (i + .5) / n
+                if not s0 <= s < s1: continue
+                c, wide, _, d = w.at(s); up = B[0].z > A[0].z; z = A[0].z + (B[0].z - A[0].z) * ((i + 1) if up else i) / n; p.box(V((c.x, c.y, z - .15)) - o, ((b - a) / n + .05, 2 * wide + .04, .3), "Stone", (0, 0, math.degrees(math.atan2(d.y, d.x))), .012, shade=p.rnd.uniform(.55, .85))
+    def ends(p, w, o, s0, s1):
+        """Where a way comes up into the open: the wall over the arch, and a kerb and railings round the pit."""
+        for a, b in w.span("pit"):
+            u = V((0, 0, 1)); q = w.at(b)[0].z
+            if s0 <= a + .01 < s1 or s0 < a < s1:
+                c, wide, high, d = w.at(a); s = V((-d.y, d.x, 0)); c = c - o; g = q - o.z; m = 10; t = max(1.3, high - min(wide, 1.35) * .85); arc = [c + s * (wide * cos(pi * j / m)) + u * (t + (high - t) * sin(pi * j / m)) for j in range(m + 1)]
+                for x, y in zip(arc, arc[1:]): p.face([x, y, V((y.x, y.y, g + .01)), V((x.x, x.y, g + .01))], "MossStone", .6, out=c - d * 9 + u, both=False)
+                angle = math.degrees(math.atan2(d.y, d.x)); p.box(V((c.x, c.y, g + .14)) - d * .14, (.3, 2 * wide + .6, .34), "Stone", (0, 0, angle), .03, shade=.8); e = w.at(b)[0] - o
+                for sd in (-1, 1): m_ = (c + e) / 2 + s * sd * (wide + .14); p.box(V((m_.x, m_.y, g + .14)), ((b - a) + .1, .28, .34), "Stone", (0, 0, angle), .03, shade=.8); f = lambda v: V((v.x, v.y, g + .3)) + s * sd * (wide + .14); rail(p, [f(c), f(e)], .8)
+                rail(p, [V((c.x, c.y, g + .3)) - d * .14 + s * sd * (wide + .14) for sd in (-1, 1)], .8)
+
+    def gullet(p, w, o, s0, s1):
+        """A length of the Gullet: dug at both ends, and in between not dug at all."""
+        r = p.rnd; u = V((0, 0, 1)); n = 30; spots = [a for a, b in w.span("pit")]; stop = min(s1, spots[0]); steps = max(2, round((stop - s0) / .45)); rings = []
+        def soft(s):  # how much of it is alive here
+            lo, hi = w.span("flesh")[0][0], w.span("flesh")[-1][1]; return k.smooth01((s - lo + 1.5) / 3.) * k.smooth01((hi - s + 1.5) / 3.)
+        for i in range(steps + 1):
+            s = s0 + (stop - s0) * i / steps; c, wide, high, d = w.at(s); e = V((-d.y, d.x, 0)); f = soft(s); fold = abs(sin(pi * s / 1.35)) ** .6; pinch = f * (1 - k.smooth01(abs((s + 6) % 19 - 9.5) / 1.5)) if wide < 2.4 else 0.; q = []
+            for j in range(n):
+                t = 2 * pi * j / n; a, b = cos(t), sin(t); m = c + V((a * 2, b * 2, s * .5)); g = 1 + (.10 + .06 * f) * N(V((a * 1.6 + s * .5, b * 1.6, s * .4))) + .13 * f * (fold - .5) + .07 * f * N(m * 1.7) - .12 * pinch
+                if b >= 0: v = e * (a * wide * g) + u * (.25 + (high - .25) * b ** .8 * g)
+                else: v = e * (a * wide * g * .98) + u * (.25 * (1 + b) ** 1.5 + .03 * N(V((a * 3, s, 1))))
+                q.append(c - o + v)
+            rings.append((q, c - o + u * high * .45, s, f, pinch))
+        for (A, ca, s, f, _), (B, cb, s_, f_, _) in zip(rings, rings[1:]):
+            for j in range(n):
+                h = (j + 1) % n; q = [A[j], A[h], B[h], B[j]]; m = (ca + cb) / 2; c = sum(q, V((0, 0, 0))) / 4; under = j >= n / 2; mat = "CaveFlesh" if (f + f_) / 2 > .5 + .35 * N(V((j * .5, s * .6, 7))) else ("Earth" if under or r.random() < .1 else "CaveRock")
+                L = 9 if mat == "CaveFlesh" else 3; p.face(q, mat, [min(1, max(.15, (.5 + .4 * N((v + o) * .7)) * (.7 if under else 1))) for v in q], True, [(s / L * 1.4, j / n * 9 / L * 1.4), (s / L * 1.4, (j + 1) / n * 9 / L * 1.4), (s_ / L * 1.4, (j + 1) / n * 9 / L * 1.4), (s_ / L * 1.4, j / n * 9 / L * 1.4)], out=c * 2 - m, both=False)
+        def vein(path, thick, seed):  # a living cord: it wanders, swells, and thins away at both ends
+            line = k.curve(path, .12); m = len(line) - 1
+            heart = lambda q: min((c for _, c, *_ in rings), key=lambda c: (c - q).length); deep = lambda i: .22 * max(0, 1 - min(i, m - i) / 7) ** 1.5
+            line = [q + (q - heart(q)).normalized() * deep(i) + V([.07 * N(V((i * .13, seed, h))) + .04 * N(V((i * .41, seed, h + 9))) for h in (0, 20, 40)]) for i, q in enumerate(line)]  # its ends go into the wall
+            p.tube(line, [thick * (.35 + .65 * min(1, i / 9, (m - i) / 9)) * (1 + .7 * N(V((i * .16, seed, 77)))) for i in range(m + 1)], "CaveVein", 8, .5)
+        if stop < s1:  # and where the arch opens into the pit
+            q, c, *_ = rings[-1]; d = w.at(stop)[3]; m = c - u * .3; wider = [m + (v - m) * 1.25 - d * .06 for v in q]
+            for j in range(n): h = (j + 1) % n; p.face([q[j], q[h], wider[h], wider[j]], "Earth", .4, out=c - d * 9, both=False)
+        if s0 < .01:  # packed earth round the hole they made, so that nothing shows past its ragged edge
+            q, c, *_ = rings[0]; d = w.at(0)[3]; m = c - u * .3; wider = [m + (v - m) * 1.9 + d * .25 for v in q]
+            for j in range(n): h = (j + 1) % n; p.face([q[j], q[h], wider[h], wider[j]], "Earth", .4, out=c + d * 9, both=False)
+        for i, (q, c, s, f, pinch) in enumerate(rings[:-1]):
+            if f > .6 and (i % 6 == 0 or pinch > .9):  # what holds it open: never quite square across it
+                if i + 3 < len(rings) and i > 2: cut = r.uniform(.7, 1.); m_ = round(n // 2 * cut); flip = r.random() < .5; vein([rings[min(len(rings) - 1, max(0, i + round(3.4 * N(V((j * .19, s, 3))))))][0][n // 2 - j if flip else j].lerp(c, .008) for j in range(0, m_ + 1, 2)], (.05 + .05 * r.random()) * (1.8 if pinch > .9 else 1), s)
+            if f > .6 and w.kind(s) == "belly" and i % 5 == 2: rib = k.curve([v.lerp(c, .035) for v in q[:n // 2 + 1:3]], .3); p.tube(rib, [(.10 + .13 * abs(cos(pi * j / (len(rib) - 1)))) * (1 + .25 * N(V((j * .5, s, 5)))) for j in range(len(rib))], "CaveBone", 10, .9)
+            if f < .3 and i % 5 == 2 and w.kind(s) != "stair":  # props and boards the prisoners stole
+                a, wide, high, d = w.at(s); e = V((-d.y, d.x, 0)); a = a - o; b = math.degrees(math.atan2(d.y, d.x)); t = high * .93
+                for sd in (-1, 1): p.beam(a + e * sd * wide * .93, a + e * sd * wide * .80 + u * t, .13, "Planks", .14, bev=.01, shade=r.uniform(.5, .8))
+                p.box(a + u * t, (.16, wide * 1.9, .15), "Planks", (0, 0, b), .012, shade=.6); [p.box(a + u * (t + .1) + d * .9 + e * x, (2.0, .2, .03), "Planks", (0, 0, b + r.uniform(-3, 3)), .004, shade=r.uniform(.4, .7)) for x in (-.55, -.1, .4)]
+        on = lambda q, j: q[int(math.floor(j)) % n].lerp(q[(int(math.floor(j)) + 1) % n], j - math.floor(j))
+        for z in range(6):  # veins that run along it
+            j0 = r.randrange(1, n // 2); path = [on(q, j0 + 2.2 * N(V((s * .13, z * 5, 1))) * 2).lerp(c, .012) for q, c, s, f, _ in rings if f > .5]
+            if len(path) > 6: vein(path, r.uniform(.03, .065), z * 9)
+        if stop < s1:
+            S = [stop + (s1 - stop) * i / 8 for i in range(9)]
+            for a, b in zip(S, S[1:]):
+                (ca, wa, _, d), (cb, wb, _, _) = w.at(a), w.at(b); e = V((-d.y, d.x, 0)); g = w.at(w.long)[0].z - o.z
+                for sd in (-1, 1): A, B = ca - o + e * sd * wa, cb - o + e * sd * wb; p.face([A, B, V((B.x, B.y, g + .02)), V((A.x, A.y, g + .02))], "MossStone", .6, out=(A + e * sd * 9), both=False)
+        treads(p, w, o, s0, s1); ends(p, w, o, s0, s1)
+
+    for name, make in (("Road", sleeve), ("Gullet", gullet)):
+        w, cuts = WAYS[name], CUTS[name]
+        for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
+            def fn(p, w=w, a=a, b=b, make=make, o=w.at(a)[0].copy(), first=i == 0, last=i == len(cuts) - 2):
+                make(p, w, o, a, b, *((first, last) if make is sleeve else ()))
+            fn.__name__ = f"Wy_{name}_{i + 1}"; fn.__doc__ = f"The {'Dead Road' if name == 'Road' else 'Gullet'}, length {i + 1}."; piece(fn)
+    @piece
+    def Wy_Pillar(p):
+        """Holds up the round room: skulls all the way to the roof, and candles somebody still lights. 4.7 m."""
+        p.lathe((0, 0, 0), [(1.1, 0), (1.1, .22), (.78, .3), (.72, 3.9), (1.1, 4.5), (1.3, 4.9)], "Stone", 18, .6)
+        for i in range(12):
+            z = .42 + i * .29; n = 24
+            for j in range(n): a = 2 * pi * (j + .5 * (i % 2)) / n; d = V((cos(a), sin(a), 0)); skull(p, d * .79 + V((0, 0, z)), d + V((-d.y, d.x, 0)) * p.rnd.uniform(-.4, .4), p.rnd.uniform(.98, 1.12), p.rnd.uniform(.55, .95))
+        for j in range(17): a = p.rnd.uniform(0, 2 * pi); candle(p, V((.98 * cos(a), .98 * sin(a), .22)), p.rnd.uniform(.05, .24))
+    @piece
+    def Wy_Water(p):
+        """8 m of the drain's water, along X. Nothing to bump into."""
+        p.face([(-4.01, -1.37, 0), (4.01, -1.37, 0), (4.01, 1.37, 0), (-4.01, 1.37, 0)], "SewerWater", 1, both=False)
+    @piece
+    def Wy_Frame(p):
+        """Timbers round the hole they broke in the bone. 2.4 m wide, 2.3 high; you go through along Y."""
+        for q in (-1, 1): p.beam((q * 1.2, 0, 0), (q * 1.12, 0, 2.3), .2, "Planks", .22, bev=.02); p.beam((q * 1.35, .1, 0), (q * 1.5, .1, 1.2), .12, "Planks", .1, bev=.01)
+        p.box((0, 0, 2.38), (2.9, .24, .22), "Planks", (0, 2, 0), .02, shade=.7)

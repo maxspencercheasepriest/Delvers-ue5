@@ -3,7 +3,7 @@ Plain numbers in Unreal's directions (cm), except Surface at the bottom, which c
 import math, os
 import water
 
-HALF = {"Sewer_Water": (200., 92.), "Sewer_Pool": (240., 240.), "Ga_Pond": (605., 605.)}  # half the size of each piece of water you can wade in
+HALF = {"Sewer_Water": (200., 92.), "Sewer_Pool": (240., 240.), "Ga_Pond": (605., 605.), "Wy_Water": (400., 137.)}  # half the size of each piece of water you can wade in
 ROUND = ("Ga_Pond",)
 RINGS = 12                                                             # rings that can be spreading at once
 RUN, WAVE, LIFE = 95., 17., 2.6                                        # how fast a ring spreads (cm a second), from crest to crest (cm), and how long it lasts (seconds)
