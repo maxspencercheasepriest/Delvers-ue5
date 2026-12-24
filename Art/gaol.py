@@ -49,7 +49,7 @@ put("In_Body", 31.6, WALL + 1.0, WALK, 84)
 
 # ---------------------------------------------------------------- the yard
 for x, y, on in ((-3.4, 24, 1), (12.6, 27.6, 1), (-13, 33, 0), (16, 47, 1), (-14.6, 60, 1), (27.6, 60, 0)): post(x, y, on)
-put("Go_Governor", 19.4, 33.4, 0, 0); light(19.4, 36, 2.6, WARM, 120, .1, "Inside"); light(19.4, 38.2, 2.5, WARM, 50, .1, "Inside"); put("In_Desk", 18.0, 35.6, .1, 180); put("Bench", 22.4, 34.4, .1, 180); put("Go_Press", 17.6, 38.75, .1, 0); put("Do_Locker", 20.1, 38.6, .1, 0); put("Papers", 20.4, 35.4, .11); lamp(18.2, 33.4, 2.5, 0, 1, 150)
+put("Go_Governor", 19.4, 33.4, 0, 0); light(19.4, 36, 2.6, WARM, 120, .1, "Inside"); light(19.4, 38.2, 2.5, WARM, 50, .1, "Inside"); put("In_Desk", 18.0, 35.6, .1, 180); put("Bench", 21.7, 35.0, .1, 180); put("Go_Press", 17.6, 38.75, .1, 0); put("Do_Locker", 20.1, 38.6, .1, 0); put("Papers", 20.4, 35.4, .11); lamp(18.2, 33.4, 2.5, 0, 1, 150)
 put("Go_Wheel", -22, 43, 0, 60); light(-19.6, 42.4, 3.0, WARM, 200, .1); put("Go_Oakum", -13.4, 41.2, 0, 20); put("Go_Oakum", -14.2, 47.6, 0, 110); put("Do_Sacks", -12.6, 52.6, 0, 80); put("Workbench", -10.6, 66.4, 0, 90, .9); put("Coal_Bin", 10.4, 41.6, 0, -90); put("Barrel", 10.2, 43.8); put("Crate", 10.4, 52, 0, 12); put("In_Stretcher", 13.6, 60.6, 0, 30); put("In_Body", 13.6, 60.6, .87, 30)
 put("Statue_Plinth", 0, 27.6, 0, 0, .7); put("Bench", -8.6, 34.6, 0, 0); put("Bench", 7.0, 34.6, 0, 0); put("Tent_Plain", -26.6, 30.6, 0, 10); light(-26.6, 30.4, 1.7, FIRE, 40, .2); put("Coal_Bin", 27.4, 66.8, 0, 180)
 for n, x, y, a, s in (("Growth_Root", -30, 62, 70, 1.6), ("Growth_Root_D", 37, 40, -90, 1.4), ("Growth_Root_B", 33, 76, -130, 1.5), ("Growth_Root_C", -14, 82, 160, 1.4), ("Rubble", -36, 26, 0, 1.8), ("Rubble", 32, 52, 40, 1.7), ("Rubble", -20, 74, 0, 1.6), ("Barrel", 24.8, 65.6, 0, 1), ("Crate", 9.8, 72, 20, 1)): put(n, x, y, 0, a, s)
@@ -64,11 +64,11 @@ for t in range(3):
         for i in range(CELLS):
             if (q, t, i) in SHUT: continue
             x, y = cell(q, i); z = t * TIER + .02; seen += 1; way = 90 if q < 0 else -90   # the bed along the outer wall's end, off the doorway's line
-            put("Go_Bunk", x + q * .5, y + .56, z); put("Go_Pail", x + q * 1.4, y - 1.0, z)
+            put("Go_Bunk", x + q * 1.08, y + .33, z, way); put("Go_Pail", x + q * 1.4, y - 1.0, z)
             if seen % 4 == 1: put("Go_Oakum", x + q * .2, y - .7, z, seen * 47)
-            if seen % 5 == 2: put("In_Body", x + q * .5, y + .86, z + .6, 90 + 0)
+            if seen % 5 == 2: put("In_Body", x + q * 1.4, y + .33, z + .6, 90)
             if seen % 3 == 0: put("Go_Shackles", x + q * .9, y - 1.3, z, 180)
-            if seen % 7 == 3: put("Suitcase_Open", x + q * .9, y - .6, z, seen * 31)
+            if seen % 7 == 3: put("Suitcase_Open", x - q * .35, y + .72, z, 90 * (seen % 4) + 6)
             if seen % 6 == 4: put("Papers", x - q * .3, y - .3, z + .004, seen * 20, .6)
             if seen % 9 == 5: light(x + q * .6, y - .4, z + 1.0, FIRE, 26, .1, "Inside")
 put("In_Desk", 2.0, 38.6, .02, -90); put("Bench", -2.6, 47.6, .02, 90); put("Table", 1.6, 59.8, .02, 8); put("Chair_Fallen", 1.0, 58.4, .02, 70); put("In_Stretcher", -1.4, 62.6, .02, 78); put("Go_Growth_Hall", 0, END - .4); light(0, END - 2.4, 1.4, RED, 170, .6, "Growth"); light(-2.4, END - 1.6, 6.6, RED, 110, .5, "Growth")
