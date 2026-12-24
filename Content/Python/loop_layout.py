@@ -21,10 +21,11 @@ PROMPTS = ["E   Search the " + k for k in loot.KINDS + [loot.LEFT]] + [
     "E   Put out the lamp", "E   Light the lamp", "E   Ask what they have heard"] \
     + ["E   Look at what they left", "E   Draw off some ichor", "That's all it will give you. Find another", "That's enough ichor. Get it out"] \
     + [t[1] for q in quests.QUESTS for t in q.trail] + ["E   Unlock the " + k for k in belt.LOCKED] + ["E   Talk to " + p[0] for p in quests.PEOPLE] + ["E   Take it: " + q.thing.lower().replace("nell", "Nell").replace("voss", "Voss").replace("francis", "Francis").replace("hale", "Hale") for q in quests.QUESTS]
+AGAIN = "E   Look in it again"
 RUMOURS = ["The Verger was only ever a big quiet man. He still keeps the candles.", "Put the lamps out behind you. They like to see where you've been.", "My cousin brought up a relic. Bought a house. Won't sleep in it.",
            "Never run in the Minster. Anywhere else, run.", "Hear one overhead? Stand still. It can't tell which floor you're on.", "They won't go in the river. Neither should you.",
            "Somebody rings that barge bell most nights. Nobody gets off it.", "Best things are behind locks. Buy a key before you go, not after.", "Make it charge a pillar, the last one told me. He was the last one."]
-PROMPTS += RUMOURS
+PROMPTS += RUMOURS + [AGAIN]
 CALLS = {"lift": "E   Ring for the lift", "barge": "E   Signal the barge", "carriage": "E   Throw the signal for the carriage"}   # the first of four lines for each
 PROMPTS += [CALLS["carriage"], "The carriage is coming. The whole line can hear it", "The carriage is here. Get in", "The carriage went without you",
             "E   Unlock the grate", "E   Force the grate. A key would be quieter", "Forcing the grate", "The grate is open", "E   Climb out", "Climbing"]
@@ -108,6 +109,24 @@ def words(picture, i, wide):
     return x and ((x, c[1], 1. - x, c[3]), (1. - x) * wide, x / 2. * wide, (x - .5) * wide)
 
 
+#       what you opened and what you carry, side by side (haul_screen.py): 0 is the left list, 1 the right
+HAUL, HAUL_STEP, HAUL_X = 12, .036, (-.215, .215)
+haul_y = lambda i: .222 - i * HAUL_STEP
+PACK = "your pack"
+HEADS = loot.KINDS + [loot.LEFT, "Verger", PACK]
+HAUL_SAYS = {"Click": "Click a thing to move it across, or press its number", "Full": "There's no room for the rest", "Swap": "No room for that. Put something back and it comes across", "Gone": "Somebody has had that"}
+HAUL_DOES = [("E", "Take all that fits"), ("Tab", "Close")]
+CARDS += [("Haul", "Haul", (0, 0), (0., .020), (.900, .760), 15)] \
+    + [("HaulHead" + s, "Heads", (0, 0), (x, .322), (.400, .054), 17) for s, x in zip("LR", HAUL_X)] \
+    + [("HaulLit", "Lit", (0, 0), (0., 0.), (.410, .035), 16), ("HaulWant", "Sought", (0, 0), (0., 0.), (.410, .035), 16)] \
+    + [("HaulRow%s%d" % (s, i), "Items", (0, 0), (x + .020, haul_y(i)), (.400, .036), 17) for s, x in zip("LR", HAUL_X) for i in range(HAUL)] \
+    + [("HaulCount%s%d" % (s, i), "Digits", (0, 0), (x + .190, haul_y(i)), (.018, .029), 18) for s, x in zip("LR", HAUL_X) for i in range(HAUL)] \
+    + [("HaulKey%d" % i, "Digits", (0, 0), (HAUL_X[0] - .192, haul_y(i)), (.015, .024), 18) for i in range(9)] \
+    + [("HaulRoomBack", "BarBack", (0, 0), (HAUL_X[1], -.204), (.406, .016), 17), ("HaulMore", "Bone", (0, 0), (HAUL_X[1], -.204), (.400, .010), 18), ("HaulOver", "Blood", (0, 0), (HAUL_X[1], -.204), (.400, .010), 18),
+       ("HaulRoom", "Gold", (0, 0), (HAUL_X[1], -.204), (.400, .010), 19), ("HaulSays", "HaulSays", (0, 0), (0., -.254), (.700, .038), 17)] \
+    + [("HaulCap%d" % i, "KeyNames", (0, 0), (x - .060 - .008, -.312), (.120, .036), 17) for i, x in enumerate((-.190, .150))] \
+    + [("HaulDoes%d" % i, "HaulDoes", (0, 0), (x + .110, -.312), (.220, .036), 17) for i, x in enumerate((-.190, .150))] \
+    + [("HaulPointer", "Pointer", (0, 0), (.013, -.017), (.034, .034), 20)]
 NAMES = {c[0] for c in CARDS}
 
 

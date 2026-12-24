@@ -24,7 +24,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 43  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 44  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -393,7 +393,7 @@ class Walker:
         self.loop = False
         why = report("The hunt and the loot stopped working.", traceback.format_exc())
         if self.held:
-            self.held.extra, self.held.hits, self.held.targets, self.held.sorting, self.held.health = None, None, (), False, 100
+            self.held.extra, self.held.hits, self.held.targets, self.held.sorting, self.held.looting, self.held.health = None, None, (), False, False, 100
         on_screen(world, "the hunt broke, but you can still walk, and the lift takes you straight up. Send Claude Saved/LanternRow-error.txt (" + why.strip().split("\n")[-1][:140] + ")")
 
     def go_up(self, world, how):
@@ -515,6 +515,7 @@ class Walker:
             try:
                 self.loop.swimming = bool(self.river) and self.river.swim.swimming
                 self.loop.tired = self.river.swim.tired / 25. if self.river else 0.
+                self.loop.mouse = (dx, dy)
                 out = self.loop.tick(dt, down, look.yaw, down("LeftShift") and ahead > 0 and not crouch, crouch)
                 if out == "still":                                     # you are dying
                     self.held.screen(pc)
@@ -524,6 +525,8 @@ class Walker:
                     return
             except Exception:
                 self.lost(world)
+        if self.loop and self.loop.haul:                               # the mouse is moving its pointer
+            dx = dy = 0.
         aiming = bool(self.held) and self.held.aim > .5
         sprint = down("LeftShift") and ahead > 0 and not crouch and not (self.held and (aiming or self.held.load is not None))
         if self.loop:

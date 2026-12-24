@@ -10,7 +10,8 @@ You only need Unreal. No Visual Studio, nothing to compile.
 ### A trip down
 - Something hunts you by sound and sight. Creep, keep out of the light, or shoot it. Running, searching and shooting are all heard.
 - E puts out a lamp in front of you, or lights it again. Shoot one and it stays out. The eye above your health shows how easily you can be seen: shut means hidden. You can hear the Hollowed walking, dull if there is a wall or a floor between you.
-- Hold E to search homes, crates and the dead. Hold Tab to see your pack, and press a number to leave something behind. H uses a bandage.
+- Hold E to search homes, crates and the dead. What is inside opens beside your own pack: click a thing to move it across, or press its number. E takes all that fits and Tab closes. Nothing stops while you choose.
+- Hold Tab on its own to see your pack, and press a number to leave something behind. H uses a bandage.
 - Something much bigger sleeps in front of the altar in the Minster, the Verger, with the best things in the Delve behind it. Creep and you can get past. Noise, a bullet, or coming too close wakes it. It gathers itself before it charges: step aside so it runs into a pillar, and shoot it while it reels. Hurt it and it will follow you outside.
 - A small pale cross flashes where you aim when a shot, the knife or dynamite hurts something. A bigger red one means it is dead.
 - Against an ordinary Hollowed every gun kills with one shot to the head or two to the body. The Verger takes far more. The coach gun and the volley gun need about half their shot to land.

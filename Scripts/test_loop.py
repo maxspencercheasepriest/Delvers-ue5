@@ -1,6 +1,6 @@
 """Plays the game without Unreal: the Hollowed on the real map, being shot, loot, the pack, the ways out and the money.
   python3 Scripts/test_loop.py          (about half a minute)"""
-import math, os, random, sys, tempfile
+import math, os, random, sys, tempfile, types
 from concurrent.futures import ProcessPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, "Content", "Python"))
 import boss as BO, guns as G, hollowed as H, loot as L, sound_map as SM, trip as T, tuning as TU
@@ -142,4 +142,15 @@ if __name__ == "__main__":
             q = w.tick(.1, w.at); said += [(round(k * .1), q)] if q else []
             if q == "out": break
         ok(w.name + " comes, and takes you", [q for _, q in said] == ["here", "out"] and abs(said[0][0] - (35 if w.name == "carriage" else 25)) < 2, str(said)); w = [x for x in T.ways() if x.name == w.name][0]; w.call(); said = [w.tick(.1, (0, 0, 0)) for _ in range(700)]; ok(w.name + " leaves without you, and can be called again", [q for q in said if q] == ["here", "gone"] and w.call())
+    # looting: what goes where, and two people at the same crate
+    import haul as HA, haul_screen as HS, loop_layout as LL, belt as B
+    I = L.NAMES.index; who = lambda room=12.: types.SimpleNamespace(pack=L.Pack(room), bandages=0, belt=[0, 0, 0, 0]); box = L.Spot("crate", (0, 0, 0), 0, 1., 1., [I("Sack of flour"), L.BANDAGE, B.FIRST + B.KEY, I("Gold sovereign")]); a, b = who(), who()
+    ok("a bandage goes in your pocket and a key on your belt", HA.take(box, a, L.BANDAGE) == HA.take(box, a, B.FIRST + B.KEY) == HA.TOOK and a.bandages == 1 and a.belt[B.KEY] == 1 and not a.pack.items)
+    one, two = HS.Screen(box, a), HS.Screen(box, b); ok("two people see the same things", one.rows[0] == two.rows[0] and len(one.rows[0]) == 2); HA.take(box, a, I("Gold sovereign")); ok("the first to take it has it, and the other is told", HA.take(box, b, I("Gold sovereign")) == HA.GONE and not b.pack.items); two.tick(.03, (0, 0)); ok("and sees it go", len(two.rows[0]) == 1)
+    ok("your belt can be put in the box too", HA.put(box, a, B.FIRST + B.KEY, HA.POCKET) == HA.TOOK and a.belt[B.KEY] == 0 and HA.put(box, a, B.FIRST + B.KEY, HA.POCKET) == HA.GONE)
+    r_ = random.Random(3); everything = lambda *q: sorted(sum((list(c.pack.items) + [L.BANDAGE] * c.bandages + [B.FIRST + k for k, n_ in enumerate(c.belt) for _ in range(n_)] for c in q), list(box.inside))); box.inside += [r_.randrange(B.FIRST) for _ in range(40)]; had, fits = everything(a, b), True
+    for _ in range(3000):
+        w = r_.choice((one, two)); w.x, w.y = r_.choice(LL.HAUL_X), LL.haul_y(r_.randrange(LL.HAUL)); w.tick(.2, (0, 0), click=r_.random() < .8, everything=r_.random() < .02); fits = fits and w.trip.pack.used <= w.trip.pack.room + .001
+        [w.card(c[0]) for c in LL.CARDS if c[0].startswith("Haul") and not c[0].startswith("HaulCap")]
+    ok("nothing is lost, copied or squeezed in, however you click", everything(a, b) == had and fits); ok("a long list can be reached to the end", (lambda w: ([(setattr(w, "x", LL.HAUL_X[0]), setattr(w, "y", LL.haul_y(LL.HAUL - 1)), w.tick(.2, (0, 0))) for _ in range(60)], w.first[0] == max(0, len(w.rows[0]) - LL.HAUL))[1])(HS.Screen(L.Spot("crate", (0, 0, 0), 0, 1., 1., list(range(B.FIRST))), who())))
     print(n[0], "checks,", n[1], "failed"); sys.exit(bool(n[1]))

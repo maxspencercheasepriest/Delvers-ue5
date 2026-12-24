@@ -13,6 +13,7 @@ import boss as BO
 import contracts
 import dark
 import guns as G
+import haul_screen
 import hollowed as H
 import hud_layout as HL
 import loop_layout as LL
@@ -87,6 +88,7 @@ class Loop:
         self.prey, self.swimming, self.tired = H.Prey(), False, 0.     # tired: how worn out the river says you are, 0 to 1
         self.line, self.said, self.bar, self.found = None, 0., None, []    # what the prompt says, for how much longer; how full the bar is; things just found
         self.spot, self.search, self.binding, self.was, self.open, self.shut = None, 0., 0., {}, False, .7
+        self.haul, self.hush, self.mouse = None, set(), (0., 0.)     # haul: what you have opened (haul_screen.py)
         self.hurt, self.beat, self.clock, self.dying, self.rung = 0., 0., 0., 0., 0.
         self.wind, self.pant = T.Wind(), 0.
         self.nearest = []
@@ -108,7 +110,7 @@ class Loop:
             t = [str(q) for q in a.get_editor_property("tags")]
             self.bodies[int(t[1][8:])] = (a, [unreal.load_asset(q) if q.startswith("/") else None for q in (t[3:10] + ["none"] * 7)[:7]])   # idle, walk, run, strike, roar, die, search
             self.shapes[int(t[1][8:])] = next((H.SHAPES[q[6:]] for q in t if q.startswith("shape:") and q[6:] in H.SHAPES), None)
-        held.extra, held.hits, held.bangs, held.sorting = self.card, self.bullet, [], False
+        held.extra, held.hits, held.bangs, held.sorting, held.looting = self.card, self.bullet, [], False, False
         self.mending, self.notes, self.bag = False, [], None           # mending: it is the medkit, not a bandage
         try:
             import kitbag
@@ -249,9 +251,17 @@ class Loop:
         self.bar = None
         t = self.trip
         if self.dying > 0.:
+            self.close()
+            self.held.looting = False
             return self.die(dt)
-        use, heal, sort = down("E"), self.pressed("heal", down("H")), down("Tab")
-        tap = self.pressed("use", use)
+        self.hush = {k for k in self.hush if down(k)}                  # keys that did something on a screen that has closed, until you let go
+        use, heal, sort = down("E") and "E" not in self.hush, self.pressed("heal", down("H")), down("Tab") and "Tab" not in self.hush
+        tap, shut = self.pressed("use", use), self.pressed("pack", sort)
+        if self.haul:                                                  # the keys and the mouse are for that, except to walk
+            self.sift(dt, down, tap, shut)
+            tap = use = heal = sort = False
+            down = lambda *k: False
+        self.held.looting = bool(self.haul) or "LeftMouseButton" in self.hush
         if t.result:                                                   # how it went, until you press E
             self.shut -= dt
             if self.shut <= 0. and tap:
@@ -679,6 +689,12 @@ class Loop:
         if s.locked:
             self.unlock(s, dt, use)
             return
+        if getattr(s, "seen", False):                                  # you know what is in it
+            if use:
+                self.look_in(s)
+            elif not self.said or self.line in LL.OPENERS:
+                self.say(LL.AGAIN, .05)
+            return
         if not use:
             self.search = 0.
             if not self.said or self.line in LL.OPENERS:   # (the opening line gives way to the first thing you can do)
@@ -695,27 +711,34 @@ class Loop:
                 self.hunt.noise(s.at, s.loud)
         if self.search < s.seconds:
             return
-        self.search = -1.
         if not s.inside:
-            s.done = True
+            self.search, s.done = -1., True
             self.say("Nothing in it", 2.)
             return
-        took = False
-        for i in sorted(s.inside, key=lambda i: -L.WORTH[i]):
-            if i == L.BANDAGE and self.trip.bandages < T.CARRY:        # one you can use goes in your pocket
-                self.trip.bandages += 1
-            elif i >= B.FIRST and self.trip.belt[i - B.FIRST] < B.MOST[i - B.FIRST]:
-                self.trip.belt[i - B.FIRST] += 1
-            elif not self.trip.pack.add(i):
-                continue
-            s.inside.remove(i)
-            took = True
-            self.found = [[i, 4.5]] + self.found[:LL.FOUND - 1]
-        if took:
-            self.play("Take", .7, self.r.uniform(.95, 1.05))
-        s.done = not s.inside
-        if s.inside:
-            self.say("Your pack is full. Open it and press a number to leave something", 5.)
+        self.look_in(s)
+
+    def look_in(self, s):
+        """What is in it on one side and what you carry on the other. Nothing waits for you while you choose."""
+        s.seen, self.search, self.said = True, 0., 0.
+        self.haul, self.stood, self.fit = haul_screen.Screen(s, self.trip), self.feet(), self.trip.health
+        self.hush |= {"E", "LeftMouseButton"}
+        self.play("Take", .5, 1.2)
+
+    def sift(self, dt, down, everything, shut):
+        """While it is open. Walking off, being hit or falling in the river closes it as well as Tab, and what you left stays there."""
+        h = self.haul
+        number = next((i for i, k in enumerate(NUMBERS) if self.pressed("sift" + k, down(k))), None)
+        did = h.tick(dt, self.mouse, self.pressed("click", down("LeftMouseButton") and "LeftMouseButton" not in self.hush), number, everything)
+        if did:
+            self.play("Dry" if did == "full" else "Take", .4 if did == "full" else .7, .8 if did == "put" else self.r.uniform(.95, 1.05))
+        if shut or everything and not h.box.inside or self.swimming or self.trip.health < self.fit or math.dist(self.feet(), self.stood) > 1.2:
+            self.close()
+
+    def close(self):
+        if self.haul:
+            self.haul.box.done = not self.haul.box.inside
+            self.haul = None
+            self.hush |= {"E", "Tab", "LeftMouseButton"}
 
     def unlock(self, s, dt, use):
         """The best things are locked away. A key opens one lock and stays in it."""
@@ -939,6 +962,12 @@ class Loop:
         t, r, i = self.trip, self.trip.result, int(n[-1]) if n[-1].isdigit() else 0
         if not hasattr(self, "figures"):
             return False, cell, size, shift
+        if n.startswith("Haul"):
+            if not self.haul:
+                return False, cell, size, shift
+            if n.startswith("HaulCap"):
+                return True, LL.row(settings.ORDER.index(settings.key(LL.HAUL_DOES[i][0])), len(settings.ORDER)), size, shift
+            return self.haul.card(n)
         if n == "Hurt":
             on = self.red > .01
         elif n in ("Wind", "WindBack"):
@@ -947,7 +976,7 @@ class Loop:
                 k = max(.001, self.wind.left / 100.)
                 size, shift = (.270 * k, .006), (-.135 * (1. - k), 0.)
         elif n == "Prompt":
-            on = self.said > 0. and self.line in LL.PROMPTS and not self.open and (self.page is None or self.page in SHOPS["Surface"])
+            on = self.said > 0. and self.line in LL.PROMPTS and not self.open and not self.haul and (self.page is None or self.page in SHOPS["Surface"])
             cell = LL.row(LL.PROMPTS.index(self.line), len(LL.PROMPTS)) if on else cell
         elif n in ("Bar", "BarBack"):
             on = self.bar is not None and not self.open
@@ -965,7 +994,7 @@ class Loop:
             on, cell = not self.held.loaded and self.held.load is None and self.held.spare > 0, LL.row(settings.ORDER.index(settings.key("R")), len(settings.ORDER))
         elif n.startswith("Boss"):
             b = self.boss
-            on = bool(b and b.awake and not self.open and self.page is None and math.dist(b.at, self.feet()) < 60.)
+            on = bool(b and b.awake and not self.open and not self.haul and self.page is None and math.dist(b.at, self.feet()) < 60.)
             if n == "BossName":
                 cell = LL.row(LL.TITLES.index(BO.NAME), len(LL.TITLES))
             elif n == "BossBar" and on:
