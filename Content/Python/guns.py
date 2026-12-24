@@ -380,6 +380,20 @@ def turning(clip, t):
     a, b = clip.get("turns", (0., 0.)) if clip else (0., 0.)
     return smooth((t - a) / (b - a)) if b > a else 0.
 
+# What one full shot to the body does to another player, in hundredths of their health. Any shot to the head kills. The slower a gun is, the more it does.
+# For multiplayer, which has its own copy of these. Against the Hollowed every gun is the same (hollowed.py), and "damage" above is only for the Verger.
+PLAYER = {"Volley": 90, "Harpoon": 85, "Rifle": 80, "Shotgun": 72, "Steam": 65, "Turret": 58, "Crank": 50, "Broomhandle": 43, "Revolver": 39, "Harmonica": 35}
+for _n, _g in GUNS.items():
+    _g["player"] = PLAYER[_n]
+MOST = .5                                                              # a gun that fires several at once has done its full harm when this share of them land
+
+
+def share(g):
+    """What one bullet is of a full shot: all of it, or for the coach gun's pellets and the volley gun's barrels a part."""
+    n = g["holds"] if g.get("together") else g["pellets"]
+    return min(1., 1. / (n * MOST))
+
+
 # what the gunsmith says about each
 BLURBS = {"Rifle": "One round at a time. True at any range.", "Turret": "Nine rounds and a long wait. A lot of lead.", "Shotgun": "Both barrels, close up.",
           "Volley": "All seven at once, then load all seven.", "Harpoon": "Nearly silent, and it stops things dead.", "Revolver": "Six weak shots, quick to load.",

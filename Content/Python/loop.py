@@ -450,7 +450,7 @@ class Loop:
     def bullet(self, b, h, at, metres):
         """held.py says a bullet went into one of them."""
         gun = G.GUNS[b.name]
-        dead = self.hunt.hurt(h, H.damage(gun, metres, at[2] - h.at[2], h.shape) * getattr(b, "power", 1.))
+        dead = self.hunt.hurt(h, h.shot(gun, metres, at[2] - h.at[2], getattr(b, "power", 1.), getattr(b, "shot", None)))
         self.held.struck(dead)
         if dead:
             self.say("", 0.)

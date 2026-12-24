@@ -3,12 +3,14 @@ Plain numbers, no Unreal, checked on the real map by Scripts/test_loop.py. Metre
 import math
 import random
 
+import guns as G
 import sound_map as SM
 from sound_map import far, flat
 
 DORMANT, WANDER, LISTEN, INVESTIGATE, SEARCH, STALK, RUSH, RETREAT = range(8)
 MOODS = ("Dormant", "Wander", "Listen", "Investigate", "Search", "Stalk", "Rush", "Retreat")
-HEALTH = 130.                                                          # one rifle round to the head, two to the body
+HEALTH = 130.                                                          # one shot to the head or BODY of them to the body, whatever the gun and however far off
+BODY = 2
 STRIKE, REACH, WINDUP, AGAIN = 26., 1.9, .35, 1.3                      # what a blow costs you, how near it must be, how long you have to step back, and the gap between blows
 THINK = .1
 EYES, WIDE = 1.62, .25
@@ -169,6 +171,7 @@ class Hollowed:
 
     def __init__(self, i, at, seed):
         self.i, self.at, self.yaw, self.health, self.mind = i, at, random.Random(seed).uniform(-math.pi, math.pi), HEALTH, Mind(seed, at)
+        self.full, self.felt = HEALTH, (None, 0.)                      # felt: the last trigger pull that hit its body, and what that has done
         self.heard, self.stung, self.sees, self.dead = None, False, None, 0.   # dead: seconds since it fell
         self.clock, self.wind, self.cool, self.breath = .02 * i, 0., 0., 3. + 2. * i
         self.intent, self.path, self.goal, self.asking, self.since, self.pace, self.stuck = Intent(at), [], None, False, 9., 0., 0.
@@ -200,6 +203,17 @@ class Hollowed:
         return best
 
     def takes(self, much):
+        return much
+
+    def shot(self, gun, metres, height, power=1., cart=None):
+        """What a bullet does to it. power: what it has left after any wood. cart: the same for everything fired by one pull of the trigger, which
+        together does no more to the body than one shot does."""
+        if part(self.shape, height) > 1.:
+            return self.full * power * 1.001
+        most = self.full / BODY * 1.001
+        had = self.felt[1] if cart is not None and self.felt[0] is cart else 0.
+        much = min(most - had, most * G.share(gun) * power)
+        self.felt = (cart, had + much)
         return much
 
     def special(self, hunt, dt, prey):
@@ -409,6 +423,6 @@ def part(shape, height):
 
 
 def damage(gun, metres, height, shape=SHAPES["Hollowed"]):
-    """What a bullet does to one: gun is its entry in guns.py, height is how far above its feet it went in."""
+    """What a bullet does to the big one: gun is its entry in guns.py, height is how far above its feet it went in."""
     fade = max(0., min(1., (metres - gun["reach"] * .4) / (gun["reach"] * 1.2)))
     return gun["damage"] * (1. - .65 * fade) * part(shape, height)

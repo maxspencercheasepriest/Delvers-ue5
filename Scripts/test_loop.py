@@ -55,10 +55,22 @@ if __name__ == "__main__":
     # being shot
     h = H.Hollowed(0, (10., 0., 0.), 1); b = h.met((0, 0, 1.), (20, 0, 1.)); ok("a bullet meets the body", b and abs(b[0] - 9.75) < .01 and b[1][0] < -.99); ok("and the head", abs(h.met((0, 0, 1.62), (20, 0, 1.62))[0] - 9.86) < .01)
     ok("past the ear is a miss", h.met((0, .3, 1.62), (20, .3, 1.62)) is None and h.met((0, 0, 1.9), (20, 0, 1.9)) is None); ok("nothing beyond where the bullet got to", h.met((0, 0, 1.), (9, 0, 1.)) is None)
-    load_ = lambda g: g["holds"] if g.get("together") else g["pellets"]; need = {k: (math.ceil(H.HEALTH / (load_(g) * H.damage(g, 5., 1.1))), math.ceil(H.HEALTH / (load_(g) * H.damage(g, 5., 1.6)))) for k, g in G.GUNS.items()}; print("      shots to drop one at 5 m, (body, head):", need)
-    ok("every gun can kill one with what it holds and one more load", all(a <= 2 * G.GUNS[k]["holds"] and b <= a for k, (a, b) in need.items()))
+    load_ = lambda g: g["holds"] if g.get("together") else g["pellets"]
+    def pulls(g, height, metres=5., power=1., land=1., who=None):
+        """How many pulls of the trigger it takes, with this share of the pellets landing."""
+        h = who or H.Hollowed(0, (0., 0., 0.), 1); n = 0
+        while h.alive and n < 99:
+            n += 1; cart = object()
+            for _ in range(math.ceil(load_(g) * land)): h.health -= h.takes(h.shot(g, metres, height, power, cart))
+        return n
+    for name in ("Hollowed", "Gaunt"):
+        def one(): h = H.Hollowed(0, (0., 0., 0.), 1); h.shape = H.SHAPES[name]; return h
+        ok("every gun: one to the head, two to the body, near and far, " + name, all((pulls(g, 1.65, m, who=one()), pulls(g, 1.1, m, who=one()), pulls(g, .5, m, who=one())) == (1, 2, 2) for g in G.GUNS.values() for m in (2., 40., 150.)))
+    ok("half the pellets are enough", all(pulls(G.GUNS[k], 1.1, land=.5) == 2 for k in ("Shotgun", "Volley"))); ok("a few aren't", pulls(G.GUNS["Shotgun"], 1.1, land=.2) > 2 and pulls(G.GUNS["Volley"], 1.1, land=.14) > 2); ok("one pellet in the head is", pulls(G.GUNS["Shotgun"], 1.65, land=.1) == 1)
+    ok("after wood it takes more", all(pulls(g, 1.65, power=.6) == 2 and pulls(g, 1.1, power=.6) > 2 for k, g in G.GUNS.items() if load_(g) == 1)); ok("two different shots both count", pulls(G.GUNS["Shotgun"], 1.1) == 2)
+    p_ = {k: g["player"] for k, g in G.GUNS.items()}; ok("against players from 35 to 90", min(p_.values()) == 35 and max(p_.values()) == 90 and len(set(p_.values())) == len(p_), str(p_))
     slow = {k: g["clips"]["load"]["time"] for k, g in G.GUNS.items()}; print("      seconds to load:", {k: round(v, 1) for k, v in sorted(slow.items(), key=lambda q: q[1])}); quick = sorted(slow, key=slow.get)[:2]
-    ok("the harmonica and the constable's revolver load quickest and hit softest", sorted(quick) == ["Harmonica", "Revolver"] and max(G.GUNS[k]["damage"] for k in quick) < min(g["damage"] for k, g in G.GUNS.items() if k not in quick and g["pellets"] == 1)); blast = {k: load_(g) * g["damage"] for k, g in G.GUNS.items()}; ok("the volley gun is slowest to load and hits hardest", max(slow, key=slow.get) == max(blast, key=blast.get) == "Volley")
+    ok("the harmonica and the constable's revolver load quickest and hit softest", sorted(quick) == ["Harmonica", "Revolver"] and max(p_[k] for k in quick) < min(v for k, v in p_.items() if k not in quick)); ok("the volley gun is slowest to load and hits hardest", max(slow, key=slow.get) == max(p_, key=p_.get) == "Volley")
     ok("its barrels go in one at a time", [c[1] for c in G.GUNS["Volley"]["clips"]["load"]["cues"]].count("one") == 7)
     ok("animations stay in order", all(a[0] <= b[0] for g in G.GUNS.values() for c in g["clips"].values() for q in [c.get("gun", []), c["cues"], *c["parts"].values()] for a, b in zip(q, q[1:])))
     w = T.Wind(); k = 0

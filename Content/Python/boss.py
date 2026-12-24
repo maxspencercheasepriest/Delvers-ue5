@@ -88,6 +88,9 @@ class Boss(H.Hollowed):
     def takes(self, much):
         return much * (SOFT if self.act == "dazed" else 1.)
 
+    def shot(self, gun, metres, height, power=1., cart=None):
+        return H.damage(gun, metres, height, self.shape) * power       # it keeps its own health, and guns differ against it
+
     def special(self, hunt, dt, prey):
         """The things only it does. Returns True while one of them has hold of it."""
         m = self.mind
