@@ -22,6 +22,7 @@ import loose
 import quests as Q
 import tuning as settings
 import sound_map as SM
+import stairs as ST
 import trip as T
 
 S, V, R, ML = unreal.GameplayStatics, unreal.Vector, unreal.Rotator, unreal.MathLibrary
@@ -108,7 +109,7 @@ class Loop:
             a.set_actor_hidden_in_game(True)
             a.set_actor_enable_collision(False)
             t = [str(q) for q in a.get_editor_property("tags")]
-            self.bodies[int(t[1][8:])] = (a, [unreal.load_asset(q) if q.startswith("/") else None for q in (t[3:10] + ["none"] * 7)[:7]])   # idle, walk, run, strike, roar, die, search
+            self.bodies[int(t[1][8:])] = (a, [unreal.load_asset(q) if q.startswith("/") else None for q in (t[3:10] + ["none"] * 7)[:7]] + [unreal.load_asset(q[6:]) for q in t if q.startswith("climb:")])   # idle, walk, run, strike, roar, die, search, then the stairs in the order of stairs.NAMES
             self.shapes[int(t[1][8:])] = next((H.SHAPES[q[6:]] for q in t if q.startswith("shape:") and q[6:] in H.SHAPES), None)
         held.extra, held.hits, held.bangs, held.sorting, held.looting = self.card, self.bullet, [], False, False
         self.mending, self.notes, self.bag = False, [], None           # mending: it is the medkit, not a bandage
@@ -464,10 +465,19 @@ class Loop:
             return
         do = 6 if not do and h.mind.mood == H.SEARCH and moves[6] else do
         do = do if moves[do] else 0
-        if self.doing[h.i] != do:
+        if h.feet.climb is not None and len(moves) == 7 + len(ST.NAMES) and moves[7 + h.feet.climb]:
+            do = 7 + h.feet.climb
+        fresh = self.doing[h.i] != do
+        if fresh:
             self.doing[h.i] = do
             c.play_animation(moves[do], True)
-        c.set_play_rate((.7, max(.35, h.pace / 1.9), max(.6, h.pace / 5.), 1., 1., 1., 1.)[do])
+        if do >= 7:                                                    # wound on by the steps it has passed, so its feet come down on them
+            c.set_play_rate(0.)
+            c.set_position(h.feet.phase, False)
+            return
+        if fresh and do in (1, 2) and len(moves) > 7:                  # goes on from the same foot
+            c.set_position(h.feet.phase * ST.BEAT[h.boss][do - 1], False)
+        c.set_play_rate(ST.rate(h.pace, do == 2) if do in (1, 2) else .7 if do == 0 else 1.)
 
     def bullet(self, b, h, at, metres):
         """held.py says a bullet went into one of them."""

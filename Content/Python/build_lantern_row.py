@@ -782,7 +782,7 @@ def hollowed(spawn):
         who = attempt("A bought body", bodies.body, look)
         a = spawn(unreal.SkeletalMeshActor if who or man else unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Hollowed_%d" % i, "Hollowed")
         shape = [] if not who else ["shape:Hunched"] if i == 6 else ["shape:Gaunt"]   # the real ones stoop, so their heads aren't where the stand-in's is
-        a.set_editor_property("tags", ["KitBuilt", "Hollowed%d" % i, "Hollowed"] + (bodies.tags(who) if who else [d or "none" for d in does] + ["none"] * 4) + shape)   # idle, walk, run, strike, roar, die, search: loop.py reads the names of the animations from here
+        a.set_editor_property("tags", ["KitBuilt", "Hollowed%d" % i, "Hollowed"] + (bodies.tags(who) if who else [d or "none" for d in does] + ["none"] * 4) + shape + (bodies.climbs(who) if who else []))   # idle, walk, run, strike, roar, die, search: loop.py reads the names of the animations from here
         a.set_editor_property("hidden", True)
         c = a.skeletal_mesh_component if who or man else a.static_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)

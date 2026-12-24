@@ -5,6 +5,7 @@ import random
 
 import guns as G
 import sound_map as SM
+import stairs
 from sound_map import far, flat
 
 DORMANT, WANDER, LISTEN, INVESTIGATE, SEARCH, STALK, RUSH, RETREAT = range(8)
@@ -21,6 +22,7 @@ SHAPES = {"Hollowed": (.25, 1.36, WIDE, 0., EYES, 0., .14), "Boss": (.35, 1.95, 
 
 
 UNSEEN, REST = 130., 170.                                              # m from you: past the first its body is put away; past the second it waits where it is until something wakes it
+NEAR = 45.                                                             # m from you: past this they don't trouble to feel for steps
 HURRY = 2.5                                                            # m/s, when it is called by something like the train
 
 
@@ -175,6 +177,7 @@ class Hollowed:
         self.heard, self.stung, self.sees, self.dead = None, False, None, 0.   # dead: seconds since it fell
         self.clock, self.wind, self.cool, self.breath = .02 * i, 0., 0., 3. + 2. * i
         self.intent, self.path, self.goal, self.asking, self.since, self.pace, self.stuck = Intent(at), [], None, False, 9., 0., 0.
+        self.feet = stairs.Feet(self.boss)
 
     alive = property(lambda self: self.health > 0.)
 
@@ -382,8 +385,11 @@ class Hunt:
     def move(self, h, dt, prey):
         i = h.intent
         want = abs(i.speed) if h.wind <= 0. else 0.
+        want = min(want, h.feet.limit())
         h.pace += (want - h.pace) * min(1., dt * (9. if want > h.pace else 14.))
-        face, to = None, None
+        face, to, near = None, None, far(h.at, prey.at) < NEAR
+        if not near:
+            h.feet.forget()
         if h.sees is not None and (i.speed <= 0. and i.speed > -2. or h.mind.mood == RUSH):
             face = math.atan2(prey.at[1] - h.at[1], prey.at[0] - h.at[0])   # never takes its eyes off you
         if h.mind.mood == RUSH and h.sees is not None and h.sees < 6. and abs(prey.at[2] - h.at[2]) < .6:
@@ -392,13 +398,14 @@ class Hunt:
                 h.pace = 0.
         elif h.path:
             to = self.map.at[h.path[0]]
+        way = None
         if to and h.pace > .05:
             d, step = flat(h.at, to), h.pace * dt
             way = ((to[0] - h.at[0]) / max(d, 1e-6), (to[1] - h.at[1]) / max(d, 1e-6))
             k = min(1., step / max(d, 1e-6))
             z = h.at[2] + (to[2] - h.at[2]) * k
             x, y = h.at[0] + way[0] * min(step, d), h.at[1] + way[1] * min(step, d)
-            ground = self.world.floor(x, y, z)
+            ground = h.feet.feel(self.world.floor, (x, y, z), [to] + [self.map.at[n] for n in h.path[1:4]]) if near else self.world.floor(x, y, z)
             h.at = (x, y, z if ground is None else ground)
             if face is None:
                 face = math.atan2(way[1], way[0])
@@ -410,6 +417,10 @@ class Hunt:
         if face is not None:
             turn = (face - h.yaw + math.pi) % (2 * math.pi) - math.pi
             h.yaw += max(-dt * 7., min(dt * 7., turn))
+        ahead = math.cos(h.yaw) * way[0] + math.sin(h.yaw) * way[1] if way else 1.
+        h.feet.tread(dt, h.pace, ahead)
+        if h.pace <= .12 and h.feet.marks:                             # stopped on a stair: both feet on the one step
+            h.at = (h.at[0], h.at[1], h.feet.height())
 
     def open(self, a, b):
         a, b = self.map.at[a], self.map.at[b]

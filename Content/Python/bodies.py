@@ -4,16 +4,19 @@ build_lantern_row.py calls this. What the files are called says what they are:
   T_Boss_B/N/R/G.png  its colour, relief, roughness (red) with metal (green), and glow. Any but B can be left out
   T_HollowedPale_B    the same body in other colours: LOOKS says whose, and what it lacks it borrows
   SM_Show_Coat.fbx    a thing that doesn't move
-A body's moves are Idle, Walk, Run, Strike, Roar, Die and Search, and any can be left out."""
+A body's moves are Idle, Walk, Run, Strike, Roar, Die and Search, and any can be left out. Up0 to DownFast2 are for stairs (stairs.py): all twelve or none."""
 import os
 import re
 
 import unreal
 
+import stairs
+
 EAL, MEL = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 MINE, HOME = os.path.join(ROOT, "Art", "Models"), "/Game/Kit/Bought"
 MOVES = ("Idle", "Walk", "Run", "Strike", "Roar", "Die", "Search")
+CLIMB = tuple(stairs.NAMES)                                            # A_*_Up0.fbx and so on: up and down stairs, slow and fast, for three depths of step
 LOOKS = {"HollowedPale": "Hollowed", "HollowedRaw": "Hollowed", "Lady0b": "Lady0", "Lady1b": "Lady1", "Lady3b": "Lady3"}
 LADIES = {"Mrs Pell": "Lady2", "Miss Thorne": "Lady4"}                 # which of the women is which
 #          who, where (metres), which way she faces
@@ -43,7 +46,7 @@ def body(look):
     mesh = asset("SK_" + name)
     if not mesh:
         return None
-    return mesh, asset("MI_" + look) or asset("MI_" + name), {m: "%s/A_%s_%s" % (HOME, name, m) for m in MOVES if "A_%s_%s.fbx" % (name, m) in files() and EAL.does_asset_exist("%s/A_%s_%s" % (HOME, name, m))}
+    return mesh, asset("MI_" + look) or asset("MI_" + name), {m: "%s/A_%s_%s" % (HOME, name, m) for m in MOVES + CLIMB if "A_%s_%s.fbx" % (name, m) in files() and EAL.does_asset_exist("%s/A_%s_%s" % (HOME, name, m))}
 
 
 def dress(c, who, start=0., rate=1.):
@@ -61,6 +64,11 @@ def dress(c, who, start=0., rate=1.):
 def tags(who):
     """What loop.py wants to know about a body, in its order."""
     return [who[2].get(m, "none") for m in MOVES]
+
+
+def climbs(who):
+    """The same for stairs: all of them, or nothing."""
+    return ["climb:" + who[2][m] for m in CLIMB] if all(m in who[2] for m in CLIMB) else []
 
 
 # ---- bringing them in
@@ -163,7 +171,7 @@ def bring_in(kit):
             raise RuntimeError(f + " did not come in as an animation")
         kit.done(got, path(f))
     for f in files(".fbx"):
-        q = re.match(r"A_(\w+)_[A-Za-z]+\.fbx$", f)
+        q = re.match(r"A_(\w+)_[A-Za-z0-9]+\.fbx$", f)
         if q and asset("SK_" + q.group(1)):
             yield "Your moves: " + f[2:-4]
             if not kit.same(got, path(f), "%s/%s" % (HOME, f[:-4])):
