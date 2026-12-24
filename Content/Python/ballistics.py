@@ -10,10 +10,12 @@ SPREAD = dict(aim=.05, hip=1.1, walk=.9, air=3.)               # degrees; walk a
 STEP = 1 / 240.
 WIDTH = .01155                                                 # .455 inch: two bullets touch when their middles come this close
 #            goes through up to (m), speed lost per cm (m/s), glances off below (degrees), what it sounds like
-STUFF = {"stone": (0., 0., 11., "Stone"), "iron": (0., 0., 24., "Metal"), "wood": (.16, 26., 5., "Wood"), "glass": (.05, 8., 0., "Glass"), "cloth": (.10, 3., 0., "Soft"),
+STUFF = {"stone": (0., 0., 11., "Stone"), "iron": (0., 0., 24., "Metal"), "wood": (.16, 8., 5., "Wood"), "glass": (.05, 8., 0., "Glass"), "pane": (.05, 8., 0., "Glass"), "cloth": (.10, 3., 0., "Soft"),
          "flesh": (.22, 14., 0., "Soft"), "earth": (0., 0., 7., "Soft"), "water": (0., 0., 6., "Water")}
-KIND = {"Planks": "wood", "Panel": "wood", "Walnut": "wood", "GunWood": "wood", "Plate": "iron", "Corrugated": "iron", "Iron": "iron", "Gunmetal": "iron", "Brass": "iron", "Blued": "iron", "Bright": "iron", "OldBrass": "iron", "TurretArt": "iron", "HarmonicaArt": "iron", "Gilt": "iron",
-        "Glass": "glass", "Pane": "glass", "Window": "glass", "Lamp": "glass", "Cloth": "cloth", "Canvas": "cloth", "Paper": "cloth", "Flesh": "flesh", "Growth": "flesh", "BoneWeb": "flesh", "BrickFlesh": "stone", "Earth": "earth", "IchorFluid": "water", "Water": "water"}
+KIND = {"Planks": "wood", "Panel": "wood", "Walnut": "wood", "CarriageWood": "wood", "GunWood": "wood", "Plate": "iron", "Corrugated": "iron", "Iron": "iron", "Gunmetal": "iron", "Brass": "iron", "Blued": "iron", "Bright": "iron", "OldBrass": "iron", "TurretArt": "iron", "HarmonicaArt": "iron", "Gilt": "iron",
+        "Glass": "pane", "Pane": "pane", "Window": "pane", "Lamp": "glass", "Cloth": "cloth", "Canvas": "cloth", "Paper": "cloth", "Flesh": "flesh", "Growth": "flesh", "BoneWeb": "flesh", "BrickFlesh": "stone", "Earth": "earth", "IchorFluid": "water", "Water": "water"}
+
+BOARD = .025                                                   # wood drawn as a bare sheet counts as a board this thick, m
 
 add = lambda a, b, k=1.: (a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k)
 dot = lambda a, b: a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -56,6 +58,7 @@ class Bullet:
         self.v = (way[0] * gun["speed"], way[1] * gun["speed"], way[2] * gun["speed"])
         self.time, self.gone, self.alive, self.spare, self.rnd = 0., 0., True, 0., rnd
 
+    power = 1.                                                         # how much of its harm it still has: going through wood takes some of it
     shot = None                                                        # pellets fired together share one of these
 
     def drop(self):
@@ -94,6 +97,8 @@ class Bullet:
             what = kind(name)
             deep, cost, graze, _ = STUFF[what]
             self.at, self.gone = add(self.at, way, d), self.gone + d
+            if dot(way, face) > 0.:                                    # coming out of something it was inside
+                face = tuple(-c for c in face)
             speed, slope = size(self.v), math.degrees(math.asin(max(0., min(1., -dot(way, face)))))
             if slope < graze:                                          # skips off, slower and a bit wild
                 met.append(("glance", what, self.at, face, speed, thing))
@@ -105,13 +110,21 @@ class Bullet:
                 self.at = add(self.at, face, .004)
                 move = tuple(c * (far - d) * .55 for c in bounce)
                 continue
+            if what == "wood":                                         # panelling on a brick wall ends where the brick starts
+                on = trace(add(self.at, way, .004), add(self.at, way, deep))
+                if on and kind(on[2]) != "wood":
+                    deep = on[0] + .002
             back = trace(add(self.at, way, deep), self.at) if deep else None
-            thick = deep - back[0] if back else (.02 if what in ("glass", "cloth") else None)
+            thick = deep - back[0] if back else (.02 if what in ("glass", "pane", "cloth") else None)
+            if what == "wood" and thick is not None:
+                thick = max(thick, min(BOARD, deep))
             left = speed - cost * thick * 100. if thick is not None else 0.
             if left < self.gun["keep"]:
                 met.append(("hit", what, self.at, face, speed, thing))
                 self.alive = False
                 return
+            if what == "wood":
+                self.power *= (left / speed) ** 2                      # it hits as hard as the push it has left
             met.append(("through", what, self.at, face, speed, thing))
             self.at, self.gone = add(self.at, way, thick + .003), self.gone + thick
             met.append(("out", what, self.at, back[1] if back else tuple(-c for c in face), left, thing))

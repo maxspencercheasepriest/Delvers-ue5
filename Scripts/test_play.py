@@ -100,7 +100,7 @@ sys.modules["unreal"] = U
 import guns as G, hud_layout as HL, hollowed as H, loop as LOOP, loot as L, trip as T, init_unreal as I, quests as Q, menu_layout as ML, belt as B, tuning as TU, loose as LO
 def level(name):
     """What build_lantern_row.py leaves in a map."""
-    g.level, g.opened, g.sounds, g.fade, g.actors = name, None, [], 0., []; held = list(G.meshes()) + ["Stuck%d" % i for i in range(6)] + ["Hud_" + c[0] for c in HL.CARDS] + ["Smoke", "Flash", "Lamp", "FlashLight"] + ["Dust%d" % i for i in range(10)] + ["Hole%d" % i for i in range(48)] + [k % i for i in range(12) for k in ("Spout%d", "Ripple%d")]
+    g.level, g.opened, g.sounds, g.fade, g.actors = name, None, [], 0., []; held = list(G.meshes()) + ["Stuck%d" % i for i in range(6)] + ["Hud_" + c[0] for c in HL.CARDS] + ["Smoke", "Flash", "Lamp", "FlashLight"] + ["Dust%d" % i for i in range(10)] + ["Hole%d" % i for i in range(48)] + ["Shard%d" % i for i in range(42)] + [k % i for i in range(12) for k in ("Spout%d", "Ripple%d")]
     g.actors = [Actor(["KitBuilt", h, "Held"]) for h in held] + [Actor(["KitBuilt", "Card%d" % i if i < ML.CARDS else k, "Menu"]) for i, k in enumerate(["x"] * ML.CARDS + ["CardGlow", "CardPointer", "Camera", "Man0", "Man1", "Man2", "Key0", "Key1", "Key2", "Rim"])]
     g.actors += [Actor(["KitBuilt", n, "Bag"]) for n in ["Hand", "Knife", "Dynamite", "Glare", "Spark", "BlastLight"] + ["Stick%d" % i for i in range(3)] + ["Puff%d" % i for i in range(6)]]
     if name == "LanternRow": g.actors += [Actor(["KitBuilt", "Hollowed%d" % i, "Hollowed", "/a/Idle", "/a/Walk", "/a/Run"]) for i in range(L.BODIES) if i != 6] + [Actor(["KitBuilt", "Quest%d" % i, "Quest"]) for i in range(len(Q.QUESTS))] + [Actor(["KitBuilt", "Clue%d" % i, "Clue"]) for i, x in enumerate(Q.QUESTS) if x.trail] + [Actor(["KitBuilt", "%s_%d" % (n, i), "Loose"]) for n, k in LO.MODELS for i in range(k)]
@@ -162,6 +162,51 @@ if __name__ == "__main__":
     e = W.held; put(20, 0, 0); run(1.5, "Four"); ok("the volley gun comes out", e.name == "Volley" and e.loaded == 7); g.look = Rot(0., 30., 0.); run(.1, "LeftMouseButton"); ok("it fires all seven", e.loaded == 0 and len(e.air.bullets) == 7); run(1.); run(.1, "R"); run(5.); some = e.loaded; ok("and loads one by one", 1 <= some <= 4, str(some)); run(.1, "LeftMouseButton"); run(2.5); ok("stop early and you keep what is in", e.loaded == some and e.load is None); run(.1, "R"); run(13); ok("carry on where you left off", e.loaded == 7 and e.spare == 77 - 7, f"{e.loaded} {e.spare}")
     for i, k in enumerate(LOOP.NUMBERS): run(1.2, k); run(.1, "LeftMouseButton"); run(1.2); run(.1, "R"); run(1.)
     ok("every gun fires and loads", not broke(), errors()); put(57.5, 0, 0, 0.); g.look = Rot(0., -40., 0.); run(1.2, "Six"); before = e.splash; run(.1, "LeftMouseButton"); run(.4); ok("a bullet splashes in the river", e.splash != before and e.splashes); run(2); ok("and it settles", not e.splashes)
+    # a window, with a wooden wall and then one of them behind it
+    class Ink:
+        def __init__(s, n): s.n, s.holes = n, {}
+        def get_name(s): return s.n
+        def set_vector_parameter_value(s, k, v): s.holes.update({k: v} if k.startswith("Break") else {})
+    class Piece:
+        """A window or a wall, as far as a bullet can tell."""
+        def __init__(s, x, thick, m): s.x, s.thick, s.inks = x, thick, [Ink(m)]
+        def get_editor_property(s, k): return {"visible": True, "static_mesh": None}[k]
+        def get_path_name(s): return "piece at %s" % s.x
+        def get_world_transform(s): return types.SimpleNamespace(inverse_transform_location=lambda v: v - V(5., 0., 0.), inverse_transform_direction=lambda v: v)
+        def get_num_materials(s): return len(s.inks)
+        def get_material(s, i): return s.inks[i]
+        def get_material_from_collision_face_index(s, i): return s.inks[0], 0
+        def create_dynamic_material_instance(s, i, parent, name): assert parent.endswith("_Broken"); s.inks[i] = Ink(name); return s.inks[i]
+    class Seen:
+        def __init__(s, d, at, x, p): s.t = (True, False, 0., d, at, at, V(x), V(x), None, None, p, "None", "None", 0, 0, 0, at, at)
+        def to_tuple(s): return s.t
+    bars = []; pane, boards, plain = Piece(2400., 0., "MI_Pane"), Piece(2500., 4., "MI_Planks"), SystemLibrary.line_trace_single
+    def trace(w, a, b, *z):
+        """Only the side that faces you counts, except glass, which has both."""
+        best = plain(w, a, b, *z); L = (b - a).length(); d = b.x - a.x
+        if best is None and a.z > 0. >= b.z and 2300. < a.x < 2490.: best = Hit(a.z / (a.z - b.z) * L, a + (b - a) * (a.z / (a.z - b.z)), V(0, 0, 1))   # the pavement under it
+        for p in (pane, boards) + ((bar, rail) if bars else ()):
+            x = p.x if d > 0 else p.x + p.thick
+            if abs(d) > 1e-6 and 0 <= (x - a.x) / d <= 1 and abs(a.y) < 900. and (best is None or (x - a.x) / d * L < best.t[3]): k = (x - a.x) / d; best = Seen(k * L, a + (b - a) * k, -1. if d > 0 else 1., p)
+        return best
+    e = W.held; run(1.5, "One"); e.order = list(G.ORDER); put(20, 0, 0, 0.); clear(q); h = q.hunt.all[0]; mind = h.mind.think; h.mind.think = lambda *a: H.Intent(h.at); SystemLibrary.line_trace_single = staticmethod(trace)
+    def fire():
+        """The rifle, down its sights, at the middle of it. Returns what it took off the one behind."""
+        h.at, h.health, h.dead = (28., 0., 0.), 1000., 0.; e.guns["Rifle"]["loaded"] = 1; e.clip = None; e.kick = e.push = e.back = 0.; run(1, "RightMouseButton"); g.look = Rot(0., math.degrees(math.atan2(1.1 - 1.62, 8.)) + e.droop(), 0.); run(.1, "RightMouseButton"); h.at = (28., 0., 0.); run(.1, "RightMouseButton", "LeftMouseButton"); run(.4, "RightMouseButton"); return 1000. - h.health
+    g.sounds.clear(); loud = []; real = q.hunt.noise; q.hunt.noise = lambda at, carry, by=None: (loud.append((round(at[0], 1), carry)), real(at, carry, by)); both = fire(); q.hunt.noise = real
+    ok("a window breaks", list(pane.inks[0].holes) == ["Break0"] and not broke(), str(pane.inks[0].holes) + errors()); ok("with a crash, that carries", any("Hit_Glass" in str(s) for s in g.sounds) and (24., 14.) in loud, str(loud)); sh = [a for a in g.actors if len(a.tags) > 1 and a.tags[1].startswith("Shard")]
+    run(2.5); ok("and falls out on the floor", sum(not a.hidden for a in sh) == 14 and all(0. < a.at.z < 3. for a in sh if not a.hidden) and not e.panes.falling, str([round(a.at.z) for a in sh if not a.hidden])); ok("the wood takes some of the harm off it", 0. < both, str(both))
+    g.sounds.clear(); again = fire(); ok("the next one goes through the hole", len(pane.inks[0].holes) == 1 and not any("Hit_Glass" in str(s) for s in g.sounds) and abs(again - both) < .02 * both, f"{again:.0f} {both:.0f}")
+    # glazing bars, which are part of the same piece of building, and a railing, which isn't
+    class Bar(Piece):
+        def get_path_name(s): return pane.get_path_name()
+        def __eq__(s, o): return o is s or o is pane
+        def __hash__(s): return 1
+    bar, rail = Bar(2394., 4., "MI_Iron"), Piece(9e5, 3., "MI_Iron"); e.panes.broken.clear(); pane.inks = [Ink("MI_Pane"), Ink("MI_Iron")]; bars.append(1); barred = fire(); ok("a glazing bar doesn't stop it, and goes too", abs(barred - both) < .02 * both and all(len(i.holes) == 1 for i in pane.inks), f"{barred:.0f} {both:.0f} {[i.holes for i in pane.inks]}")
+    ok("and it stays gone", abs(fire() - both) < .02 * both and len(pane.inks[0].holes) == 1); bar.x = 2401.; e.panes.broken.clear(); pane.inks = [Ink("MI_Pane"), Ink("MI_Iron")]; ok("nor one behind the glass", abs(fire() - both) < .02 * both); rail.x = 2300.; ok("but a railing does", fire() == 0.); bars.clear()
+    boards.x = 9e5; bare = fire(); ok("without the wall it does more", .6 * bare < both < .95 * bare, f"{both:.0f} of {bare:.0f}")
+    e.panes.broken.clear(); pane.inks = [Ink("MI_Pane")]; e.panes.blast((23., 0., 1.4)); ok("dynamite blows windows out", len(pane.inks[0].holes) >= 1); [e.panes.smash(pane, (24., i * 2., 1.), (-1., 0., 0.), (1., 0., 0.)) for i in range(20)]; ok("only so many holes to a window", len(pane.inks[0].holes) == 8); run(1.); ok("nothing fell over", not broke(), errors())
+    SystemLibrary.line_trace_single = staticmethod(plain); h.mind.think, h.health = mind, 0.
     q.dark.put(0, False); q.dark.put(0, True); W.loop.trip.pack.items = [L.NAMES.index("Family photograph"), L.NAMES.index("Relic")]
     # what is on your belt
     run(.3); e.order = ["Rifle", "Revolver"]; b = q.bag; t = q.trip; put(20, 0, 0, 0.); ok("the belt is there", b and t.belt[:3] == [1, 1, 1], str(t.belt)); 

@@ -115,7 +115,7 @@ class Loop:
             self.bag = kitbag.Bag(self)
         except Exception as why:
             unreal.log_error("The knife and the dynamite can't be used: %s" % why)
-        held.full, held.landed = False, None
+        held.full, held.landed, held.broke = False, None, None
         self.dark = dark.Dark(self)
         found = {}
         for a in S.get_all_actors_with_tag(world, "Loose"):
@@ -190,7 +190,7 @@ class Loop:
             self.boss = BO.wake_up(hunt)
         for h in self.hunt.all:                                        # a model of your own can say how it is built
             h.shape = self.shapes.get(h.i) or h.shape
-        self.held.targets, self.held.landed = self.hunt.all, self.dark.shot
+        self.held.targets, self.held.landed, self.held.broke = self.hunt.all, self.dark.shot, lambda at: self.hunt.noise(at, 14.)
 
     def show(self, i):
         """Puts a thing you were asked for, or what somebody missing left behind, where it is this time."""
@@ -450,7 +450,7 @@ class Loop:
     def bullet(self, b, h, at, metres):
         """held.py says a bullet went into one of them."""
         gun = G.GUNS[b.name]
-        if self.hunt.hurt(h, H.damage(gun, metres, at[2] - h.at[2], h.shape)):
+        if self.hunt.hurt(h, H.damage(gun, metres, at[2] - h.at[2], h.shape) * getattr(b, "power", 1.)):
             self.say("", 0.)
             self.felled(h)
 

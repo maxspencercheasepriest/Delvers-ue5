@@ -165,6 +165,7 @@ class Bag:
             l.trip.health = max(0., l.trip.health - yours)
             l.hurt, l.binding = 1., 0.
         self.held.push += max(0., 9. - math.dist(at, me) * .4)
+        self.held.panes.blast(up)
         self.boom = [at, 0.]
         for n in ["Puff%d" % i for i in range(SMOKE)] + ["Glare", "BlastLight"]:
             self.show(n, True)

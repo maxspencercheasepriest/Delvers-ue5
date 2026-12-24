@@ -12,6 +12,7 @@ You only need Unreal. No Visual Studio, nothing to compile.
 - E puts out a lamp in front of you, or lights it again. Shoot one and it stays out. The eye above your health shows how easily you can be seen: shut means hidden. You can hear the Hollowed walking, dull if there is a wall or a floor between you.
 - Hold E to search homes, crates and the dead. Hold Tab to see your pack, and press a number to leave something behind. H uses a bandage.
 - Something much bigger sleeps in front of the altar in the Minster, the Verger, with the best things in the Delve behind it. Creep and you can get past. Noise, a bullet, or coming too close wakes it. It gathers itself before it charges: step aside so it runs into a pillar, and shoot it while it reels. Hurt it and it will follow you outside.
+- Windows break. A shot takes the glass and the thin bars out of most of a window, and the next one goes straight through the hole. The Hollowed hear it break. Dynamite blows out every window near it. Shots go through boards and wooden walls too, but do less harm on the other side: the thicker the wood and the weaker the gun, the less.
 - V is your knife. It is quiet, and it kills a Hollowed that hasn't noticed you in one go. One that has only gets cut.
 - 3 lights a stick of dynamite and throws it. It goes off after about three seconds, hurts you too, and everything for a long way hears it. The river puts it out.
 - 4 is the medkit: all your health back, but you have to go without running for five and a half seconds. 5 is a tonic: you don't tire for half a minute.

@@ -20,6 +20,7 @@ import hud_layout as HL
 import loose
 import loot
 import menu_layout as ML
+import panes
 import quests
 import train
 
@@ -456,6 +457,72 @@ def cave_materials():
         attempt("Falling: " + n, falling, n, *q)
 
 
+def broken_materials():
+    """Glass with holes in it, for windows that have been shot (panes.py). Break0 and so on say where each hole is, as the piece itself measures it,
+    and how far it reaches. T_Shard_R: how far each splinter stops short of that in red, and the cracks between them in green."""
+    P, E, S = unreal.MaterialProperty, unreal, unreal.MaterialSamplerType
+    def broken(name, clear):
+        m, at = new_material("MI_%s_Broken" % name), [0]
+        m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT if clear else unreal.BlendMode.BLEND_MASKED)
+        if clear:
+            m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+            m.set_editor_property("two_sided", True)
+        def add(cls, **props):
+            at[0] += 1
+            e = MEL.create_material_expression(m, cls, -2600 + 220 * (at[0] % 11), 160 * (at[0] // 11))
+            for k, v in props.items():
+                e.set_editor_property(k, v)
+            return e
+        def two(cls, a, b, oa="", ob=""):
+            e = add(cls)
+            for q, out, into in ((a, oa, "A"), (b, ob, "B")):
+                join(add(E.MaterialExpressionConstant, r=float(q)) if isinstance(q, (int, float)) else q, out, e, into)
+            return e
+        def one(cls, a, **props):
+            e = add(cls, **props)
+            join(a, "", e, "")
+            return e
+        MUL, ADD, SUB, LOW, SAT = E.MaterialExpressionMultiply, E.MaterialExpressionAdd, E.MaterialExpressionSubtract, E.MaterialExpressionMin, E.MaterialExpressionSaturate
+        picture = lambda n, s: add(E.MaterialExpressionTextureSample, texture=EAL.load_asset(f"{KIT}/Textures/{n}"), sampler_type=s)
+        space = unreal.MaterialPositionTransformSource
+        here = one(E.MaterialExpressionTransformPosition, add(E.MaterialExpressionWorldPosition), transform_source_type=space.TRANSFORMPOSSOURCE_WORLD, transform_type=space.TRANSFORMPOSSOURCE_LOCAL)
+        left = None                                                    # how far it is to the nearest hole, cm; less than nothing is in it
+        for i in range(panes.HOLES):
+            hole = add(E.MaterialExpressionVectorParameter, parameter_name="Break%d" % i, default_value=unreal.LinearColor(0, 0, 0, -100000.))
+            d = two(SUB, two(E.MaterialExpressionDistance, here, hole), hole, ob="A")
+            if name == panes.BARS:                                     # only what is right up against the glass
+                off = two(E.MaterialExpressionDotProduct, two(SUB, here, hole), add(E.MaterialExpressionVectorParameter, parameter_name="Face%d" % i, default_value=unreal.LinearColor(1, 0, 0, 0)))
+                d = two(E.MaterialExpressionMax, d, two(MUL, two(SUB, one(E.MaterialExpressionAbs, off), panes.NEAR), 100.))
+            left = d if left is None else two(LOW, left, d)
+        shard = picture("T_Shard_R", S.SAMPLERTYPE_MASKS)
+        join(add(E.MaterialExpressionTextureCoordinate, u_tiling=2., v_tiling=2.), "", shard, "")
+        left = two(ADD, left, two(MUL, shard, panes.RAGGED, "R"))
+        there = one(SAT, left)
+        cracks = two(MUL, shard, one(SAT, two(SUB, 1., two(MUL, left, 1. / panes.CRACKS))), "G")
+        line = one(SAT, two(ADD, cracks, one(SAT, two(SUB, 1., two(MUL, left, 1. / 1.4)))))
+        look = picture("T_%s_B" % ("Glass" if clear else name), S.SAMPLERTYPE_COLOR)
+        if clear:
+            MEL.connect_material_property(two(ADD, look, two(MUL, line, .30)), "", P.MP_BASE_COLOR)
+            MEL.connect_material_property(add(E.MaterialExpressionConstant, r=.15), "", P.MP_ROUGHNESS)
+            dirt = add(E.MaterialExpressionClamp, min_default=.1, max_default=.65)
+            join(two(MUL, look, 6., "G"), "", dirt, "")
+            MEL.connect_material_property(two(MUL, one(SAT, two(ADD, dirt, two(MUL, line, .5))), there), "", P.MP_OPACITY)
+        else:
+            base = two(MUL, look, add(E.MaterialExpressionVertexColor))
+            MEL.connect_material_property(two(ADD, base, two(MUL, line, 0. if name == panes.BARS else .12)), "", P.MP_BASE_COLOR)
+            MEL.connect_material_property(picture("T_%s_N" % name, S.SAMPLERTYPE_NORMAL), "RGB", P.MP_NORMAL)
+            MEL.connect_material_property(picture("T_%s_R" % name, S.SAMPLERTYPE_MASKS), "R", P.MP_ROUGHNESS)
+            if TEXTURED[name][0]:
+                MEL.connect_material_property(add(E.MaterialExpressionConstant, r=TEXTURED[name][0]), "", P.MP_METALLIC)
+            if TEXTURED[name][1]:
+                MEL.connect_material_property(two(MUL, base, TEXTURED[name][1]), "", P.MP_EMISSIVE_COLOR)
+            MEL.connect_material_property(there, "", P.MP_OPACITY_MASK)
+        MEL.recompile_material(m)
+        EAL.save_loaded_asset(m)
+    for n in panes.GLASS + (panes.BARS,):
+        attempt("Broken glass: " + n, broken, n, n == "Pane")
+
+
 def screen_materials():
     """M_Hud: a picture drawn flat on the screen, over everything. M_Fx: smoke and flash. M_Mark: bullet marks."""
     P, E = unreal.MaterialProperty, unreal
@@ -865,6 +932,10 @@ def held(spawn):
     for i in range(12):
         attempt("A splash", model, "Spout%d" % i, "Hud_Card", "MI_Spout", 2, False)
         attempt("A ripple", model, "Ripple%d" % i, "Hud_Card", "MI_Ripple", 1, False)
+    def shard(i):
+        model("Shard%d" % i, "Shard_" + "ABC"[i % 3], None, 0, False).static_mesh_component.set_material(0, EAL.load_asset(f"{KIT}/Materials/MI_Shard"))
+    for i in range(panes.SHARDS):
+        attempt("A piece of glass", shard, i)
     def hole(i):
         d = tag(spawn(unreal.DecalActor, away, None, "Held_Hole%d" % i, "Held"), "Hole%d" % i).decal
         d.set_editor_property("decal_size", unreal.Vector(6, 5, 5))
@@ -926,6 +997,7 @@ def instances(m, f, g):
         EAL.save_loaded_asset(make("MI_" + n, f, {"Roughness": rough, "Metallic": metal, "Glow": glow}, tint))
 
     EAL.save_loaded_asset(make("MI_Pane", g, {}))
+    EAL.save_loaded_asset(make("MI_Shard", g, {"Dirt": 14., "Roughness": .08}))  # pieces on the floor: thicker, or you would never see them
 
 
 def models():
@@ -1187,6 +1259,7 @@ def build():
         attempt("The river", river_material)
         attempt("How far sounds carry", hearing)
         attempt("The cave's materials", cave_materials)
+        attempt("Broken glass", broken_materials)
         attempt("The display's materials", screen_materials)
         for step in meshes():
             task.enter_progress_frame(1, step)

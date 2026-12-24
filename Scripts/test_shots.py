@@ -29,7 +29,17 @@ ok("same shot at 20, 60 and 144 frames a second", max(abs(at100(1 / f) - at100(1
 b, m = fire(slabs((20, 20.04, "MI_Planks"), (22, 23, "MI_Stone"))); ok("goes through a 4 cm plank and hits the wall behind", [q[0][0] for q in m] == ["through", "out", "hit"], str([round(q[0][4]) for q in m]))
 b, m = fire(slabs((20, 20.30, "MI_Planks"))); ok("a 30 cm beam stops it", [q[0][0] for q in m] == ["hit"])
 b, m = fire(slabs((5, 5.03, "MI_Pane"), (6, 6.03, "MI_Pane"), (9, 10, "MI_Iron"))); ok("two panes then iron", [q[0][0] for q in m] == ["through", "out", "through", "out", "hit"])
-b, m = fire(slabs((6, 6.05, "MI_Planks"), (7, 7.05, "MI_Planks"), (8, 8.05, "MI_Planks"), (9, 9.05, "MI_Planks"), (30, 31, "MI_Stone"))); ok("enough planks wear it out", m[-1][0][1] == "wood" and m[-1][0][0] == "hit")
+b, m = fire(slabs(*((6 + i, 6.05 + i, "MI_Planks") for i in range(12)), (30, 31, "MI_Stone"))); ok("enough planks wear it out", m[-1][0][1] == "wood" and m[-1][0][0] == "hit")
+def left(gun, *walls): b, m = fire2(gun, slabs(*walls, (30, 31, "MI_Stone"))); return b.power if m[-1][1] == "stone" else 0.
+def fire2(gun, trace):
+    b = B.Bullet((0., 0., 1.6), (1., 0., 0.), 0., gun=gun); met = []
+    while b.alive: met += b.fly(1 / 60., trace)
+    return b, met
+import guns as G
+one = {g: left(G.GUNS[g]["ballistics"], (6, 6.04, "MI_Planks")) for g in G.GUNS}; ok("every bullet gets through a 4 cm board and does less harm after it", all(.3 < p < .95 for g, p in one.items() if g != "Harpoon"), str({g: round(p, 2) for g, p in one.items()}))
+R_ = B.RIFLE; ok("more wood takes more", 1. > left(R_, (6, 6.03, "MI_Planks")) > left(R_, (6, 6.10, "MI_Planks")) > left(R_, (6, 6.10, "MI_Planks"), (7, 7.10, "MI_Planks")) > 0.)
+ok("a bare sheet of wood counts as a board", left(R_, (6, 6.001, "MI_Panel")) == left(R_, (6, 6.02, "MI_Panel")) < 1. or abs(left(R_, (6, 6.001, "MI_Panel")) - left(R_, (6, 6.025, "MI_Panel"))) < .01)
+ok("glass takes nothing off it", left(R_, (6, 6.003, "MI_Pane")) == 1.); ok("panelling on brick doesn't let it through", left(R_, (6, 6.03, "MI_Panel"), (6.03, 6.10, "MI_Brick")) == 0.)
 def floor(a, b): return ((a[2]) / ((a[2] - b[2]) / B.size(B.add(b, a, -1.))), (0., 0., 1.), "MI_Cobble", "floor") if a[2] > 0 >= b[2] else None
 b, m = fire(floor, (1., 0., -.08)); ok("skips off cobbles at a shallow angle", m[0][0][0] == "glance" and b.at[0] > m[0][0][2][0] + 5)
 b, m = fire(floor, (1., 0., -.8)); ok("buries itself at a steep one", m[0][0][0] == "hit")

@@ -11,13 +11,14 @@ import ballistics as B
 import guns as G
 import hud_layout as HL
 import loop_layout
+import panes
 import tuning as settings
 import water
 
 S, V, R = unreal.GameplayStatics, unreal.Vector, unreal.Rotator
 MINE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Art", "MySounds")
 SCREEN = 14.           # cm in front of your eye that the display is drawn
-SOUNDS = tuple(sorted({"Dry", "Step_0", "Step_1", "Step_2", "Step_3", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Glass", "Hit_Soft", "Hit_Water", "Glance", "Clunk", "Rod"} | {g["shot"] for g in G.GUNS.values()}
+SOUNDS = tuple(sorted({"Dry", "Step_0", "Step_1", "Step_2", "Step_3", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Glass", "Hit_Soft", "Hit_Water", "Glance", "Clunk", "Rod", "Glass_0", "Glass_1"} | {g["shot"] for g in G.GUNS.values()}
                       | {c[1] for g in G.GUNS.values() for clip in g["clips"].values() for c in clip["cues"] if c[1] not in ("gives", "one")}))
 MARKS, PUFFS, STUCK, SPLASHES = 48, 10, 6, 12                                      # bullet holes, puffs of dust, spears left standing in things
 NUMBERS = ("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")  # the keys, in guns.ORDER
@@ -52,11 +53,12 @@ class Held:
         self.at, self.spears, self.stuck = {}, {}, 0
         self.was = {}
         self.air, self.late, self.puffs, self.dust, self.readout = B.Air(), [], [], 0, False
+        self.panes = panes.Panes(self)
         self.fov, self.view, self.shown, self.drawn = 0., None, {}, {}
         snap, keep = unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.KEEP_WORLD
         gun = self.parts["Rifle_Body"]
         for n, a in self.parts.items():
-            if n.startswith(("Hole", "Dust", "Stuck", "Spout", "Ripple")) or n == "Smoke":
+            if n.startswith(("Hole", "Dust", "Stuck", "Spout", "Ripple", "Shard")) or n == "Smoke":
                 continue
             on_rifle = n != "Rifle_Body" and not n.startswith("Hud_") and n != "Lamp"  # every gun hangs on this one point, whichever is showing
             a.attach_to_actor(gun if on_rifle else self.cam, "None", snap, snap, keep, False)
@@ -66,7 +68,7 @@ class Held:
             for x in "bcdef":
                 if os.path.exists(os.path.join(MINE, n + "_" + x + ".wav")):
                     self.sounds[n].append(unreal.load_asset("/Game/Kit/Sounds/" + n + "_" + x))
-        self.on_rifle = [n for n in self.parts if n != "Rifle_Body" and not n.startswith(("Hud_", "Hole", "Dust", "Stuck", "Spout", "Ripple")) and n not in ("Lamp", "Smoke")]
+        self.on_rifle = [n for n in self.parts if n != "Rifle_Body" and not n.startswith(("Hud_", "Hole", "Dust", "Stuck", "Spout", "Ripple", "Shard")) and n not in ("Lamp", "Smoke")]
         self.put("Lamp", HL.LAMP + (0., 0., 0.))
         self.draw()
         self.ink, self.pictures, self.thick, self.standing = {}, {}, 1., {}
@@ -164,7 +166,7 @@ class Held:
     def stow(self):
         """Puts everything out of sight while the menu is up. Marks on the walls stay."""
         for n in self.parts:
-            if not n.startswith("Hole"):
+            if not n.startswith(("Hole", "Shard")):
                 self.show(n, False)
 
     # ---- small helpers
@@ -298,6 +300,28 @@ class Held:
 
     # ---- bullets (ballistics.py works in metres)
     def trace(self, a, b):
+        """What is in the way from a to b. Where the glass has gone from a window there is nothing in the way."""
+        way, gone = B.unit(B.add(b, a, -1.)), 0.
+        for _ in range(12):
+            h = self.meets(a, b)
+            if not h or h[3] is None or h[2][3:] not in panes.GLASS + (panes.BARS,):
+                break
+            p = B.add(a, way, h[0])
+            if not self.panes.open(h[3], p, h[2]):
+                bar = self.panes.glazing(h, p, way) if h[2][3:] == panes.BARS else None
+                if bar is None:
+                    break
+                if bar != "gone":                                      # a bar in front of the glass goes with it
+                    if not self.panes.open(h[3], B.add(p, way, bar[0]), bar[2]):
+                        h = (h[0] + bar[0],) + bar[1:]
+                        break
+            on = h[0] + .002
+            a, gone = B.add(a, way, on), gone + on
+            if B.dot(B.add(b, a, -1.), way) <= 0.:
+                return None
+        return h and (h[0] + gone,) + tuple(h[1:])
+
+    def meets(self, a, b):
         hit = unreal.SystemLibrary.line_trace_single(self.world, V(*[c * 100. for c in a]), V(*[c * 100. for c in b]), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [self.pawn], unreal.DrawDebugTrace.NONE, True)
         h = hit.to_tuple() if hit else None
         wet = water.struck(self.level, a, b)
@@ -321,7 +345,7 @@ class Held:
                     m = thing.get_material_from_collision_face_index(h[15])
                     m = m[0] if isinstance(m, tuple) else m
                     m = m or thing.get_material(0)
-                    name = m.get_name() if m else ""
+                    name = panes.plain(str(m.get_name())) if m else ""
             except Exception:
                 name = ""                                              # not something with materials: treat it as solid
         return h[3] / 100., (h[7].x, h[7].y, h[7].z), name, thing
@@ -348,7 +372,11 @@ class Held:
                 continue
             if self.landed:
                 self.landed(at)
-            self.mark(at, face, kind)
+            if kind != "pane":
+                self.mark(at, face, kind)
+            elif what != "out":
+                if self.panes.smash(thing, at, face, b.line) and self.broke:
+                    self.broke(at)
             if what != "out":
                 sound, when = "Glance" if what == "glance" else "Hit_" + B.STUFF[kind][3], far / B.SOUND
                 if not any(q[1] == sound and abs(q[0] - when) < .03 for q in self.late):  # nine pellets in one wall are one noise
@@ -374,6 +402,7 @@ class Held:
                 self.play(q[1], q[2], .08)
         self.late = [q for q in self.late if q[0] > 0.]
         self.splashing(dt)
+        self.panes.tick(dt)
         left = []
         for q in self.puffs:
             i, at, face, age = q
@@ -640,4 +669,4 @@ class Held:
                 for k, v in zip(("Left", "Top", "Wide", "High"), cell):
                     self.ink[n].set_scalar_parameter_value(k, float(v))
 
-    exit, extra, hits, targets, bangs, sorting, full, landed = None, None, None, (), [], False, False, None   # extra and hits belong to loop.py: what its cards show, and who to tell when a bullet goes into something
+    exit, extra, hits, targets, bangs, sorting, full, landed, broke = None, None, None, (), [], False, False, None, None   # extra and hits belong to loop.py: what its cards show, and who to tell when a bullet goes into something

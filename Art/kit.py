@@ -2235,6 +2235,10 @@ def lined(p, n):
         if p.m[i] == BOTH[n]:
             q = [p.v[k] for k in p.f[i]]; d = (q[1] - q[0]).cross(q[2] - q[0])
             if d.length > 1e-9: d = d.normalized() * -.004; u, c = p.uv[i], p.c[i]; p._add([a + d for a in q][::-1], p.m[i], c[::-1] if isinstance(c, list) else c, p.sm[i], u[::-1] if u else u)
+def shard(p, pts): p.face([(x / 100, y / 100, 0) for x, y in pts], "Pane", .9, both=True)  # what falls out of a broken window (Content/Python/panes.py), lying flat
+for _n, _q in {"A": ((-9, -6), (10, -3), (-2, 11)), "B": ((-6, -4), (5, -7), (8, 5), (-3, 4)), "C": ((-14, -2), (12, -4), (3, 4))}.items():
+    def _one(p, q=_q): shard(p, q)
+    _one.__name__ = "Shard_" + _n; piece(_one)
 import station_kit; station_kit.add(sys.modules[__name__])  # Lowgate Station and the Circle Line
 import exchange_kit; exchange_kit.add(sys.modules[__name__])  # the Exchange
 import terraces_kit; terraces_kit.add(sys.modules[__name__])  # and the Terraces
