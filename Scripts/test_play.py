@@ -295,4 +295,12 @@ if __name__ == "__main__":
     q = down(); q.trip.health = 100.; import time; worst, t_ = 0., time.perf_counter()
     for _ in q.read(): worst, t_ = max(worst, time.perf_counter() - t_), time.perf_counter()
     ok("arriving never stops the game for long", worst < .4, f"{worst * 1000:.0f} ms at worst"); W.trip.end("dead"); W.trip.result = None; level("Surface"); run(1); W.trip.down = True
+    q = down(); q.hunt.look = lambda *a: None; m = q.hunt.map; real = q.held.meets
+    for stuff, foot in (("MI_Planks", "Step_Wood"), ("MI_Iron", "Step_Metal"), ("MI_Growth", "Step_Flesh"), ("MI_Cobble", "Step_")):
+        q.held.meets = lambda a, b, bodies=True: (.3, (0., 0., 1.), stuff, None) if a[:2] == b[:2] and a[2] > b[2] else real(a, b, bodies)
+        put(12., 0., 0., 0.); q.trip.health = 1e6; g.sounds.clear(); run(2., "W"); heard = [str(x).split("/")[-1] for x in g.sounds if "/Step_" in str(x)]; ok("your feet on " + stuff, heard and all(x[:-1].rstrip("_") == foot.rstrip("_") for x in heard), str(heard))
+        o = q.hunt.all[0]; o.health = 130.; me_ = q.feet(); g.sounds.clear()
+        for j in range(40): o.at, o.pace = m.at[m.nearest((me_[0] + 4. + j * .1, me_[1], me_[2]))], 2.; q.dark.steps(.1); q.hunt.jobs.run(.05)
+        theirs = [str(x).split("/")[-1] for x in g.sounds]; ok("and theirs", any("Pad" in x for x in theirs) and any(foot in x for x in theirs) == (foot != "Step_"), str(theirs))
+    q.held.meets = real; W.trip.end("dead"); W.trip.result = None; level("Surface"); run(1); W.trip.down = True
     q = down(); run(120, "W", until=lambda: broke() or g.opened); ok("two minutes of being hunted", not broke(), errors()); print(n[0], "checks,", n[1], "failed"); shutil.rmtree(HOME, ignore_errors=True); sys.exit(bool(n[1]))

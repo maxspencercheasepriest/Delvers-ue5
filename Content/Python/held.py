@@ -8,6 +8,7 @@ import random
 import unreal
 
 import ballistics as B
+import ground
 import guns as G
 import hud_layout as HL
 import loop_layout
@@ -18,7 +19,7 @@ import water
 S, V, R = unreal.GameplayStatics, unreal.Vector, unreal.Rotator
 MINE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Art", "MySounds")
 SCREEN = 14.           # cm in front of your eye that the display is drawn
-SOUNDS = tuple(sorted({"Dry", "Step_0", "Step_1", "Step_2", "Step_3", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Glass", "Hit_Soft", "Hit_Water", "Wade_0", "Wade_1", "Wade_2", "Wade_3", "Wade_In", "Glance", "Clunk", "Rod", "Glass_0", "Glass_1"} | {g["shot"] for g in G.GUNS.values()}
+SOUNDS = tuple(sorted({"Dry", "Step_0", "Step_1", "Step_2", "Step_3", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Glass", "Hit_Soft", "Hit_Water", "Wade_0", "Wade_1", "Wade_2", "Wade_3", "Wade_In", "Glance", "Clunk", "Rod", "Glass_0", "Glass_1"} | set(ground.SOUNDS) | {g["shot"] for g in G.GUNS.values()}
                       | {c[1] for g in G.GUNS.values() for clip in g["clips"].values() for c in clip["cues"] if c[1] not in ("gives", "one")}))
 MARKS, PUFFS, STUCK, SPLASHES, HAZE = 48, 10, 6, 12, 6                             # bullet holes, puffs of dust, spears left standing in things, puffs of gunsmoke
 HANGS = 1.15                                                           # seconds before gunsmoke is gone
@@ -330,7 +331,7 @@ class Held:
                 return None
         return h and (h[0] + gone,) + tuple(h[1:])
 
-    def meets(self, a, b):
+    def meets(self, a, b, bodies=True):
         hit = unreal.SystemLibrary.line_trace_single(self.world, V(*[c * 100. for c in a]), V(*[c * 100. for c in b]), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [self.pawn], unreal.DrawDebugTrace.NONE, True)
         h = hit.to_tuple() if hit else None
         wet = water.struck(self.level, a, b)
@@ -338,7 +339,7 @@ class Held:
             h = None                                                   # the river comes before whatever is on the bottom of it
         else:
             wet = None
-        met = [m for m in (t.met(a, b) for t in self.targets) if m]    # one of the Hollowed, if it is nearer than the wall behind it
+        met = [m for m in (t.met(a, b) for t in self.targets) if m] if bodies else []    # one of the Hollowed, if it is nearer than the wall behind it
         if met and (not h or not h[0] or min(m[0] for m in met) < h[3] / 100.):
             return min(met, key=lambda m: m[0])
         if wet is not None:
@@ -586,7 +587,24 @@ class Held:
         self.bob += speed * dt
         if speed > 20. and self.stride > (190. if speed > 420. else 150. if speed > 200. else 105.):
             self.stride, self.step = 0., (self.step + random.choice((1, 2, 3))) % 4
-            self.play(("Wade_%d" if self.wading else "Step_%d") % self.step, .12 if crouch else .8 if speed > 420. else .4, .08)
+            self.play(self.footstep("Water" if self.wading else self.standing_on(self.feet()), self.step), .12 if crouch else .8 if speed > 420. else .4, .08)
+
+    def feet(self):
+        """Where your feet are, in metres."""
+        p = self.pawn.get_actor_location()
+        return p.x / 100., p.y / 100., (p.z - self.pawn.capsule_component.get_scaled_capsule_half_height()) / 100.
+
+    def standing_on(self, feet):
+        """What kind of ground is under someone's feet: Stone, Wood, Metal..."""
+        try:
+            return ground.under(lambda a, b: self.meets(a, b, False), feet)
+        except Exception:                                              # better the wrong footstep than none
+            return "Stone"
+
+    def footstep(self, kind, take):
+        """The sound of a foot on that ground, or on stone if there is no such sound yet."""
+        n = ground.step(kind, take)
+        return n if any(self.sounds.get(n) or ()) else ground.step("Stone", take)
 
     def rifle(self, dt, look_x, look_y, moving):
         q = self.hands()

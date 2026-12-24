@@ -126,4 +126,10 @@ class Dark:
         if what.dull:                                                  # through a wall or a floor: a thud, and not certainly which storey
             l.play_at("Thud_%d" % l.r.randrange(2), what.seems, (.9 if big else .55) * (.35 + .65 * what.level), (.75 if big else 1.) * l.r.uniform(.94, 1.06))
         else:
-            l.play_at("Pad_%d" % l.r.randrange(3), at if what.doubt < 1. else what.seems, (1.2 if big else .7) * (.35 + .65 * what.level), (.6 if big else 1.) * l.r.uniform(.94, 1.06))
+            where, loud = at if what.doubt < 1. else what.seems, (1.2 if big else .7) * (.35 + .65 * what.level)
+            l.play_at("Pad_%d" % l.r.randrange(3), where, loud, (.6 if big else 1.) * l.r.uniform(.94, 1.06))
+            on = l.held.standing_on(at)
+            if on != "Stone":                                          # and what it is walking on: boards, iron, something soft
+                n = l.held.footstep(on, l.r.randrange(4))
+                l.sounds.setdefault(n, l.held.sounds[n][0])
+                l.play_at(n, where, loud * .8, (.62 if big else .86) * l.r.uniform(.94, 1.06))
