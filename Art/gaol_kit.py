@@ -240,21 +240,29 @@ def add(k):
             for a in X[2:-1:2]:
                 t = ceiling(q * a, WALL - .4) or 0
                 if t > 5: [p.box((q * a, WALL - w / 2 + .1, (z0 + min(z1, t + 1)) / 2), (1.0, w, min(z1, t + 1) - z0), "MossStone", bev=.04, shade=.8) for z0, z1, w in ((0, 7, .9), (7, 14, .65), (14, 40, .4)) if t > z0]
-        # where the cave has closed on it: flesh drawn down over the stone in tongues, with blocks it has pulled out
+    def grown(u, x, z, top, face):
+        """How far the cave stands out of the stone here, or how far behind its face where it is still wall, so that the edge is a line of its own and not a row of steps. u: along the face."""
+        ax = abs(x); f = z / max(1, top); t = -.02 + .95 * N(V((u * .13, z * .10, face * 4))) + .5 * N(V((u * .37, z * .2, 9 + face))) + .55 * k.smooth01((ax - 12) / 20) + .75 * k.smooth01((f - .55) / .45) + .28 * k.smooth01(1 - z / 4.5) * (ax > 7)
+        keep = [(-3.4, 3.4, -1, 5.7), (-5.4, -3, 1, 3), (3, 5.4, 1, 3)] + [(a - .9, a + .9, WALK + .5, WALK + 3) for a in (-4, -1.4, 1.4, 4)] + [(a - .75, a + .75, b - .4, b + 2.1) for a in (-3.6, 0, 3.6) for b in (11.2, 15.4)] + [(q - .6, q + .6, WALK - .4, WALK + 2.6) for q in (-6, 6)] if ax < 6.6 else [(-41, -34.6, -1, 3), (-10.8, -8, -1, 1.6), (-19, -17, 2.6, 4.4), (17, 19, 2.6, 4.4), (-99, 99, WALK - (.3 if face > 0 else -.8), WALK + (2.6 if face > 0 else 2.9))]
+        for a, b, lo, hi in keep: t = min(t, 1.6 * max(a - x, x - b, lo - z, z - hi))
+        return (max(-.3, t) if t <= 0 else .3 * min(1, t * 4) ** .5 + .75 * k.smooth01(t / 1.0) + .10 * min(1, t * 4) * N(V((u * 1.3, z * .5, 3)))), t
+    @piece
+    def Go_Swallowed(p):
+        """The living half of the front: cave that has come through the stone from the ceiling to the ground, both faces of it. Same origin as the ground."""
         for face in (-1, 1):
-            q = along(face); rows = []
+            q = along(face); cols = []
             for i, (c, o) in enumerate(q):
-                t = ceiling(*(c + o * .3).xy)
-                if t is None: rows.append(None); continue
-                u = i * .5; f = .5 + .5 * N(V((u * .16, face * 3, 1))); g = max(0, N(V((u * .62, face * 5, 8)))); d = min(t * .55, 2.2 + 5.6 * f + 8 * g); row = []
-                for w, h in ((.02, 1), (.34, .93), (.55, .72), (.8, .46), (1.25, .24), (2.1, .1), (3.4, 0)):
-                    e = c + o * (w * (1 + .3 * N(V((u * .5, h * 3, face))))); tt = ceiling(e.x, e.y); tt = t if tt is None else tt; row.append(V((e.x, e.y, tt + .25 - d * h if h else tt + .5)))
-                rows.append(row)
-            for i, (a, b) in enumerate(zip(rows, rows[1:])):
-                if a and b:
-                    for j in range(6): m = (a[j] + b[j + 1]) / 2; p.face([a[j], b[j], b[j + 1], a[j + 1]], "CaveFlesh", .5 + .3 * N(V((i * .3, j * .5, face))), True, [((i + e) * .5 / 9, (j + g) / 6) for e, g in ((0, 0), (1, 0), (1, 1), (0, 1))], out=m - q[i][1] * 4 + V((0, 0, 4)))
-            for i in range(9, len(q) - 9, 7):
-                if rows[i] and rows[i][0].z > 9 and r.random() < .6: c = rows[i][1] + V((r.uniform(-.6, .6), 0, r.uniform(-.7, .3))); p.box(c + q[i][1] * .1, (r.uniform(.6, 1.1), .5, r.uniform(.35, .6)), "MossStone", (r.uniform(-25, 25), r.uniform(-25, 25), r.uniform(-20, 20)), .05, shade=.8)
+                top = ceiling(*(c + o * .3).xy)
+                if top is None: cols.append(None); continue
+                col = []; m = 58
+                for j in range(m + 1):
+                    z = -.1 + (top + .5) * (j / m); d, t = grown(i * .5, c.x, z, top, face); e = c + o * (d + 3.6 * max(0, 1 - (top - z) / max(.4, min(3.4, top - WALK - 2.7))) ** 3 + (1.4 if face > 0 and abs(c.x) > 6.05 and z < WALK else 0)); tt = ceiling(e.x, e.y) if j > m - 8 else None; col.append((V((e.x, e.y, min(z, tt + .4) if tt else z)), t if j < m - 5 else 1.))
+                cols.append(col)
+            for i, (a, b) in enumerate(zip(cols, cols[1:])):
+                for j in range(58) if a and b else ():
+                    f = [a[j], b[j], b[j + 1], a[j + 1]]
+                    if max(t for _, t in f) <= -.6 or (f[2][0] - f[0][0]).length > 4: continue
+                    s = [.5 + .32 * N(V((h[0].x * .35, h[0].y * .35, h[0].z * .35))) + .12 * min(1, max(0, h[1])) for h in f]; p.face([h[0] for h in f], "CaveFlesh", s, True, [((i + e) * .5 / 9, h[0].z / 9) for e, h in zip((0, 1, 1, 0), f)], out=sum((h[0] for h in f), V((0, 0, 0))) / 4 - q[i][1] * 4)
     def growth(name, vox=.07, keep=.42):
         def wrap(fn): fn.__name__ = name; piece(fn); k.MELT[name] = (vox, keep); return fn
         return wrap
@@ -267,12 +275,12 @@ def add(k):
             for s in range(many):
                 i = int((s + r.uniform(.1, .9)) / many * len(q)); c, o = q[i]; t = ceiling(*(c + o * .5).xy)
                 if t is None or t < 7: continue
-                L = min(t - 5.6, r.uniform(4, 9) + (6 if r.random() < .3 else 0)); w = r.uniform(.16, .4); ph = r.uniform(0, 99); lean = r.uniform(-.12, .12); n = 14; pts = []
+                L = min(t - (6.8 if face > 0 else 5.6), r.uniform(4, 9) + (6 if r.random() < .3 else 0)) if abs(c.x) < 9 or face > 0 or r.random() < .45 else t; w = r.uniform(.16, .4); ph = r.uniform(0, 99); lean = r.uniform(-.12, .12); n = 14; pts = []
                 for j in range(n + 1):
-                    f = j / n; k_ = min(len(q) - 1, max(0, round(i + (lean * L * f + 1.3 * N(V((ph, f * 2.6, 0)))) * 2))); a, b = q[k_]; pts.append(a + b * (2.0 * (1 - f) ** 5 + .06) + V((0, 0, t + .4 - (L + .4) * f)))
+                    f = j / n; k_ = min(len(q) - 1, max(0, round(i + (lean * L * f + 1.3 * N(V((ph, f * 2.6, 0)))) * 2))); a, b = q[k_]; zz = t + .4 - (L + .4) * f; pts.append(a + b * (2.0 * (1 - f) ** 5 + .06 + max(0, grown(k_ * .5, a.x, zz, t, face)[0])) + V((0, 0, t + .4 - (L + .4) * f)))
                 p.tube(pts, [w * (1.1 - f / n) + .025 for f in range(n + 1)], "Growth", 8)
                 for _ in range(2):
-                    j = r.randint(4, 10); a = pts[j]; e = r.choice((-1, 1)); m = 7; l = r.uniform(1.2, 3); side = V((-o.y, o.x, 0)) * e; p.tube([a + side * (l * u / m * .8) + V((0, 0, -l * u / m - .2 * sin(u))) for u in range(m + 1)], [w * (1 - j / n) * (1.05 - u / m) + .02 for u in range(m + 1)], "Growth", 7)
+                    j = r.randint(4, 10); a = pts[j]; e = r.choice((-1, 1)); m = 7; l = r.uniform(1.2, 3); side = V((-o.y, o.x, 0)) * e; p.tube([a + side * (l * u / m * .8) + V((0, 0, max(-l * u / m - .2 * sin(u), 6.4 - a.z if face > 0 else -99))) for u in range(m + 1)], [w * (1 - j / n) * (1.05 - u / m) + .02 for u in range(m + 1)], "Growth", 7)
     @growth("Go_Growth_Hall")
     def hall(p):
         """It has come up out of the diggings through the end of the hall, and climbed the galleries towards the light. Origin on the hall floor at the foot of the end wall, looking back along -Y."""

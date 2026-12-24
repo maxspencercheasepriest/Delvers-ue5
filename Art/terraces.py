@@ -3,7 +3,7 @@ house at the top. The gut, an open drain, runs down the middle, and rope bridges
 Laid out in its own axes: a runs uphill from the railway, b along the lanes, z up from the yard. lantern_row.py adds it to the map."""
 import math, random
 import exchange as EX
-from terraces_kit import W, D, H, GUT, FRONTS, EDGES, gut
+from terraces_kit import HUNG, W, D, H, GUT, FRONTS, EDGES, gut
 WARM, FIRE, RED, COLD = (1, .47, .17), (1, .38, .11), (1, .09, .05), (.42, .58, .72)
 P, L = [], []; R = random.Random(21); BED = EX.BED
 
@@ -18,7 +18,7 @@ def tlight(k, v, du, z, c, w, r=.1, kind="Lamp"): x, y, _ = on_line(k, v, du); L
 for k in range(N): tput("St_TunnelDoor" if k == DOOR else "St_Tunnel", k, yaw=180 if k == DOOR else 0)  # (this door is on the side away from the core)
 tput("Rubble", N - 1, 3.0, 1.6, s=1.3, yaw=30); tput("Growth_Root", N - 1, 3.6, 3.0, yaw=0, s=1.1); tlight(N - 1, 2.6, 1.4, 1.7, RED, 70, .5, "Growth")  # (the line goes on from here to the Infirmary: infirmary.py)
 for k, on in ((1, 1), (3, 0), (5, 1), (7, 0), (10, 1)): tput("IchorLamp_Wall" if on else "IchorLamp_WallDead", k, 3.72, 2., BED + 2.3); (tlight(k, 2.95, 2., 2.4, WARM, 240) if on else None)
-tput("St_CarriageDead", 4, -2.15, 1.0); tlight(4, -2.3, 1, 2.4, RED, 26, .3, "Growth"); tput("Growth_Root", 2, 3.6, 0, s=.8); tput("St_Luggage_B", 6, -.2, 1, yaw=70); tput("St_Litter_A", 7, 0, 0); tput("St_Litter_B", 2, .3, 1); tput("Crate", 8, -2.4, 0, yaw=12)
+tput("St_CarriageDead", 4, -1.86, 1.0, yaw=180); tlight(4, -2.3, 1, 2.4, RED, 26, .3, "Growth"); tput("Growth_Root", 2, 3.6, 0, s=.8); tput("St_Luggage_B", 6, -.2, 1, yaw=70); tput("St_Litter_A", 7, 0, 0); tput("St_Litter_B", 2, .3, 1); tput("Crate", 8, -2.4, 0, yaw=12)
 for k in (0, 3, 6, 9, 11): tput("Fx_Mist", k, 0, 0, BED, k * 47 % 180, .75)
 for k in (1, 5, 8): tput("St_Ballast", k, 0, 0, BED + .01)
 
@@ -52,11 +52,9 @@ for k, row in enumerate(ROWS):
             b += w
         ends.append((k, q, b))
         for j in range(3): put("Railing", EDGES[k] + .1, q * (b + 1.1 + 2 * j), H * (k + 1), 0)
-# where the hill runs out they built on stilts, up the walls of the cave: nobody can get to these
-for i, (a, q, z, n) in enumerate(((25, 1, 10, "ShutB"), (24, -1, 11.5, "TallLit"), (33, 1, 16, "Lit"), (35, -1, 14.5, "Shut"), (43, 1, 14.5, "TallLit"), (45, -1, 19, "Lit"), (53, 1, 21, "Shut"), (55, -1, 18.5, "TallLit"), (64, 1, 23, "Lit"), (66, -1, 24, "Shut"), (39, 1, 25, "Lit"), (30, -1, 21, "Lit"))):
-    y = 90 * q; b = q * (35.0 - .10 * max(0, z - 12) ** 1.3 - .012 * (a - 48) ** 2); put("Te_Stilts", a, b, z, y); put("Te_House_" + n, a, b, z, y)
-    if "Lit" in n: light(a, b - q * 1.4, z + 4.6, WARM, 70, .2)
-for i, (b, z, n) in enumerate(((-15, 27, "Lit"), (-6, 31, "TallLit"), (4, 27.5, "Shut"), (13, 30, "Lit"))): a = G_ + 9 + (30 - z) * .6; put("Te_Stilts", a, b, z, 0); put("Te_House_" + n, a, b, z, 0); light(a - 1.4, b, z + 4.6, WARM, 80, .2) if "Lit" in n else None
+# where the hill runs out they built on decks, up the walls of the cave: nobody can get to these
+put("Te_Props", 10)
+for a, b, z, y, n in HUNG: put("Te_Stilts", a, b, z, y); put("Te_House_" + n, a, b, z, y); light(a - 1.4 * math.cos(math.radians(y)), b - 1.4 * math.sin(math.radians(y)), z + 4.6, WARM, 80 if y == 0 else 70, .2) if "Lit" in n else None
 # rope bridges carry the lanes over the gut, but not all of them
 for k in (0, 2, 3): put("Te_Bridge", EDGES[k] + 2, 0, H * (k + 1), 0)
 put("Planks_Fallen", G_ + 5.6, -3.4, H * 5, 30, 1.2)

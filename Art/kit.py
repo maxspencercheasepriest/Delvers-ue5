@@ -1521,7 +1521,12 @@ def Map_Table(p):
     for x in (-1.45, 1.45): p.lathe((x, .55, .91), [(.05, 0), (.05, .04), (.02, .07), (.0, .1)], "OldBrass", 12)
     p.tube([(-1.2, -.82, .95), (.2, -.8, .95)], .04, "Paper", 10); p.beam((.6, -.7, .925), (1.2, -.45, .925), .03, "OldBrass", .008)
 @piece
-def Bench(p): p.box((0, 0, .46), (2.2, .42, .06), "Planks", bev=.015); [p.box((x, 0, .22), (.08, .38, .44), "Planks") for x in (-.95, .95)]; p.box((0, .2, .82), (2.2, .05, .3), "Planks", (8, 0, 0), .015); [p.box((x, .2, .68), (.07, .06, .5), "Planks") for x in (-.95, .95)]
+def Bench(p):
+    """A slatted bench on two iron frames, 2.2 m. You sit looking along -Y."""
+    for y in (-.15, -.01, .13): p.box((0, y, .46), (2.2, .125, .045), "Planks", bev=.012)
+    for z, y in ((.68, .2), (.85, .225)): p.box((0, y, z), (2.2, .035, .13), "Planks", (-8, 0, 0), .012)
+    for x in (-.9, 0, .9):
+        p.beam((x, -.17, .43), (x, -.21, 0), .045, "Iron", .05); p.beam((x, .14, .43), (x, .24, 0), .045, "Iron", .05); p.beam((x, -.2, .425), (x, .18, .425), .04, "Iron", .04); p.beam((x, .17, .42), (x, .255, .93), .04, "Iron", .04); p.beam((x, -.19, .16), (x, .2, .16), .025, "Iron", .025)
 # shop fittings
 @piece
 def Shelf_Goods(p):

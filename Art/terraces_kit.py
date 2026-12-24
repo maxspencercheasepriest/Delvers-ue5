@@ -9,7 +9,14 @@ FRONTS = [22 + 10.4 * k for k in range(5)]              # how far up the hill (m
 EDGES = [f + D for f in FRONTS]                         # and where the lane behind and above it begins
 def gut(a):
     """The height of the bottom of the gut."""
-    return 0. if a < 26 else (a - 26) * .25 if a < 60 else min(15., 8.5 + (a - 60) * .47)
+    q = ((32.4, 0.), (52.4, 6.1), (63., 9.), (74., 15.))        # low enough where the bridges cross it (30.4, 51.2 and 61.6) to walk and jump under them
+    return 0. if a < q[0][0] else 15. if a >= q[-1][0] else next(z + (a - x) * (w - z) / (y - x) for (x, z), (y, w) in zip(q, q[1:]) if a < y)
+
+
+#        houses built where the hill runs out, on decks up the walls of the cave, which nobody can get to: up the hill, across it, how high, which way the back is, which house
+HUNG = [(a, q * (35.0 - .10 * max(0, z - 12) ** 1.3 - .012 * (a - 48) ** 2), z, 90 * q, n) for a, q, z, n in ((25, 1, 10, "ShutB"), (24, -1, 11.5, "TallLit"), (33, 1, 16, "Lit"), (35, -1, 14.5, "Shut"), (43, 1, 14.5, "TallLit"), (45, -1, 19, "Lit"), (53, 1, 21, "Shut"), (55, -1, 18.5, "TallLit"), (64, 1, 23, "Lit"), (66, -1, 24, "Shut"), (39, 1, 25, "Lit"), (30, -1, 21, "Lit"))]
+HUNG += [(EDGES[4] + 9 + (30 - z) * .6, b, z, 0, n) for b, z, n in ((-15, 27, "Lit"), (-6, 31, "TallLit"), (4, 27.5, "Shut"), (13, 30, "Lit"))]
+STILTS = [q[:4] for q in HUNG]
 
 
 def add(k):
@@ -83,9 +90,9 @@ def add(k):
         n = 15; m = (X0 + X1) / 2
         for i in range(n): p.box((m, Y0 + RUN * (i + .5) / n, z + H * (i + 1) / n - .03), (X1 - X0, RUN / n + .03, .05), "Planks", bev=.006, shade=.8); p.box((m, Y0 + RUN * i / n + .01, z + H * (i + .5) / n), (X1 - X0 - .02, .02, H / n), "Planks", shade=.5)
         p.beam((X1, Y0, z + .0), (X1, Y0 + RUN, z + H - .05), .05, "Planks", .22); p.beam((X1, Y0 + .7, z + 1.5), (X1, Y0 + RUN * .66, z + 2.85), .05, "Planks"); p.box((X1, Y0 + .7, z + 1.0), (.07, .07, 1.1), "Planks")
-        for y in (2.2, 3.1, 4.0): p.box((X1 + .04, y, z + H + .45), (.05, .05, .9), "Planks")
-        p.box((X1 + .04, 3.1, z + H + .9), (.07, 1.9, .06), "Planks"); p.box(((X0 + X1) / 2, 2.12, z + H + .9), (1.0, .06, .06), "Planks")
-    HOLE = (X0 - .1, X1 + .03, 2.15, Y0 + RUN)
+        for y in (1.33, 2.2, 3.1, 4.0): p.box((X1 + .04, y, z + H + .45), (.05, .05, .9), "Planks")
+        p.box((X1 + .04, 2.67, z + H + .9), (.07, 2.76, .06), "Planks"); p.box(((X0 + X1) / 2, 1.3, z + H + .9), (1.24, .06, .06), "Planks")
+    HOLE = (X0 - .1, X1 + .03, Y0 + .1, Y0 + RUN)     # open over the whole flight, or the floor catches your head on the way down
     def bits(p, top):
         """What has been nailed on to it over the years."""
         r = p.rnd; x = r.choice((-1, 1)) * (W / 2 - .14); p.tube([(x, -.09, top - .1), (x, -.09, .3), (x, -.22, .12)], .05, "Iron", 8); [p.box((x, -.05, z), (.18, .08, .05), "Iron") for z in (.9, 2.6, top - .6)]
@@ -176,12 +183,29 @@ def add(k):
             if i != 3: x = -6.3 + i * 1.75; [p.box((x + e * .38, 6.6, .22), (.04, 1.95, .34), "Planks", bev=.006, shade=.7) for e in (-1, 1)]; [p.box((x, 6.6 + e * .97, .22), (.8, .04, .34), "Planks", bev=.006, shade=.7) for e in (-1, 1)]; p.box((x, 6.6, .17), (.72, 1.88, .16), "Canvas", bev=.04, shade=r.uniform(.4, .7))
     @piece
     def Te_Stilts(p):
-        """What holds a house up when there is no more hill: a deck 6 m square on crossed timbers, 9 m of them. The deck is at z = 0, and reaches from y = -1 back into the cave wall."""
-        r = p.rnd; p.box((0, 2.9, -.12), (5.6, 7.8, .24), "Planks", bev=.01, shade=.6); q = [(x, y) for x in (-2.4, 0, 2.4) for y in (-.6, 2.4, 5.4)]
-        for x, y in q: p.beam((x, y, -.2), (x + r.uniform(-.3, .3), y + r.uniform(0, .5), -9), .16, "Planks", .18)
-        for z in (-2.4, -5.0, -7.4): [p.box((0, y, z), (5.4, .1, .18), "Planks", (0, r.uniform(-2, 2), 0), .01, shade=.6) for y in (-.6, 2.4)]; [p.beam((x, -.6, z), (x, 5.4, z + r.uniform(-.3, 1.6)), .1, "Planks", .16) for x in (-2.4, 2.4)]
-        for a, b in (((-2.4, -.7, -2.4), (2.4, -.7, -5)), ((2.4, -.7, -5), (-2.4, -.7, -7.4)), ((0, -.7, -.3), (2.4, -.7, -2.4))): p.beam(a, b, .06, "Planks", .16)
+        """The deck a house stands on when there is no more hill: 6 m square, at z = 0, and reaches from y = -1 back into the cave wall. Te_Props holds it up."""
+        r = p.rnd; p.box((0, 2.9, -.12), (5.6, 7.8, .24), "Planks", bev=.01, shade=.6); [p.box((x, 2.9, -.33), (.18, 7.7, .2), "Planks", bev=.01, shade=.55) for x in (-2.4, 0, 2.4)]; [p.box((0, y, -.5), (5.7, .2, .2), "Planks", bev=.01, shade=.5) for y in (-.7, 2.4)]
         [p.box((x, -.95, .5), (.07, .07, 1.0), "Planks", bev=.008) for x in (-2.7, -1.3, 0, 1.3, 2.7)]; p.box((0, -.95, .98), (5.5, .05, .1), "Planks", bev=.008); p.box((0, -.95, .5), (5.5, .04, .1), "Planks", bev=.008)
+    @piece
+    def Te_Props(p):
+        """What holds those decks up: timbers that rake back from under each into the living wall, found by looking for it, with growth closed round their feet. Origin as for Te_Cave."""
+        from mathutils.bvhtree import BVHTree
+        r = p.rnd; me = k.get("Te_Cave"); T = BVHTree.FromPolygons([v.co[:] for v in me.vertices], [tuple(f.vertices) for f in me.polygons])
+        for a, b, z, yaw in STILTS:
+            t = math.radians(yaw); X, Y = V((cos(t), sin(t), 0)), V((-sin(t), cos(t), 0)); at = V((-b, a - 10., z)); feet = {}
+            for y in (-.7, 2.4):
+                for x in (-2.4, 0, 2.4):
+                    top = at + X * x + Y * y + V((0, 0, -.55)); best = None
+                    for deg in range(20, 78, 3):  # as steep as it can be and still find the wall soon
+                        d = Y * cos(math.radians(deg)) - V((0, 0, sin(math.radians(deg)))); h = T.ray_cast(top, d, 17)
+                        if h[0] is not None and (h[3] < 9.5 or best is None): best = h[0], d, h[3]
+                    if best is None: continue
+                    foot, d, L = best; feet[x, y] = top, foot; p.beam(top - d * .1, foot + d * .7, .2, "Planks", .22, bev=.012)
+                    if L > .8: q = foot - d * .1; p.lathe((q.x, q.y, q.z - .3), [(.12, 0), (.34, .12), (.4, .3), (.26, .55), (0, .66)], "CaveFlesh", 9, .6)
+            for y in (-.7, 2.4):  # and planks across from one to the next
+                for e, x0, x1 in ((.35, -2.4, 0), (.35, 0, 2.4), (.7, -2.4, 0), (.7, 0, 2.4)):
+                    if (x0, y) in feet and (x1, y) in feet: u, v = (feet[x, y][0].lerp(feet[x, y][1], e) for x in (x0, x1)); p.beam(u, v, .08, "Planks", .17, bev=.006)
+                if all((x, y) in feet for x in (-2.4, 2.4)): u, v = feet[-2.4, y][0].lerp(feet[-2.4, y][1], .1), feet[2.4, y][0].lerp(feet[2.4, y][1], .66); p.beam(u, v, .06, "Planks", .16, bev=.006)
     # ---------------------------------------------------------------- the hill
     @piece
     def Te_Steps(p):
@@ -191,10 +215,10 @@ def add(k):
         p.tube([(-1.0, .3, 1.0), (-1.0, 5.2, 3.95)], .022, "Iron", 7); [p.tube([(-1.0, y, H * y / 5.2 - .2), (-1.0, y, .82 + H * y / 5.2)], .02, "Iron", 6) for y in (.3, 1.9, 3.6, 5.1)]
     @piece
     def Te_Bridge(p):
-        """A rope bridge over the gut: 8.4 m along X, planks on rope, sagging half a metre. Its ends are at z = 0."""
-        r = p.rnd; L = 4.25; z = lambda x: -.5 * (1 - (x / L) ** 2) + .02; n = 40
+        """A rope bridge over the gut: 8.4 m along X, planks on rope, sagging a little. Its ends are at z = 0."""
+        r = p.rnd; L = 4.25; SAG = .2; z = lambda x: -SAG * (1 - (x / L) ** 2) + .02; n = 40
         for i in range(n):
-            x = -L + (i + .5) * 2 * L / n; s = math.degrees(math.atan(1.0 * x / L / L)); p.box((x, r.uniform(-.03, .03), z(x) - .02), (2 * L / n - .012, r.uniform(1.25, 1.4), .045), "Planks", (0, -s, r.uniform(-1.5, 1.5)), .008, shade=r.uniform(.45, 1))
+            x = -L + (i + .5) * 2 * L / n; s = math.degrees(math.atan(2 * SAG * x / L / L)); p.box((x, r.uniform(-.03, .03), z(x) - .02), (2 * L / n - .012, r.uniform(1.25, 1.4), .045), "Planks", (0, -s, r.uniform(-1.5, 1.5)), .008, shade=r.uniform(.45, 1))
         for y in (-.62, .62):
             p.tube([(-L + i * L / 8, y, z(-L + i * L / 8) - .06) for i in range(17)], .028, "Canvas", 7); p.tube([(-L + i * L / 8, y * 1.12, z(-L + i * L / 8) * .8 + 1.02) for i in range(17)], .024, "Canvas", 7)
             for i in range(1, 16): x = -L + i * L / 8; p.tube([(x, y, z(x) - .05), (x, y * 1.12, z(x) * .8 + 1.02)], .010, "Canvas", 5)

@@ -35,7 +35,11 @@ def add(k):
                     e = min(hi, base + up)
                     if e - z > .01:
                         g = lambda h: s * (.68 + .32 * k.smooth01((h - base) / .7)) * (1 - .25 * k.smooth01((h - base - 3.) / 1.8))
-                        p.face([at(a, v, z), at(b, v, z), at(b, v, e), at(a, v, e)], mat, [g(z), g(z), g(e), g(e)], out=at((a + b) / 2, 0, (z + e) / 2), both=False); z = e
+                        def w(u, h): m = at(u, v, h); return g(h) * (1.02 + .34 * N(V((m.x * .21, m.y * .21, m.z * .27 + 3))) - .42 * max(0, N(V((m.x * .9, m.y * .9, m.z * .10 + 7))) - .08) - .16 * max(0, N(V((m.x * .7, m.y * .7, m.z * .7)))))  # damp and soot in broad patches and long streaks, so that you don't see the pattern repeat
+                        nu, nz = max(1, math.ceil((b - a) / 1.1)), max(1, math.ceil((e - z) / 1.1)); U, Z = [a + (b - a) * i / nu for i in range(nu + 1)], [z + (e - z) * i / nz for i in range(nz + 1)]; mid = at((a + b) / 2, 0, (z + e) / 2)
+                        for u0_, u1_ in zip(U, U[1:]):
+                            for h0, h1 in zip(Z, Z[1:]): p.face([at(u0_, v, h0), at(u1_, v, h0), at(u1_, v, h1), at(u0_, v, h1)], mat, [w(u0_, h0), w(u1_, h0), w(u1_, h1), w(u0_, h1)], out=mid, both=False)
+                        z = e
         for a, b, lo, hi in holes:  # the sides of the holes
             m = at((a + b) / 2, 0, (lo + hi) / 2); q = [(a, lo, a, hi), (b, lo, b, hi), (a, hi, b, hi)] + ([(a, lo, b, lo)] if lo > base + .05 else [])
             for x, y, w, h in q: f = [at(x, -t / 2, y), at(w, -t / 2, h), at(w, t / 2, h), at(x, t / 2, y)]; mid = sum(f, V((0, 0, 0))) / 4; p.face(f, "Stone", .7, out=mid + (mid - m), both=False)

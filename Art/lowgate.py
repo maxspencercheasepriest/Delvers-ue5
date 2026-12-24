@@ -24,10 +24,10 @@ for y in (25, 29, 33): P.append(("Sewer_Pipe", 29, y, BED, 90, 1))
 L.append((29, 28, BED + 1.9, WARM, 24, .1, "Lamp"))
 for k in range(-2, PIECES + 1): tput("St_TunnelDoor" if k == 0 else "St_Tunnel", k)
 tput("St_TunnelEnd", -2, 0, -3.3, yaw=90); tput("Rubble", -2, 1.4, -1.6, s=1.7, yaw=30); tput("Rubble", -2, -1.6, -2.0, s=1.5); tput("Growth_Root", -2, 0, -3.1, yaw=90); tlight(-2, 0, 0, 1.6, RED, 40, .5, "Growth")
-for k, on in ((0, 1), (2, 1), (4, 0), (6, 0), (8, 1), (10, 1), (15, 1), (17, 1), (19, 0), (21, 1), (23, 0)): tlamp(k, on)
+for k, on in ((0, 1), (2, 1), (4, 0), (6, 0), (8, 1), (14, 1), (17, 1), (19, 0), (21, 1), (23, 0)): tlamp(k, on)
 # the last train out never got there: an engine, two carriages still on the line and one across it
 RAIL = BED + .23
-tput("Locomotive", 13, 1.5, 3.2, BED + .07, yaw=3); tput("St_CarriageDead", 12, 2.15, .4); tput("St_CarriageDead", 10, 2.15, 4.0); tput("St_Carriage", 9, -.75, -.6, yaw=-13)
+tput("Locomotive", 13, 1.5, 3.2, BED + .07, yaw=3); tput("St_CarriageDead", 12, 1.86, .4, yaw=.6); tput("St_CarriageDead", 10, 1.86, 4.0, yaw=-.6); tput("St_Carriage", 9, -.75, -.6, yaw=-13)
 tput("St_Step", 9, -1.37, -5.16, yaw=-13); tlight(9, -.7, -.6, 2.9, WARM, 60, .1, "Inside"); tlight(12, 2.3, 0, 2.4, RED, 26, .3, "Growth"); tlight(13, 2.3, 7.8, 2.0, FIRE, 30, .2, "Fire")
 for n, k, v, du, a, s in (("Suitcase_Open", 7, 0, 2.0, 80, 1), ("Suitcase_Open", 6, -.1, -2.6, 260, 1), ("Crate", 5, -3.0, 0, 14, 1), ("Barrel", 5, -3.0, 1.2, 0, 1), ("Crate", 17, 2.9, 0, 5, 1.1), ("Crate", 17, 2.9, 1.3, 40, .8), ("Tools_Dropped", 16, 0, 1, 70, 1), ("Minecart", 19, -.1, 0, 4, 1), ("Rubble", 20, 2.0, 0, 20, 1.3), ("Planks_Fallen", 21, -1.6, 0, 50, 1), ("Pram", 14, -2.6, 2, 160, 1)): tput(n, k, v, du, BED + {"Minecart": -.08, "Suitcase_Open": .02, "Crate": .09, "Barrel": .09, "Pram": .09}.get(n, 0), a, s)
 tput("Growth_Root", 20, 3.6, 0, s=.85); tlight(20, 2.6, 0, 1.5, RED, 40, .5, "Growth"); tput("Growth_Root", 7, -3.6, 0, yaw=180, s=.8)
@@ -67,10 +67,10 @@ RAILS = [(*world(u, v + 8), BED) for u, v in RAILS]; STOP = (*world(62, 10.3 + 8
 # --- trains
 put("Buffer_Stop", 1.7, 5.7, BED + .1, 90)
 put("Wagon_Crates", 14, 5.7, RAIL); put("Wagon_Ichor", 20.2, 5.7, RAIL); put("Wagon_Crates", 26.6, 5.7, RAIL)
-put("St_CarriageDead", 33, -5.7, BED); put("St_CarriageDead", 45.4, -5.7, BED)
+put("St_CarriageDead", 33, -5.7, BED, 180); put("St_CarriageDead", 45.4, -5.7, BED, 180)
 light(20.2, 3.9, BED + 2.6, WARM, 50, .3, "Growth"); light(45.4, -5.7, BED + 2.2, RED, 30, .3, "Growth")
 # --- ways up from the tracks
-put("Dock_Steps", 6, -10.5, BED, 180); put("Dock_Steps", 6, -5.5, BED, 0); put("Dock_Steps", 66, -10.5, BED, 180); put("Dock_Steps", 66, -5.5, BED, 0); put("Dock_Steps", 7, 5.5, BED, 180); put("Dock_Steps", 66, 5.5, BED, 180)
+for u, v, yaw in ((6, -12, 180), (6, -4, 0), (66, -12, 180), (66, -4, 0), (7, 4, 180), (66, 4, 180)): put("St_Flight", u, v, BED, yaw)
 # --- the footbridge, 4 m above the platforms
 F = 50
 for v0 in (-20, -4, 12):
@@ -87,7 +87,7 @@ for u, v, a in ((F + 2, -2.92, 0), (F + 4, -2.92, 0), (F + 4.92, -2, -90), (F + 
 put("St_SignalBox", F + 10.65, 0, PLAT); put("Column_Iron", F + 4.4, -2.4, PLAT, 0, 1.045); light(F + 10.4, -.3, PLAT + 5.8, WARM, 130, .1, "Inside"); light(F + 15.8, -1.4, PLAT + 3.4, WARM, 110, .1); put("Ichor_Ceiling", F + 10.4, -.3, PLAT + 6.72)
 # --- the island
 put("St_Growth", 28, 0); put("St_Sacs", 28, 0); put("St_Clock", 9, -14, PLAT); put("St_GreatClock", 40, 0, 2.4); light(38.2, 0, 3.4, WARM, 60, .2); light(41.8, 0, 3.4, WARM, 60, .2); put("St_Kiosk", 14, -1.0, PLAT, 0)
-for u, v, a in ((20.5, -1.6, 180), (20.5, -1.0, 0), (36.6, 1.6, 0), (43.6, -1.4, 180)): put("Bench", u, v, PLAT, a)
+for u, v, a in ((20.5, -1.6, 0), (20.5, -1.0, 180), (36.6, 1.6, 0), (43.6, -1.4, 180)): put("Bench", u, v, PLAT, a)
 put("St_Trolley", 8.4, 1.4, PLAT, 24); put("St_Semaphore", 69.6, -3.0, PLAT, 90); put("St_Semaphore", 69.6, 3.0, PLAT, 90)
 for z, w in ((1.6, 200), (5.2, 240), (9.2, 260)): light(28 + (1.9 if z < 5 else -2), 2.1, PLAT + z, (1, .30, .12), w, .5, "Growth")
 light(26, -2.6, PLAT + 1.2, RED, 90, .5, "Growth")

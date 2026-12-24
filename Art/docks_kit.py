@@ -249,9 +249,40 @@ def add(k):
     def Do_Light(p):
         """The harbour light: a brick tower 5 m square with a stair up inside it, and a lookout under the lamp at 9 m. The door is in the front, at y = 0."""
         r = p.rnd; o, i = 2.6, 2.2; c = 2.6; Z = TALL; n = 6; rise = Z / n; R = 1.05
-        door = [(-.55 - 1.0, .55 - 1.0, 0, 2.3), (.2, .9, 5.2, 6.5)]; wall(p, "x", .2, -o, o, 0, Z - .1, door, B, B, .4, 0); wall(p, "x", 2 * c - .2, -o, o, 0, Z - .1, [(-.4, .4, 3.6, 4.9)], B, B, .4, 0); window(p, "x", .2, door[1], "pane", .4, (2, 2)); window(p, "x", 2 * c - .2, (-.4, .4, 3.6, 4.9), "dark", .4, (2, 2))
-        for x in (-o + .2, o - .2): wall(p, "y", x, .4, 2 * c - .4, 0, Z - .1, [], B, B, .4, 0)
-        flat(p, -i, i, .4, 2 * c - .4, .04, "Stone", .6); g = i - R
+        door = [(-.55 - 1.0, .55 - 1.0, 0, 2.3), (.2, .9, 5.2, 6.5)]; back = [(-.4, .4, 3.6, 4.9)]; M = 5.0; OUT_, IN_ = (("GreatStone", 1.3), ("Brick", 99)), (("TileGreen", 1.2), ("Brick", 99))
+        wall(p, "x", .2, -o, o, 0, Z - .1, door, OUT_, IN_, .4, 0); wall(p, "x", 2 * c - .2, -o, o, 0, Z - .1, back, IN_, OUT_, .4, 0); window(p, "x", .2, door[1], "pane", .4, (2, 2)); window(p, "x", 2 * c - .2, back[0], "dark", .4, (2, 2))
+        for x in (-o + .2, o - .2): wall(p, "y", x, .4, 2 * c - .4, 0, Z - .1, [], *((OUT_, IN_) if x < 0 else (IN_, OUT_)), .4, 0)
+        # outside, side by side: the front, the right, the back and the left, each as if it were the front
+        def side(n):
+            holes = [door, [], [(-b, -a, lo, hi) for a, b, lo, hi in back], []][n]; free = lambda a, b, lo, hi: not any(a < h[1] + .1 and b > h[0] - .1 and lo < h[3] + .12 and hi > h[2] - .12 for h in holes)
+            z = 0.  # corner stones, long and short
+            while z < M - .3: h = .42 if z > 1.2 else .32; w = .62 if round(z / .4) % 2 else .4; [p.box((q * (o - w / 2 + .03), -.02, z + h / 2), (w, .12, h - .025), "MossStone", bev=.02, wob=.006, shade=r.uniform(.6, 1.1)) for q in (-1, 1)]; z += h
+            for a, b in ([(-o - .08, -1.83), (-.17, o + .08)] if n == 0 else [(-o - .08, o + .08)]): p.box(((a + b) / 2, -.05, 1.33), (b - a, .2, .14), "Stone", bev=.03, shade=.9)  # stops either side of the door
+            p.box((0, -.05, M), (2 * o + .2, .26, .2), "Stone", bev=.03, shade=.9); p.box((0, -.03, M - .2), (2 * o + .1, .18, .12), "Brick", bev=.01, shade=.6)
+            z = M + .1  # above, painted boards, the paint coming off them, some gone
+            while z < Z - .3:
+                x = -o - .02
+                while x < o - .05:
+                    L = min(r.uniform(.9, 2.3), o + .02 - x); hit = [h for h in holes if x < h[1] + .1 and x + L > h[0] - .1 and z < h[3] + .1 and z + .2 > h[2] - .1]
+                    if hit and x >= hit[0][0] - .12: x = hit[0][1] + .1; continue
+                    if hit: L = hit[0][0] - .1 - x
+                    worn = N(V((x * .5 + n * 7, z * .55, 2))); m = "Enamel" if worn < .12 else "Planks"
+                    if r.random() > (.03 if worn < .3 else .3) and L > .08: p.box((x + L / 2, -.035, z + .1), (L - .008, .035, .215), m, (-6, r.uniform(-.4, .4) if r.random() < .85 else r.uniform(-4, 4), 0), .004, shade=r.uniform(.42, .85) if m == "Enamel" else r.uniform(.5, .9))
+                    x += L
+                z += .2
+            for h in holes:
+                m, w = (h[0] + h[1]) / 2, h[1] - h[0]
+                if h[2] < .1:  # the doorway: jambs, a lintel and a step
+                    [p.box((m + q * (w / 2 + .14), -.05, 1.15), (.28, .22, 2.3), "Stone", bev=.03, shade=1.) for q in (-1, 1)]; p.box((m, -.07, 2.48), (w + .8, .28, .34), "Stone", bev=.04, shade=1.); p.box((m, -.28, .06), (w + .5, .5, .12), "Stone", bev=.03); p.box((m, -.24, 2.75), (w + 1.0, .56, .06), "Plate", (14, 0, 0), .006, shade=.9)
+                else: [p.box((m + q * (w / 2 + .06), -.05, (h[2] + h[3]) / 2), (.12, .12, h[3] - h[2] + .1), "Planks", bev=.008, shade=.6) for q in (-1, 1)]; p.box((m, -.08, h[2] - .08), (w + .4, .26, .1), "Stone", bev=.02); p.box((m, -.06, h[3] + .1), (w + .36, .16, .16), "Planks", bev=.01, shade=.6)
+            for x, z0, z1 in [((-1.9, 2.0, 1.7, -.7)[n], .3, Z - .2)]: p.tube([(x, -.17, z1), (x, -.17, z0), (x, -.36, z0 - .16)], .05, "Iron", 9); [p.box((x, -.12, zz), (.2, .14, .06), "Iron", bev=.01) for zz in (1.6, 3.6, 5.3, 7.4)]
+            for _ in range(2):  # iron plates that tie the walls together, and one patch
+                x, z = r.uniform(-1.4, 1.6), r.uniform(2.9, 4.4)
+                if free(x - .3, x + .3, z - .3, z + .3): p.beam((x - .24, -.05, z - .24), (x + .24, -.05, z + .24), .09, "Iron", .04); p.beam((x - .24, -.05, z + .24), (x + .24, -.05, z - .24), .09, "Iron", .04)
+            x, z = r.uniform(-1.2, 1.2), r.uniform(6.2, 7.8)
+            if free(x - .6, x + .6, z - .5, z + .5): p.box((x, -.075, z), (1.0, .02, .8), "Corrugated", (0, r.uniform(-5, 5), 0), .003, shade=.8)
+        for way, at in enumerate(((0, 0, 0), (o, c, 0), (0, 2 * c, 0), (-o, c, 0))): k.turned(p, lambda: side(way), 90 * way, at)
+        flat(p, -i, i, .4, 2 * c - .4, .04, "Stone", .6); p.box((-1, .19, .01), (1.1, .46, .08), "Stone", bev=.01, shade=.7); g = i - R
         # six short flights round the walls, a corner landing between each: starts at the front right corner and goes back
         corner = [(g, g), (-g, g), (-g, -g), (g, -g)]; place = [(i - R / 2, i - R / 2), (-i + R / 2, i - R / 2), (-i + R / 2, -i + R / 2), (i - R / 2, -i + R / 2)]
         for f in range(n):
@@ -262,11 +293,11 @@ def add(k):
             if f < n - 1: x, y = place[way]; p.box((x, c + y, z + rise - .04), (R, R, .08), "Planks", bev=.006, shade=.7)
             a, b = [((g, -g), (g, g)), ((g, g), (-g, g)), ((-g, g), (-g, -g)), ((-g, -g), (g, -g))][way]; p.tube([(a[0], c + a[1], z + .95), (b[0], c + b[1], z + rise + .95)], .03, "Iron", 7); [p.tube([(q[0], c + q[1], z + (rise if e else 0)), (q[0], c + q[1], z + (rise if e else 0) + .95)], .025, "Iron", 6) for e, q in ((0, a), (1, b))]
         # the lookout: the last flight (along the back) comes up through its floor
-        hole = [(-g, i, c + i - R, c + i), (g, i, c - .2, c + i)]; flat(p, -o - .7, o + .7, -.7, 2 * c + .7, Z, "Planks", .65, holes=hole); flat(p, -o - .7, o + .7, -.7, 2 * c + .7, Z - .14, "Planks", .4, False, holes=hole)
-        e = o + .62; q = [(-e, c - e, Z), (e, c - e, Z), (e, c + e, Z), (-e, c + e, Z), (-e, c - e, Z)]; rail(p, q, 1.05); rail(p, [(-g + .1, c + g, Z), (g, c + g, Z), (g, c - .2, Z), (i, c - .2, Z), (i, c + i, Z), (-g, c + i, Z)])
+        hole = [(-g, i, c + i - R, c + i), (g, i, c - .8, c + i)]; flat(p, -o - .7, o + .7, -.7, 2 * c + .7, Z, "Planks", .65, holes=hole); flat(p, -o - .7, o + .7, -.7, 2 * c + .7, Z - .14, "Planks", .4, False, holes=hole)
+        e = o + .62; q = [(-e, c - e, Z), (e, c - e, Z), (e, c + e, Z), (-e, c + e, Z), (-e, c - e, Z)]; rail(p, q, 1.05); rail(p, [(-g + .1, c + g, Z), (g, c + g, Z), (g, c - .8, Z), (i, c - .8, Z), (i, c + i, Z), (-g, c + i, Z)])
         [p.beam((x, y, Z), (x, y, Z + 2.9), .16, "Iron") for x in (-o, o) for y in (0, 2 * c)]; p.box((0, c, Z + 2.95), (2 * o + .8, 2 * o + .8, .14), "Planks", bev=.02, shade=.5); p.lathe((0, c, Z + 3.0), [(1.3, 0), (1.3, .2), (1.1, .25)], "Iron", 16); p.lathe((0, c, Z + 4.7), [(1.4, 0), (.7, .7), (.12, 1.1), (.08, 1.8), (0, 1.82)], "Plate", 16, .6)
         for a in range(8): t = 2 * pi * a / 8; p.tube([(1.12 * cos(t), c + 1.12 * sin(t), Z + 3.2), (1.12 * cos(t), c + 1.12 * sin(t), Z + 4.72)], .035, "Iron", 6); u = 2 * pi * (a + 1) / 8; p.face([(1.1 * cos(t), c + 1.1 * sin(t), Z + 3.25), (1.1 * cos(u), c + 1.1 * sin(u), Z + 3.25), (1.1 * cos(u), c + 1.1 * sin(u), Z + 4.7), (1.1 * cos(t), c + 1.1 * sin(t), Z + 4.7)], "Pane", .7, both=True) if a not in (2, 5) else None
-        p.lathe((0, c, Z + 3.2), [(.3, 0), (.24, .3), (.34, .5), (.4, .85), (.3, 1.15), (0, 1.2)], "Lamp", 14); [p.box((x, y, z), (a, b, .24), "Stone", bev=.03) for z in (.3, 4.6) for x, y, a, b in ((0, -.02, 5.3, .16), (0, 2 * c + .02, 5.3, .16), (-o - .02, c, .16, 5.3), (o + .02, c, .16, 5.3)) if z > 1 or y != -.02]
+        p.lathe((0, c, Z + 3.2), [(.3, 0), (.24, .3), (.34, .5), (.4, .85), (.3, 1.15), (0, 1.2)], "Lamp", 14)
     @piece
     def Do_Crane(p):
         """A steam crane on legs, straddling the quay's edge, its jib out over the water along -Y. 13 m high, and you walk underneath."""

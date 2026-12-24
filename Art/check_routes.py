@@ -1,4 +1,4 @@
-"""Walks the real geometry with a man-sized shape (35 cm steps up, 1.8 m tall, 60 cm wide) and reports where he can get to.
+"""Walks the real geometry with a man-sized shape (35 cm steps up, 1.8 m tall, 60 cm wide; stricter with --wide) and reports where he can get to.
   python3 Art/check_routes.py [plan.npz]"""
 import sys, collections
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
@@ -18,6 +18,9 @@ def floor_at(x, y, z):
 WIDE = "--wide" in sys.argv; LONG = [V((math.cos(i * math.pi / 4), math.sin(i * math.pi / 4), 0)) for i in range(8)]  # --wide: room for the 68 cm wide body you have in Unreal, so nothing you have to squeeze past
 def fits(x, y, z):
     if WIDE and any(T.ray_cast(V((x, y, z + h)), d, .34)[0] for h in (.6, 1.1, 1.6) for d in LONG): return False
+    if WIDE:  # and for its head: on a stair the body rides on the step above, and it is as wide at the top as at the bottom
+        up = [T.ray_cast(V((x, y, z + .37)) + d * .25, DOWN, .7)[0] for d in LONG[::2]]; top = max([z] + [q.z for q in up if q]) + 1.88
+        if any(T.ray_cast(V((x, y, z + .6)) + d, UP, top - z - .6)[0] for d in [V((0, 0, 0))] + [q * .25 for q in LONG[::2]]): return False
     if T.ray_cast(V((x, y, z + .4)), UP, 1.4)[0]: return False
     return not any(T.ray_cast(V((x, y, z + h)), d, .28)[0] for h in (.5, 1.0, 1.6) for d in DIRS)
 def walk(start):

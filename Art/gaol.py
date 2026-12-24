@@ -18,7 +18,7 @@ def tlight(k, v, du, z, c, w, r=.1, kind="Lamp"): x, y, _ = on_line(k, v, du); L
 for k in range(N): tput("St_TunnelDoor" if k == DOOR else "St_Tunnel", k, yaw=180 if k == DOOR else 0)
 tput("Rubble", N - 1, 3.0, 1.6, s=1.3, yaw=30); tput("Growth_Root", N - 1, -3.6, 3.0, yaw=180, s=1.1); tlight(N - 1, -2.6, 1.4, 1.7, RED, 70, .5, "Growth")  # (the line goes on from here to the Theatre: theatre.py)
 for k, on in ((1, 0), (2, 1), (4, 1), (6, 0)): tput("IchorLamp_Wall" if on else "IchorLamp_WallDead", k, 3.72, 2., BED + 2.3); (tlight(k, 2.95, 2., 2.4, WARM, 220) if on else None)
-tput("St_CarriageDead", 1, -2.15, 1.0); tput("Go_Shackles", 4, -3.68, -1.4, yaw=180); tput("In_Body", 4, -2.2, 0, yaw=80); tput("Go_Litter_B", 4, 0, 0); tput("St_Litter_A", 3, .6, 2); tput("Crate", 3, 2.3, 0, yaw=12)
+tput("St_CarriageDead", 1, -1.86, 1.0, yaw=180); tput("Go_Shackles", 4, -3.68, -1.4, yaw=180); tput("In_Body", 4, -2.2, 0, yaw=80); tput("Go_Litter_B", 4, 0, 0); tput("St_Litter_A", 3, .6, 2); tput("Crate", 3, 2.3, 0, yaw=12)
 for k in (0, 3, 6): tput("Fx_Mist", k, 0, 0, BED, k * 47 % 180, .75)
 tput("St_Ballast", 2, 0, 0, BED + .01)
 
@@ -37,12 +37,12 @@ def lamp(x, y, z, yaw=0, on=1, w=200, kind="Lamp"):
     put("IchorLamp_Wall" if on else "IchorLamp_WallDead", x, y, z, yaw); t = math.radians(yaw)
     if on: light(x + .8 * math.sin(t), y - .8 * math.cos(t), z + .1, WARM, w, .09, kind)
 def hang(x, y, z, w): put("Ichor_Ceiling" if w else "Ichor_CeilingDead", x, y, z); (light(x, y, z - .92, WARM, w, .08, "Inside") if w else None)
-for n in ("Go_Ground", "Go_Cave", "Go_Gate", "Go_Front", "Go_Growth_Front", "Go_Block", "Go_Porch", "Go_Diggings", "Fx_GaolHaze"): put(n)
+for n in ("Go_Ground", "Go_Cave", "Go_Gate", "Go_Front", "Go_Swallowed", "Go_Growth_Front", "Go_Block", "Go_Porch", "Go_Diggings", "Fx_GaolHaze"): put(n)
 put("Go_Way", 0, 4.8 - GAP); light(0, 7.4 - GAP, 1.9, WARM, 60, .1)
 
 # ---------------------------------------------------------------- before the gate, and the gatehouse
 for x, on in ((-2.6, 1), (2.6, 1)): lamp(x, WALL - 3, 2.9, 0, on, 220)
-lamp(-18, WALL, 3.2, 0, 1, 180); lamp(18, WALL, 3.2, 0, 0); put("In_Ambulance", 7.4, 6.6, 0, 70); put("Bench", -5.4, 11.2, 0, 0); put("St_Luggage_B", -3.8, 9.6, 0, 20); put("Suitcase_Open", -4.6, 9.0, 0, 60); put("Barrel", 9.6, 13.6); put("Crate", 10.8, 13.8, 0, 8); put("Rubble", -31, 10, 0, 20, 1.6); put("Rubble", 32, 11, 0, 70, 1.6); put("Growth_Root_C", -27, 13.4, 0, 0, 1.3); light(-26.6, 11.6, 1.7, RED, 70, .5, "Growth")
+lamp(-18, WALL, 3.2, 0, 1, 180); lamp(18, WALL, 3.2, 0, 0); put("In_Ambulance", 7.4, 6.6, 0, 70); put("Bench", -9.4, 14.4, 0, 0); put("St_Luggage_B", -3.8, 9.6, 0, 20); put("Suitcase_Open", -4.6, 9.0, 0, 60); put("Barrel", 9.6, 13.6); put("Crate", 10.8, 13.8, 0, 8); put("Rubble", -31, 10, 0, 20, 1.6); put("Rubble", 32, 11, 0, 70, 1.6); put("Growth_Root_C", -27, 13.4, 0, 0, 1.3); light(-26.6, 11.6, 1.7, RED, 70, .5, "Growth")
 light(-3, WALL - 1, 12.4, WARM, 260, .2, "Inside"); light(3, WALL + 1, 16.6, WARM, 220, .2, "Inside")  # somebody is still up there
 for x, y, z in ((-9, 11.4, 20), (9, 11.0, 20), (0, 8.4, 21), (-24, 11.6, 15), (24, 11.6, 14)): light(x, y, z, RED, 210, .9, "Growth")
 G = WALL + 1; put("In_Desk", -3.2, G + 2.6, .04, 0); put("Go_Keys", -5.35, G - .4, 1.7, 90); put("Go_Press", -3.6, 13.2, .04, 180, .8); put("Chair_Fallen", -4.4, G + .8, .04, 40); light(-3.6, G + .4, 2.8, WARM, 90, .1, "Inside"); light(4.4, G + .4, 2.9, WARM, 60, .1, "Inside")

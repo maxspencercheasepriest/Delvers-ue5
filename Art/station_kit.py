@@ -35,13 +35,16 @@ def add(k):
                 if door and i == 1 and (a + c) / 2 < 0 and min(b, d) < 2.9: continue
                 x0, x1 = xs[i], xs[i + 1]; p.face([(x0, a, b), (x1, a, b), (x1, c, d), (x0, c, d)], m, [g(b), g(b), g(d), g(d)], True, [(x0 / T, run / T), (x1 / T, run / T), (x1 / T, (run + w) / T), (x0 / T, (run + w) / T)], out=o)
             run += w
-        for i in range(23): a = pi * (i + .5) / 23; p.box((-half + .3, cos(a) * (BORE - .06), SPRING + sin(a) * (BORE - .06)), (.5, .54, .24), "Stone", (math.degrees(a) - 90, 0, 0), .02, wob=.006, shade=.7)
-        for q in (-1, 1): [p.box((-half + .3, q * (BORE - .06), .24 + i * .47), (.5, .24, .46), "Stone", bev=.02, wob=.006, shade=.7) for i in range(3)]
+        for i in range(23): a = pi * (i + .5) / 23; p.box((-half + .3, cos(a) * (BORE + .05), SPRING + sin(a) * (BORE + .05)), (.5, .54, .2), "Stone", (math.degrees(a) - 90, 0, 0), .02, wob=.006, shade=.7)
+        for q in (-1, 1): [p.box((-half + .3, q * (BORE + .04), .24 + i * .47), (.5, .2, .46), "Stone", bev=.02, wob=.006, shade=.7) for i in range(3)]
         for z, r in ((1.75, .035), (1.88, .035), (2.02, .05)): p.tube([(-half, BORE - .07, z), (0, BORE - .1, z - .05), (half, BORE - .07, z)], r, "Iron", 7, cap=False)
         [p.box((x, BORE - .06, 1.88), (.06, .18, .5), "Iron") for x in (-half + .2, 0)]
 
     def doorway(p):
-        def f(): p.wall(3.9, 3.1, (0, 2.54, 0, 1.3, True), "MossStone", 1.26); p.arch(0, 1.27, 1.3, .3, .06, .4, 13)
+        A = [q for q in k.vault_ring(BORE, SPRING, 24) if q[0] < 0]; low = [(a, b) for (a, b), (c, d) in zip(A, A[1:]) if min(b, d) < 2.9]; low = sorted({*low, min((q for q in A if q[1] > max(z for _, z in low)), key=lambda q: q[1])}, key=lambda q: q[1]); (yt, zt), back = low[-1], -BORE + .12  # where the curve of the tunnel was cut away for it
+        for q in (-1.72, 1.72): p.face([(q, y, z) for y, z in low] + [(q, back, zt), (q, back, low[0][1])], "MossStone", .6, both=True)
+        p.face([(-1.74, yt, zt), (1.74, yt, zt), (1.74, back, zt), (-1.74, back, zt)], "MossStone", .55, both=True); p.box((0, yt - .04, zt - .1), (3.6, .22, .24), "Stone", bev=.02, shade=.7)
+        def f(): p.wall(3.9, zt + .1, (0, 2.54, 0, 1.3, True), "MossStone", 1.26); p.arch(0, 1.27, 1.3, .3, .06, .4, 13)
         moved(p, f, (0, -BORE + .1, 0), 180); p.box((0, -BORE - .55, -.1), (2.6, 1.3, .2), "MossStone", bev=.01, shade=.6)
 
     @piece
@@ -89,16 +92,19 @@ def add(k):
                 n = max(1, round(w / 1.05)); s = w / n
                 for j in range(n + 1): x = a + s * j; p.box((min(max(x, a + .05), b - .05), q * (W - .04), F + 1.32), (.1, .09, .86), "CarriageWood", bev=.01)
                 for j in range(n):
+                    if not lit and q > 0:  # the side against the wall of the tunnel: blinds down
+                        x = a + s * j; h = r.choice((0, 0, .06, .2)); p.box((x + s / 2, q * (W - .04), F + 1.32 + h / 2), (s - .1, .012, .84 - h), "Canvas", bev=.002, shade=r.uniform(.3, .5)); p.box((x + s / 2, q * (W - .055), F + .92 + h), (s - .12, .03, .03), "Planks", bev=.004); continue
                     if lit or r.random() < .4: x = a + s * j; y = q * (W - .04); p.face([(x + .05, y, F + .92), (x + s - .05, y, F + .92), (x + s - .05, y, F + 1.72), (x + .05, y, F + 1.72)], "Pane", .8, both=False); p.face([(x + .05, y - .004, F + 1.72), (x + s - .05, y - .004, F + 1.72), (x + s - .05, y - .004, F + .92), (x + .05, y - .004, F + .92)], "Pane", .8, both=False)
-            p.box((0, q * (W - .04), H - .14), (2 * L, .1, .36), "CarriageWood", bev=.01); p.text("CIRCLE LINE", (0, -W - .012, H - .15), .22) if q < 0 else moved(p, lambda: p.text("CIRCLE LINE", (0, -W - .012, H - .15), .22), turn=180)
+            p.box((0, q * (W - .04), H + .005), (2 * L, .1, .07), "CarriageWood", bev=.01); [p.box(((a + b) / 2, q * (W - .04), H - .175), (b - a, .1, .29), "CarriageWood", bev=.01) for a, b in zip(gaps[::2], gaps[1::2])]  # over the doors there is 1.9 m to walk under
+            p.text("CIRCLE LINE", (0, -W - .012, H - .15), .22) if q < 0 else moved(p, lambda: p.text("CIRCLE LINE", (0, -W - .012, H - .15), .22), turn=180)
             for x in doors:
-                p.box((x, q * (W + .11), F - .05), (1.3, .34, .08), "Planks", bev=.015); [p.box((x + s * (D + .02), q * (W - .02), F + .95), (.06, .13, 1.9), "Planks", bev=.01) for s in (-1, 1)]; p.box((x + D + .5, q * (W - .13), F + .93), (.95, .035, 1.82), "CarriageWood", bev=.008)
+                p.box((x, q * (W + .11), F - .05), (1.3, .34, .08), "Planks", bev=.015); [p.box((x + s * (D + .02), q * (W - .02), F + .95), (.06, .13, 1.9), "Planks", bev=.01) for s in (-1, 1)]; p.box((x + (0 if q > 0 and not lit else D + .5), q * (W - (.05 if q > 0 and not lit else .13)), F + .93), (1.14 if q > 0 and not lit else .95, .035, 1.86), "CarriageWood", bev=.008)
                 p.tube([(x - D - .06, q * (W + .05), F + .5), (x - D - .06, q * (W + .09), F + .6), (x - D - .06, q * (W + .09), F + 1.2), (x - D - .06, q * (W + .05), F + 1.3)], .015, "OldBrass", 7)
             p.box((0, q * (W - .33), F + .43), (6.9, .46, .1), "Cloth", bev=.04); p.box((0, q * (W - .14), F + .75), (6.9, .1, .5), "Cloth", bev=.04); p.box((0, q * (W - .3), F + .2), (6.9, .34, .4), "Planks", bev=.01, shade=.6)
             [p.box((x, q * (W - .33), F + .62), (.06, .46, .4), "Planks", bev=.015) for x in (-3.48, -1.16, 1.16, 3.48)]
         for e in (-1, 1):  # the ends, with a doorway through
             for q in (-1, 1): p.box((e * (L - .04), q * .93, F + .97), (.08, .84, 1.94), "CarriageWood", bev=.01); p.tube([(e * L, q * .7, .95), (e * (L + .22), q * .7, .95), (e * (L + .27), q * .7, .95)], [.06, .06, .17], "Iron", 12)
-            p.box((e * (L - .04), 0, H - .06), (.08, 1.1, .22), "CarriageWood", bev=.01); p.box((e * (L + .1), 0, F - .05), (.34, .9, .07), "Plate", bev=.01)
+            p.box((e * (L - .04), 0, H + .005), (.08, 1.1, .09), "CarriageWood", bev=.01); p.box((e * (L + .1), 0, F - .05), (.34, .9, .07), "Plate", bev=.01)
         m = 10; z = lambda a: H + .03 + .46 * sin(a); y = lambda a: (W + .1) * cos(a)
         for i in range(m):
             a, b = pi * i / m, pi * (i + 1) / m; p.face([(-L - .12, y(b), z(b)), (L + .12, y(b), z(b)), (L + .12, y(a), z(a)), (-L - .12, y(a), z(a))], "Plate", .55, out=(0, 0, 1), both=True); p.face([(-L, y(a) * .90, z(a) - .04), (L, y(a) * .90, z(a) - .04), (L, y(b) * .90, z(b) - .04), (-L, y(b) * .90, z(b) - .04)], "Planks", .8, out=(0, 0, 99))
@@ -116,6 +122,11 @@ def add(k):
         p.tube([(3.86, 0, 3.0), (4.16, 0, 3.0)], .27, "Iron", 22); p.tube([(4.16, 0, 3.0), (4.2, 0, 3.0)], [.30, .30], "OldBrass", 22); p.tube([(4.19, 0, 3.0), (4.215, 0, 3.0)], .24, "Lamp", 22)
         p.tube([(3.6, 0, 2.33), (3.66, 0, 2.33)], .64, "Dark", 28); p.tube([(3.66, 0, 2.33), (3.70, 0, 2.33)], .09, "Iron", 14); [p.box((3.67, .02, 2.33 + z), (.03, 1.16, .07), "Iron", bev=.008) for z in (-.24, .24)]; p.beam((3.71, 0, 2.33), (3.71, -.16, 2.12), .03, "Bright")
         for q in (-1, 1): p.face([(3.95, 0, .22), (3.95, 0, .95), (3.7, q * 1.15, .95), (3.7, q * 1.15, .22)], "Iron", .9, out=(0, 0, .6), both=True); p.tube([(3.72, q * .85, 1.35), (3.86, q * .85, 1.35)], .1, "Lamp", 12)
+    @piece
+    def St_Flight(p):
+        """Steps up on to a platform from the track, 1 m high. They run along its edge, because there is a rail not a metre out. The platform is at y = 0 and behind it; you come up along +X."""
+        for i in range(5): p.box((-1.0 + .3 * (i + .5) if i < 4 else .65, -.4, .1 * (i + 1)), (.3 if i < 4 else .9, .78, .2 * (i + 1)), "Brick", bev=.006, shade=.7); p.box((-1.0 + .3 * (i + .5) - .015 if i < 4 else .64, -.4, .2 * (i + 1) - .03), (.33 if i < 4 else .92, .8, .06), "Stone", bev=.012)
+        # no handrail: with only 80 cm between the platform and the rail, it is in the way of your shoulders
     @piece
     def St_Step(p):
         """Wooden steps up to a carriage from the ballast: 1 m up along +Y. Origin at the top edge."""
