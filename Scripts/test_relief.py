@@ -1,0 +1,64 @@
+"""Draws the brick, stone and rock materials against a stand-in for Unreal: every box joined, and the flat look left standing if the depth can't be made.
+It can't say that Unreal accepts them.  python3 Scripts/test_relief.py"""
+import os, sys, types
+from unittest.mock import MagicMock
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, ROOT + "/Content/Python")
+bad = [0]
+def ok(name, good): bad[0] += not good; print(("ok    " if good else "FAIL  ") + name)
+class Box:
+    """One box, or material, or surface."""
+    def __init__(s, kind): s.kind, s.p, s.into = kind, {}, {}
+    def set_editor_property(s, k, v): s.p[k] = v
+    def get_editor_property(s, k): return s.p.get(k)
+    def get_name(s): return s.kind
+class Mel:
+    refuse = no_pins = False; made = {}
+    def create_material_expression(m, cls, x=0, y=0): b = Box(cls); b.home = m; m.into.setdefault("boxes", []).append(b); return b
+    def delete_all_material_expressions(m): m.into.clear(); m.p.clear()
+    def get_material_expression_input_names(e): return ["UVs", "Tex"] + (["DDX(UVs)", "DDY(UVs)"] if e.p.get("mip_value_mode") == "TMVM_DERIVATIVE" and not Mel.no_pins else [])
+    def connect_material_expressions(a, out, b, into):
+        assert a.home is b.home, "joined across two materials"
+        if "Custom" in b.kind: assert into in [q.p["input_name"] for q in b.p["inputs"]], into
+        b.into[into] = a; return True
+    def connect_material_property(a, out, what): a.home.into[what] = a; return True
+    def recompile_material(m): return ["no"] if Mel.refuse and any("Custom" in b.kind and "HSampler" in b.p["code"] for b in m.into.get("boxes", [])) else []
+    def set_material_instance_parent(i, p): i.p["parent"] = p
+    def set_material_instance_scalar_parameter_value(i, k, v): i.p[k] = v
+    set_material_instance_vector_parameter_value = set_material_instance_texture_parameter_value = set_material_instance_scalar_parameter_value
+    def get_material_instance_scalar_parameter_value(i, k): return i.p.get(k, 0.)
+    def update_material_instance(i): pass
+for k, f in list(vars(Mel).items()):
+    if callable(f) and not k.startswith("__"): setattr(Mel, k, staticmethod(f))
+class Eal:
+    does_asset_exist = staticmethod(lambda p: p in Mel.made); load_asset = staticmethod(lambda p: Mel.made.get(p) or p); save_loaded_asset = staticmethod(lambda a: True)
+class Names(type):
+    def __getattr__(s, k): return k
+class U(types.ModuleType):
+    def __getattr__(s, k):
+        if k.startswith("__"): raise AttributeError(k)
+        if k.startswith("MaterialExpression"): return k
+        if k in ("MaterialSamplerType", "TextureMipValueMode", "MaterialProperty", "CustomMaterialOutputType", "MaterialVectorCoordTransformSource", "MaterialVectorCoordTransform", "MaterialPositionTransformSource", "SamplerSourceMode", "BlendMode"): return Names(k, (), {})
+        return MagicMock()
+u = U("unreal"); u.MaterialEditingLibrary, u.EditorAssetLibrary = Mel, Eal; u.CustomInput = lambda: Box("CustomInput")
+def create(name, folder, *q): b = Mel.made[folder + "/" + name] = Box(name); return b
+tools = types.SimpleNamespace(create_asset=create); u.AssetToolsHelpers = types.SimpleNamespace(get_asset_tools=lambda: tools); u.Paths = types.SimpleNamespace(project_dir=lambda: ROOT, convert_relative_path_to_full=lambda p: p); u.log_error = u.log_warning = u.log = lambda *a: None
+sys.modules["unreal"] = u
+import build_lantern_row as B, relief
+def go():
+    del B.WRONG[:]; B.instances(*B.masters()); B.cave_materials(); g = lambda n: Mel.made[f"{B.KIT}/Materials/{n}"]; return g
+def deep(m): return [b for b in m.into["boxes"] if "Custom" in b.kind and "HSampler" in b.p["code"]]
+g = go(); d = g("M_KitDeep")
+ok("nothing went wrong", not B.WRONG); print("   ", *B.WRONG)
+ok("every surface in relief.py hangs from the deep one, with its own numbers", all(g("MI_" + n).p["parent"] is d and g("MI_" + n).p["Deep"] == q[1] and g("MI_" + n).p["H"].endswith(f"T_{n}_H") for n, q in relief.DEEP.items()))
+ok("nothing else does", all(g("MI_" + n).p["parent"] is g("M_Kit") for n in B.TEXTURED if n not in relief.DEEP))
+c = deep(d); ok("one look-up, with all it needs", len(c) == 1 and set(c[0].into) == {"U", "V", "H", "Far", "Wide", "Deep"})
+ok("its pictures are read where it says, as sharp as before", all(b.into[""] is c[0] and "DDX(UVs)" in b.into and "DDY(UVs)" in b.into for b in d.into["boxes"] if "TextureSample" in b.kind))
+ok("the plain one is untouched", not deep(g("M_Kit")) and not any("mip_value_mode" in b.p for b in g("M_Kit").into["boxes"]))
+r = g("MI_MineRock"); ok("the mine's rock has it", len(deep(r)) == 1 and set(deep(r)[0].into) == {"P", "V", "N", "G", "H", "Far", "Wide", "Deep"})
+ok("there is a height picture for each", all(os.path.exists(f"{ROOT}/Art/Textures/T_{n}_H.png") for n in relief.DEEP))
+for what in ("refuse", "no_pins"):
+    setattr(Mel, what, True); g = go(); setattr(Mel, what, False)
+    ok("flat again, and it says so, if Unreal won't have it: " + what, all(g("MI_" + n).p["parent"] is g("M_Kit") for n in relief.DEEP) and not deep(g("MI_MineRock")) and any("depth in brick" in w for w in B.WRONG))
+g = go(); ok("deep again next time", g("MI_Brick").p["parent"] is g("M_KitDeep") and not B.WRONG)
+ok("the numbers are written into the sums", not any(k in relief.code(q) for q in (relief.MARCH, relief.MARCH_ROCK) for k in ("STRENGTH", "REACH", "NEAR", "MOST", "LEAST", "DOTS")))
+sys.exit(bad[0] > 0)

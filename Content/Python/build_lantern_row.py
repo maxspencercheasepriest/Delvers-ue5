@@ -24,6 +24,7 @@ import loot
 import menu_layout as ML
 import panes
 import quests
+import relief
 import train
 
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
@@ -106,7 +107,7 @@ def textures():
         if f.endswith("_N.png"):
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
             tex.set_editor_property("srgb", False)
-        elif f.endswith("_R.png"):
+        elif f.endswith(("_R.png", "_H.png")):
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
             tex.set_editor_property("srgb", False)
         EAL.save_loaded_asset(tex)
@@ -165,6 +166,65 @@ def new_material(name):
     return m
 
 
+def sound(m):
+    """Stops here if the graphics card's side of a material doesn't compile, so that a plainer one can be used."""
+    wrong = MEL.recompile_material(m)
+    if wrong:
+        raise RuntimeError(f"{m.get_name()} did not compile: " + "; ".join(str(w) for w in list(wrong)[:4]))
+
+
+def own_code(m, code, kind, into, x=-1700, y=1400):
+    """A few lines of the graphics card's own language. into: what goes in, by name."""
+    names = []
+    for n in into:
+        q = unreal.CustomInput()
+        q.set_editor_property("input_name", n)
+        names.append(q)
+    e = MEL.create_material_expression(m, unreal.MaterialExpressionCustom, x, y)
+    for k, v in dict(inputs=names, output_type=getattr(unreal.CustomMaterialOutputType, "CMOT_FLOAT%d" % kind), code=code).items():
+        e.set_editor_property(k, v)
+    for n, q in into.items():
+        if not MEL.connect_material_expressions(q, "", e, n):
+            raise RuntimeError("could not join " + n)
+    return e
+
+
+def whole_mips(m, pictures, still):
+    """Tells pictures that are read from a moved place how sharp to be from the place before it moved (still). Otherwise a line of wrong dots runs along every edge."""
+    ways = []
+    for cls in (unreal.MaterialExpressionDDX, unreal.MaterialExpressionDDY):
+        e = MEL.create_material_expression(m, cls, -1300, -300)
+        if not MEL.connect_material_expressions(still, "", e, ""):
+            raise RuntimeError("could not join the slope of the picture")
+        ways.append(e)
+    for t in pictures:
+        t.set_editor_property("mip_value_mode", unreal.TextureMipValueMode.TMVM_DERIVATIVE)
+        pins = [str(q) for q in MEL.get_material_expression_input_names(t)]
+        for e, k in zip(ways, ("DDX", "DDY")):
+            pin = [q for q in pins if k in q.upper()]
+            if not pin or not MEL.connect_material_expressions(e, "", t, pin[0]):
+                raise RuntimeError(f"no {k} pin among {pins}")
+
+
+def sunk(m, where, param):
+    """Where on the picture you really see, once the joints are sunk in: see relief.py."""
+    E = unreal
+    see = MEL.create_material_expression(m, E.MaterialExpressionTransform, -2000, 1400)
+    see.set_editor_property("transform_source_type", E.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD)
+    see.set_editor_property("transform_type", E.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
+    MEL.connect_material_expressions(MEL.create_material_expression(m, E.MaterialExpressionCameraVectorWS, -2200, 1400), "", see, "")
+    return own_code(m, relief.code(relief.MARCH), 2, dict(U=where, V=see, H=heights(m, "Brick"), Far=MEL.create_material_expression(m, E.MaterialExpressionPixelDepth, -2000, 1550),
+                                                          Wide=param(m, E.MaterialExpressionScalarParameter, "Wide", 200., 1700), Deep=param(m, E.MaterialExpressionScalarParameter, "Deep", 0., 1800)))
+
+
+def heights(m, name):
+    """A surface's height picture, for own_code to look things up in."""
+    e = MEL.create_material_expression(m, unreal.MaterialExpressionTextureObjectParameter, -2000, 1900)
+    for k, v in dict(parameter_name="H", texture=EAL.load_asset(f"{KIT}/Textures/T_{name}_H"), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS).items():
+        e.set_editor_property(k, v)
+    return e
+
+
 def masters():
     """One material for everything textured (texture x vertex colour), one for the flat colours."""
     P, E = unreal.MaterialProperty, unreal
@@ -178,47 +238,60 @@ def masters():
         MEL.connect_material_expressions(a, "", e, "A")
         MEL.connect_material_expressions(b, "", e, "B")
         return e
-    m = new_material("M_Kit")
-    S = unreal.MaterialSamplerType
-    tex = {}
-    for i, (k, samp) in enumerate((("B", S.SAMPLERTYPE_COLOR), ("N", S.SAMPLERTYPE_NORMAL), ("R", S.SAMPLERTYPE_MASKS))):
-        e = MEL.create_material_expression(m, E.MaterialExpressionTextureSampleParameter2D, -900, i * 260)
-        e.set_editor_property("parameter_name", k)
-        e.set_editor_property("texture", EAL.load_asset(f"{KIT}/Textures/T_Brick_{k}"))
-        e.set_editor_property("sampler_type", samp)
-        tex[k] = e
-    # Big stone runs on from one piece to the next: the picture is shifted by where each piece stands, along its own length. Across = 1 / tile size, 0 = off.
-    def two(cls, a, b, y, x=-1500):
-        e = MEL.create_material_expression(m, cls, x, y)
-        for q, n in ((a, "A"), (b, "B")):
-            MEL.connect_material_expressions(q, "", e, n)
-        return e
-    def vector(x, y, z, at):
-        e = MEL.create_material_expression(m, E.MaterialExpressionConstant3Vector, -2300, at)
-        e.set_editor_property("constant", unreal.LinearColor(x, y, z, 0))
-        return e
-    def along(x, y, z, at):
-        e = MEL.create_material_expression(m, E.MaterialExpressionTransform, -2100, at)
-        e.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
-        e.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
-        MEL.connect_material_expressions(vector(x, y, z, at), "", e, "")
-        return e
-    stands = MEL.create_material_expression(m, E.MaterialExpressionTransformPosition, -2100, 600)
-    stands.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
-    stands.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
-    MEL.connect_material_expressions(vector(0, 0, 0, 600), "", stands, "")
-    D, A = E.MaterialExpressionDotProduct, E.MaterialExpressionAppendVector
-    shift = two(A, two(D, stands, along(1, -.37, 0, 200), 200, -1800), two(D, stands, vector(0, 0, -1, 400), 400, -1800), 300)
-    where = two(E.MaterialExpressionAdd, MEL.create_material_expression(m, E.MaterialExpressionTextureCoordinate, -1500, 0), two(E.MaterialExpressionMultiply, shift, param(m, E.MaterialExpressionScalarParameter, "Across", 0., 1100), 300, -1350), 100, -1150)
-    for e in tex.values():
-        MEL.connect_material_expressions(where, "", e, "")
-    base = mul(m, mul(m, tex["B"], MEL.create_material_expression(m, E.MaterialExpressionVertexColor, -600, -150), 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
-    MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
-    MEL.connect_material_property(tex["N"], "RGB", P.MP_NORMAL)
-    MEL.connect_material_property(tex["R"], "R", P.MP_ROUGHNESS)
-    MEL.connect_material_property(param(m, E.MaterialExpressionScalarParameter, "Metallic", 0., 800), "", P.MP_METALLIC)
-    MEL.connect_material_property(mul(m, base, param(m, E.MaterialExpressionScalarParameter, "Glow", 0., 900), 900), "", P.MP_EMISSIVE_COLOR)
-    MEL.recompile_material(m)
+    def textured(name, deep=False):
+        m = new_material(name)
+        S = unreal.MaterialSamplerType
+        tex = {}
+        for i, (k, samp) in enumerate((("B", S.SAMPLERTYPE_COLOR), ("N", S.SAMPLERTYPE_NORMAL), ("R", S.SAMPLERTYPE_MASKS))):
+            e = MEL.create_material_expression(m, E.MaterialExpressionTextureSampleParameter2D, -900, i * 260)
+            e.set_editor_property("parameter_name", k)
+            e.set_editor_property("texture", EAL.load_asset(f"{KIT}/Textures/T_Brick_{k}"))
+            e.set_editor_property("sampler_type", samp)
+            tex[k] = e
+        # Big stone runs on from one piece to the next: the picture is shifted by where each piece stands, along its own length. Across = 1 / tile size, 0 = off.
+        def two(cls, a, b, y, x=-1500):
+            e = MEL.create_material_expression(m, cls, x, y)
+            for q, n in ((a, "A"), (b, "B")):
+                MEL.connect_material_expressions(q, "", e, n)
+            return e
+        def vector(x, y, z, at):
+            e = MEL.create_material_expression(m, E.MaterialExpressionConstant3Vector, -2300, at)
+            e.set_editor_property("constant", unreal.LinearColor(x, y, z, 0))
+            return e
+        def along(x, y, z, at):
+            e = MEL.create_material_expression(m, E.MaterialExpressionTransform, -2100, at)
+            e.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
+            e.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+            MEL.connect_material_expressions(vector(x, y, z, at), "", e, "")
+            return e
+        stands = MEL.create_material_expression(m, E.MaterialExpressionTransformPosition, -2100, 600)
+        stands.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
+        stands.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+        MEL.connect_material_expressions(vector(0, 0, 0, 600), "", stands, "")
+        D, A = E.MaterialExpressionDotProduct, E.MaterialExpressionAppendVector
+        shift = two(A, two(D, stands, along(1, -.37, 0, 200), 200, -1800), two(D, stands, vector(0, 0, -1, 400), 400, -1800), 300)
+        face, slid = MEL.create_material_expression(m, E.MaterialExpressionTextureCoordinate, -1500, 0), two(E.MaterialExpressionMultiply, shift, param(m, E.MaterialExpressionScalarParameter, "Across", 0., 1100), 300, -1350)
+        where = two(E.MaterialExpressionAdd, face, slid, 100, -1150)
+        if deep:                                                       # only what is left over past whole pictures: plain small numbers, which is all own_code can take
+            left = MEL.create_material_expression(m, E.MaterialExpressionFrac, -1400, 500)
+            MEL.connect_material_expressions(slid, "", left, "")
+            where = sunk(m, two(E.MaterialExpressionAdd, face, left, 500, -1250), param)
+        for e in tex.values():
+            MEL.connect_material_expressions(where, "", e, "")
+        if deep:
+            whole_mips(m, tex.values(), face)
+        base = mul(m, mul(m, tex["B"], MEL.create_material_expression(m, E.MaterialExpressionVertexColor, -600, -150), 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
+        MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
+        MEL.connect_material_property(tex["N"], "RGB", P.MP_NORMAL)
+        MEL.connect_material_property(tex["R"], "R", P.MP_ROUGHNESS)
+        MEL.connect_material_property(param(m, E.MaterialExpressionScalarParameter, "Metallic", 0., 800), "", P.MP_METALLIC)
+        MEL.connect_material_property(mul(m, base, param(m, E.MaterialExpressionScalarParameter, "Glow", 0., 900), 900), "", P.MP_EMISSIVE_COLOR)
+        if deep:
+            sound(m)
+        MEL.recompile_material(m)
+        return m
+    m = textured("M_Kit")
+    d = attempt("The depth in brick and stone", textured, "M_KitDeep", True)  # without it they are flat, as they used to be
     f = new_material("M_KitFlat")
     c = param(f, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), 0)
     MEL.connect_material_property(c, "", P.MP_BASE_COLOR)
@@ -246,7 +319,9 @@ def masters():
     EAL.save_loaded_asset(g)
     EAL.save_loaded_asset(m)
     EAL.save_loaded_asset(f)
-    return m, f, g
+    if d:
+        EAL.save_loaded_asset(d)
+    return m, f, g, d
 
 
 def join(a, out, b, into):
@@ -543,32 +618,48 @@ def cave_materials():
             unreal.log_warning("Kit: no clear water: " + traceback.format_exc())
             moving_water(name, False, *q)
 
-    def mine_rock():
+    def mine_rock(deep=True):
         """The mine's rock, laid on by where it is, so there are no joins. It turns to flesh where the model says so, first in the hollows."""
         m = new_material("MI_MineRock")
         m.set_editor_property("tangent_space_normal", False)
         at, n = add(m, E.MaterialExpressionWorldPosition), add(m, E.MaterialExpressionVertexNormalWS)
+        v, still = add(m, E.MaterialExpressionVertexColor), at
+        if deep:                                                       # its hollows are sunk in: see relief.py
+            wide, far_in, _ = relief.DEEP["CaveRock"]
+            near = two(m, MUL, one(m, FRAC, two(m, MUL, at, .01 / wide)), wide * 100.)   # small numbers, or the graphics card loses count far from the middle of the map
+            at = two(m, ADD, at, own_code(m, relief.code(relief.MARCH_ROCK), 3, dict(P=near, V=add(m, E.MaterialExpressionCameraVectorWS), N=n, G=part(m, v, "g"), H=heights(m, "CaveRock"),
+                                                                                     Far=add(m, E.MaterialExpressionPixelDepth), Wide=num(m, wide * 100.), Deep=num(m, far_in))))
         def three(name, k, kind, size):
             """The same picture from the three sides."""
             got = []
             for a, b in ("gb", "rb", "rg"):
-                e = picture(m, f"T_{name}_{k}", kind, two(m, MUL, two(m, JOIN, part(m, at, a), part(m, at, b)), 1. / size))
+                on = lambda p: two(m, MUL, two(m, JOIN, part(m, p, a), part(m, p, b)), 1. / size)
+                e = picture(m, f"T_{name}_{k}", kind, on(at))
+                if deep:
+                    whole_mips(m, [e], on(still))
                 e.set_editor_property("sampler_source", unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
                 got.append(e)
             return got
         rock, flesh = three("CaveRock", "B", S.SAMPLERTYPE_COLOR, 350.), three("CaveFlesh", "B", S.SAMPLERTYPE_COLOR, 400.)
         rn, fn, rough = three("CaveRock", "N", S.SAMPLERTYPE_NORMAL, 350.), three("CaveFlesh", "N", S.SAMPLERTYPE_NORMAL, 400.), three("CaveRock", "R", S.SAMPLERTYPE_MASKS, 350.)
         name = lambda k, q: dict(zip((k + "x", k + "y", k + "z"), q))
-        v = add(m, E.MaterialExpressionVertexColor)
         c = custom(m, ROCK_COLOUR, 4, N=n, S=part(m, v, "r"), G=part(m, v, "g"), **name("R", rock), **name("F", flesh))
         some = one(m, E.MaterialExpressionComponentMask, c, r=False, g=False, b=False, a=True)
         MEL.connect_material_property(one(m, E.MaterialExpressionComponentMask, c, r=True, g=True, b=True, a=False), "", P.MP_BASE_COLOR)
         MEL.connect_material_property(custom(m, ROCK_NORMAL, 3, N=n, H=some, **name("R", rn), **name("F", fn)), "", P.MP_NORMAL)
         MEL.connect_material_property(custom(m, "float3 w = pow(abs(N), 4.); w /= dot(w, 1.); return lerp(dot(w, float3(Rx.r, Ry.r, Rz.r)), .36, H);", 1, N=n, H=some, **name("R", rough)), "", P.MP_ROUGHNESS)
+        if deep:
+            sound(m)
         finish(m)
+    def rock_or_plain():
+        try:
+            mine_rock()
+        except Exception:
+            unreal.log_warning("Kit: no depth in the mine's rock: " + traceback.format_exc())
+            mine_rock(False)
     for n, q in WATERS.items():
         attempt("Water: " + n, water_or_plain, n, *q)
-    attempt("The mine's rock", mine_rock)
+    attempt("The mine's rock", rock_or_plain)
     attempt("The glow inside the sacs", yolk)
     attempt("The skin of the sacs", skin)
     for n, q in CL.THROB.items():
@@ -1113,7 +1204,7 @@ def bag(spawn):
             c.set_editor_property(k, v)
 
 
-def instances(m, f, g):
+def instances(m, f, g, d=None):
     def make(name, parent, scalars, tint=None):
         path = f"{KIT}/Materials/{name}"
         if EAL.does_asset_exist(path):
@@ -1133,6 +1224,15 @@ def instances(m, f, g):
         i = make("MI_" + n, m, {"Metallic": metal, "Glow": glow, "Across": ACROSS.get(n, 0.)})
         for k in "BNR":
             MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Textures/T_{BORROWS.get(n, n)}_{k}"))
+        if n in relief.DEEP:
+            wide, deep, _ = relief.DEEP[n]
+            if i.get_editor_property("parent") != (d or m):
+                MEL.set_material_instance_parent(i, d or m)
+            if d:  # these two always come from relief.py
+                MEL.set_material_instance_texture_parameter_value(i, "H", EAL.load_asset(f"{KIT}/Textures/T_{n}_H"))
+                MEL.set_material_instance_scalar_parameter_value(i, "Wide", wide * 100.)
+                MEL.set_material_instance_scalar_parameter_value(i, "Deep", deep)
+            MEL.update_material_instance(i)
         EAL.save_loaded_asset(i)
     for n, (tint, rough, metal, glow) in FLAT.items():
         EAL.save_loaded_asset(make("MI_" + n, f, {"Roughness": rough, "Metallic": metal, "Glow": glow}, tint))
