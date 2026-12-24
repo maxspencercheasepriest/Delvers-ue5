@@ -16,7 +16,7 @@ def on_line(k, v=0., du=0.): x, y, h = TRACK[k]; t = math.radians(h); return x +
 def tput(n, k, v=0., du=0., z=BED, yaw=0., s=1): x, y, h = on_line(k, v, du); P.append((n, x, y, z, h + yaw, s))
 def tlight(k, v, du, z, c, w, r=.1, kind="Lamp"): x, y, _ = on_line(k, v, du); L.append((x, y, BED + z, c, w, r, kind))
 for k in range(N): tput("St_TunnelDoor" if k == DOOR else "St_Tunnel", k, yaw=180 if k == DOOR else 0)
-tput("St_TunnelEnd", N - 1, 0, 3.4, yaw=-90); tput("Rubble", N - 1, 1.4, 1.6, s=1.8, yaw=30); tput("Rubble", N - 1, -1.6, 2.2, s=1.5); tput("Growth_Root", N - 1, 0, 3.0, yaw=-90, s=1.2); tlight(N - 1, 0, -.4, 1.7, RED, 70, .5, "Growth")
+tput("Rubble", N - 1, 3.0, 1.6, s=1.3, yaw=30); tput("Growth_Root", N - 1, -3.6, 3.0, yaw=180, s=1.1); tlight(N - 1, -2.6, 1.4, 1.7, RED, 70, .5, "Growth")  # (the line goes on from here to the Theatre: theatre.py)
 for k, on in ((1, 0), (2, 1), (4, 1), (6, 0)): tput("IchorLamp_Wall" if on else "IchorLamp_WallDead", k, 3.72, 2., BED + 2.3); (tlight(k, 2.95, 2., 2.4, WARM, 220) if on else None)
 tput("St_CarriageDead", 1, -2.15, 1.0); tput("Go_Shackles", 4, -3.68, -1.4, yaw=180); tput("In_Body", 4, -2.2, 0, yaw=80); tput("Go_Litter_B", 4, 0, 0); tput("St_Litter_A", 3, .6, 2); tput("Crate", 3, 2.3, 0, yaw=12)
 for k in (0, 3, 6): tput("Fx_Mist", k, 0, 0, BED, k * 47 % 180, .75)

@@ -2242,6 +2242,7 @@ import infirmary_kit; infirmary_kit.add(sys.modules[__name__])  # and the Infirm
 import gardens_kit; gardens_kit.add(sys.modules[__name__])  # and the Gardens
 import docks_kit; docks_kit.add(sys.modules[__name__])  # and the Docks
 import gaol_kit; gaol_kit.add(sys.modules[__name__])  # and the Gaol
+import theatre_kit; theatre_kit.add(sys.modules[__name__])  # and the Theatre
 import litter_kit; litter_kit.add(sys.modules[__name__])  # what lies about underfoot, everywhere
 def _skins(n):
     def one(p): p.rnd = random.Random(n); K[n](p)
