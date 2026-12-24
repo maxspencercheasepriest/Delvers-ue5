@@ -29,7 +29,7 @@ RING = {"Terraces": ("The Terraces", 4, .30, tuple(l[0] for l in LOOT if l[4] & 
         "Gardens": ("The Gardens", 4, .55, ICHOR + ("Coil of good rope", "Lantern glass", "Jar of honey", "Bottle of brandy", "Silver spoon", "Child's toy", "Tin of tea", "Wedding ring", "Dead delver's tag"), ("crows", "keys")),
         "Docks": ("The Docks", 4, .40, ("Tin of beef", "Bottle of brandy", "Tin of tea", "Sack of flour", "Bag of salt", "Bottle of laudanum", "Coil of good rope", "Lantern glass", "Box of cartridges", "Pocket watch", "Gold sovereign", "Bundle of letters",
                   "Surveyor's map", "Dead delver's tag", "Sealed strongbox"), ("safes", "crows", "keys")),
-        "Gaol": ("The Gaol", 5, .22, ("Tin of beef", "Clean bandage", "Bottle of brandy", "Pocket watch", "Wedding ring", "Gold sovereign", "Mourning brooch", "Family photograph", "Bundle of letters", "Coil of good rope", "Box of cartridges", "Dead delver's tag", "Red-veined ichor", "Cutting of the growth"), ("safes", "keys"))}
+        "Gaol": ("The Gaol", 5, .32, ("Tin of beef", "Clean bandage", "Bottle of brandy", "Pocket watch", "Wedding ring", "Gold sovereign", "Mourning brooch", "Family photograph", "Bundle of letters", "Coil of good rope", "Box of cartridges", "Dead delver's tag", "Red-veined ichor", "Cutting of the growth"), ("safes", "keys"))}
 PART = {name: 1 << (12 + i) for i, name in enumerate(RING)}            # the ones before the ring are above
 CHANCE = {PART[n]: q[2] for n, q in RING.items()}
 LOOT = [l[:4] + (l[4] | sum(PART[n] for n, q in RING.items() if l[0] in q[3]),) for l in LOOT]
