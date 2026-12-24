@@ -435,7 +435,7 @@ class Held:
             return
         far = B.size(B.add(at, b.start, -1.))
         self.puff_at(at, face)
-        self.late.append([far / B.SOUND, "Hit_Soft", 1. / (1. + far / 25.)])
+        self.late.append([far / B.SOUND, getattr(body, "sound", "Hit_Soft"), 1. / (1. + far / 25.)])
         if self.readout and getattr(b, "first", True):
             self.say("Hit it at %.0f m" % far)
         if self.hits:

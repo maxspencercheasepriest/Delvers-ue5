@@ -118,6 +118,13 @@ class Loop:
         except Exception as why:
             unreal.log_error("The knife and the dynamite can't be used: %s" % why)
         held.full, held.landed, held.broke = False, None, None
+        self.gallery = None
+        if not self.under:
+            try:
+                import gallery
+                self.gallery = gallery.Gallery(self, {int(str(a.get_editor_property("tags")[1])[6:]): a for a in S.get_all_actors_with_tag(world, "Targets")}, S.get_all_actors_with_tag(world, "RangeLamp"))
+            except Exception as why:
+                unreal.log_error("The targets in the shooting gallery don't work: %s" % why)
         self.dark = dark.Dark(self)
         found = {}
         for a in S.get_all_actors_with_tag(world, "Loose"):
@@ -142,6 +149,9 @@ class Loop:
                 self.say("People here have work for you. Follow the red mark", 9.)
 
     # ---- small helpers
+    def stand_at(self, a, at, yaw, roll=0.):
+        a.set_actor_location_and_rotation(V(at[0] * 100., at[1] * 100., at[2] * 100.), R(roll=roll, pitch=0., yaw=yaw), False, True)
+
     def fetch(self):
         """Reads the map the Hollowed walk and hear by, a little at a time. It starts while you are still in the square, so it is ready when you get down."""
         if "map" not in SOUND:
@@ -298,6 +308,8 @@ class Loop:
                 self.held.carry(t.kept["kit"])
             if self.page != "journal":
                 self.square(tap, down)
+            if self.gallery:
+                self.gallery.tick(dt, self.feet())
             self.tint()
             return None
         self.get_on(.005)
@@ -459,6 +471,9 @@ class Loop:
 
     def bullet(self, b, h, at, metres):
         """held.py says a bullet went into one of them."""
+        if self.gallery and h in self.gallery.all:
+            self.gallery.hit(b, h, at, metres)
+            return
         gun = G.GUNS[b.name]
         dead = self.hunt.hurt(h, h.shot(gun, metres, at[2] - h.at[2], getattr(b, "power", 1.), getattr(b, "shot", None)))
         self.held.struck(dead)

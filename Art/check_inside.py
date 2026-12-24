@@ -29,7 +29,7 @@ def main():
                     j = bisect.bisect_right(first, i) - 1
                     if who[0].startswith(closed.FRONT + closed.ROOFS) and not who[0].startswith(closed.NOT + ("Ground",)):
                         l = turned[j] @ d; e = Ms[j].inverted() @ o; hitat = Ms[j].inverted() @ at
-                        if l.y < -.05 and hitat.y > .3 and not (0 < e.y < 1.2 and abs(e.x) < 2) and not (0 < e.y < 6.6 and T.ray_cast(o, V((0, 0, 1)), 9)[0]): b = hollow.setdefault(who, [0, tuple(round(t, 2) for t in (*o, *at))]); b[0] += 1
+                        if l.y < -.05 and hitat.y > .3 and not (0 < e.y < 1.2 and abs(e.x) < 2) and not (0 < e.y < (14.5 if who[0].endswith("_Clear") else 6.6) and T.ray_cast(o, V((0, 0, 1)), 9)[0]): b = hollow.setdefault(who, [0, tuple(round(t, 2) for t in (*o, *at))]); b[0] += 1
                     break
     for k, (n, where, eg) in sorted(bad.items(), key=lambda q: -q[1][0])[:40]: print(f"{n:6d}  {k[0]:26s}{k[1]:14s}{len(where)} of them, seen from {eg[:3]} at {eg[3:]}")
     n = sum(b[0] for b in bad.values()); print(f"{len(spots)} places, {total} looks, {n} at the back of a face")

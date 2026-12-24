@@ -16,6 +16,7 @@ import crowd
 import cave_life as CL
 import wading as WD
 import districts
+import gallery
 import guns
 import hud_layout as HL
 import loose
@@ -874,6 +875,18 @@ def women(spawn):
         solid(spawn, at, name)
 
 
+def targets(spawn):
+    """The figures in the shooting gallery. gallery.py knocks them down and stands them up."""
+    for i, (far, y, _) in enumerate(gallery.FIGURES):
+        a = spawn(unreal.StaticMeshActor, unreal.Vector((gallery.LINE - far) * 100, y * 100, gallery.FLOOR * 100), unreal.Rotator(roll=0., pitch=0., yaw=-90.), "Target %d m" % far, "Gallery")
+        a.set_editor_property("tags", ["KitBuilt", "Target%d" % i, "Targets"])
+        c = a.static_mesh_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Range_Figure"))
+        ghost(c)
+        a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
+
+
 def shown(spawn):
     """The outfitter's windows, each with a small lamp over it."""
     some = False
@@ -1263,6 +1276,9 @@ def level(layout, MAP, start, facing, daylight):
             if q[1] not in ("Ambient", "Cave") and w < 1000:  # far-off lamps fade out, to keep the frame rate up
                 c.set_editor_property("max_draw_distance", 7000. if w >= 60 else 4000.)
                 c.set_editor_property("max_distance_fade_range", 1200.)
+            if q[1] == "Range":  # the shooting gallery's lamps stay inside its walls, and gallery.py puts them out while nobody is near
+                c.set_editor_property("attenuation_radius", 950.)
+                a.set_editor_property("tags", ["KitBuilt", "RangeLamp", "Lamps"])
             if q[1] == "Cave":  # cave_life.py makes these swell and die with the sacs beside them
                 a.set_editor_property("tags", ["KitBuilt", "CaveLight"])
             if q[1] in ("Growth", "Ambient", "Cave"):  # a glow with no lamp to be seen: without this, water and wet stone show it as a pale disc
@@ -1312,6 +1328,7 @@ def level(layout, MAP, start, facing, daylight):
         attempt("The people in the square", people, spawn)
         attempt("The women in the shops and the square", women, spawn)
         attempt("The outfitter's windows", shown, spawn)
+        attempt("The targets in the gallery", targets, spawn)
     attempt("The menu in " + layout, menu, spawn, MAP.split("/")[-1])
     if not les.save_current_level():
         raise RuntimeError("The level could not be saved.")
