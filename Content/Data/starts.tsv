@@ -1,0 +1,16 @@
+# Where Deploy can put you: one of these each trip. Name, x, y, floor z, which way you face. Metres and degrees, in the game's directions. Tabs between. Add a line and it works;
+# Scripts/test_arrivals.py says whether you can stand there, walk to a way out, and aren't too near one.
+Lantern Row	-3	0	0	0
+The Minster	137.5	21.5	5.04	180
+Lowgate	216.5	15.5	-6.91	0
+Exchange	336.5	78.5	0.01	90
+Terraces	479.5	152.5	-2	240
+Infirmary north	387.5	194.5	-8	0
+Infirmary south	439.5	278.5	-8	210
+Gardens north	551.5	255.5	-6.8	60
+Gardens south	508.5	347.5	-8	310
+Docks	464.5	356.5	-8	140
+Gaol yard	528.5	436	-8	60
+Gaol far	522.5	524.5	-8	210
+Theatre back	342.8	503.5	-8	0
+Theatre street	401.5	452	-8	60

@@ -8,6 +8,7 @@ You only need Unreal. No Visual Studio, nothing to compile.
 3. Press Play. The menu opens in the square: choose a Delver, then Deploy goes straight underground. Or press M to close it, go down the stair in the middle of the square and stand in the lift. Then: mouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop. The river by the Minster is deep: WASD swims, Ctrl or C dives, and it will drown you if you stay in. Left mouse fires, right mouse aims, R loads, 1 and 2 pick between the guns you brought, Q swaps back to the last one, X looks the gun over, F is your lantern, T shows what each shot did.
 
 ### A trip down
+- Deploy puts you at one of fourteen places round the city, never the same one twice running, and the Hollowed start somewhere different every trip. The lift in the square always comes out in The Works.
 - Something hunts you by sound and sight. Creep, keep out of the light, or shoot it. Running, searching and shooting are all heard.
 - E puts out a lamp in front of you, or lights it again. Shoot one and it stays out. The eye above your health shows how easily you can be seen: shut means hidden. You can hear the Hollowed walking, dull if there is a wall or a floor between you.
 - Hold E to search homes, crates and the dead. What is inside opens beside your own pack: click a thing to move it across, or press its number. E takes all that fits and Tab closes. Nothing stops while you choose.

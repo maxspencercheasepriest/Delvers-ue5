@@ -8,6 +8,7 @@ import time
 
 import unreal
 
+import arrivals
 import belt as B
 import boss as BO
 import contracts
@@ -34,17 +35,10 @@ SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun
 SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows",
           "Train_Lever", "Train_Whistle", "Train_Rumble", "Train_Chuff_0", "Train_Chuff_1", "Train_Brakes", "Train_Steam")
 DYING = 3.
-#         where they start: {which body: (what part of the map or None for any above the tunnels, least x, most x, least y, most y)} in m. Body 6 is the Verger's. Nobody starts where the map has nothing yet
-STARTS = {0: (None, 12., 46., -14., 14.), 1: (None, -58., -14., -16., 16.), 2: (None, 47., 80., -30., 26.), 3: (None, 90., 134., -18., 24.), 4: (L.TUNNELS, -58., 60., -40., 40.), 5: (L.TUNNELS, -140., -60., -20., 80.),
-          7: (L.STATION, 217., 262., -25., 60.), 8: (L.STATION, 256., 300., -25., 60.), 9: (L.TUNNELS, 66., 217., -60., 90.),
-          10: (L.EXCHANGE, 331., 350., 87., 105.), 11: (L.EXCHANGE, 308., 329., 114., 136.), 12: (L.EXCHANGE, 288., 297., 145., 162.), 13: (L.EXCHANGE, 297., 306., 145., 162.)}   # the square, the arcade, and two on the trading floor
-#         the ring's start anywhere in their district. A line in START_AT keeps one to a part of it: {which body: (least x, most x, least y, most y)}
-START_AT = {}
-_i = L.FIRST_BODY
-for _name, _q in L.RING.items():
-    for _i in range(_i, _i + _q[1]):
-        STARTS[_i] = (L.PART[_name],) + START_AT.get(_i, (-9999., 9999., -9999., 9999.))
-    _i += 1
+#         how many of them there are in each part on an ordinary trip, not counting the Verger, who is body 6. OLD is everything round Lantern Row above the tunnels. arrivals.py puts them somewhere different every time
+OLD = "old"
+USUAL = {OLD: 4, L.TUNNELS: 3, L.STATION: 2, L.EXCHANGE: 4, **{L.PART[n]: q[1] for n, q in L.RING.items()}}
+NOT_OLD = {L.TUNNELS, L.STATION, L.EXCHANGE, L.VAULT, *L.PART.values()}
 OPEN = 1.35                                                            # how much farther off they see you in the Gardens, where there is nothing between you
 SOUND = {}                                                             # the map of how sound travels, read once and kept until Unreal closes
 
@@ -189,14 +183,8 @@ class Loop:
         hunt = H.Hunt(m, self, self.r.randrange(1 << 30))              # (nobody hunts until all of them are in their places)
         hunt.keen = lambda p: OPEN if L.place(*p) == L.OPEN_AIR else 1.
         parts = yield from L.parts(m)
-        me, starts = self.feet(), {}
-        for i, (part, x0, x1, y0, y1) in STARTS.items():
-            if i not in self.bodies:
-                continue
-            yield
-            able = [p for k, some in parts.items() if (k == part if part else k not in (L.TUNNELS, L.STATION)) for p in (m.at[n] for n in some) if x0 < p[0] < x1 and y0 < p[1] < y1 and math.dist(p, me) > 26.]
-            if able:
-                starts[i] = self.r.choice(able)
+        parts = {OLD: [n for k, some in parts.items() if k not in NOT_OLD for n in some], **parts}
+        starts = yield from arrivals.spread([i for i in self.bodies if i != BO.BODY], USUAL, parts, m.at, self.feet(), self.r)
         hunt.release(starts)
         self.hunt = hunt
         if BO.BODY in self.bodies:

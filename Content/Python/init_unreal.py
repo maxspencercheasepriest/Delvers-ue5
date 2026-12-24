@@ -4,10 +4,12 @@ so it only works in the editor, not in a packaged game."""
 import hashlib
 import math
 import os
+import random
 import traceback
 
 import unreal
 
+import arrivals
 import cave_life
 import wading
 import crowd
@@ -24,7 +26,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 51  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 52  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -263,6 +265,7 @@ class Walker:
         self.beat = None                                               # the great heart, heard through the tunnels
         self.shallows = None                                           # all the water, and who is in it
         self.pawn, self.jumping, self.crouching, self.held = None, False, False, None
+        self.sent, self.begun = False, None                            # sent: you pressed Deploy; begun: where that put you last time
         self.wrong_body, self.rode, self.wait = 0, False, False  # rode: you left the last map in the lift; wait: step out before it will take you again
         self.loop, self.trip = None, None  # the hunt, the loot and the ways out; and what you have to your name, which lasts from map to map
         self.adjusted = None                        # what the Settings screen has been obeyed on
@@ -299,7 +302,15 @@ class Walker:
             pawn.set_actor_location(unreal.Vector(x, y, CAGE[name] + 96.), False, True)
             pc.set_control_rotation(unreal.Rotator(roll=0., pitch=0., yaw=180.))
             self.wait = True
-        self.rode = False
+        elif self.sent and name == "LanternRow":                       # Deploy puts you at one of several places
+            try:
+                self.begun, (x, y, z), yaw = arrivals.choose(random, self.begun)
+                pawn.set_actor_location(unreal.Vector(x * 100., y * 100., z * 100. + 96.), False, True)
+                pc.set_control_rotation(unreal.Rotator(roll=0., pitch=0., yaw=yaw))
+                self.start = pawn.get_actor_location()
+            except Exception:
+                report("You started in the usual place, because the others couldn't be read.", traceback.format_exc())
+        self.rode = self.sent = False
         self.held = self.loop = None
         self.menu_key = True
         for tag in ("Held", "Menu"):  # your gun, the display and the menu's people are never solid
@@ -484,6 +495,7 @@ class Walker:
                     if out == "exit":
                         unreal.SystemLibrary.quit_game(world, pc, unreal.QuitPreference.QUIT, False)
                     elif out == "deploy" and name == "Surface":
+                        self.sent = True
                         unreal.GameplayStatics.open_level(world, LIFTS["Surface"][1])
             except Exception:
                 self.menu_failed(world)
