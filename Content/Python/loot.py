@@ -30,7 +30,9 @@ RING = {"Terraces": ("The Terraces", 4, .30, tuple(l[0] for l in LOOT if l[4] & 
         "Docks": ("The Docks", 4, .40, ("Tin of beef", "Bottle of brandy", "Tin of tea", "Sack of flour", "Bag of salt", "Bottle of laudanum", "Coil of good rope", "Lantern glass", "Box of cartridges", "Pocket watch", "Gold sovereign", "Bundle of letters",
                   "Surveyor's map", "Dead delver's tag", "Sealed strongbox"), ("safes", "crows", "keys")),
         "Gaol": ("The Gaol", 5, .32, ("Tin of beef", "Clean bandage", "Bottle of brandy", "Pocket watch", "Wedding ring", "Gold sovereign", "Mourning brooch", "Family photograph", "Bundle of letters", "Coil of good rope", "Box of cartridges", "Dead delver's tag", "Red-veined ichor", "Cutting of the growth"), ("safes", "keys")),
-        "Theatre": ("The Theatre", 5, .30, ("Bottle of brandy", "Silver spoon", "Pocket watch", "Wedding ring", "Mourning brooch", "String of pearls", "Family photograph", "Bundle of letters", "Child's toy", "Tin of tea", "Lantern glass", "Coil of good rope", "Gold sovereign", "Red-veined ichor"), ("safes", "crows", "keys"))}
+        "Theatre": ("The Theatre", 5, .30, ("Bottle of brandy", "Silver spoon", "Pocket watch", "Wedding ring", "Mourning brooch", "String of pearls", "Family photograph", "Bundle of letters", "Child's toy", "Tin of tea", "Lantern glass", "Coil of good rope", "Gold sovereign", "Red-veined ichor"), ("safes", "crows", "keys")),
+        "Dead Road": ("The Dead Road", 2, .45, ("Wedding ring", "Pocket watch", "Dead delver's tag", "Family photograph", "Clean bandage", "Bottle of laudanum", "Coil of good rope", "Lantern glass", "Flask of ichor"), ("keys",)),   # the ways between, not on the railway
+        "Gullet": ("The Gullet", 3, .60, ICHOR + ("Dead delver's tag", "Pocket watch", "Gold sovereign", "Bundle of letters", "Surveyor's map", "Coil of good rope"), ())}
 PART = {name: 1 << (12 + i) for i, name in enumerate(RING)}            # the ones before the ring are above
 CHANCE = {PART[n]: q[2] for n, q in RING.items()}
 LOOT = [l[:4] + (l[4] | sum(PART[n] for n, q in RING.items() if l[0] in q[3]),) for l in LOOT]
@@ -61,7 +63,7 @@ SEARCH = {"Wardrobe": ("wardrobe", 2.4, 7., 3, None), "Suitcase_Open": ("suitcas
           "Minecart": ("minecart", 2.4, 9., 2, None), "Tomb": ("tomb", 4., 14., 2, None), "Altar": ("altar", 2.6, 4., 3, None), "Bar": ("bar", 2.4, 6., 3, PUB), "Counter": ("counter", 2., 5., 3, SHOPS), "Machine_Lathe": ("lathe", 2., 7., 2, None),
           "Boiler": ("boiler", 3., 12., 2, WORKS), "Tank_Large": ("tank", 3., 12., 2, None), "Ichor_Tank": ("ichor tank", 2.4, 8., 2, None), "Sewer_Pump": ("pump", 2.6, 11., 2, None),
           "St_Trolley": ("luggage trolley", 2.4, 7., 3, None), "St_Luggage_A": ("luggage", 2.2, 6., 2, None), "St_Luggage_B": ("luggage", 2.2, 6., 2, None), "St_Luggage_C": ("luggage", 2.2, 6., 2, None),
-          "In_Locker": ("bedside locker", 1.4, 4., 1, None), "In_Cabinet": ("medicine shelves", 2.2, 7., 3, None), "In_Trolley": ("instrument trolley", 1.8, 8., 2, None),
+          "In_Body": ("body", 1.8, 4., 1, None), "In_Locker": ("bedside locker", 1.4, 4., 1, None), "In_Cabinet": ("medicine shelves", 2.2, 7., 3, None), "In_Trolley": ("instrument trolley", 1.8, 8., 2, None),
           "In_Specimens": ("specimen jars", 2.6, 9., 2, None), "In_Drawers": ("mortuary drawer", 3., 12., 2, None),
           "Ga_Case": ("plant case", 2.8, 9., 3, None), "Ga_Cupboard": ("tool cupboard", 2., 8., 2, None), "Ga_Bench": ("potting bench", 1.6, 5., 2, None),
           "Do_Chest": ("sea chest", 2., 6., 3, None), "Do_Locker": ("customs locker", 2.6, 11., 2, None), "Do_Sacks": ("sacks", 1.6, 4., 1, None), "Do_Bales": ("bales", 2.4, 5., 1, None), "In_Desk": ("desk", 1.6, 4., 2, None),
