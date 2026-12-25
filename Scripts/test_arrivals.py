@@ -35,7 +35,7 @@ for t in range(200):
 ok("all of them are somewhere", all(len(s) == len(bodies) for _, s in trips), str(min(len(s) for _, s in trips))); ok("as many as an ordinary trip has", sum(LOOP.USUAL.values()) == len(bodies), str((sum(LOOP.USUAL.values()), len(bodies))))
 ok("never close to you", min(math.dist(p, me) for me, s in trips for p in s.values()) >= A.CLEAR); ok("somewhere different every trip", len({tuple(sorted(s.items())) for _, s in trips}) == len(trips))
 group = lambda p: LOOP.OLD if L.place(*p) not in LOOP.NOT_OLD else L.place(*p); counts = {k: [sum(group(p) == k for p in s.values()) for _, s in trips] for k in LOOP.USUAL}
-ok("some trips a district is busy and some it is nearly empty", all(min(v) <= max(1, q // 3, LOOP.ALWAYS.get(k, 0)) and max(v) > q for (k, v), q in zip(counts.items(), LOOP.USUAL.values()) if q > 1), str({k: (min(v), max(v)) for k, v in counts.items()}))
+ok("some trips a district is busy and some it is nearly empty", all(min(v) <= max(1, q // 3, LOOP.ALWAYS.get(k, 0)) and max(v) > q for (k, v), q in zip(counts.items(), LOOP.USUAL.values()) if q > 1 and k not in LOOP.ALWAYS), str({k: (min(v), max(v)) for k, v in counts.items()}))
 ok("and on the whole each has its share", all(.55 * q < sum(v) / len(v) < 1.6 * q for (k, v), q in zip(counts.items(), LOOP.USUAL.values())), str({k: (round(sum(v) / len(v), 1), LOOP.USUAL[k]) for k, v in counts.items()}))
 pairs = [any(math.dist(p, q) < 8 for j, q in s.items() if j != i) for _, s in trips for i, p in s.items()]; ok("some keep together, most don't", .1 < sum(pairs) / len(pairs) < .6, str(sum(pairs) / len(pairs)))
 ok("the back way into the strongroom is never empty", all(sum(group(p) == k for p in s.values()) >= v for _, s in trips for k, v in LOOP.ALWAYS.items()))

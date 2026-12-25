@@ -41,6 +41,7 @@ def spread(bodies, usual, parts, at, me, r, least=None):
     sure = [k for k, n in (least or {}).items() if parts.get(k) for _ in range(n)]
     for k in sure:
         most[k] = max(most[k], least[k])
+        share[k] = max(.5, usual[k] - least[k])                        # (what those already there don't account for)
     for i in bodies:
         yield
         for go in range(60):
