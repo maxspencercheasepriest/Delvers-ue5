@@ -26,13 +26,14 @@ def add(k):
             for q in (-.74, .74): p.box((0, y + q, .2), (2 * half, .08, .06), "Iron", bev=.012, shade=1.3); p.box((0, y + q, .14), (2 * half, .03, .12), "Iron"); p.box((0, y + q, .1), (2 * half, .15, .02), "Iron")
         for i in range(int(half * 9)): a = r.uniform(.05, .13); p.box((r.uniform(-half + .2, half - .2), r.choice((-1, 1)) * r.uniform(0, wide - .3), .02), (a, a * .8, a * .7), "Stone", (r.uniform(0, 40), r.uniform(0, 40), r.uniform(0, 90)), .015, shade=r.uniform(.4, .7))
 
-    def tube(p, half=4.06, door=False):
+    def tube(p, half=4.06, door=False, vent=False):
         A = k.vault_ring(BORE, SPRING, 24); run = 0; bed(p, half, BORE + .1)
         for (a, b), (c, d) in zip(A, A[1:]):
             w = math.hypot(c - a, d - b); m = "MossStone" if max(b, d) <= SPRING + .01 else "Brick"; T = k.MATS[m][0]; o = V((0, (a + c) * 5, 1.5 + ((b + d) / 2 - 1.5) * 9)); g = lambda z: .75 * (.5 + .5 * k.smooth01(z / 1.6)) * (1 - .35 * k.smooth01((z - 3.6) / 1.6))  # soot on the crown
             xs = [-half, -1.72, 1.72, half]
             for i in range(3):
                 if door and i == 1 and (a + c) / 2 < 0 and min(b, d) < 2.9: continue
+                if vent and i == 1 and max(abs(a), abs(c)) < 1.5 and b > SPRING: continue
                 x0, x1 = xs[i], xs[i + 1]; p.face([(x0, a, b), (x1, a, b), (x1, c, d), (x0, c, d)], m, [g(b), g(b), g(d), g(d)], True, [(x0 / T, run / T), (x1 / T, run / T), (x1 / T, (run + w) / T), (x0 / T, (run + w) / T)], out=o)
             run += w
         for i in range(23): a = pi * (i + .5) / 23; p.box((-half + .3, cos(a) * (BORE + .05), SPRING + sin(a) * (BORE + .05)), (.5, .54, .2), "Stone", (math.degrees(a) - 90, 0, 0), .02, wob=.006, shade=.7)
@@ -49,6 +50,10 @@ def add(k):
 
     @piece
     def St_Tunnel(p): tube(p)
+    @piece
+    def St_TunnelVent(p):
+        """The same, with an opening in the crown, 3.4 m by 2.9. What is above it is in ways_kit.py."""
+        tube(p, vent=True)
     @piece
     def St_TunnelDoor(p):
         """The same, with a way in through the wall at -Y."""

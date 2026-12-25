@@ -4,6 +4,7 @@ Laid out in its own axes: x along the line, y away from it, z up from the yard. 
 import math, random
 import docks as DO
 from gaol_kit import WALL, WALK, EDGE, Y0 as BLOCK, Y1 as END, CELLS, TIER, SHUT, CROSS, DEEP, cell
+from ways_kit import VENTS
 WARM, FIRE, RED, COLD, AMBER = (1, .47, .17), (1, .38, .11), (1, .09, .05), (.42, .58, .72), (1, .50, .16)
 P, L = [], []; R = random.Random(67); BED = DO.BED
 
@@ -15,7 +16,8 @@ for i in range(N):
 def on_line(k, v=0., du=0.): x, y, h = TRACK[k]; t = math.radians(h); return x + du * math.cos(t) - v * math.sin(t), y + du * math.sin(t) + v * math.cos(t), h
 def tput(n, k, v=0., du=0., z=BED, yaw=0., s=1): x, y, h = on_line(k, v, du); P.append((n, x, y, z, h + yaw, s))
 def tlight(k, v, du, z, c, w, r=.1, kind="Lamp"): x, y, _ = on_line(k, v, du); L.append((x, y, BED + z, c, w, r, kind))
-for k in range(N): tput("St_TunnelDoor" if k == DOOR else "St_Tunnel", k, yaw=180 if k == DOOR else 0)
+over = lambda k: math.dist(on_line(k)[:2], VENTS["Convict"][:2]) < 1  # where a grating looks down into it
+for k in range(N): tput("St_TunnelDoor" if k == DOOR else "St_TunnelVent" if over(k) else "St_Tunnel", k, yaw=180 if k == DOOR else 0)
 tput("Rubble", N - 1, 3.0, 1.6, s=1.3, yaw=30); tput("Growth_Root", N - 1, -3.6, 3.0, yaw=180, s=1.1); tlight(N - 1, -2.6, 1.4, 1.7, RED, 70, .5, "Growth")  # (the line goes on from here to the Theatre: theatre.py)
 for k, on in ((1, 0), (2, 1), (4, 1), (6, 0)): tput("IchorLamp_Wall" if on else "IchorLamp_WallDead", k, 3.72, 2., BED + 2.3); (tlight(k, 2.95, 2., 2.4, WARM, 220) if on else None)
 tput("St_CarriageDead", 1, -1.86, 1.0, yaw=180); tput("Go_Shackles", 4, -3.68, -1.4, yaw=180); tput("In_Body", 4, -2.2, 0, yaw=80); tput("Go_Litter_B", 4, 0, 0); tput("St_Litter_A", 3, .6, 2); tput("Crate", 3, 2.3, 0, yaw=12)

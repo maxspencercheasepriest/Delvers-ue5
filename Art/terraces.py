@@ -4,6 +4,7 @@ Laid out in its own axes: a runs uphill from the railway, b along the lanes, z u
 import math, random
 import exchange as EX
 from terraces_kit import HUNG, W, D, H, GUT, FRONTS, EDGES, gut
+from ways_kit import VENTS
 WARM, FIRE, RED, COLD = (1, .47, .17), (1, .38, .11), (1, .09, .05), (.42, .58, .72)
 P, L = [], []; R = random.Random(21); BED = EX.BED
 
@@ -15,7 +16,8 @@ for i in range(N):
 def on_line(k, v=0., du=0.): x, y, h = TRACK[k]; t = math.radians(h); return x + du * math.cos(t) - v * math.sin(t), y + du * math.sin(t) + v * math.cos(t), h
 def tput(n, k, v=0., du=0., z=BED, yaw=0., s=1): x, y, h = on_line(k, v, du); P.append((n, x, y, z, h + yaw, s))
 def tlight(k, v, du, z, c, w, r=.1, kind="Lamp"): x, y, _ = on_line(k, v, du); L.append((x, y, BED + z, c, w, r, kind))
-for k in range(N): tput("St_TunnelDoor" if k == DOOR else "St_Tunnel", k, yaw=180 if k == DOOR else 0)  # (this door is on the side away from the core)
+over = lambda k: math.dist(on_line(k)[:2], VENTS["Smoke"][:2]) < 1  # where a grating looks down into it
+for k in range(N): tput("St_TunnelDoor" if k == DOOR else "St_TunnelVent" if over(k) else "St_Tunnel", k, yaw=180 if k == DOOR else 0)  # (this door is on the side away from the core)
 tput("Rubble", N - 1, 3.0, 1.6, s=1.3, yaw=30); tput("Growth_Root", N - 1, 3.6, 3.0, yaw=0, s=1.1); tlight(N - 1, 2.6, 1.4, 1.7, RED, 70, .5, "Growth")  # (the line goes on from here to the Infirmary: infirmary.py)
 for k, on in ((1, 1), (3, 0), (5, 1), (7, 0), (10, 1)): tput("IchorLamp_Wall" if on else "IchorLamp_WallDead", k, 3.72, 2., BED + 2.3); (tlight(k, 2.95, 2., 2.4, WARM, 240) if on else None)
 tput("St_CarriageDead", 4, -1.86, 1.0, yaw=180); tlight(4, -2.3, 1, 2.4, RED, 26, .3, "Growth"); tput("Growth_Root", 2, 3.6, 0, s=.8); tput("St_Luggage_B", 6, -.2, 1, yaw=70); tput("St_Litter_A", 7, 0, 0); tput("St_Litter_B", 2, .3, 1); tput("Crate", 8, -2.4, 0, yaw=12)

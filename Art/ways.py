@@ -1,8 +1,9 @@
 """The ways round that are not the railway: the Dead Road, from the Infirmary's mortuary to the Docks; the Gullet, from under the Gaol to the Gardens;
 the Mourners' Way, from the Minster's graveyard to Lowgate; the Robbers' Cut, from the Exchange's strongroom to the Infirmary; and the Cleft, from the Terraces to the Gardens.
+Three of them cross over the railway: the Smoke Gallery, the Navvies' Crossing and the Convicts' Walk.
 Where they run is in ways_kit.py. Everything here is laid out by how far along one it is, and how far to the left of its middle."""
 import math, random
-from ways_kit import WAYS, CUTS, WATER, bridge_ends
+from ways_kit import WAYS, CUTS, start, WATER, VENTS, bridge_ends
 
 BED = -8.
 P, L, R = [], [], random.Random(41)
@@ -14,7 +15,7 @@ def lamp(way, s, side, w=170):
     wide = WAYS[way].at(s)[1]; put("IchorLamp_Wall" if w else "IchorLamp_WallDead", way, s, side * (wide - .12), 1.75, 0 if side > 0 else 180); (light(way, s, side * (wide - .7), 1.85, WARM, w) if w else None)
 def middle(way, kind): a, b = WAYS[way].span(kind)[0][0], WAYS[way].span(kind)[-1][1]; return a, b
 for way in WAYS:
-    for i, s in enumerate(CUTS[way][:-1]): x, y, z = WAYS[way].at(s)[0]; P.append((f"Wy_{way}_{i + 1}", x, y, BED + z, 0, 1))  # at its own depth: districts.py goes by where a thing's origin is
+    for i, s in enumerate(CUTS[way][:-1]): x, y, z = WAYS[way].at(start(way, i))[0]; P.append((f"Wy_{way}_{i + 1}", x, y, BED + z, 0, 1))  # at its own depth: districts.py goes by where a thing's origin is
 
 # ---------------------------------------------------------------- the Dead Road
 road = WAYS["Road"]; S0, S1 = middle("Road", "skulls"); ROOM = (S0 + S1) / 2 + .1; D0, D1 = road.span("drain")[0]; PIT = road.span("pit")[0]
@@ -81,6 +82,24 @@ for s in (25.2, V1 + 18.4): put("Fx_Steam", "Main", s, .9, .95, 0, .5); light("M
 put("In_Body", "Main", 39.5, -.6, 0, 5); put("Growth_Root", "Main", V1 + 46, .5, 0, 90, .5); light("Main", V1 + 46, .1, 1.3, RED, 36, .3, "Growth"); put("Bench", "Main", V1 + 31, -1.3, 0, 0, .9)
 for s in (20, VM, V1 + 30, V1 + 58): put("Fx_Mist", "Main", s, 0, 0, s * 47 % 180, .4)
 
+# ---------------------------------------------------------------- the three that go over the railway
+def room(way): S = [s for s, *_, wide, high in WAYS[way].fine if wide > 3.6]; return S[0], S[-1], (S[0] + S[-1]) / 2
+for way in VENTS:  # the grating, and what comes up through it
+    x, y, turn, floor = VENTS[way]; P.append(("Wy_Grate_" + way, x, y, BED + floor, turn, 1)); L.append((x, y, BED + 4.2, WARM, 210, .3, "Inside")); P.append(("Fx_Steam", x, y, BED + floor - .6, 0, .9)); L.append((x, y, BED + floor + 1.1, WARM, 46, .5, "Inside"))
+sg = WAYS["Smoke"]; G0, G1, GM = room("Smoke"); GU = sg.span("stair")[0]
+lamp("Smoke", 3, 1, 140); lamp("Smoke", G0 - 1.6, -1, 0); lamp("Smoke", GM + .6, -1, 230); lamp("Smoke", GU[1] + 1.8, 1, 140); lamp("Smoke", (GU[0] + GU[1]) / 2, -1, 110); light("Smoke", G1 - .6, 2.8, .7, FIRE, 40, .08, "Fire")
+put("Tools_Dropped", "Smoke", G0 + .5, 2.6, 0, 30); put("Crate", "Smoke", G1 - .1, 3.1, 0, 14, .9); put("Barrel", "Smoke", G1 - .2, -3.1, 0, 0, .9); put("In_Body", "Smoke", G0 + .7, -2.9, 0, 80); put("Papers", "Smoke", 9, .3, .005, 40); lamp("Smoke", 15, -1, 130); put("Crate", "Smoke", 19, 1.0, 0, 6, .8); put("Growth_Root", "Smoke", G1 - 3., 3.8, 0, 90, .6); light("Smoke", G1 - 3., 3., .8, RED, 44, .4, "Growth")
+nv = WAYS["Navvy"]; N0, N1, NM = room("Navvy"); NA, NB = nv.span("stair"); P.append(("Wy_Hump", 479.63, -285.22, BED, -81.41, 1))
+lamp("Navvy", NA[1] + 1.4, 1, 120); lamp("Navvy", NB[1] + 2, -1, 120); [(P.append(("Mine_Lamp", *on("Navvy", s, v)[:2], on("Navvy", s, v)[2] + 2.4, 0, 1)), light("Navvy", s, v, 2.3, WARM, w)) for s, v, w in ((N0 + 1.6, 1.8, 190), (N1 - 1.6, -1.6, 170))]
+put("Ga_Barrow", "Navvy", N0 + 1.4, -2.4, 0, 30); put("Tools_Dropped", "Navvy", N0 + 2.8, 2.6, 0, 70); put("Planks_Fallen", "Navvy", N1 - 1.2, 2.3, 0, 20); put("Crate", "Navvy", N1 - .6, -2.9, 0, 30, .9); put("Barrel", "Navvy", N1 - 1.8, -3.1, 0, 0, .9); put("In_Body", "Navvy", N0 + .2, 2., 0, 60); put("Suitcase_Open", "Navvy", N1 - .4, 1.4, .02, 200)
+light("Navvy", N0 + 2.2, -1.6, .5, FIRE, 40, .08, "Fire"); put("Growth_Root_C", "Navvy", NM, 3.9, 0, 90, .7); light("Navvy", NM, 2.9, .8, RED, 60, .4, "Growth")
+cv = WAYS["Convict"]; Q0, Q1, QM = room("Convict"); QA, QB = cv.span("stair")
+lamp("Convict", 1.8, 1, 130); lamp("Convict", (QA[0] + QA[1]) / 2, 1, 110); lamp("Convict", Q0 - 1.4, 1, 0); lamp("Convict", QM + .6, -1, 230); lamp("Convict", QB[1] + 1.6, 1, 140); lamp("Convict", QB[1] + 14, 1, 0); lamp("Convict", QB[1] + 26, 1, 130); lamp("Convict", (QB[0] + QB[1]) / 2, 1, 100)
+put("Go_Bunk", "Convict", Q0 + 1.0, 3.2, 0, 0); put("Go_Shackles", "Convict", Q0 + .6, -2.9, 0, 0); put("Go_Pail", "Convict", Q0 + 2.4, 3.3); put("In_Body", "Convict", Q1 - .6, -2.8, 0, 100); put("Suitcase_Open", "Convict", Q1 - .4, 2.9, .02, 150); put("In_Body", "Convict", QB[1] + 19, .6, 0, 4); put("Go_Shackles", "Convict", QB[1] + 9.6, .7, 0, 0)
+put("Growth_Root_D", "Convict", QB[1] + 21, 1.3, 0, 90, .45); light("Convict", QB[1] + 21, .5, .9, RED, 40, .3, "Growth"); light("Convict", Q1 - .6, 2.6, .7, FIRE, 36, .08, "Fire")
+for way, S in (("Smoke", (4, G0 + 1, GU[1] + 2)), ("Navvy", (3, NM, NB[1] + 4)), ("Convict", (3, Q0 + 1, QB[1] + 8, QB[1] + 24))):
+    for s in S: put("Fx_Mist", way, s, 0, 0, s * 47 % 180, .4)
+
 for way in ("Road", "Gullet", "Canal"):  # a street lamp beside each way out, so that you can find it from above
     s = WAYS[way].long - 2.2; put("IchorLamp_Post", way, s, -2.3, WAYS[way].at(WAYS[way].long)[0].z - WAYS[way].at(s)[0].z); q = P[-1]; L.append((q[1], q[2], q[3] + 3.3, WARM, 260, .12, "Lamp"))
 
@@ -89,10 +108,15 @@ CAMS = {"y_shelves": cam("Road", 14.6, .5, 1.7, 22, -.4, 1.2, 15), "y_skulls": c
         "y_mourn": cam("Mourners", 1.2, .5, 1.7, 9, -.2, 1.3, 16), "y_biers": cam("Mourners", H0 + .2, 1.6, 1.75, H1, -1.2, 1.2, 14), "y_platform": cam("Mourners", 62, .7, 1.7, 72, -.3, 1.2, 15), "y_cut": cam("Cut", 9, .3, 1.7, 17, -.1, 1.0, 15), "y_store": cam("Cut", 27.4, .5, 1.7, 34.4, -.5, .8, 14),
         "y_bridge": cam("Cleft", C0 + 1.2, .15, 1.8, C0 + 14, 0, 4.6, 13), "y_below": cam("Cleft", CM - 7, -2.6, 1.7, CM + 7, 1.2, 7.4, 13), "y_crack": cam("Cleft", C1 + 7, .3, 1.7, C1 + 16, 0, 1.6, 15),
         "y_canal": cam("Canal", K0 - 1.2, .9, 1.7, K0 + 9, -.5, .7, 14), "y_main": cam("Main", 9, -.6, 1.75, 19, .2, 1.1, 14), "y_valves": cam("Main", V0 - 1.2, -.3, 1.8, VM + 3, .1, 1.1, 13),
+        "y_smoke": cam("Smoke", G0 + .1, 1.2, 1.75, GM + 2.4, -.5, .3, 13), "y_door": ((348.6, -100.6, 1.7), (356.2, -104.8, 1.7), 15), "y_grate": cam("Smoke", GM - 2.6, .9, 1.7, GM + .3, 0, -2.4, 13), "y_navvy": cam("Navvy", N0 + .1, .8, 1.75, NM + 3, -.6, .7, 13), "y_navup": cam("Navvy", NA[0] - 1.6, 0, 1.7, NA[0] + 8, 0, 4.4, 14),
+        "y_convict": cam("Convict", Q0 + .1, 1.4, 1.75, QM + 2.4, -.6, .4, 13), "y_chain": cam("Convict", QB[1] + 3.4, .5, 1.7, QB[1] + 12, -.6, 1.1, 15), "y_under": ((VENTS["Smoke"][0] - 4.6, VENTS["Smoke"][1] + 4.2, BED + 1.7), (VENTS["Smoke"][0], VENTS["Smoke"][1], BED + 5.6), 13),
         "y_dug": cam("Gullet", 8.2, .2, 1.7, 15, 0, 1.2, 15), "y_gullet": cam("Gullet", F0 + 6, 0, 1.7, F0 + 14, .1, 1.3, 14), "y_belly": cam("Gullet", B0 + 1.2, -1.6, 1.8, B1 - 3, 1.2, 1.7, 14), "y_up": cam("Gullet", UP0 - 6.4, 0, 1.7, UP0 + 4, 0, 2.6, 15)}
 SPOTS = {("Road", "Dead Road"): {"under the mortuary": (11, 0), "among the shelves": (24, 0), "round room": (ROOM - 2.6, 0), "round room, far side": (ROOM + 2.4, 1.), "drain, dry side": ((D0 + D1) / 2, 1.4), "near the Docks": (PIT[0] - 9, 0), "out in the yard": (road.long, 0)},
          ("Canal", "Scenery Canal"): {"under the stage": (1.4, 0), "by the water": (8.4, 0), "on the ledge": ((K0 + K1) / 2, 1.4), "near the Docks": (K1 + 5, 0), "out on the quay": (ca.long, 0)},
          ("Main", "Main"): {"by the platform": (2, 0), "valve room": (VM, .5), "far part": (V1 + 40, -.4), "by the Terraces": (ma.long - 2, 0)},
+         ("Smoke", "Smoke Gallery"): {"just inside": (2, 0), "through the cave": (24, 0), "beside the grating": (GM, 3.), "other side of it": (GM, -3.), "foot of the stair": (GU[1] + 2, 0), "by the Terraces": (sg.long, 0)},
+         ("Navvy", "Navvies' Crossing"): {"by the Infirmary": (2, 0), "over the tunnel": (NM, 0), "far side": (NB[0] - .6, 0), "by the Gardens": (nv.long - 1, 0)},
+         ("Convict", "Convicts' Walk"): {"by the Docks": (2, 0), "beside the grating": (QM, 3.), "other side of it": (QM, -3.), "foot of the stair": (QB[1] + 2, 0), "in the yard": (cv.long, 0)},
          ("Mourners", "Mourners' Way"): {"by the graveyard": (3, 0), "where the coffins wait": (HM, 0), "between the stairs": (43, 0), "by the station": (mo.long - 2, 0)},
          ("Cut", "Robbers' Cut"): {"behind the strongroom": (2, 0), "their store": (32, .5), "by the Infirmary": (cut.long - 2, 0), "out in the yard": (cut.long + 0, 0)},
          ("Cleft", "Cleft"): {"by the Terraces": (3, 0), "near lip": (C0 - 1, 0), "far lip": (C1 + 1.5, 0), "the bottom": (CM, 0), "by the Gardens": (cl.long - 3, 0)},

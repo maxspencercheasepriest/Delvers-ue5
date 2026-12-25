@@ -198,15 +198,26 @@ def add(k):
     @piece
     def Ex_Cave(p):
         """The living cave round the Exchange, and the bare ground under it. Origin at street level under the middle of the roof. X runs away from the railway."""
-        n, m, A, B, H = 150, 40, 73., 54., 46.; g = {}
+        n, m, A, B, H = 150, 40, 73., 54., 46.; g = {}; where = k.ways_kit.stands("exchange", "Ex_Cave")
         for j in range(m + 1):
             for i in range(n):
                 a, h = 2 * pi * i / n, (j / m) * pi / 2; q = V((A * cos(a) * cos(h), B * sin(a) * cos(h), -1 + H * sin(h) ** .85)); f = k.cave_noise(*q, 27.); s = 1 - abs(N(V((q.x / 5, q.y / 5, q.z / 40 + 9)))) * 2.6; s = k.smooth01(s) * (1 - k.smooth01((j / m - .9) / .1)); g[i, j] = (q * (1 - .10 * f - .035 * s), .15 + .9 * f * (.35 + .65 * s))
         for j in range(m):
             for i in range(n):
-                q = [(i, j), ((i + 1) % n, j), ((i + 1) % n, j + 1), (i, j + 1)][:3 if j == m - 1 else 4]; uv = [((i + a) / n * 36, (j + b) / m * 8) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))][:len(q)]; p.face([g[t][0] for t in q], "CaveFlesh", [g[t][1] for t in q], True, uv, out=sum((g[t][0] for t in q), V()) / len(q) * 3)
+                q = [(i, j), ((i + 1) % n, j), ((i + 1) % n, j + 1), (i, j + 1)][:3 if j == m - 1 else 4]
+                if k.ways_kit.within("Smoke", where @ (sum((g[t][0] for t in q), V((0, 0, 0))) / len(q)), 1.4): continue  # the Smoke Gallery goes out through it
+                uv = [((i + a) / n * 36, (j + b) / m * 8) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))][:len(q)]; p.face([g[t][0] for t in q], "CaveFlesh", [g[t][1] for t in q], True, uv, out=sum((g[t][0] for t in q), V()) / len(q) * 3)
         x0, x1 = 4 - 62, 21 - 62  # (the stair from the railway comes up here, and the Robbers' Cut goes down through it further on)
-        for a, b, c, d in ((-A, x0, -B, B), (x1, 32.2, -B, B), (35.8, A, -B, B), (32.2, 35.8, -B, 36.5), (32.2, 35.8, 41.4, B), (x0, x1, -B, -8), (x0, x1, 0, B)): p.face([(a, c, -.35), (b, c, -.35), (b, d, -.35), (a, d, -.35)], "Earth", .5, both=False)
+        way = lambda x, y: (where @ V((x, y, -.35)))
+        def sheet(a, b, c, d, size=0):  # in one piece, but left open where the Smoke Gallery goes down through it outside the cave
+            q = [way(x, y) for x, y in ((a, c), (b, c), (b, d), (a, d))]; lo, hi = [min(v[j] for v in q) for j in (0, 1)], [max(v[j] for v in q) for j in (0, 1)]
+            if lo[0] < 416 and hi[0] > 382 and lo[1] < -106 and hi[1] > -118:
+                if max(b - a, d - c) > .4:
+                    (x, y) = ((a + b) / 2, (c + d) / 2); [sheet(*r) for r in (((a, x, c, d), (x, b, c, d)) if b - a > d - c else ((a, b, c, y), (a, b, y, d)))]; return
+                v = way((a + b) / 2, (c + d) / 2)
+                if v.x > 382 and k.ways_kit.within("Smoke", v, .5): return
+            p.face([(a, c, -.35), (b, c, -.35), (b, d, -.35), (a, d, -.35)], "Earth", .5, both=False)
+        for a, b, c, d in ((-A, x0, -B, B), (x1, 32.2, -B, B), (35.8, A, -B, B), (32.2, 35.8, -B, 36.5), (32.2, 35.8, 41.4, B), (x0, x1, -B, -8), (x0, x1, 0, B)): sheet(a, b, c, d)
     @piece
     def Fx_ExchangeHaze(p):
         """Smoke lying over the glass. Same origin as Ex_Cave."""

@@ -45,7 +45,9 @@ for i in range(6):
 CYC = (("Shopfront_Boarded", "Wall_SashDark", "Wall_ArchWindow"), ("Door_Recessed", "Wall_ArchDark", "Wall_SashSmashed"), ("Door_Boarded", "Wall_SashBoarded", "Wall_SashDark"), ("Shopfront_Dark", "Wall_ArchWindow", "Wall_SashLit"), ("Shopdoor_Boarded", "Wall_SashSmashed", "Wall_ArchDark"), ("Wall_ArchBoarded", "Wall_Overgrown", "Wall_SashDark"))
 def terrace(at, yaw, k):
     """A column of dark house front, three storeys and a roof."""
-    for f, n in enumerate(CYC[k % 6]): put(n, *at, 4 * f, yaw); (put("Blackout", *at, 4 * f, yaw) if not n.startswith(("Ground", "Wall_Overgrown")) else None)
+    for f, n in enumerate(CYC[k % 6]):
+        if f == 0 and at == (A0 + 10, W): put("Wy_SmokeDoor", *at, 0, yaw); lamp("IchorLamp_Wall", at[0] + 1.5, W - .06, 2.6, 0, 1, 240); continue  # the Smoke Gallery (ways.py) starts here
+        put(n, *at, 4 * f, yaw); (put("Blackout", *at, 4 * f, yaw) if not n.startswith(("Ground", "Wall_Overgrown")) else None)
     put("StringCourse", *at, 4, yaw); put("Cornice", *at, 12, yaw); put("Roof_Dormer" if k % 3 == 1 else "Roof_Mansard", *at, 12.6, yaw)
 for j in range(8): terrace((A0, -14 + 4 * j), 90, j * 5 + 1)
 for i in range(6): terrace((A0 + 2 + 4 * i, W), 0, i * 5 + 2); terrace((A0 + 2 + 4 * i, -W), 180, i * 5 + 4)
