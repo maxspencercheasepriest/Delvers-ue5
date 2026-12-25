@@ -269,11 +269,14 @@ def add(k):
     @piece
     def Te_Ground(p):
         """The hill itself: five lanes one above another, the yard at the bottom, the green at the top, and the gut that runs down the middle. X runs along the lanes and Y uphill, as for everything that stands on it. Origin where the passage from the railway comes out, 10 m from the line, on the yard's level."""
-        r = p.rnd; O = 10.; B = 46.; top = 100.
+        r = p.rnd; O = 10.; B = 46.; top = 100.; where = k.ways_kit.stands("terraces", "Te_Ground")
         def sheet(x0, x1, y0, y1, z, mat, sh, step=2.):
             nx, ny = max(1, round((x1 - x0) / step)), max(1, round((y1 - y0) / step))
             for i in range(nx):
-                for j in range(ny): a, b, c, d = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx, y0 + (y1 - y0) * j / ny, y0 + (y1 - y0) * (j + 1) / ny; s = sh * (.75 + .5 * abs(N(V((a / 5, c / 5, z))))); p.face([(a, c - O, z), (b, c - O, z), (b, d - O, z), (a, d - O, z)], mat, s, both=False)
+                for j in range(ny):
+                    a, b, c, d = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx, y0 + (y1 - y0) * j / ny, y0 + (y1 - y0) * (j + 1) / ny; w = where @ V(((a + b) / 2, (c + d) / 2 - O, z))
+                    if z > 14 and w.x > 511 and k.ways_kit.within("Dead", w, 1.3): continue  # the Dead Line's stair goes down through it, outside the cave
+                    s = sh * (.75 + .5 * abs(N(V((a / 5, c / 5, z))))); p.face([(a, c - O, z), (b, c - O, z), (b, d - O, z), (a, d - O, z)], mat, s, both=False)
         def upright(a, b, z0a, z0b, z1, sh=.8):
             """A retaining wall from a to b."""
             a, b = V((a[0], a[1] - O, 0)), V((b[0], b[1] - O, 0)); m = max(1, round((b - a).length / 3))

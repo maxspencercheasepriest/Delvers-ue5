@@ -1,6 +1,7 @@
 """The ways round that are not the railway: the Dead Road, from the Infirmary's mortuary to the Docks; the Gullet, from under the Gaol to the Gardens;
 the Mourners' Way, from the Minster's graveyard to Lowgate; the Robbers' Cut, from the Exchange's strongroom to the Infirmary; and the Cleft, from the Terraces to the Gardens.
 Three of them cross over the railway: the Smoke Gallery, the Navvies' Crossing and the Convicts' Walk.
+Two are long and miss districts out: the Post Tube, from the Exchange to the Theatre, and the Dead Line, from the Terraces to the Gaol.
 Where they run is in ways_kit.py. Everything here is laid out by how far along one it is, and how far to the left of its middle."""
 import math, random
 from ways_kit import WAYS, CUTS, start, WATER, VENTS, bridge_ends
@@ -100,6 +101,33 @@ put("Growth_Root_D", "Convict", QB[1] + 21, 1.3, 0, 90, .45); light("Convict", Q
 for way, S in (("Smoke", (4, G0 + 1, GU[1] + 2)), ("Navvy", (3, NM, NB[1] + 4)), ("Convict", (3, Q0 + 1, QB[1] + 8, QB[1] + 24))):
     for s in S: put("Fx_Mist", way, s, 0, 0, s * 47 % 180, .4)
 
+# ---------------------------------------------------------------- the two long ones that miss districts out
+def by(way, x, y): return min(WAYS[way].fine, key=lambda q: math.dist(q[1:3], (x, y)))[0]
+def swing(way, s, v, z, w): put("Mine_Lamp", way, s, v, z); light(way, s, v, z - .1, WARM, w)
+po = WAYS["Post"]; OF, FA, U0, U1 = by("Post", 302.6, -210.2), by("Post", 363.5, -415.5), by("Post", 338, -303), by("Post", 342, -329); UM = (U0 + U1) / 2; PS = po.span("stair")[0]
+lamp("Post", 8.2, 1, 120); lamp("Post", 17, 1, 0); lamp("Post", (PS[0] + PS[1]) / 2, 1, 110)
+put("Wy_Pigeonholes", "Post", OF - 1.6, 4.0, 0, 0); put("Wy_Pigeonholes", "Post", OF + 1.8, 4.0, 0, 0); put("Wy_Sacks", "Post", OF + 2.2, -2.5, 0, 40); put("Wy_Sacks", "Post", OF - 2.6, -2.7, 0, 200); put("Bench", "Post", OF - .2, -3.4, 0, 0, .9); put("Papers", "Post", OF, 1.4, .005, 30); put("Papers", "Post", OF + 2.4, .6, .005, 130)
+swing("Post", OF - .6, 1.3, 2.7, 210); light("Post", OF + 2.6, -1.4, .5, FIRE, 38, .08, "Fire"); put("Wy_PostCar", "Post", OF + .6, 0, .04)
+for x, y, side, w in ((311, -227, 1, 120), (319, -245.5, -1, 170), (328, -266.5, 1, 170), (331.6, -278.5, -1, 0), (349, -364, -1, 160), (354.6, -388, 1, 160), (370.6, -430, -1, 120), (375.4, -443, 1, 120)): lamp("Post", by("Post", x, y), side, w)
+put("Wy_PostCar", "Post", by("Post", 323, -254.6), .5, .04, 9); put("Papers", "Post", by("Post", 324.6, -258), -.5, .01, 60); put("In_Body", "Post", by("Post", 317, -240), .8, 0, 4)
+put("Wy_PostCar", "Post", UM - 6.5, 1.5, .02, 38); put("Wy_PostCar", "Post", UM + 2.4, -2.1, -.12, 205); put("Wy_PostCar", "Post", UM + 5.4, 1.9, -.1, 100); put("Wy_Sacks", "Post", UM - 1.4, 2.4, -.04, 90)
+put("Papers", "Post", UM + .4, .6, .01, 80); put("In_Body", "Post", UM - 2.6, -2.6, .02, 120); light("Post", UM - 1.6, .9, .5, FIRE, 40, .08, "Fire")
+for s, v, z, w in ((UM - 9, -2.2, 2.4, 110), (UM - 2, 3.2, 3.4, 190), (UM + 5, -3.0, 3.0, 190), (UM + 12, 2.0, 2.4, 110), (U0 - 11, .6, 1.7, 48), (U1 + 9, -.7, 1.7, 48)): light("Post", s, v, z, RED, w, .6 if w > 90 else .4, "Growth")
+put("Growth_Root", "Post", UM - 3.6, 4.4, 0, 90, .9); put("Growth_Root_D", "Post", UM + 6, -4.3, 0, -90, .9); put("Growth_Root_C", "Post", by("Post", 351, -374), 1.5, 0, 90, .45); light("Post", by("Post", 351, -374), .7, .9, RED, 34, .3, "Growth")
+put("Wy_Fan", "Post", FA + .4, 2.9, 0, 0, .88); put("Tools_Dropped", "Post", FA - 2., -2.4, 0, 60); put("Crate", "Post", FA + 2.6, -2.9, 0, 12, .9); put("Barrel", "Post", FA + 1.4, -3.1, 0, 0, .9); swing("Post", FA - .6, -.9, 2.6, 220); put("In_Body", "Post", FA - 3., 2.3, 0, 70)
+for s in (12, OF, by("Post", 316, -238), UM - 5, UM + 6, by("Post", 352, -378), FA): put("Fx_Mist", "Post", s, 0, 0, s * 47 % 180, .4)
+
+dl = WAYS["Dead"]; J0, J1 = dl.span("dug")[0][0], dl.span("dug")[-1][1]; JM = by("Dead", 610.4, -294.)
+for s, w in ((3, 120), (dl.long - 3, 120), (dl.long - 13, 0)): lamp("Dead", s, 1, w)
+for x, y, side, w in ((520, -123.0, 1, 120), (534, -132.2, 1, 120), (547, -145, 1, 230), (554, -153.6, -1, 230), (566, -169.4, -1, 210), (577, -187, -1, 210), (590, -213, 1, 210), (598.6, -238, -1, 210), (613, -334, 1, 220), (612.4, -349, -1, 220), (609.6, -374, 1, 0), (606, -389, 1, 220), (600.4, -410, -1, 190), (595, -424, -1, 170), (582, -447, 1, 150)): lamp("Dead", by("Dead", x, y), side, w)
+W0 = by("Dead", 556, -155); put("Locomotive", "Dead", W0, 0, .1, 180); put("Minecart", "Dead", W0 + 7., .1, .08, 2); put("Minecart", "Dead", W0 + 9.8, -.2, .02, 24); put("Crate", "Dead", W0 - 6.6, 2.3, 0, 14); put("Barrel", "Dead", W0 - 5.4, 2.5, 0, 0, .9)
+put("Planks_Fallen", "Dead", W0 + 13, 1.7, 0, 20); put("Tools_Dropped", "Dead", W0 + 11.8, -1.6, 0, 50); put("In_Body", "Dead", W0 + 15, -1.8, 0, 8)
+for s, v in ((JM - 13, 2.4), (JM + 1, -3.), (JM + 13, 2.8)): swing("Dead", s, v, 3.2, 210)
+put("Ga_Barrow", "Dead", JM - 8, 3.2, 0, 40); put("Yard_Crane", "Dead", JM + 2.5, 3.0, 0, 200, .8); put("Rubble", "Dead", JM - 2, -3.8, 0, 20); put("Rubble", "Dead", JM + 9, -3.4, 0, 110, .9); put("Tools_Dropped", "Dead", JM + 6, .8, 0, 80); put("Crate", "Dead", JM + 7.4, 4.0, 0, 30); put("Barrel", "Dead", JM - 4.6, 4.1); put("In_Body", "Dead", JM - 6, -1.6, 0, 60); put("In_Body", "Dead", JM + 11, 1.2, 0, 130); light("Dead", JM + 4.8, -.6, .5, FIRE, 46, .08, "Fire")
+C9 = by("Dead", 612, -350); put("St_CarriageDead", "Dead", C9, .15, .08, 0); light("Dead", C9 + 1, 0, 2., COLD, 40, .4, "Inside")
+D9 = by("Dead", 601, -409); put("Rubble", "Dead", D9, 2.1, 0, 30); put("Growth_Root_D", "Dead", D9 + 4, -3.1, 0, -90, .8); put("Growth_Root", "Dead", D9 + 9, 3.1, 0, 90, .7); [light("Dead", D9 + a, b, 1.3, RED, 60, .4, "Growth") for a, b in ((4, -2.1), (9, 2.1))]
+for x, y in ((548, -145), (572, -178), (600, -244), (610, -290), (612, -312), (612, -345), (606, -390), (590, -434)): put("Fx_Mist", "Dead", by("Dead", x, y), 0, 0, x * 47 % 180, .7)
+
 for way in ("Road", "Gullet", "Canal"):  # a street lamp beside each way out, so that you can find it from above
     s = WAYS[way].long - 2.2; put("IchorLamp_Post", way, s, -2.3, WAYS[way].at(WAYS[way].long)[0].z - WAYS[way].at(s)[0].z); q = P[-1]; L.append((q[1], q[2], q[3] + 3.3, WARM, 260, .12, "Lamp"))
 
@@ -110,6 +138,8 @@ CAMS = {"y_shelves": cam("Road", 14.6, .5, 1.7, 22, -.4, 1.2, 15), "y_skulls": c
         "y_canal": cam("Canal", K0 - 1.2, .9, 1.7, K0 + 9, -.5, .7, 14), "y_main": cam("Main", 9, -.6, 1.75, 19, .2, 1.1, 14), "y_valves": cam("Main", V0 - 1.2, -.3, 1.8, VM + 3, .1, 1.1, 13),
         "y_smoke": cam("Smoke", G0 + .1, 1.2, 1.75, GM + 2.4, -.5, .3, 13), "y_door": ((348.6, -100.6, 1.7), (356.2, -104.8, 1.7), 15), "y_grate": cam("Smoke", GM - 2.6, .9, 1.7, GM + .3, 0, -2.4, 13), "y_navvy": cam("Navvy", N0 + .1, .8, 1.75, NM + 3, -.6, .7, 13), "y_navup": cam("Navvy", NA[0] - 1.6, 0, 1.7, NA[0] + 8, 0, 4.4, 14),
         "y_convict": cam("Convict", Q0 + .1, 1.4, 1.75, QM + 2.4, -.6, .4, 13), "y_chain": cam("Convict", QB[1] + 3.4, .5, 1.7, QB[1] + 12, -.6, 1.1, 15), "y_under": ((VENTS["Smoke"][0] - 4.6, VENTS["Smoke"][1] + 4.2, BED + 1.7), (VENTS["Smoke"][0], VENTS["Smoke"][1], BED + 5.6), 13),
+        "y_office": cam("Post", OF - 3.8, -1.9, 1.75, OF + 3.4, 1.3, 1.0, 13), "y_tube": cam("Post", by("Post", 318.6, -244), -.5, 1.7, by("Post", 326, -262), .3, 1.1, 15), "y_burst": cam("Post", UM - 9.4, -1.2, 1.8, UM + 5, .6, 1.3, 13), "y_fan": cam("Post", FA - 3.6, -2.2, 1.75, FA + 1.6, 1.4, 1.5, 13), "y_postdoor": ((286.4, -157.5, 1.7), (291.4, -164.0, 1.6), 15),
+        "y_works": cam("Dead", W0 - 12, 1.2, 1.8, W0 + 2, -.2, 1.4, 14), "y_dead": cam("Dead", by("Dead", 575, -183), -1.2, 1.8, by("Dead", 590, -214), .4, 1.6, 15), "y_cavern": cam("Dead", JM - 15, -2.6, 1.8, JM + 5, 1.2, 1.7, 13), "y_wreck": cam("Dead", C9 - 13, 1.6, 1.8, C9 + 2, -.4, 1.6, 14), "y_fall": cam("Dead", D9 - 7, -.8, 1.8, D9 + 8, .3, 1.5, 14),
         "y_dug": cam("Gullet", 8.2, .2, 1.7, 15, 0, 1.2, 15), "y_gullet": cam("Gullet", F0 + 6, 0, 1.7, F0 + 14, .1, 1.3, 14), "y_belly": cam("Gullet", B0 + 1.2, -1.6, 1.8, B1 - 3, 1.2, 1.7, 14), "y_up": cam("Gullet", UP0 - 6.4, 0, 1.7, UP0 + 4, 0, 2.6, 15)}
 SPOTS = {("Road", "Dead Road"): {"under the mortuary": (11, 0), "among the shelves": (24, 0), "round room": (ROOM - 2.6, 0), "round room, far side": (ROOM + 2.4, 1.), "drain, dry side": ((D0 + D1) / 2, 1.4), "near the Docks": (PIT[0] - 9, 0), "out in the yard": (road.long, 0)},
          ("Canal", "Scenery Canal"): {"under the stage": (1.4, 0), "by the water": (8.4, 0), "on the ledge": ((K0 + K1) / 2, 1.4), "near the Docks": (K1 + 5, 0), "out on the quay": (ca.long, 0)},
@@ -117,6 +147,8 @@ SPOTS = {("Road", "Dead Road"): {"under the mortuary": (11, 0), "among the shelv
          ("Smoke", "Smoke Gallery"): {"just inside": (2, 0), "through the cave": (24, 0), "beside the grating": (GM, 3.), "other side of it": (GM, -3.), "foot of the stair": (GU[1] + 2, 0), "by the Terraces": (sg.long, 0)},
          ("Navvy", "Navvies' Crossing"): {"by the Infirmary": (2, 0), "over the tunnel": (NM, 0), "far side": (NB[0] - .6, 0), "by the Gardens": (nv.long - 1, 0)},
          ("Convict", "Convicts' Walk"): {"by the Docks": (2, 0), "beside the grating": (QM, 3.), "other side of it": (QM, -3.), "foot of the stair": (QB[1] + 2, 0), "in the yard": (cv.long, 0)},
+         ("Post", "Post Tube"): {"behind the trading floor": (3, 0), "despatch office": (OF - 2, 1.4), "burst open": (UM, 0), "fan room": (FA, 0), "by the Theatre": (po.long, 0)},
+         ("Dead", "Dead Line"): {"by the Terraces": (1, 0), "foot of the stair": (by("Dead", 540.6, -138), 0), "past the works engine": (W0 + 12, 0), "cavern": (JM, 0), "past the carriage": (C9 + 9, 0), "past the fall": (D9 + 6, 0), "by the Gaol": (dl.long, 0)},
          ("Mourners", "Mourners' Way"): {"by the graveyard": (3, 0), "where the coffins wait": (HM, 0), "between the stairs": (43, 0), "by the station": (mo.long - 2, 0)},
          ("Cut", "Robbers' Cut"): {"behind the strongroom": (2, 0), "their store": (32, .5), "by the Infirmary": (cut.long - 2, 0), "out in the yard": (cut.long + 0, 0)},
          ("Cleft", "Cleft"): {"by the Terraces": (3, 0), "near lip": (C0 - 1, 0), "far lip": (C1 + 1.5, 0), "the bottom": (CM, 0), "by the Gardens": (cl.long - 3, 0)},

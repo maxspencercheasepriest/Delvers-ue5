@@ -118,7 +118,7 @@ put("Growth_Root", A1 + 30.6, B1 + .2, 0, 180); light(A1 + 30.6, B1 + 1.6, 1.6, 
 F0 = A1 + 48; M = F0 + 12
 for i in range(6):
     for j in range(6): put("Ex_Floor", F0 + 2 + 4 * i, -10 + 4 * j)
-    c = F0 + 2 + 4 * i; put("Hall_WallWindow" if i in (1, 4) else "Hall_Wall", F0 + 24, -10 + 4 * i, 0, -90); put("Ex_HallDoor" if i == 4 else "Hall_WallWindow" if i in (0, 2) else "Hall_Wall", c, -12, 0, 180)
+    c = F0 + 2 + 4 * i; put("Wy_PostDoor" if i == 3 else "Hall_WallWindow" if i in (1, 4) else "Hall_Wall", F0 + 24, -10 + 4 * i, 0, -90); put("Ex_HallDoor" if i == 4 else "Hall_WallWindow" if i in (0, 2) else "Hall_Wall", c, -12, 0, 180)
     if i not in (2, 3): put("Hall_Wall", c, 12, 0, 0)
 put("Ex_Arch", F0, 0, 0, 90); put("Hall_Wall", F0, 10, 0, 90); put("Hall_Wall", F0, -10, 0, 90); put("Ex_Portico", M, 12); put("Ex_Dome", M, 0, 9)
 put("Ex_Rostrum", M, 0, 0, 0); put("Ex_Prices", F0 + 23.5, 0, 3.4, -90)

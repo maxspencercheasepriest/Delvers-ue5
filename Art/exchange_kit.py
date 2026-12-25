@@ -205,17 +205,17 @@ def add(k):
         for j in range(m):
             for i in range(n):
                 q = [(i, j), ((i + 1) % n, j), ((i + 1) % n, j + 1), (i, j + 1)][:3 if j == m - 1 else 4]
-                if k.ways_kit.within("Smoke", where @ (sum((g[t][0] for t in q), V((0, 0, 0))) / len(q)), 1.4): continue  # the Smoke Gallery goes out through it
+                if any(k.ways_kit.within(w, where @ (sum((g[t][0] for t in q), V((0, 0, 0))) / len(q)), 1.4) for w in ("Smoke", "Post")): continue  # the Smoke Gallery and the Post Tube go out through it
                 uv = [((i + a) / n * 36, (j + b) / m * 8) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))][:len(q)]; p.face([g[t][0] for t in q], "CaveFlesh", [g[t][1] for t in q], True, uv, out=sum((g[t][0] for t in q), V()) / len(q) * 3)
         x0, x1 = 4 - 62, 21 - 62  # (the stair from the railway comes up here, and the Robbers' Cut goes down through it further on)
         way = lambda x, y: (where @ V((x, y, -.35)))
-        def sheet(a, b, c, d, size=0):  # in one piece, but left open where the Smoke Gallery goes down through it outside the cave
+        def sheet(a, b, c, d, size=0):  # in one piece, but left open where the Smoke Gallery and the Post Tube go down through it outside the cave
             q = [way(x, y) for x, y in ((a, c), (b, c), (b, d), (a, d))]; lo, hi = [min(v[j] for v in q) for j in (0, 1)], [max(v[j] for v in q) for j in (0, 1)]
-            if lo[0] < 416 and hi[0] > 382 and lo[1] < -106 and hi[1] > -118:
+            if any(lo[0] < x1 and hi[0] > x0 and lo[1] < y1 and hi[1] > y0 for x0, x1, y0, y1 in ((382, 416, -118, -106), (284, 302, -204, -185))):
                 if max(b - a, d - c) > .4:
                     (x, y) = ((a + b) / 2, (c + d) / 2); [sheet(*r) for r in (((a, x, c, d), (x, b, c, d)) if b - a > d - c else ((a, b, c, y), (a, b, y, d)))]; return
                 v = way((a + b) / 2, (c + d) / 2)
-                if v.x > 382 and k.ways_kit.within("Smoke", v, .5): return
+                if v.x > 382 and k.ways_kit.within("Smoke", v, .5) or v.y < -185 and k.ways_kit.within("Post", v, .5): return
             p.face([(a, c, -.35), (b, c, -.35), (b, d, -.35), (a, d, -.35)], "Earth", .5, both=False)
         for a, b, c, d in ((-A, x0, -B, B), (x1, 32.2, -B, B), (35.8, A, -B, B), (32.2, 35.8, -B, 36.5), (32.2, 35.8, 41.4, B), (x0, x1, -B, -8), (x0, x1, 0, B)): sheet(a, b, c, d)
     @piece
