@@ -7,14 +7,15 @@ import math
 CORE, RADIUS = (26., 400.), 440.                                       # the heart of the beast, and the circle the railway follows round it
 OLD = "OldTown"
 #        a hall and everything round it: a corner, which way it runs (degrees), along from and to, across from and to, down and up to
+#        (the last pair is from how deep to how high. Where a lift goes up through the roof it is all the way up the shaft)
 HALLS = {"Lowgate": ((218.285, 4.239), 25.913, (-1., 100.), (-45., 45.), (-13., 45.)),
          "Exchange": ((355.674, 77.548), 127.163, (4.6, 150.), (-60., 60.), (-9., 50.)),
          "Terraces": ((422.620, 145.838), 324.413, (4.6, 105.), (-52., 52.), (-10., 50.)),
          "Infirmary": ((460.877, 215.861), 158.663, (4.6, 92.), (-56., 56.), (-12.5, 44.)),
-         "Gardens": ((482.277, 309.067), 355.913, (4.6, 106.), (-58., 58.), (-12., 46.)),
+         "Gardens": ((482.277, 309.067), 355.913, (4.6, 106.), (-58., 58.), (-12., 95.)),
          "Docks": ((476.794, 396.615), 191.663, (4.6, 106.), (-58., 58.), (-13.5, 44.)),
-         "Gaol": ((457.955, 457.672), 22.913, (4.6, 106.), (-50., 50.), (-14., 42.)),
-         "Theatre": ((422.988, 520.440), 215.663, (4.6, 94.), (-48., 48.), (-13., 38.))}
+         "Gaol": ((457.955, 457.672), 22.913, (4.6, 106.), (-50., 50.), (-14., 95.)),
+         "Theatre": ((422.988, 520.440), 215.663, (4.6, 94.), (-48., 48.), (-13., 95.))}
 #        a tunnel on the circle: metres along it, from and to, with 0 due north of the core
 LINES = {"Line1": (-24., 199.)}
 #        a tunnel that goes its own way: the middle of it, bend by bend

@@ -31,17 +31,18 @@ PROMPTS += RUMOURS + [AGAIN]
 MORE = ["Bargemen won't tie up at the Docks now. Ask where the last three went.", "Water moving at the Docks, and no wind? Get back from the edge.",
         "The Turnkey never quit his post. He just stopped being let off it.", "Hear keys at the Gaol? Get behind him. He's iron in front."]
 CALLS = {"lift": "E   Ring for the lift", "barge": "E   Signal the barge", "carriage": "E   Throw the signal for the carriage",
-         "balloon": "E   Open the gas for the balloon", "hoist": "E   Ring for the hoist", "trap": "E   Ring up to the flies"}   # the first of four lines for each
+         "room": "E   Ring for the ascending room", "hoist": "E   Ring for the hoist", "trap": "E   Ring up to the flies"}   # the first of four lines for each
 PROMPTS += [CALLS["carriage"], "The carriage is coming. The whole line can hear it", "The carriage is here. Get in", "The carriage went without you",
             "E   Unlock the grate", "E   Force the grate. A key would be quieter", "Forcing the grate", "The grate is open", "E   Climb out", "Climbing"]
 TRAIN = ["E   Throw the lever to call the train", "The train is coming. Everything on the line can hear it", "The train is in. Get aboard before it leaves", "The train went without you",
          "It's about to leave. Get aboard", "You're aboard. Hold out until it leaves"]
 PROMPTS += TRAIN
-PROMPTS += [CALLS["balloon"], "The balloon is taking gas. The whole park can hear it", "The balloon is pulling at its ropes. Get in", "It has lost its lift. Open the gas again",
+GOING = ["Going up in %d" % i for i in (5, 4, 3, 2, 1)]                 # in any of the lifts, once you are in it. GOING[-n] is n seconds
+PROMPTS += [CALLS["room"], "It's coming down. The whole park can hear it", "The room is down. Get in", "It went up without you. Ring again",
             CALLS["hoist"], "They're taking up the rope. The whole gaol can hear it", "The hoist is ready. Get in the cage", "They gave up on you. Ring again",
             CALLS["trap"], "Somebody up there is hauling. The whole house can hear it", "The ropes are tight. Stand on the star", "They've let go of the ropes. Ring again"]
 PROMPTS += [b[0] for b in said.BIG.values()] + [t for k, b in said.BIG.items() if k != "Verger" for t in (*b[1:], "E   Search the " + k)]   # the big ones
-PROMPTS += MORE
+PROMPTS += MORE + GOING
 SEER = "E   Talk to Zerrin, who teaches perks"
 TAUGHT = "Zerrin has something to teach you, by the striped tent"
 GREETINGS = ("People here have work for you. Follow the red mark", TAUGHT)     # give way to whatever is in front of you

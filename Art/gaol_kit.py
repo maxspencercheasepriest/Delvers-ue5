@@ -45,11 +45,13 @@ def add(k):
         for j in range(m + 1):
             for i in range(n):
                 a, h = 2 * pi * i / n, (j / m) * pi / 2; q = V((A * cos(a) * cos(h), C * sin(a) * cos(h), -1.5 + T * sin(h) ** .85)); f = k.cave_noise(*(q + V((60, 310, 0))), 25.); s = k.smooth01(1 - abs(N(V((q.x / 5 + 71, q.y / 5, q.z / 40 + 3)))) * 2.6) * (1 - k.smooth01((j / m - .9) / .1)); w = q * (1 - .10 * f - .035 * s); g[i, j] = (V((w.x, w.y + O, w.z)), .15 + .9 * f * (.35 + .65 * s))
+        close = k.pierce(p, k.exits_kit.over("Go_Cave"), 2.55, 8.)  # where the lift goes up
         for j in range(m):
             for i in range(n):
                 q = [(i, j), ((i + 1) % n, j), ((i + 1) % n, j + 1), (i, j + 1)][:3 if j == m - 1 else 4]; c = sum((g[t][0] for t in q), V((0, 0, 0))) / len(q)
                 if abs(c.x) < 2.7 and c.y < 6 and c.z < 5 or k.ways_kit.opened("Go_Cave", c): continue  # the way in from the railway
                 uv = [((i + a) / n * 34, (j + b) / m * 8) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))][:len(q)]; o = c + (c - V((0, O, 10))) * 2; p.face([g[t][0] for t in q], "CaveFlesh", [g[t][1] for t in q], True, uv, out=o)
+        close()
     @piece
     def Fx_GaolHaze(p): [p._add([(-46, -2, z), (46, -2, z), (46, 92, z), (-46, 92, z)], "FxCeiling", 1, False, [(0, 0), (.5, 0), (.5, .5), (0, .5)]) for z in (20, 27)]
 

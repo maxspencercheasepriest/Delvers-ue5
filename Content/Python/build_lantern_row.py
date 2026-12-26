@@ -21,6 +21,7 @@ import finds
 import gallery
 import guns
 import hud_layout as HL
+import lifts
 import loose
 import loot
 import menu_layout as ML
@@ -1221,6 +1222,23 @@ def railway(spawn):
             c.set_editor_property(k, v)
 
 
+def cages(spawn):
+    """The lifts' cages, put away out of sight until somebody rings. lifts.py moves them."""
+    for name, (mesh, _, _, _, candela, (r, g, b)) in lifts.CARS.items():
+        for cls, what in ((unreal.StaticMeshActor, "Car"), (unreal.PointLight, "Lamp")):
+            a = spawn(cls, unreal.Vector(0, 0, -3000), None, "Lift %s %s" % (name, what.lower()), "Lifts")
+            a.set_editor_property("tags", ["KitBuilt", "Lift_%s_%s" % (name, what), "Lift"])
+            a.set_editor_property("hidden", True)
+            c = a.static_mesh_component if what == "Car" else a.point_light_component
+            c.set_mobility(unreal.ComponentMobility.MOVABLE)
+            if what == "Car":
+                c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{mesh}"))
+                a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
+                continue
+            for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=candela, light_color=unreal.Color(r=r, g=g, b=b, a=255), attenuation_radius=1400., source_radius=5., cast_shadows=True).items():
+                c.set_editor_property(k, v)
+
+
 def hearing():
     """How a sound out in the world fades with distance and comes from the right side."""
     path = f"{KIT}/Sounds/ATT_Near"
@@ -1611,6 +1629,7 @@ def level(layout, MAP, start, facing, daylight):
         attempt("The things that move about", about, spawn)
         attempt("The weapons lying about", lying, spawn)
         attempt("The train", railway, spawn)
+        attempt("The lifts", cages, spawn)
     else:
         attempt("The people in the square", people, spawn)
         attempt("The women in the shops and the square", women, spawn)

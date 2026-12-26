@@ -140,11 +140,13 @@ def add(k):
         for j in range(m + 1):
             for i in range(n):
                 a, h = 2 * pi * i / n, (j / m) * pi / 2; q = V((A * cos(a) * cos(h), B * sin(a) * cos(h), -1.5 + T * sin(h) ** .85)); f = k.cave_noise(*(q + V((30, 170, 0))), 26.); s = k.smooth01(1 - abs(N(V((q.x / 5 + 31, q.y / 5, q.z / 40 + 2)))) * 2.6) * (1 - k.smooth01((j / m - .9) / .1)); w = q * (1 - .10 * f - .035 * s); g[i, j] = (V((w.x, w.y + O, w.z)), .15 + .9 * f * (.35 + .65 * s))
+        close = k.pierce(p, k.exits_kit.over("Ga_Cave"), 2.75, 8.)  # where the lift goes up
         for j in range(m):
             for i in range(n):
                 q = [(i, j), ((i + 1) % n, j), ((i + 1) % n, j + 1), (i, j + 1)][:3 if j == m - 1 else 4]; c = sum((g[t][0] for t in q), V((0, 0, 0))) / len(q)
                 if abs(c.x) < 2.7 and c.y < 6 and c.z < 5 or math.dist((c.x, c.y), (-51.8, 33.9)) < 2.1 and c.z < 2.9 or k.ways_kit.opened("Ga_Cave", c): continue  # the way in from the railway, and the Cleft
                 uv = [((i + a) / n * 36, (j + b) / m * 8) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))][:len(q)]; o = c + (c - V((0, O, 10))) * 2; p.face([g[t][0] for t in q], "CaveFlesh", [g[t][1] for t in q], True, uv, out=o)
+        close()
     @piece
     def Fx_GardenHaze(p):
         """Smoke under the roof of the cave. Same origin as the ground."""

@@ -1072,8 +1072,7 @@ def Pit_Roof(p):
     for y in (-12.5, -9, -5.5, -2, 2, 12.5): p.box((0, y, z(y) - .08), (30.4, .12, .14), "Iron", bev=.01)
     for i in range(4):  # the shaft going on up to the surface: brick, an iron ring where it meets the roof, and dark at the top
         M = Matrix.Rotation(i * pi / 2, 3, "Z"); c = V((LX, LY, 0)); g = lambda x, y, zz: c + M @ V((x, y, 0)) + V((0, 0, zz)); a, b = g(-h, -h, 0), g(h, -h, 0)
-        p.face([a + V((0, 0, .1)), b + V((0, 0, .1)), b + V((0, 0, 10)), a + V((0, 0, 10))], "Brick", [.62, .62, .1, .1]); [p.beam(a + V((0, 0, k)), b + V((0, 0, k)), .22 if k > .3 else .4, "Iron", .3) for k in (.25, 4.2, 7)]
-    p.face([(LX - h, LY - h, 9.9), (LX + h, LY - h, 9.9), (LX + h, LY + h, 9.9), (LX - h, LY + h, 9.9)], "Dark")
+        p.face([a + V((0, 0, .1)), b + V((0, 0, .1)), b + V((0, 0, 10)), a + V((0, 0, 10))], "Brick", .62); [p.beam(a + V((0, 0, k)), b + V((0, 0, k)), .22 if k > .3 else .4, "Iron", .3) for k in (.25, 4.2, 7)]
 @piece
 def Chain_Long(p):
     """11 m of heavy chain, hanging down from the origin."""
@@ -1191,14 +1190,15 @@ def Growth_Shaft(p):
     for i in range(22): a, d = r.uniform(0, 2 * pi), r.uniform(0, 2.2); blob(p, (cos(a) * d, sin(a) * d, -2.6 + r.uniform(-.6, .9)), r.uniform(.4, .8))
     for q in ((3, 3), (-3, 3), (3, -3)): strand(p, (*q, .1), (q[0] * .62, q[1] * .62, r.uniform(9, 14)), .26, .07, 0, r, .6, .35, 5)
 @piece
-def Lift_Cage_Low(p): Lift_Cage(p, 4.6)
-@piece
-def Lift_Cage(p, tall=33.5):
-    """The way out: a 3 m winding cage, open at the front, on guide rails."""
-    p.box((0, 0, .08), (3, 3, .16), "Plate", bev=.02); p.box((0, 0, 3.1), (3.1, 3.1, .14), "Iron", bev=.03)
+def Lift_Cage_Low(p):
+    """The surface's lift. The pit's is Lift_Car and Lift_Rails in exits_kit.py."""
+    lift_cage(p, 4.6)
+def lift_cage(p, tall, rails=True):
+    """A 3 m winding cage, open at the front, and its ropes; with the guide rails it runs on, or without."""
+    p.box((0, 0, .08), (3, 3, .16), "Plate", bev=.02); p.box((0, 0, 3.1), (3.1, 3.1, .14), "Iron", bev=.03) if rails else [p.box(c, s, "Iron", bev=.02) for c, s in [((0, y, 3.1), (3.1, .16, .14)) for y in (-1.47, 0, 1.47)] + [((x, 0, 3.1), (.16, 3.1, .14)) for x in (-1.47, 1.47)] + [((x, 0, 3.1), (.03, 3.0, .03)) for x in (-1.2, -.95, -.7, -.45, -.2, .2, .45, .7, .95, 1.2)]]
     for x in (-1.45, 1.45):
         for y in (-1.45, 1.45): p.box((x, y, 1.6), (.12, .12, 3), "Iron", bev=.01)
-        p.box((x * 1.12, 0, tall / 2), (.16, .2, tall), "Iron", bev=.01); [p.beam((x * 1.12, 0, k * 3), (x * 1.12, 0, k * 3 + .1), .3, "Plate") for k in range(1, int(tall // 3) + 1) if k * 3 < tall]
+        if rails: p.box((x * 1.12, 0, tall / 2), (.16, .2, tall), "Iron", bev=.01); [p.beam((x * 1.12, 0, k * 3), (x * 1.12, 0, k * 3 + .1), .3, "Plate") for k in range(1, int(tall // 3) + 1) if k * 3 < tall]
     def lattice(a, b):
         a, b = V(a), V(b)
         for i in range(8):
@@ -1845,6 +1845,7 @@ def Cave_Shell(p):
             if j == m - 1: pts, uv, sh = pts[:3], uv[:3], sh[:3]
             t = (pts[1] - pts[0]).cross(pts[2] - pts[0]); c = sum(pts, V()) / len(pts)
             if t.dot(V((CAVE["at"][0], CAVE["at"][1], 22)) - c) < 0: pts, uv, sh = pts[::-1], uv[::-1], sh[::-1]
+            if c.z > 30 and (max(abs(c.x + 82), abs(c.y + 8)) < 2.15 or any(max(abs(q.x + 82), abs(q.y + 8)) < 1.95 for q in pts)): continue  # inside the pit lift's shaft
             if c.x > 60 and c.z < -1.2 and abs(math.hypot(c.x - 26, c.y + 400) - 440) < 4.8 or 160 < c.x < 185 and -24 < c.y < -6 and c.z < 5 and ways_kit.within("Mourners", c): continue  # the railway tunnel (lowgate.py) and the Mourners' Way (ways.py) go through here
             p._add(pts, "CaveFlesh", sh, True, uv)
 @piece
@@ -1981,11 +1982,27 @@ def Cave_Webs(p):
     for q, s in sac_places():
         for k in range(4 if s > .8 else 2): a = r.uniform(0, 2 * pi); m = (V((*CAVE["at"], 22)) - q).normalized(); u = m.cross(V((0, 0, 1))).normalized(); w = m.cross(u); d = u * cos(a) + w * sin(a); cord(p, [q + m * s * .5 + d * s * .55 + V((0, 0, s * .9)), q + d * s * 1.15 + V((0, 0, s * .5)), q + d * s * 2.2 - m * 1.2, q + d * s * 3.4 - m * 2.6], [s * .12, s * .2, s * .3, s * .2], n=8, step=.4)
 CAVE_SACS = [(.02, .13), (.055, .39), (.16, .17), (.19, .47), (.30, .28), (.335, .12), (.44, .35), (.475, .15), (.585, .24), (.60, .44), (.72, .16), (.80, .40), (.865, .21), (.97, .31)]
+def pierce(p, at, r, low, square=False, fine=.22):
+    """From here until the function it returns is called, faces near the upright line through `at` are cut small, and whatever lies within r of it above `low` is left out."""
+    face = p.face; X, Y = at; size = (lambda x, y: max(abs(x - X), abs(y - Y))) if square else (lambda x, y: math.hypot(x - X, y - Y))
+    def cut(pts, mat, shade=1., smooth=False, uv=None, out=None, both=None):
+        q = [V(v) for v in pts]; x0, x1, y0, y1 = min(v.x for v in q), max(v.x for v in q), min(v.y for v in q), max(v.y for v in q)
+        if len(q) > 4 or max(v.z for v in q) < low or x0 > X + r or x1 < X - r or y0 > Y + r or y1 < Y - r: return face(pts, mat, shade, smooth, uv, out=out, both=both)
+        q = q if len(q) == 4 else [*q, q[2]]; sh = list(shade) if isinstance(shade, (list, tuple)) else [shade] * 4; sh = (sh + sh[-1:])[:4]; t = [V((*w, 0)) for w in uv] if uv else None; t = (t + t[-1:])[:4] if t else None
+        n, m = (max(1, math.ceil(max((q[a] - q[b]).length, (q[c] - q[d]).length) / fine)) for a, b, c, d in ((0, 1, 3, 2), (0, 3, 1, 2))); mix = lambda w, a, b: (w[0] * (1 - a) + w[1] * a) * (1 - b) + (w[3] * (1 - a) + w[2] * a) * b
+        for i in range(n):
+            for j in range(m):
+                c = [((i + u) / n, (j + v) / m) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))]; g = [mix(q, *e) for e in c]; mid = sum(g, V()) / 4
+                if size(mid.x, mid.y) < r and mid.z > low: continue
+                face(g, mat, [mix(sh, *e) for e in c], smooth, [tuple(mix(t, *e))[:2] for e in c] if t else None, out=out, both=both)
+    p.face = cut
+    def done(): p.face = face
+    return done
 @piece
 def Cave_Shaft(p):
     """The lift's brick shaft, from the roof of the pit hall up to the top of the cave, with growth climbing it. Origin on the lift's line at z = 0."""
     for i in range(4): M = Matrix.Rotation(i * pi / 2, 3, "Z"); p.face([M @ V(q) for q in ((-2.2, -2.2, 28), (2.2, -2.2, 28), (2.2, -2.2, 78), (-2.2, -2.2, 78))], "Brick", .7, out=(0, 0, 50), both=False); [p.box(M @ V((0, -2.2, z)), (4.9, .4, .5) if i % 2 == 0 else (.4, 4.9, .5), "Iron", bev=.03) for z in range(33, 74, 8)]
-    for i in range(7): a = i * .9; cord(p, [(cos(a + k * .55) * (2.7 + (k > 6) * (k - 6) * 1.6), sin(a + k * .55) * (2.7 + (k > 6) * (k - 6) * 1.6), 76 - (9 - k) * r_) for k in range(10) for r_ in (4.6 + (i % 3) * .3,)][::-1], [.95, .25], n=8)
+    for i in range(7): a = i * .9; cord(p, [(cos(a + k * .55) * (3.5 + (k > 6) * (k - 6) * 1.6), sin(a + k * .55) * (3.5 + (k > 6) * (k - 6) * 1.6), 76 - (9 - k) * r_) for k in range(10) for r_ in (4.6 + (i % 3) * .3,)][::-1], [.95, .25], n=8)
 # ---------------------------------------------------------------- smoke, drips and ooze. Content/Python/cave_life.py has the numbers that move them
 def life():
     sys.path.insert(0, HERE + "/../Content/Python"); import cave_life; return cave_life

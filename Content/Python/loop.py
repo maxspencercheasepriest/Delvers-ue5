@@ -19,6 +19,7 @@ import guns as G
 import haul_screen
 import hollowed as H
 import hud_layout as HL
+import lifts
 import loop_layout as LL
 import loot as L
 import loose
@@ -38,7 +39,7 @@ SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun
 SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water", "Wade_In", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows",
           "Train_Lever", "Train_Whistle", "Train_Rumble", "Train_Chuff_0", "Train_Chuff_1", "Train_Brakes", "Train_Steam")
 VOICES = ("Breath", "Roar", "Hurt", "Strike", "Wind", "Die", "Crash", "Keys", "Surface", "Swim")   # what each of the big ones can have of its own: Art/Sounds/Turnkey_Keys.wav and so on
-COMING = {"balloon": ("Train_Steam",), "hoist": ("Bell", "Winch", "Chain"), "trap": ("Bell", "Winch", "Creak_0")}   # what is heard while each way out is on its way
+COMING = {"room": ("Bell", "Winch", "Train_Steam"), "hoist": ("Bell", "Winch", "Chain"), "trap": ("Bell", "Winch", "Creak_0")}   # what is heard while each way out is on its way
 DYING = 3.
 #         how many of them there are in each part on an ordinary trip, not counting the big ones (boss.py). OLD is everything round Lantern Row above the tunnels. arrivals.py puts them somewhere different every time
 OLD = "old"
@@ -97,6 +98,7 @@ class Loop:
         self.gone = set()                                              # whose bodies are put away because they are far off
         self.bodies, self.shapes, self.doing, self.busy, self.r = {}, {}, {}, {}, random.Random()
         self.boss, self.warned = None, False
+        self.lifts, self.lift_from = None, .9                          # the cages that go up and down, and how high in one you are
         self.line_out, self.train, self.rumble, self.chuff, self.beats, self.seat, self.whole, self.waiting = None, None, 0., 0., 0, None, 100., None   # the way out that is a train, the train, when it is next heard, where you are standing in it, how you were when it left, where they wait for it
         self.chat, self.rumour = [a for a in S.get_all_actors_with_tag(world, "Chatters")], self.r.randrange(len(LL.RUMOURS))
         self.near = unreal.load_asset("/Game/Kit/Sounds/ATT_Near")
@@ -157,6 +159,7 @@ class Loop:
                     q["spare"] = min(99, int(G.GUNS[n]["carry"] * FA.POUCHES) - G.GUNS[n]["holds"])   # (the display has room for two figures)
             self.ways = T.ways()
             self.call_out()
+            self.cages()
             self.reading = self.read()
             self.say("Search homes and crates, then get out alive", 7.)
         else:
@@ -595,8 +598,13 @@ class Loop:
                     hand_in(self.trip.end("out")["met"])
                     return w.name
                 continue
+            if isinstance(w, T.Lift):
+                if self.lifting(w, dt, tap):
+                    hand_in(self.trip.end("out")["met"])
+                    return w.name
+                continue
             lines = LL.PROMPTS[LL.PROMPTS.index(LL.CALLS[w.name]):][:4]
-            by = w.by(me, 2. if w.name == "lift" else 0.)
+            by = w.by(me)
             if w.state == "idle" and by and not self.swimming:
                 if tap and w.call():
                     self.rung = 0.
@@ -625,6 +633,75 @@ class Loop:
                 self.say(lines[2 if said == "here" else 3], 6.)
                 self.play_at("Bell", w.at, 1., .8)
         return None
+
+    # ---- the lifts
+    def cages(self):
+        """Finds the cages, if this map has them."""
+        try:
+            self.lifts = lifts.Lifts(self.world, unreal, [w for w in self.ways if isinstance(w, T.Lift)])
+        except Exception as why:                                       # they still take you up, only you can't see them
+            unreal.log_error("The lifts can't be seen: %s" % why)
+
+    def lifting(self, w, dt, tap):
+        """Ringing for one, getting in, the count, and the ride up its shaft. Returns True when it has carried you out."""
+        me, lines = self.feet(), LL.PROMPTS[LL.PROMPTS.index(LL.CALLS[w.name]):][:4]
+        by = w.by(me)
+        if w.state == "idle" and by and not self.swimming:
+            if tap and w.call():
+                self.rung = 0.
+                self.say(lines[1], 5.)
+            elif not self.said:
+                self.say(lines[0], .05)
+        before = w.count
+        said = w.tick(dt, me)
+        h = self.lifts.tick(w) if self.lifts else lifts.height(w.state, w.left, w.LEAVES)
+        if w.state in ("coming", "leaving"):                           # it is slow, and it is loud
+            self.rung -= dt
+            if by and w.state == "coming":
+                self.bar = 1. - w.left / w.COMES
+            if self.rung <= 0.:
+                self.rung = 4.
+                for sound in COMING.get(w.name, ("Bell", "Winch"))[w.riding:]:   # no bell on the way up
+                    self.play_at(sound, me if w.riding else w.at)
+                if self.hunt:
+                    self.hunt.noise(w.at, w.loud)
+        if w.state == "open" and w.aboard:
+            self.bar = w.aboard / w.board
+            self.say(LL.GOING[-w.count], .1)
+            if w.count != before or w.aboard <= dt:
+                self.play_at("Ratchet", w.at, .8)
+        elif self.line in LL.GOING and not w.riding and by:            # you got out again
+            self.say(lines[2], 2.)
+        if said == "here":
+            self.say(lines[2], 6.)
+            self.play_at("Bell", w.at, 1., .8)
+            self.play_at("Clunk", w.at)
+        elif said == "gone":
+            self.say(lines[3], 6.)
+            self.play_at("Bell", w.at, 1., .8)
+        elif said == "leaving":
+            self.say("", 0.)
+            self.rung = 1.2
+            self.play_at("Bell", w.at, 1., .8)
+            self.play_at("Clunk", w.at)
+            p = self.pawn.get_actor_location()
+            self.seat, self.whole = [p.x, p.y, p.z], self.trip.health
+            self.lift_from = p.z / 100. - w.at[2]                      # the middle of you, above the ground
+            try:                                                       # you can look about and shoot, but your feet stay where they are
+                self.pawn.get_editor_property("character_movement").disable_movement()
+            except Exception:
+                pass
+        elif said == "out":
+            return True
+        if w.riding and h is not None:
+            rest = lifts.CARS[w.name][2] + .90
+            self.lift_from = max(min(rest, self.lift_from), self.lift_from - 3. * dt)   # you left in the middle of a jump
+            self.seat[2] = (w.at[2] + h + self.lift_from) * 100.
+            self.pawn.set_actor_location(V(*self.seat), False, True)
+            self.trip.health = self.whole
+            dark = 1. - (w.left - (w.LEAVES - w.RIDE)) / lifts.FADE
+            S.get_player_camera_manager(self.world, 0).set_manual_camera_fade(max(0., min(1., dark)), unreal.LinearColor(0., 0., 0., 1.), False)
+        return False
 
     # ---- the train
     def call_out(self):

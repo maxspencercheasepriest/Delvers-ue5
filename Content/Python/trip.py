@@ -8,6 +8,7 @@ import random
 import belt
 import factions
 import guns
+import lifts
 import loot
 import perks
 import quests
@@ -146,6 +147,41 @@ class WayOut:
         return None
 
 
+class Lift(WayOut):
+    """One that carries you up its shaft. It comes down when you ring; get in and it counts down, and if you are still in it at the end, up it goes. Nobody gets in, and it goes without them.
+    lifts.py moves the cage by state and left. riding: you are in it and on your way."""
+    COUNT = 5.                                                         # how long you have to stand in it
+
+    def __init__(self, name, at, near, yaw, comes, waits, loud, ride):
+        super().__init__(name, at, near, 2.2, self.COUNT, comes, waits, loud)
+        self.yaw, self.RIDE, self.LEAVES, self.riding = yaw, ride, ride + 1., False
+
+    count = property(lambda self: max(1, math.ceil(self.board - self.aboard)))
+
+    def inside(self, p):
+        return lifts.within(self.name, self.at, self.yaw, p)
+
+    def tick(self, dt, p):
+        """Returns "here" when it is down, "leaving" when it starts up, "gone" if that was without you, "out" when you are away, or None."""
+        if self.state == "idle":
+            return None
+        self.left -= dt
+        if self.state == "coming":
+            if self.left <= 0.:
+                self.state, self.left, self.aboard = "open", self.WAITS, 0.
+                return "here"
+        elif self.state == "open":
+            self.aboard = self.aboard + dt if self.inside(p) else 0.
+            if self.aboard >= self.board or self.left <= 0. and not self.aboard:
+                self.state, self.left, self.riding = "leaving", self.LEAVES, self.aboard > 0.
+                return "leaving" if self.riding else "gone"
+        elif self.riding and self.left <= self.LEAVES - self.RIDE:
+            return "out"
+        elif self.left <= 0.:
+            self.state, self.left = "idle", 0.
+        return None
+
+
 class Train(WayOut):
     """The carriage, when the map has a signal box to call it from. It keeps to its own time: it leaves when it leaves, and what matters is whether you are in it.
     signal: where the lever is (m), and how near you must be. aboard is how long you have been in it. train.py moves the thing itself by state and left."""
@@ -215,19 +251,24 @@ class Grate:
 
 
 #        the ones exits.tsv can name that you call and wait for: how high they are, how long you stand in one, how long it takes to come, how long it waits, how far off that is heard
-CALLED = {"carriage": (2.2, 3., 35., 30., 90.), "balloon": (2.2, 3., 45., 45., 70.), "hoist": (2.2, 2., 30., 35., 80.), "trap": (2.2, 1.5, 20., 25., 60.)}
+CALLED = {"carriage": (2.2, 3., 35., 30., 90.)}
+#        the ones that carry you up a shaft: how long each takes to come, how long it waits, how far off that is heard, and how long the ride is. The trap is quickest, because it is only a platform
+LIFTS = {"lift": (25., 40., 60., 15.), "hoist": (30., 35., 80., 13.), "trap": (20., 25., 60., 14.), "room": (35., 40., 70., 15.)}
 EXITS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Data", "exits.tsv")
 
 
 def ways(path=EXITS):
     """The lift and the barge, and whichever of the others the map has: exits.tsv says where, in the layouts' metres (y the other way round from here).
-    A line for the signal turns the carriage into a train that comes and goes."""
+    A line for the signal turns the carriage into a train that comes and goes. A lift's line ends with which way it faces."""
     signal = None
-    out = [WayOut("lift", (-82., 8., -8.), 1.15, 2.2, 2.), WayOut("barge", (60., 16.5, 0.), 5.6, 2.2, 3.5)]
+    out = [Lift("lift", (-82., 8., -8.), 3.15, -90., *LIFTS["lift"]), WayOut("barge", (60., 16.5, 0.), 5.6, 2.2, 3.5)]
     if os.path.isfile(path):
         with open(path) as f:
             for line in f:
                 q = line.split("#")[0].split()
+                if len(q) == 6 and q[0] in LIFTS:
+                    x, y, z, near, yaw = map(float, q[1:])
+                    out.append(Lift(q[0], (x, -y, z), near, -yaw, *LIFTS[q[0]]))
                 if len(q) == 5 and q[0] in ("tunnel", "signal", *CALLED):
                     x, y, z, near = map(float, q[1:])
                     if q[0] == "signal":
