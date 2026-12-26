@@ -35,6 +35,7 @@ SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun
 SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water", "Wade_In", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows",
           "Train_Lever", "Train_Whistle", "Train_Rumble", "Train_Chuff_0", "Train_Chuff_1", "Train_Brakes", "Train_Steam")
 VOICES = ("Breath", "Roar", "Hurt", "Strike", "Wind", "Die", "Crash", "Keys", "Surface", "Swim")   # what each of the big ones can have of its own: Art/Sounds/Turnkey_Keys.wav and so on
+COMING = {"balloon": ("Train_Steam",), "hoist": ("Bell", "Winch", "Chain"), "trap": ("Bell", "Winch", "Creak_0")}   # what is heard while each way out is on its way
 DYING = 3.
 #         how many of them there are in each part on an ordinary trip, not counting the big ones (boss.py). OLD is everything round Lantern Row above the tunnels. arrivals.py puts them somewhere different every time
 OLD = "old"
@@ -531,8 +532,8 @@ class Loop:
                     self.bar = 1. - w.left / w.COMES
                 if self.rung <= 0.:
                     self.rung = 4.
-                    self.play_at("Bell", w.at)
-                    self.play_at("Winch", w.at)
+                    for sound in COMING.get(w.name, ("Bell", "Winch")):
+                        self.play_at(sound, w.at)
                     if self.hunt:
                         self.hunt.noise(w.at, w.loud)
             said = w.tick(dt, me)

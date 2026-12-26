@@ -165,6 +165,8 @@ import theatre as TH  # and the Theatre
 P += TH.P; L += TH.L; CAMS.update(TH.CAMS)
 import ways as WY  # and the ways between them that are not the railway
 P += WY.P; L += WY.L; CAMS.update(WY.CAMS)
+import exits as OUT  # and the ways out in the south
+P += OUT.P; L += OUT.L; CAMS.update(OUT.CAMS)
 import kit, closed  # backs, ends and roofs for every house, so you never see behind a front
 FOG = (.0085, .0052, .0045)  # the air down here is warm and thick
 for n in ("Cave_Shell", "Cave_Floor", "Cave_Ribs", "Cave_Veins", "Cave_Trunks", "Cave_Sacs", "Cave_Webs"): put(n, 0, 0)  # the living cave the whole city stands in

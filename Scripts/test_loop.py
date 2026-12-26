@@ -141,7 +141,7 @@ if __name__ == "__main__":
         for k in range(1000):
             q = w.tick(.1, w.at); said += [(round(k * .1), q)] if q else []
             if q == "out": break
-        ok(w.name + " comes, and takes you", [q for _, q in said] == ["here", "out"] and abs(said[0][0] - (35 if w.name == "carriage" else 25)) < 2, str(said)); w = [x for x in T.ways() if x.name == w.name][0]; w.call(); said = [w.tick(.1, (0, 0, 0)) for _ in range(700)]; ok(w.name + " leaves without you, and can be called again", [q for q in said if q] == ["here", "gone"] and w.call())
+        ok(w.name + " comes, and takes you", [q for _, q in said] == ["here", "out"] and abs(said[0][0] - w.COMES) < 2, str(said)); w = [x for x in T.ways() if x.name == w.name][0]; w.call(); said = [w.tick(.1, (0, 0, 0)) for _ in range(1000)]; ok(w.name + " leaves without you, and can be called again", [q for q in said if q] == ["here", "gone"] and w.call())
     # looting: what goes where, and two people at the same crate
     import haul as HA, haul_screen as HS, loop_layout as LL, belt as B
     I = L.NAMES.index; who = lambda room=12.: types.SimpleNamespace(pack=L.Pack(room), bandages=0, belt=[0, 0, 0, 0]); box = L.Spot("crate", (0, 0, 0), 0, 1., 1., [I("Sack of flour"), L.BANDAGE, B.FIRST + B.KEY, I("Gold sovereign")]); a, b = who(), who()

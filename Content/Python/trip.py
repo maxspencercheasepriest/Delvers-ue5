@@ -195,6 +195,8 @@ class Grate:
         return "open"
 
 
+#        the ones exits.tsv can name that you call and wait for: how high they are, how long you stand in one, how long it takes to come, how long it waits, how far off that is heard
+CALLED = {"carriage": (2.2, 3., 35., 30., 90.), "balloon": (2.2, 3., 45., 45., 70.), "hoist": (2.2, 2., 30., 35., 80.), "trap": (2.2, 1.5, 20., 25., 60.)}
 EXITS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Data", "exits.tsv")
 
 
@@ -207,12 +209,12 @@ def ways(path=EXITS):
         with open(path) as f:
             for line in f:
                 q = line.split("#")[0].split()
-                if len(q) == 5 and q[0] in ("tunnel", "carriage", "signal"):
+                if len(q) == 5 and q[0] in ("tunnel", "signal", *CALLED):
                     x, y, z, near = map(float, q[1:])
                     if q[0] == "signal":
                         signal = (x, -y, z), near
                         continue
-                    out.append(Grate((x, -y, z), near) if q[0] == "tunnel" else WayOut("carriage", (x, -y, z), near, 2.2, 3., 35., 30., 90.))
+                    out.append(Grate((x, -y, z), near) if q[0] == "tunnel" else WayOut(q[0], (x, -y, z), near, *CALLED[q[0]]))
     return [Train(w.at, w.near, *signal) if signal and w.name == "carriage" else w for w in out]
 
 
