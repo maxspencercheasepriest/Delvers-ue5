@@ -6,6 +6,7 @@ import os
 import belt
 import loot
 import quests
+import words as said
 
 ITEMS = ["%s|%s" % (name, "%ds" % worth if worth else "wanted") for name, worth in zip(loot.NAMES, loot.WORTH)]  # name on the left, worth on the right
 PROMPTS = ["E   Search the " + k for k in loot.KINDS + [loot.LEFT]] + [
@@ -26,17 +27,22 @@ RUMOURS = ["The Verger was only ever a big quiet man. He still keeps the candles
            "Never run in the Minster. Anywhere else, run.", "Hear one overhead? Stand still. It can't tell which floor you're on.", "They won't go in the river. Neither should you.",
            "Somebody rings that barge bell most nights. Nobody gets off it.", "Best things are behind locks. Buy a key before you go, not after.", "Make it charge a pillar, the last one told me. He was the last one."]
 PROMPTS += RUMOURS + [AGAIN]
+MORE = ["Bargemen won't tie up at the Docks now. Ask where the last three went.", "Water moving at the Docks, and no wind? Get back from the edge.",
+        "The Turnkey never quit his post. He just stopped being let off it.", "Hear keys at the Gaol? Get behind him. He's iron in front."]
 CALLS = {"lift": "E   Ring for the lift", "barge": "E   Signal the barge", "carriage": "E   Throw the signal for the carriage"}   # the first of four lines for each
 PROMPTS += [CALLS["carriage"], "The carriage is coming. The whole line can hear it", "The carriage is here. Get in", "The carriage went without you",
             "E   Unlock the grate", "E   Force the grate. A key would be quieter", "Forcing the grate", "The grate is open", "E   Climb out", "Climbing"]
 TRAIN = ["E   Throw the lever to call the train", "The train is coming. Everything on the line can hear it", "The train is in. Get aboard before it leaves", "The train went without you",
          "It's about to leave. Get aboard", "You're aboard. Hold out until it leaves"]
 PROMPTS += TRAIN
-OPENERS = ("Search homes and crates, then get out alive",)               # gives way to the first thing you can do
+PROMPTS += [b[0] for b in said.BIG.values()] + [t for k, b in said.BIG.items() if k != "Verger" for t in (*b[1:], "E   Search the " + k)]   # the big ones
+PROMPTS += MORE
+RUMOURS = RUMOURS + MORE
+OPENERS = ("Search homes and crates, then get out alive", *[b[0] for b in said.BIG.values()])               # gives way to the first thing you can do
 TALK = [p for p in PROMPTS if p.startswith("E   Talk to")]
 TAKE = [p for p in PROMPTS if p.startswith("E   Take it")]
 WELCOME = "People here have work for you. Follow the red mark"
-TITLES = ["Your pack", "You got out alive", "You died down there", "You drowned", "Crowther & Vale"] + [p[0] for p in quests.PEOPLE] + ["The apothecary", "The outfitter", "Journal", "The Verger"]
+TITLES = ["Your pack", "You got out alive", "You died down there", "You drowned", "Crowther & Vale"] + [p[0] for p in quests.PEOPLE] + ["The apothecary", "The outfitter", "Journal"] + ["The " + k for k in said.BIG]
 SUBS = ["Press a number to leave one behind", "The rest is in your stash. Sell it from the menu, M", "Everything you were carrying is still down there", "Worth about", "Paid you", "Lost", "E   Carry on", "Gunsmiths. Press a number to buy", "E   Say you'll look for it", "E   Hand it over", "E   Leave", "Press a number to buy", "J   Put it away", "What you have been asked for"]
 WANTS = loot.WANTS
 row = lambda i, n: (0., i / float(n), 1., 1. / n)                      # the slice of a picture that shows line i of n
@@ -113,7 +119,7 @@ def words(picture, i, wide):
 HAUL, HAUL_STEP, HAUL_X = 12, .036, (-.215, .215)
 haul_y = lambda i: .222 - i * HAUL_STEP
 PACK = "your pack"
-HEADS = loot.KINDS + [loot.LEFT, "Verger", PACK]
+HEADS = loot.KINDS + [loot.LEFT] + list(said.BIG) + [PACK]
 HAUL_SAYS = {"Click": "Click a thing to move it across, or press its number", "Full": "There's no room for the rest", "Swap": "No room for that. Put something back and it comes across", "Gone": "Somebody has had that"}
 HAUL_DOES = [("E", "Take all that fits"), ("Tab", "Close")]
 CARDS += [("Haul", "Haul", (0, 0), (0., .020), (.900, .760), 15)] \

@@ -128,6 +128,8 @@ class Dark:
         else:
             where, loud = at if what.doubt < 1. else what.seems, (1.2 if big else .7) * (.35 + .65 * what.level)
             l.play_at("Pad_%d" % l.r.randrange(3), where, loud, (.6 if big else 1.) * l.r.uniform(.94, 1.06))
+            if big and h.kind == "Turnkey":                            # his keys
+                l.play_at("Turnkey_Keys" if l.sounds.get("Turnkey_Keys") else "Chain", where, loud * .5, l.r.uniform(.9, 1.1))
             on = l.held.standing_on(at)
             if on != "Stone":                                          # and what it is walking on: boards, iron, something soft
                 n = l.held.footstep(on, l.r.randrange(4))

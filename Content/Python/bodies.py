@@ -17,13 +17,15 @@ ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 MINE, HOME = os.path.join(ROOT, "Art", "Models"), "/Game/Kit/Bought"
 MOVES = ("Idle", "Walk", "Run", "Strike", "Roar", "Die", "Search")
 CLIMB = tuple(stairs.NAMES)                                            # A_*_Up0.fbx and so on: up and down stairs, slow and fast, for three depths of step
-LOOKS = {"HollowedPale": "Hollowed", "HollowedRaw": "Hollowed", "Lady0b": "Lady0", "Lady1b": "Lady1", "Lady3b": "Lady3"}
+LOOKS = {"HollowedPale": "Hollowed", "HollowedRaw": "Hollowed", "Lady0b": "Lady0", "Lady1b": "Lady1", "Lady3b": "Lady3", "Lighterman": "Hollowed", "Turnkey": "Boss"}   # (the last two have bodies of their own as well, and only borrow the moves)
 LADIES = {"Mrs Pell": "Lady2", "Miss Thorne": "Lady4"}                 # which of the women is which
 #          who, where (metres), which way she faces
 KEEPERS = [("the gunsmith", "Lady1", (3.45, -13.2, .14), 0.), ("the apothecary", "Lady0", (.55, 17.25, .14), 180.), ("the outfitter", "Lady3", (24.9, -27.35, .14), 0.)]
 TALKING = [("Lady0b", 100.), ("Lady1b", 220.), ("Lady3b", 340.)]       # the ones who stand and talk in the square: which, and whereabouts in the ring
 RING, ACROSS = (-5.6, 4.7, 0.), .72                                    # the middle of it, and how far each stands from there, in metres
 HOLLOWED = [("Hollowed", 1.), ("HollowedPale", 1.05), ("HollowedRaw", .97), ("Hollowed", .95), ("HollowedPale", .98), ("HollowedRaw", 1.03)]   # no two of the six alike: skin and size
+#          the big ones, in the order of loot.BIG: skin, size and which of hollowed.py's SHAPES it is
+BIG = [("Boss", 1., "Hunched"), ("Lighterman", 1.36, "Drowned"), ("Turnkey", 1.14, "Keeper")]
 #          in the outfitter's windows: what, and where (metres)
 SHOWN = [("Show_Outfit", (17.2, -22.72, .14)), ("Show_Coat", (18.85, -22.72, .14)), ("Show_Pack", (25., -22.86, .14)), ("Show_Mask", (26.9, -22.72, .14))]
 LAMPS = [(17.95, -22.42, 2.72), (25.9, -22.42, 2.72)]
@@ -43,7 +45,8 @@ def body(look):
     name = LOOKS.get(look, look)
     if "SK_%s.fbx" % name not in files():
         return None
-    mesh = asset("SK_" + name)
+    mesh = asset("SK_" + look) if "SK_%s.fbx" % look in files() else None
+    mesh = mesh or asset("SK_" + name)
     if not mesh:
         return None
     return mesh, asset("MI_" + look) or asset("MI_" + name), {m: "%s/A_%s_%s" % (HOME, name, m) for m in MOVES + CLIMB if "A_%s_%s.fbx" % (name, m) in files() and EAL.does_asset_exist("%s/A_%s_%s" % (HOME, name, m))}
@@ -155,7 +158,7 @@ def bring_in(kit):
     for f in files("_B.png"):
         kit.attempt("The material for " + f[2:-6], material, f[2:-6])
     def mesh(f):
-        was = asset(f[:-4])
+        was = asset(f[:-4]) or asset("SK_" + LOOKS.get(f[3:-4], ""))         # one that borrows its moves has to have the same skeleton
         kit.import_file(path(f), HOME, options(was.get_editor_property("skeleton") if was else None))
         if not asset(f[:-4]):
             raise RuntimeError(f + " did not import")

@@ -104,10 +104,11 @@ def level(name):
     g.actors = [Actor(["KitBuilt", h, "Held"]) for h in held] + [Actor(["KitBuilt", "Card%d" % i if i < ML.CARDS else k, "Menu"]) for i, k in enumerate(["x"] * ML.CARDS + ["CardGlow", "CardPointer", "Camera", "Man0", "Man1", "Man2", "Key0", "Key1", "Key2", "Rim"])]
     g.actors += [Actor(["KitBuilt", n, "Bag"]) for n in ["Hand", "Knife", "Dynamite", "Glare", "Spark", "BlastLight"] + ["Stick%d" % i for i in range(3)] + ["Puff%d" % i for i in range(6)]]
     if name == "LanternRow": g.actors += [Actor(["KitBuilt", "Hollowed%d" % i, "Hollowed", "/a/Idle", "/a/Walk", "/a/Run"]) for i in range(L.BODIES) if i != 6] + [Actor(["KitBuilt", "Quest%d" % i, "Quest"]) for i in range(len(Q.QUESTS))] + [Actor(["KitBuilt", "Clue%d" % i, "Clue"]) for i, x in enumerate(Q.QUESTS) if x.trail] + [Actor(["KitBuilt", "%s_%d" % (n, i), "Loose"]) for n, k in LO.MODELS for i in range(k)]
-    if name == "LanternRow": g.actors += [Actor(["KitBuilt", "Hollowed6", "Hollowed", "/a/Idle", "/a/Walk", "/a/Run", "/a/Strike", "none", "/a/Die", "none", "shape:Boss"] + ["climb:/a/" + n for n in ST.NAMES])]
+    if name == "LanternRow": g.actors += [Actor(["KitBuilt", "Hollowed%d" % i, "Hollowed", "/a/Idle", "/a/Walk", "/a/Run", "/a/Strike", "none", "/a/Die", "none", "shape:Boss"] + ["climb:/a/" + n for n in ST.NAMES]) for i in L.BIG]
     else: g.actors += [Actor(["KitBuilt", "Person%d" % i, "People"]) for i in range(len(Q.PEOPLE))] + [Actor(["KitBuilt", "Sign%d" % i, "Signs"]) for i in range(len(Q.PEOPLE))]
     g.actors.append(PostProcessVolume()); g.pawn = Character(V(-300, 40, 90) if name == "LanternRow" else V(-800, -200, 90)); g.look = Rot()
 WORLD = MagicMock(); W = I.walker
+BIG, choose = [LOOP.BO.Boss], LOOP.BO.choose; LOOP.BO.choose = lambda r, able: BIG[0] if BIG[0] else choose(r, able)   # the Verger every time, until the end
 def run(seconds, *keys, dt=1 / 30., until=None):
     """Holds these keys down for a while, moving the body as Unreal would."""
     g.keys = set(keys); k = 0; g.clock = getattr(g, "clock", 0.) + seconds
@@ -307,4 +308,16 @@ if __name__ == "__main__":
     for _ in range(6):   # Deploy, from the menu
         W.trip.result = None; run(.3); run(.1, "M"); run(.2); W.menu.do("choose"); real_, W.menu.tick = W.menu.tick, lambda *a: "deploy"; run(.2); run(.1); p_ = g.pawn.at; been.append((W.begun, math.dist((p_.x / 100, p_.y / 100), S_[W.begun][1][:2]) if W.begun else 99, g.level)); W.trip.end("dead"); W.trip.result = None; level("Surface"); run(1)
     ok("Deploy puts you at one of the places to start, and never the same twice running", all(b[2] == "LanternRow" and b[1] < 1. for b in been) and all(a_[0] != b[0] for a_, b in zip(been, been[1:])), str(been) + errors())
+    import words as WO, loop_layout as LL_
+    for who_, at_ in ((LOOP.BO.Lighterman, (413.5, 364.5, -8.)), (LOOP.BO.Turnkey, (514., 482., -8.))):   # the other two big ones, in their own homes
+        BIG[0] = who_; q = down(); m = q.hunt.map; z = q.boss; z.mind.r.seed(4); w_ = WO.BIG[who_.kind]
+        ok("you hear that %s is about" % who_.name, q.line == w_[0] and type(z) is who_ and [h for h in q.hunt.all if h.boss] == [z], str(q.line)); clear(q); q.hunt.jobs.todo.clear()
+        q.trip.health = 9999.; q.said = 0.; q.warned = False; put(*m.at[m.nearest(at_, main=True)], 0.); run(.3); ok("and are warned near it", q.line == w_[1], str((q.line, math.dist(z.at, q.feet()))))
+        seen, g.sounds = set(), []; q.hunt.look = lambda h, prey: math.dist(h.at, prey.at) if h.boss and math.dist(h.at, prey.at) < 40. else None; z.mind.interest = 9.
+        for _ in range(420): run(.1); clear(q); seen.add(z.act); q.trip.health = max(q.trip.health, 5000.); seen.add(q.line)
+        ok("it wakes", w_[2] in seen, str(seen)); ok("and fights its own way", ({"rise", "leap", "dive", "under"} if who_ is LOOP.BO.Lighterman else {"tell", "dazed"}) <= seen and q.trip.health < 9999., str(seen)); ok("with its own voice", {str(x).split("/")[-1].split("_")[0] for x in g.sounds} >= {who_.kind} and not broke(), str(set(map(str, g.sounds))) + errors())
+        ok("under its own name", q.card("BossName")[1] == LL_.row(LL_.TITLES.index(who_.name), len(LL_.TITLES)))
+        z.health = 1.; z.act = None if who_ is not LOOP.BO.Lighterman else "rise"; q.bullet(types.SimpleNamespace(name="Rifle"), z, (z.at[0], z.at[1], z.at[2] + 1.6), 5.); ok("it dies", not z.alive and q.line == w_[3], str((q.line, z.health))); run(2.); s = q.spots[-1]; put(*m.at[m.nearest(s.at, main=True)], 0.); q.trip.pack.items = []; q.said = 0.; q.warned = True; run(.3); ok("and can be searched", q.line == "E   Search the " + who_.kind, str((q.line, s.at)))
+        W.trip.end("dead"); W.trip.result = None; level("Surface"); run(1); W.trip.down = True
+    BIG[0] = None
     q = down(); run(120, "W", until=lambda: broke() or g.opened); ok("two minutes of being hunted", not broke(), errors()); print(n[0], "checks,", n[1], "failed"); shutil.rmtree(HOME, ignore_errors=True); sys.exit(bool(n[1]))

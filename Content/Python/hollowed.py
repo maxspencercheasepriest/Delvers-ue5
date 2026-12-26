@@ -19,6 +19,8 @@ EYES, WIDE = 1.62, .25
 SHAPES = {"Hollowed": (.25, 1.36, WIDE, 0., EYES, 0., .14), "Boss": (.35, 1.95, .42, 0., 2.35, 0., .22),
           "Gaunt": (.25, 1.42, WIDE, .06, 1.70, .27, .14),                                      # the ordinary one: it stoops too, but less
           "Hunched": (.35, 2.0, .42, .45, 1.95, .86, .26)}                                    # the bought boss: chest out over its toes, head hanging in front
+SHAPES["Drowned"] = tuple(round(v * 1.36, 3) for v in SHAPES["Gaunt"])                   # the same two, larger: bodies.BIG says how much
+SHAPES["Keeper"] = tuple(round(v * 1.14, 3) for v in SHAPES["Hunched"])
 
 
 UNSEEN, REST = 130., 170.                                              # m from you: past the first its body is put away; past the second it waits where it is until something wakes it
@@ -35,7 +37,8 @@ class Prey:
     """You, as it sees you."""
     def __init__(self):
         self.at, self.yaw, self.gait, self.moving = (0., 0., 0.), 0., SM.STILL, False
-        self.lantern, self.hurt, self.gone, self.light = False, False, False, 0.    # gone: dead, or in the river where it won't follow
+        self.lantern, self.hurt, self.gone, self.light = False, False, False, 0.    # gone: dead, or in the river where they won't follow
+        self.swims = False                                             # in deep water, where one of them will
 
 
 class Intent:
@@ -170,6 +173,8 @@ class Mind:
 class Hollowed:
     boss, act, shape = False, None, SHAPES["Hollowed"]
     reach, windup, again, harm = REACH, WINDUP, AGAIN, STRIKE
+    heavy, size = False, 1.
+    turn = 7.                                                          # how fast it can turn, radians a second
 
     def __init__(self, i, at, seed):
         self.i, self.at, self.yaw, self.health, self.mind = i, at, random.Random(seed).uniform(-math.pi, math.pi), HEALTH, Mind(seed, at)
@@ -177,7 +182,7 @@ class Hollowed:
         self.heard, self.stung, self.sees, self.dead = None, False, None, 0.   # dead: seconds since it fell
         self.clock, self.wind, self.cool, self.breath = .02 * i, 0., 0., 3. + 2. * i
         self.intent, self.path, self.goal, self.asking, self.since, self.pace, self.stuck = Intent(at), [], None, False, 9., 0., 0.
-        self.feet = stairs.Feet(self.boss)
+        self.feet = stairs.Feet(self.heavy)
 
     alive = property(lambda self: self.health > 0.)
 
@@ -207,6 +212,19 @@ class Hollowed:
 
     def takes(self, much):
         return much
+
+    def ear(self):
+        return self.at
+
+    def eye(self):
+        return self.at[0], self.at[1], self.at[2] + self.shape[4]
+
+    def reaches(self, prey):
+        """Could it hit you from where it stands, the way it is facing?"""
+        return True
+
+    def fall(self, hunt):
+        """It has just been killed."""
 
     def shot(self, gun, metres, height, power=1., cart=None):
         """What a bullet does to it. power: what it has left after any wood. cart: the same for everything fired by one pull of the trigger, which
@@ -245,7 +263,7 @@ class Hunt:
         if len(self.jobs.todo) > 24 and carry < 40.:                   # never fall behind for the sake of a footstep
             return
         for h in self.all:
-            ear = self.map.nearest(h.at) if h.alive and h is not by and far(h.at, at) < carry * 1.5 else None
+            ear = self.map.nearest(h.ear()) if h.alive and h is not by and far(h.ear(), at) < carry * 1.5 else None
             if ear is not None:
                 self.jobs.ask(self.map.hear(source, ear, carry), lambda what, h=h: self.catch(h, what))
 
@@ -267,6 +285,8 @@ class Hunt:
             return False
         h.health -= h.takes(much)
         h.stung = True
+        if not h.alive:
+            h.fall(self)
         self.said.append(("hurt" if h.alive else "die", h.at, h))
         return not h.alive
 
@@ -288,7 +308,7 @@ class Hunt:
                 self.think(h, prey)
             if h.wind > 0.:
                 h.wind -= dt
-                if h.wind <= 0. and not prey.gone and far(h.at, prey.at) < h.reach and h.sees is not None:
+                if h.wind <= 0. and not prey.gone and far(h.at, prey.at) < h.reach and h.sees is not None and h.reaches(prey):
                     self.said.append(("strike", h.at, h))
                     if not h.boss and h.mind.r.random() < .4:          # hits and runs
                         h.mind.go(RETREAT, 4. + 5. * h.mind.r.random())
@@ -312,7 +332,7 @@ class Hunt:
             reach *= 1. if math.cos(to - h.yaw) > -.1 else .3
         if d > reach:
             return None
-        eye = (h.at[0], h.at[1], h.at[2] + h.shape[4])
+        eye = h.eye()
         tall = 1.0 if prey.gait == SM.CROUCH else 1.5
         x, y, z = prey.at
         return d if self.world.sees(eye, (x, y, z + tall)) or self.world.sees(eye, (x, y, z + .7)) else None
@@ -416,7 +436,7 @@ class Hunt:
                     h.path, h.goal = [], None
         if face is not None:
             turn = (face - h.yaw + math.pi) % (2 * math.pi) - math.pi
-            h.yaw += max(-dt * 7., min(dt * 7., turn))
+            h.yaw += max(-dt * h.turn, min(dt * h.turn, turn))
         ahead = math.cos(h.yaw) * way[0] + math.sin(h.yaw) * way[1] if way else 1.
         h.feet.tread(dt, h.pace, ahead)
         if h.pace <= .12 and h.feet.marks:                             # stopped on a stair: both feet on the one step

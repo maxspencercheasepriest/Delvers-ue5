@@ -919,12 +919,12 @@ def hollowed(spawn):
     EAL.save_loaded_asset(m)
     man, _, still = mannequins()
     does = moves() if man else ("", "", "")
-    for i in range(loot.BODIES):                                                # number 6 is the big one in the church (boss.py)
-        big = 1.42 if i == 6 else 1.
-        look, size = bodies.HOLLOWED[i % len(bodies.HOLLOWED)] if i != 6 else ("Boss", 1.)
+    for i in range(loot.BODIES + 2):                                            # the last two and number 6 are the big ones (boss.py)
+        big = 1.42 if i in loot.BIG else 1.
+        look, size, form = bodies.BIG[loot.BIG.index(i)] if i in loot.BIG else (*bodies.HOLLOWED[i % len(bodies.HOLLOWED)], "Gaunt")
         who = attempt("A bought body", bodies.body, look)
         a = spawn(unreal.SkeletalMeshActor if who or man else unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Hollowed_%d" % i, "Hollowed")
-        shape = [] if not who else ["shape:Hunched"] if i == 6 else ["shape:Gaunt"]   # the real ones stoop, so their heads aren't where the stand-in's is
+        shape = [] if not who else ["shape:" + form]   # the real ones stoop, so their heads aren't where the stand-in's is
         a.set_editor_property("tags", ["KitBuilt", "Hollowed%d" % i, "Hollowed"] + (bodies.tags(who) if who else [d or "none" for d in does] + ["none"] * 4) + shape + (bodies.climbs(who) if who else []))   # idle, walk, run, strike, roar, die, search: loop.py reads the names of the animations from here
         a.set_editor_property("hidden", True)
         c = a.skeletal_mesh_component if who or man else a.static_mesh_component

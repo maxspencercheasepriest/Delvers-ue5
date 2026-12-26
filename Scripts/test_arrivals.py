@@ -29,7 +29,7 @@ r, last, had = random.Random(1), None, []
 for _ in range(600): last = A.choose(r, last)[0]; had.append(last)
 c = collections.Counter(had); ok("they all come up, about as often as each other", len(c) == len(S) and max(c.values()) < 2.2 * min(c.values()), str(c)); ok("never the same one twice running", all(a != b for a, b in zip(had, had[1:])))
 ok("with only one it is always that", A.choose(r, "a", [("a", 0, 0)])[0] == "a")
-bodies, trips = [i for i in range(L.BODIES) if i != P.LOOP.BO.BODY], []
+bodies, trips = [i for i in range(L.BODIES) if i not in L.BIG], []
 for t in range(200):
     me = S[t % len(S)][1]; trips.append((me, now(A.spread(bodies, LOOP.USUAL, parts, m.at, me, random.Random(t), LOOP.ALWAYS))))
 ok("all of them are somewhere", all(len(s) == len(bodies) for _, s in trips), str(min(len(s) for _, s in trips))); ok("as many as an ordinary trip has", sum(LOOP.USUAL.values()) == len(bodies), str((sum(LOOP.USUAL.values()), len(bodies))))

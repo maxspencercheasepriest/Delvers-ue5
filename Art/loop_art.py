@@ -25,7 +25,7 @@ def draw():
     w, h = (round(v * S) for v in size("Haul")); s = A.Sheet(w, h); s.poly(A.notched(8, 8, w - 8, h - 8, 26), (9, 8, 8, 232), DIM, 3); s.poly(A.notched(18, 18, w - 18, h - 18, 22), None, (74, 62, 44), 1.4)   # the two lists
     for x0, x1, y in ((-.42, -.012, .274), (.012, .42, .274), (-.42, .42, -.226)): s.line([at(x0, y), at(x1, y)], (92, 80, 60), 1.6)
     s.line([at(0., .352), at(0., -.226)], (74, 62, 44), 1.4); s.save("Haul")
-    rows("Heads", LL.HEADS, lambda s, w, y, t: s.text(w / 2, y, ("The " * (t == "Verger") + t).upper(), semi(44 if len(t) < 18 else 34), BONE, "mm", 4))
+    rows("Heads", LL.HEADS, lambda s, w, y, t: s.text(w / 2, y, ("The " * (t in LL.said.BIG) + t).upper(), semi(44 if len(t) < 18 else 34), BONE, "mm", 4))
     rows("HaulSays", list(LL.HAUL_SAYS.values()), lambda s, w, y, t: s.text(w / 2, y, t, F(31), BONE, "mm", .5)); rows("HaulDoes", [t for _, t in LL.HAUL_DOES], lambda s, w, y, t: s.text(4, y, t, F(30), GOLD, "lm", .5))
     w, h = (round(v * S) for v in size("Lit")); s = A.Sheet(w, h); s.poly([(0, 1), (w, 1), (w, h - 1), (0, h - 1)], GOLD + (46,)); s.save("Lit"); s = A.Sheet(w, h); s.poly([(2, 3), (w - 2, 3), (w - 2, h - 3), (2, h - 3)], GOLD + (20,), GOLD, 2); s.save("Sought")
     w, h = (round(v * S) for v in size("Pointer")); s = A.Sheet(w, h); s.poly([(w * a, h * b) for a, b in ((.12, .04), (.12, .80), (.32, .62), (.46, .94), (.60, .87), (.46, .57), (.73, .55))], BONE, (10, 8, 6), 2.5); s.save("Pointer")

@@ -32,10 +32,11 @@ MENU = os.path.join(ROOT, "Saved", "Menu.json")
 UNDER = "LanternRow"
 LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "Crank": 75., "Shotgun": 85., "Turret": 90., "Rifle": 95., "Volley": 120.}   # how far each gun is heard, m
 SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun": (3.4, -12.2, .14)}}   # the counters at the apothecary and the outfitter
-SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows",
+SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water", "Wade_In", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows",
           "Train_Lever", "Train_Whistle", "Train_Rumble", "Train_Chuff_0", "Train_Chuff_1", "Train_Brakes", "Train_Steam")
+VOICES = ("Breath", "Roar", "Hurt", "Strike", "Wind", "Die", "Crash", "Keys", "Surface", "Swim")   # what each of the big ones can have of its own: Art/Sounds/Turnkey_Keys.wav and so on
 DYING = 3.
-#         how many of them there are in each part on an ordinary trip, not counting the Verger, who is body 6. OLD is everything round Lantern Row above the tunnels. arrivals.py puts them somewhere different every time
+#         how many of them there are in each part on an ordinary trip, not counting the big ones (boss.py). OLD is everything round Lantern Row above the tunnels. arrivals.py puts them somewhere different every time
 OLD = "old"
 USUAL = {OLD: 4, L.TUNNELS: 3, L.STATION: 2, L.EXCHANGE: 4, **{L.PART[n]: q[1] for n, q in L.RING.items()}}
 ALWAYS = {L.PART["Robbers Cut"]: 2}                                    # it is the back way into the strongroom, so it is never empty
@@ -99,7 +100,8 @@ class Loop:
         self.jobs = contracts.Contracts(self, {int(str(a.get_editor_property("tags")[1])[4:]): a for a in S.get_all_actors_with_tag(world, "Clue")})
         self.people = {int(str(a.get_editor_property("tags")[1])[6:]): a for a in S.get_all_actors_with_tag(world, "People")}
         self.signs = {int(str(a.get_editor_property("tags")[1])[4:]): a for a in S.get_all_actors_with_tag(world, "Signs")}
-        self.sounds = {n: unreal.load_asset("/Game/Kit/Sounds/" + n) for n in SOUNDS}
+        own = ["%s_%s" % (b.kind, w) for b in BO.ALL for w in VOICES]
+        self.sounds = {n: unreal.load_asset("/Game/Kit/Sounds/" + n) for n in SOUNDS + tuple(n for n in own if os.path.exists(os.path.join(ROOT, "Art", "Sounds", n + ".wav")))}
         for a in S.get_all_actors_with_tag(world, "Hollowed"):
             a.set_actor_hidden_in_game(True)
             a.set_actor_enable_collision(False)
@@ -174,7 +176,9 @@ class Loop:
         self.spots = L.spots(os.path.join(ROOT, "Art", "lantern_row.tsv"), m)
         L.fill(self.spots, self.trip.taken, self.r)
         B.scatter(self.spots, self.r)
-        BO.hoard(self.spots, self.r)
+        which = BO.choose(self.r, self.bodies)
+        if which:
+            BO.hoard(self.spots, self.r, which)
         yield
         self.goods, trails = yield from Q.hide(m, self.trip.kept["quests"], self.r)
         self.goods.update(self.jobs.place(m, trails, os.path.join(ROOT, "Art", "lantern_row.tsv")))
@@ -185,11 +189,13 @@ class Loop:
         hunt.keen = lambda p: OPEN if L.place(*p) == L.OPEN_AIR else 1.
         parts = yield from L.parts(m)
         parts = {OLD: [n for k, some in parts.items() if k not in NOT_OLD for n in some], **parts}
-        starts = yield from arrivals.spread([i for i in self.bodies if i != BO.BODY], USUAL, parts, m.at, self.feet(), self.r, ALWAYS)
+        starts = yield from arrivals.spread([i for i in self.bodies if i not in L.BIG], USUAL, parts, m.at, self.feet(), self.r, ALWAYS)
         hunt.release(starts)
         self.hunt = hunt
-        if BO.BODY in self.bodies:
-            self.boss = BO.wake_up(hunt)
+        if which:
+            self.boss = BO.wake_up(hunt, which)
+            if self.open_to_say():
+                self.say(which.word, 6.)
         for h in self.hunt.all:                                        # a model of your own can say how it is built
             h.shape = self.shapes.get(h.i) or h.shape
         self.held.targets, self.held.landed, self.held.broke = self.hunt.all, self.dark.shot, lambda at: self.hunt.noise(at, 14.)
@@ -347,7 +353,7 @@ class Loop:
         speed = math.hypot(v.x, v.y)
         p.at, p.yaw, p.moving = self.feet(), math.radians(yaw), speed > 20.
         p.gait = SM.STILL if not p.moving else SM.CROUCH if crouch else SM.SPRINT if speed > 420. else SM.WALK
-        p.lantern, p.hurt, p.gone = self.held.lit, self.trip.health < 40., self.swimming
+        p.lantern, p.hurt, p.gone, p.swims = self.held.lit, self.trip.health < 40., self.swimming, self.swimming
         p.light = self.hunt.map.light(p.at)
         self.steps += speed * dt
         if self.steps > (190. if speed > 420. else 150. if speed > 200. else 105.):
@@ -362,10 +368,10 @@ class Loop:
         self.held.bangs = []
         for what, at, who in self.hunt.tick(dt, p):
             if what in ("strike", "ram"):
-                self.trip.health = max(0., self.trip.health - (BO.RAM if what == "ram" else who.harm) * self.r.uniform(.85, 1.15))
+                self.trip.health = max(0., self.trip.health - (who.ram if what == "ram" else who.harm) * self.r.uniform(.85, 1.15))
                 self.hurt, self.binding = 1., 0.
                 self.held.push -= 14. if what == "ram" else 8. if who.boss else 4.
-                self.play("Hollow_Strike", 1., self.r.uniform(.94, 1.06))
+                self.play(self.voice(who, "Strike"), 1., self.r.uniform(.94, 1.06))
             elif what == "douse":
                 self.hunt.map.lit[who] = True                          # (so that putting it out does something)
                 self.dark.put(who, False)
@@ -374,12 +380,17 @@ class Loop:
                 if what == "roar":                                     # everything for a long way round comes to see
                     self.hunt.noise(at, 70., who)
                     if not who.mind.angry and math.dist(at, p.at) < 60.:   # (you hear it from farther off, but not what it is)
-                        self.say("The Verger is awake", 3.)
-                self.play_at("Hollow_" + {"tell": "wind"}.get(what, what).capitalize(), at, {"breath": .7, "wind": .9, "roar": 1.6, "crash": 1.4}.get(what, 1.), self.r.uniform(.9, 1.08) * (.62 if who.boss and what not in ("roar", "crash") else 1.))
+                        self.say(who.awoke, 3.)
+                if what in ("surface", "splash", "swim"):              # it is in the water
+                    self.held.splash_at(at, (0., 0., 1.), .35 if what == "swim" else 3.)
+                    if what != "swim":
+                        self.hunt.noise(at, 30., who)
+                name = self.voice(who, {"tell": "wind", "splash": "surface"}.get(what, what).capitalize())
+                self.play_at(name, at, {"breath": .7, "wind": .9, "roar": 1.6, "crash": 1.4, "surface": 1.3, "swim": .6, "splash": 1.1}.get(what, 1.), self.r.uniform(.9, 1.08) * (.62 if who.boss and name[:7] == "Hollow_" and what not in ("roar", "crash") else 1.))
         b = self.boss
-        if b and not self.warned and not b.awake and b.alive and math.dist(b.at, p.at) < 24. and BO.home(p.at):
+        if b and not self.warned and not b.awake and b.alive and math.dist(b.at, p.at) < b.wary and L.place(*p.at) in b.parts:
             self.warned = True
-            self.say("Something is asleep in front of the altar", 5.)
+            self.say(b.near, 5.)
         self.shove(dt)
         self.loose.tick(dt, p)
         self.dark.look(p)
@@ -387,13 +398,18 @@ class Loop:
         for h in self.hunt.all:
             self.stand(h)
 
+    def voice(self, who, what):
+        """Which sound it makes: its own if it has one, or what they all share."""
+        own = "%s_%s" % (who.kind, what) if who.boss else ""
+        return own if self.sounds.get(own) else {"Hollow_Surface": "Wade_In", "Hollow_Swim": "Hit_Water"}.get("Hollow_" + what, "Hollow_" + what)
+
     def shove(self, dt):
         """You can't stand inside one of them. A push, not a wall, so nobody gets stuck in a corner."""
         x, y, z = self.feet()
         for h in self.hunt.all:
             dx, dy, room = x - h.at[0], y - h.at[1], h.shape[2] + .38
             d = math.hypot(dx, dy)
-            if h.alive and d < room and abs(z - h.at[2]) < 1.8:
+            if h.alive and d < room and abs(z - h.at[2]) < 1.8 and h.act not in BO.UNDER + ("leap",):
                 k = (room - d) * min(1., dt * 10.) * 100.
                 dx, dy = (dx / d, dy / d) if d > .01 else (math.cos(h.yaw), math.sin(h.yaw))
                 p = self.pawn.get_actor_location()
@@ -435,22 +451,22 @@ class Loop:
             if h.dead > 1. or not moves[0]:
                 self.doing[h.i] = "down"
             return
-        lean = {"charge": -.38, "tell": .2, "dazed": -.5, "roar": .12}.get(h.act, .15 if h.boss and h.wind > 0. else 0.)
-        if lean and not moves[4]:                                      # a stand-in with no roar of its own shows what it is about by how it leans
+        lean = {"charge": -.38, "tell": .2, "dazed": -.5, "roar": .12, "leap": -.7, "dive": -1.1, "under": -1.4}.get(h.act, .15 if h.boss and h.wind > 0. else 0.)
+        if lean and (not moves[4] or h.act in ("leap", "dive", "under")):                                      # a stand-in with no roar of its own shows what it is about by how it leans
             f, c, s = (math.cos(h.yaw), math.sin(h.yaw)), math.cos(lean), math.sin(lean)
             a.set_actor_location_and_rotation(V(x, y, z + lift * c), ML.make_rot_from_yz(V(f[0] * c, f[1] * c, s), V(-f[0] * s, -f[1] * s, c)), False, True)
         else:
             a.set_actor_location_and_rotation(V(x, y, z + lift), R(roll=0., pitch=0., yaw=math.degrees(h.yaw) - 90.), False, True)   # the model faces its own +Y
         if not moves[0]:
             return
-        do = 0 if h.pace < .12 else 1 if h.pace < 3. or not moves[2] else 2
+        do = 2 if h.act == "under" and moves[2] else 0 if h.pace < .12 else 1 if h.pace < 3. or not moves[2] else 2
         c = a.skeletal_mesh_component
-        once = 3 if h.wind > 0. else 4 if h.act in ("roar", "tell") else None
+        once = 3 if h.wind > 0. else 4 if h.act in ("roar", "tell", "rise") else None
         if once and moves[once] and self.doing[h.i] != once:
             self.doing[h.i], self.busy[h.i] = once, self.clock + (1.3 if h.boss else .9)
             c.play_animation(moves[once], False)
             c.set_play_rate(1.)
-        if self.busy.get(h.i, 0.) > self.clock and h.act not in ("charge", "dazed"):
+        if self.busy.get(h.i, 0.) > self.clock and h.act not in ("charge", "dazed", "under"):
             return
         do = 6 if not do and h.mind.mood == H.SEARCH and moves[6] else do
         do = do if moves[do] else 0
@@ -465,8 +481,8 @@ class Loop:
             c.set_position(h.feet.phase, False)
             return
         if fresh and do in (1, 2) and len(moves) > 7:                  # goes on from the same foot
-            c.set_position(h.feet.phase * ST.BEAT[h.boss][do - 1], False)
-        c.set_play_rate(ST.rate(h.pace, do == 2) if do in (1, 2) else .7 if do == 0 else 1.)
+            c.set_position(h.feet.phase * ST.BEAT[h.heavy][do - 1], False)
+        c.set_play_rate(.8 if h.act == "under" else ST.rate(h.pace / h.size, do == 2) if do in (1, 2) else .7 if do == 0 else 1.)
 
     def bullet(self, b, h, at, metres):
         """held.py says a bullet went into one of them."""
@@ -483,8 +499,8 @@ class Loop:
     def felled(self, h):
         """The big one leaves something behind."""
         if h.boss and self.spots is not None:
-            self.spots.append(BO.remains(h.at, self.r))
-            self.say("The Verger is dead. What it kept is yours", 6.)
+            self.spots.append(BO.remains(h.at, self.r, type(h)))
+            self.say(h.killed, 6.)
 
     # ---- what you can do
     def leave(self, dt, tap, use):
@@ -1010,7 +1026,7 @@ class Loop:
             b = self.boss
             on = bool(b and b.awake and not self.open and not self.haul and self.page is None and math.dist(b.at, self.feet()) < 60.)
             if n == "BossName":
-                cell = LL.row(LL.TITLES.index(BO.NAME), len(LL.TITLES))
+                cell = LL.row(LL.TITLES.index(b.name if b else BO.NAME), len(LL.TITLES))
             elif n == "BossBar" and on:
                 k = max(.001, b.health / b.full)
                 size, cell, shift = (.480 * k, .009), (0., 0., k, 1.), (-.240 * (1. - k), 0.)
