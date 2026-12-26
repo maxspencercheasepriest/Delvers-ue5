@@ -270,6 +270,63 @@ GUNS["Steam"] = gun("Steam", label="Steam rifle", calibre=".40, STEAM", holds=5,
                 "Hand_L": [(.22, _SL), (.60, _SM)] + [(t, tuple(a + b for a, b in zip(_SM, q))) for t, q in ((.78, (0., -1., -4.5, 0., 0., 0.)), (.94, (-1., -10., -6., -8., 0., -12.)), (1.12, (-8., -16., -34., -20., 0., -15.)), (1.14, (2., -16., -34., 10., 0., -15.)), (1.38, (0., -10., -6., 6., 0., -10.)), (1.60, (0., -.6, -4.8, 0., 0., 0.)), (1.78, Z6), (2.0, Z6))] + [(2.4, _SL)]},
             "cues": [(.62, "Hiss_Small"), (.70, "Clunk"), (1.78, "Clunk"), (1.82, "gives"), (2.15, "Hiss")]}})
 
+# ================================================================ derringer: two shots out of a pocket, one barrel over the other (this and the musket are only ever found: finds.py; models in Art/weapons_found.py)
+_DB = (2.5, 6.5)
+_DR = dict(rest=(-.9, 0., .1, -4., 0., 0.))
+GUNS["Derringer"] = gun("Derringer", label="Derringer", calibre=".41, TWO", holds=2, carry=12, shot="Shot_Pistol", stance=SHORT, sight=aimed(42., 7.3, (9.2, 6.85)), fov=66., muzzle=(9.9, 4.6), damage=42, reach=25.,
+    ballistics=dict(speed=170., drag=.0040, zero=10., keep=50.), spread=dict(aim=.9, hip=2.0, walk=.6, air=3.), kick=(4.2, 1.4, 19.), climb=2.2, smoke=.8, wait=.40,
+    parts={"Derringer_Body": Part(), "Derringer_Barrels": Part("turn", _DB), "Derringer_Rounds": Part("free", on="Derringer_Barrels"), "Derringer_Hammer": Part("turn", (.6, 4.6), rest=24.), "Derringer_Trigger": Part("turn", (3.8, 1.5)),
+           "Hand_Pistol": Part("free", **_DR), "Hand_L": Part("free", hidden=True)}, trigger=("Derringer_Trigger", -14.),
+    clips={"fire": {"time": .46, "gun": [(0., Z6), (.18, Z6), (.28, (-.6, .3, .4, 4., -1., 4.)), (.46, Z6)], "parts": {"Derringer_Hammer": [(0., -8.), (.18, -8.), (.34, 24.)]}, "cues": [(.32, "Cock")]},
+        "load": {"slow": 1.15, "time": 2.7, "gives": 2, "gun": [(0., Z6), (.25, (2., -6., 7., 14., -10., -14.)), (.45, (2., -6., 6.2, 10., -10., -14.)), (.70, (2., -6., 8., 26., -10., -10.)), (.95, (2., -6., 7., 12., -10., -14.)), (1.80, (2., -6., 7., 12., -10., -14.)), (1.98, (2., -6., 5.8, 8., -10., -14.)), (2.20, (1., -4., 4., 12., -4., 4.)), (2.7, Z6)],
+            "parts": {"Derringer_Barrels": [(.24, 0.), (.48, 108.), (1.78, 108.), (1.98, 0.)],
+                "Derringer_Rounds": [(.55, Z6), (.68, (-2.4, 0., 0., 0., 0., 0.)), (.90, (-9., 0., -3., 30., 0., 0.)), (1.06, (-20., -7., 4., 0., 0., 0.)), (1.08, (-12., 4., 12., 0., 0., 0.)), (1.40, (-4., 0., 0., 0., 0., 0.)), (1.62, Z6)],
+                "Hand_L": [(0., palm(4., -20., -30.)), (.24, palm(9., -.6, 4.6, 0., 0., 16.)), (.48, palm(1.6, -1., 13., 50., 0., 16.)), (.68, palm(-2., -9., 0., 10.)), (1.06, palm(-8., -12., -14., 0., 0., 20.)), (1.40, palm(4.6, -1., -1.2, 40., 0., 20.)), (1.62, palm(4.6, -1., 2., 40., 0., 20.)), (1.78, palm(1.6, -1., 13., 50., 0., 16.)), (1.98, palm(9., -.6, 4.6, 0., 0., 16.)), (2.40, palm(2., -24., -32.))],
+                "Derringer_Hammer": [(0., -8.), (2.08, -8.), (2.24, 24.)]}, "show": {"Hand_L": (0., 2.4)},
+            "cues": [(.24, "Break"), (.90, "Case_Small"), (1.50, "Shells"), (1.62, "gives"), (1.94, "Snap"), (2.16, "Cock")]}})
+
+# ================================================================ musket: one ball, and then all of this again
+_M = lambda x, y: ((x + 128) * .08, 4.8 - y * .08)                      # places on its lock, which is drawn like the volley gun's
+
+
+def _musket_load():
+    """Bite the cartridge, powder and ball in at the muzzle, the rod out, down in three pushes, home twice, back where it lives, then the pan, the steel and the cock."""
+    up, on = (-25., 5., -107., 62., -4., 8.), 2.45                       # how it stands on its butt; how far the bore is above where the rod lives
+    down = up[:2] + (up[2] - 1.6,) + up[3:]
+    rod, hand, gun, cues = [(3.30, Z6)], [(.20, Z6), (.75, (80., 6., -16., -30., 0., 0.)), (1.30, (86., 14., -16., -40., 0., 0.)), (1.75, (100., 12., 4., -40., 0., 0.)), (2.15, (106., 3., 6.5, -40., 0., 0.)), (2.80, (107., 2., 6., -20., 0., 0.)), (3.15, (94., 1., .8, -44., -22., 0.)), (3.30, (94., 1., .8, -44., -22., 0.))], [(0., Z6), (.70, up), (3.30, up)], [(.70, "Clunk"), (2.45, "Round_In")]
+    def go(t, off, z, at, y=0.):
+        rod.append((t, (off, y, z, 0., 0., 0.)))
+        hand.append((t, (at, y + 1., 2.35 + z - 1.5, -44., -22., 0.)))
+    go(3.65, 34., 0., 122.); hand.append((3.85, (102., 1., .8, -44., -22., 0.))); rod.append((3.85, (34., 0., 0., 0., 0., 0.))); go(4.20, 70., 0., 124.); go(4.45, 97., 0., 126.); go(4.70, 97., on, 126.)
+    cues += [(3.40, "Rod"), (3.95, "Rod")]
+    t = 4.70
+    for a, b in ((97., 64.), (64., 32.), (32., 5.)):                    # push, and take a new hold
+        go(t + .30, b, on, 113.)
+        cues.append((t + .22, "Ram"))
+        rod.append((t + .52, (b, 0., on, 0., 0., 0.)))
+        hand.append((t + .52, (113. if b == 5. else 127., 1., 2.35 + on - 1.5, -44., -22., 0.)))
+        t += .52
+    for _ in range(2):
+        go(t + .20, 22., on, 124.); go(t + .36, 3., on, 111.)
+        gun += [(t + .20, up), (t + .36, down), (t + .50, up)]
+        cues.append((t + .36, "Ram")); t += .46
+    go(t + .30, 40., on, 128.); hand.append((t + .48, (112., 1., 3.3, -44., -22., 0.))); rod.append((t + .48, (40., 0., on, 0., 0., 0.))); go(t + .80, 97., on, 128.); go(t + .98, 97., 0., 128.); go(t + 1.30, 40., 0., 113.); go(t + 1.55, 0., 0., 100.)
+    cues += [(t + .1, "Rod"), (t + 1.25, "Rod")]
+    e = t + 1.55
+    return {"time": e + 2.3, "gives": 1, "gun": gun + [(e, up), (e + .55, (2., -5., .5, 8., -10., -18.)), (e + 1.85, (2., -5., 1., 9., -10., -16.)), (e + 2.3, Z6)],
+            "parts": {"Musket_Ramrod": rod, "Hand_R": hand + [(e + .45, (22., 6., -6., 0., 0., 0.)), (e + .75, (6.5, 3.4, 5.4, 0., 0., 0.)), (e + 1.00, (6.5, 3.2, 5.8, 0., 0., 20.)), (e + 1.18, (7.5, 3., 7., 0., 0., 0.)), (e + 1.40, (-1.5, 1.8, 5., 14., 0., 0.)), (e + 1.60, (-2.5, 1.4, 2.6, 20., 0., 0.)), (e + 1.85, Z6)],
+                      "Musket_Charge": [(.95, (88., 10., -20., 60., 0., 0.)), (1.30, (88., 12., -12., 80., 0., 0.)), (1.75, (104., 9., 8., 120., 0., 0.)), (2.15, (110.5, 0., 5.6, 170., 0., 0.)), (2.70, (108.5, 0., 4.8, 180., 0., 0.))],
+                      "Musket_Frizzen": [(0., -62.), (e + 1.02, -62.), (e + 1.16, 0.)], "Musket_Cock": [(0., -24.), (e + 1.40, -24.), (e + 1.60, 34.)]},
+            "show": {"Musket_Charge": (.95, 2.70)}, "cues": sorted(cues + [(e + .05, "Clunk"), (e + 1.12, "Clunk"), (e + 1.56, "Cock"), (e + 1.58, "gives")])}
+
+
+GUNS["Musket"] = gun("Musket", label="Musket", calibre=".75 BALL", holds=1, carry=9, shot="Shot_Volley", stance=dict(LONG, hip=(35., 12.5, -11., 1.5, -3., 0.)), sight=aimed(21., 7.6, (105.9, 6.5)), fov=58., muzzle=(108.3, 4.8), damage=165, reach=60.,
+    ballistics=dict(speed=300., drag=.0052, zero=30., keep=62.), spread=dict(aim=.42, hip=1.5, walk=.9, air=3.), kick=(11., 1.4, 12.), climb=3.6, smoke=2.4,
+    parts={"Musket_Body": Part(), "Musket_Cock": Part("turn", _M(-68, -2), rest=34.), "Musket_Frizzen": Part("turn", _M(30, -16)), "Musket_Trigger": Part("turn", _M(-92, 40)), "Musket_Ramrod": Part("free"), "Musket_Charge": Part("free", hidden=True), "Hand_L": Part("free", rest=LEFT), "Hand_R": Part("free")}, trigger=("Musket_Trigger", -12.),
+    empty={"Musket_Cock": -24., "Musket_Frizzen": -62.},
+    clips={"fire": {"time": .55, "gun": [(0., Z6), (.14, (-2., 0., .6, 2., 0., 0.)), (.32, (0., 0., -1.2, -2., 0., 0.)), (.55, Z6)], "parts": {"Musket_Cock": [(0., 34.), (.03, -24.)], "Musket_Frizzen": [(.01, 0.), (.05, -62.)]}, "cues": []},
+        "load": _musket_load()})
+
 
 def slowed(clip, k):
     """The same animation, k times as long."""
@@ -282,7 +339,8 @@ for _g in GUNS.values():
     if _g["clips"]["load"].get("slow"):
         _g["clips"]["load"] = slowed(_g["clips"]["load"], _g["clips"]["load"]["slow"])
 
-ORDER = ["Rifle", "Turret", "Shotgun", "Volley", "Harpoon", "Revolver", "Broomhandle", "Harmonica", "Crank", "Steam"]
+ORDER = ["Rifle", "Turret", "Shotgun", "Volley", "Harpoon", "Revolver", "Broomhandle", "Harmonica", "Crank", "Steam", "Derringer", "Musket"]
+FOUND = ("Derringer", "Musket")                                        # never sold: you come across them (finds.py)
 DRAW, STOW = .42, .24                                                   # seconds to bring a gun up and to put it away
 LOOK = {"time": 3.4, "gun": [(0., Z6), (.45, (2., -7., 4., 14., -34., -30.)), (1.35, (2., -7., 5., 16., -38., -38.)), (1.80, (4., -8., 5., 10., 30., 34.)), (2.85, (4., -8., 6., 12., 34., 42.)), (3.4, Z6)], "parts": {}, "cues": []}  # turning it over in your hands
 
@@ -382,7 +440,7 @@ def turning(clip, t):
 
 # What one full shot to the body does to another player, in hundredths of their health. Any shot to the head kills. The slower a gun is, the more it does.
 # For multiplayer, which has its own copy of these. Against the Hollowed every gun is the same (hollowed.py), and "damage" above is only for the Verger.
-PLAYER = {"Volley": 90, "Harpoon": 85, "Rifle": 80, "Shotgun": 72, "Steam": 65, "Turret": 58, "Crank": 50, "Broomhandle": 43, "Revolver": 39, "Harmonica": 35}
+PLAYER = {"Volley": 90, "Musket": 88, "Harpoon": 85, "Rifle": 80, "Shotgun": 72, "Steam": 65, "Turret": 58, "Crank": 50, "Broomhandle": 43, "Derringer": 41, "Revolver": 39, "Harmonica": 35}
 for _n, _g in GUNS.items():
     _g["player"] = PLAYER[_n]
 MOST = .5                                                              # a gun that fires several at once has done its full harm when this share of them land
@@ -397,4 +455,5 @@ def share(g):
 # what the gunsmith says about each
 BLURBS = {"Rifle": "One round at a time. True at any range.", "Turret": "Nine rounds and a long wait. A lot of lead.", "Shotgun": "Both barrels, close up.",
           "Volley": "All seven at once, then load all seven.", "Harpoon": "Nearly silent, and it stops things dead.", "Revolver": "Six weak shots, quick to load.",
-          "Broomhandle": "Ten quick ones, off a stripper clip.", "Harmonica": "Nine slow, light bullets. Quickest to load.", "Crank": "A new cylinder every time. Steady.", "Steam": "Quiet, and you can see for miles."}
+          "Broomhandle": "Ten quick ones, off a stripper clip.", "Harmonica": "Nine slow, light bullets. Quickest to load.", "Crank": "A new cylinder every time. Steady.", "Steam": "Quiet, and you can see for miles.",
+          "Derringer": "Two shots from your pocket, close up.", "Musket": "One great ball, then a very long wait."}

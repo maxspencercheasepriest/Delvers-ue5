@@ -464,9 +464,10 @@ def _(): pack(1., True)
 
 def held(name):
     """One with a model of its own in Art/Held, lying on its side."""
-    import kit; f = f"{HERE}/Held/SM_{HELD[name]}.fbx"; was = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f)
-    for o in set(bpy.data.objects) - was:
-        for m in getattr(o.data, "materials", None) and list(range(len(o.data.materials))) or []: n = o.data.materials[m].name.split(".")[0].replace("M_", "").replace("MI_", ""); o.data.materials[m] = kit.material(n) if n in kit.MATS else o.data.materials[m]
+    import weapons_found as WF
+    o = bpy.data.objects.new(name, WF.MELEE[HELD[name]]()); bpy.context.scene.collection.objects.link(o)
+    for m in o.data.materials:                                         # flat steel only mirrors the dark round it, so it is painted as grey here
+        b = next(q for q in m.node_tree.nodes if q.type == "BSDF_PRINCIPLED"); [m.node_tree.links.remove(k) for k in list(b.inputs["Metallic"].links)]; b.inputs["Metallic"].default_value = .25
 
 
 def grime(i):
@@ -504,7 +505,7 @@ def render(names):
         mid = (lo + hi) / 2; far = max(hi - lo); cam = bpy.data.cameras.new("c"); cam.type = "ORTHO"; cam.ortho_scale = max(hi.x - lo.x, hi.y - lo.y) * 1.06; o = bpy.data.objects.new("c", cam); sc.collection.objects.link(o); o.rotation_euler = R.to_euler(); o.location = R @ (mid + V((0, 0, 6))); sc.camera = o
         for (x, y, z), col, e, size in (((-1.5, 1.9, 2.2), (1, .83, .64), 125, 1.1), ((2.1, .3, 1.2), (.74, .84, 1), 34, 1.6), ((.9, 1.5, -2.2), (1, .74, .48), 110, .7)):   # warm from above on the left, cold from the right, and one behind to pick out its edge
             l = bpy.data.lights.new("l", "AREA"); l.energy = e * far * far; l.color = col; l.size = size * far; q = bpy.data.objects.new("l", l); sc.collection.objects.link(q); q.location = R @ (mid + V((x, y, z)) * far); q.rotation_euler = (R @ (V((x, y, z)))).to_track_quat("Z", "Y").to_euler()
-        os.makedirs(TMP, exist_ok=True); sc.render.image_settings.media_type = "IMAGE"; sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGBA"; sc.render.filepath = TMP + "out_" + slug(name) + ".png"; bpy.ops.render.render(write_still=True); finish(Image.open(sc.render.filepath), name); print(name, flush=True)
+        os.makedirs(TMP, exist_ok=True); sc.render.image_settings.media_type = "IMAGE"; sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGBA"; sc.render.filepath = TMP + "out_" + slug(name) + ".png"; bpy.ops.render.render(write_still=True); finish(Image.open(sc.render.filepath), name, 45 if name in HELD else 0); print(name, flush=True)
 
 
 def main(names):

@@ -165,6 +165,15 @@ class Held:
         self.want = self.want if self.want in self.order else self.name
         self.last = next((n for n in self.order if n != self.name), self.name)
 
+    def take(self, name, names):
+        """You have just picked this one up, and these are what you carry now."""
+        self.order = list(names)
+        self.name = self.want = name
+        self.last = next((n for n in self.order if n != name), name)
+        self.clip, self.up, self.kick, self.trigger = None, 0., 0., 0.
+        self.draw()
+        self.play("Clunk", .6)
+
     def switch(self, down):
         """Number keys fetch a gun, Q the one you had before."""
         for key, n in zip(NUMBERS, self.order):

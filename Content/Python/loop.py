@@ -14,6 +14,7 @@ import boss as BO
 import contracts
 import dark
 import factions as FA
+import finds
 import guns as G
 import haul_screen
 import hollowed as H
@@ -32,7 +33,7 @@ S, V, R, ML = unreal.GameplayStatics, unreal.Vector, unreal.Rotator, unreal.Math
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 MENU = os.path.join(ROOT, "Saved", "Menu.json")
 UNDER = "LanternRow"
-LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "Crank": 75., "Shotgun": 85., "Turret": 90., "Rifle": 95., "Volley": 120.}   # how far each gun is heard, m
+LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "Crank": 75., "Shotgun": 85., "Turret": 90., "Rifle": 95., "Volley": 120., "Musket": 110., "Derringer": 55.}   # how far each gun is heard, m
 SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun": (3.4, -12.2, .14)}}   # the counters at the apothecary and the outfitter
 SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water", "Wade_In", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows",
           "Train_Lever", "Train_Whistle", "Train_Rumble", "Train_Chuff_0", "Train_Chuff_1", "Train_Brakes", "Train_Steam")
@@ -137,13 +138,17 @@ class Loop:
         for a in S.get_all_actors_with_tag(world, "Loose"):
             a.set_actor_hidden_in_game(True)
             found.setdefault(str(a.get_editor_property("tags")[1]).rpartition("_")[0], []).append(a)
-        self.loose = loose.Loose(self, found)
+        self.loose, lying = loose.Loose(self, found), {}
+        for a in S.get_all_actors_with_tag(world, "Find"):
+            a.set_actor_hidden_in_game(True)
+            lying.setdefault(str(a.get_editor_property("tags")[1])[5:].rpartition("_")[0], []).append(a)
+        self.finds = finds.Finds(self, lying)
         held.health = 100
         if self.under:
             trip.begin(taken(), sent())
             self.wind = T.Wind(rest=P.WIND if trip.can("wind") else 1.)
             held.steady = trip.can("steady")
-        held.carry(trip.kit if self.under else trip.kept["kit"])
+        held.carry(trip.carrying if self.under else trip.kept["kit"])
         if self.under:
             if trip.scrap:
                 held.guns["Rifle"]["spare"] = T.SCRAP_ROUNDS
@@ -200,14 +205,14 @@ class Loop:
         L.fill(self.spots, self.trip.taken, self.r)
         B.scatter(self.spots, self.r)
         which = BO.choose(self.r, self.bodies)
-        if which:
-            BO.hoard(self.spots, self.r, which)
+        hoard = BO.hoard(self.spots, self.r, which) if which else None
         yield
         self.goods, trails = yield from Q.hide(m, self.trip.kept["quests"], self.r)
         self.goods.update(self.jobs.place(m, trails, os.path.join(ROOT, "Art", "lantern_row.tsv")))
         for i in self.goods:
             self.show(i)
         yield from self.loose.place(m)
+        yield from self.finds.place(m, self.spots, self.r, hoard)
         hunt = H.Hunt(m, self, self.r.randrange(1 << 30))              # (nobody hunts until all of them are in their places)
         hunt.keen = lambda p: OPEN if L.place(*p) == L.OPEN_AIR else 1.
         parts = yield from L.parts(m)
@@ -347,7 +352,7 @@ class Loop:
         if out:
             return out
         self.bind(dt, heal, sprint, self.pressed("mend", down("Mend")) and len(self.held.order) < 3 and not self.open)
-        if not self.grab(tap):
+        if not self.finds.tick(tap) and not self.grab(tap):
             if not (self.hunt and self.jobs.tick(dt, use)):
                 self.rummage(dt, use and not self.binding)
                 if self.hunt:

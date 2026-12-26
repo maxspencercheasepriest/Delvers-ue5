@@ -6,3 +6,10 @@ BIG = {"Verger": ("Word is the Verger is in the Minster tonight",
                       "Something is moving under the water", "The Lighterman is awake. Keep back from the edge", "The Lighterman is dead. What it sank is yours"),
        "Turnkey": ("Word is the Turnkey is walking the Gaol tonight",
                    "Something sits by the table at the end of the cells", "The Turnkey is coming", "The Turnkey is dead. His keys are yours")}
+
+#      what you can come across down there (finds.py): every gun, because you can put one down and want it back, and what hangs on your belt
+ARMS = {"Rifle": "Martini rifle", "Turret": "turret rifle", "Shotgun": "coach gun", "Volley": "volley gun", "Harpoon": "harpoon gun", "Revolver": "constable's revolver", "Broomhandle": "broomhandle", "Harmonica": "harmonica pistol",
+        "Crank": "crank revolver", "Steam": "steam rifle", "Derringer": "derringer", "Musket": "musket", "Sabre": "cavalry sabre", "Sledge": "sledgehammer", "Axe": "fire axe"}
+PICK, SWAP = "E   Take the %s", "E   Swap what you have for the %s"
+ROUNDS, ENOUGH, SAME = "E   Take the cartridges out of it", "You can't carry any more cartridges for that", "You have one of those already"
+FINDS = [w % n for w in (PICK, SWAP) for n in ARMS.values()] + [ROUNDS, ENOUGH, SAME]

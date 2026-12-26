@@ -2,7 +2,7 @@
   python3 Art/gun_preview.py OUT.jpg Rifle Shotgun ... [--clip load|fire|look] [--n 6] [--w 480]      a strip for each gun: hip, aim, then the clip"""
 import os, sys, math, cv2, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "Content", "Python")]
-import kit, bpy, steam_rifle, weapons as G, weapons_more as M_, weapons_new, held as H, guns as GU, hud_layout as HL
+import kit, bpy, steam_rifle, weapons_found, weapons as G, weapons_more as M_, weapons_new, held as H, guns as GU, hud_layout as HL
 from kit import V
 cache = {}
 def mesh(n):

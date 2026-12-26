@@ -21,7 +21,7 @@ BANDAGE_COST = 8
 GUN_COSTS = {"Rifle": 0, "Revolver": 0, "Harmonica": 35, "Crank": 60, "Shotgun": 90, "Broomhandle": 120, "Harpoon": 140, "Turret": 190, "Volley": 260, "Steam": 320}
 SOLD = [n for n in guns.ORDER if GUN_COSTS.get(n)]                     # what is on the gunsmith's list: not the Company's two, which you have already
 CARRIED = 2                                                            # guns you can take down with you
-ISSUE = [n for n in guns.ORDER if not GUN_COSTS[n]]
+ISSUE = [n for n in guns.ORDER if GUN_COSTS.get(n) == 0]                # (the ones with no price at all are only ever found)
 HIRE = {"baker": 300, "marine": 400, "explorer": 400}                  # shillings, once, and they are yours for good
 SCRAP_ROUNDS = 8                                                       # what a Scrapper has for the worn rifle that comes with them
 for _side in factions.ALL.values():
@@ -245,6 +245,7 @@ class Trip:
         self.tally = factions.Tally()
         self.down, self.result, self.health, self.bandages, self.pack = False, None, 100., 0, loot.Pack()
         self.count, self.spared = [0, 0, 0], False                     # Hollowed, big ones and things gone through this trip; has Not Yet been used
+        self.carrying = list(self.kit)                                 # the guns you have on you down there, which changes as you find others
 
     scrap = property(lambda self: self.who.startswith("scrapper"))
     perks = property(lambda self: factions.perks(self.kept["colours"], self.kept["standing"]) & set((self.person(self.who) or {}).get("perks") or ()))   # what a faction's perks do for whoever went last: learnt from the mystic, and you wear the colours
@@ -340,7 +341,7 @@ class Trip:
         for i, much in enumerate(k["worn"]):
             name = belt.THINGS[i - 1][0] if i else loot.NAMES[loot.BANDAGE]
             have = lambda: k["belt"][i - 1] if i else k["bandages"]
-            while have() < min(much, belt.MOST[i - 1] if i else CARRY) and self.lift(name):
+            while have() < min(much, CARRY if not i else belt.MOST[i - 1]) and (not i or belt.room_for(k["belt"], i - 1)) and self.lift(name):
                 if i:
                     k["belt"][i - 1] += 1
                 else:
@@ -350,7 +351,7 @@ class Trip:
         """A Scrapper goes down with their own few things and nothing of yours, so there is nothing of yours to lose."""
         self.who, self.tally = who, factions.Tally()
         self.down, self.result, self.taken, self.health = True, None, list(taken), 100.
-        self.belt = list(self.kept["belt"])
+        self.belt, self.carrying = list(self.kept["belt"]), list(self.kit)
         self.count, self.spared = [0, 0, 0], False
         more = perks.MULE if self.can("mule") else 0.
         if self.scrap:
@@ -359,6 +360,14 @@ class Trip:
         now, was = [self.kept["bandages"]] + self.belt, self.kept["worn"]
         self.kept["worn"] = [max(v, was[i] if i < len(was) else 0) for i, v in enumerate(now)]   # what you like to have on you, even if you couldn't this time
         self.pack, self.bandages = loot.Pack(self.kept["room"] + more), max(1, min(CARRY, int(self.kept["bandages"])))   # somebody always presses one on you at the lift
+
+    laden = property(lambda self: len(self.carrying) >= CARRIED)
+
+    def take_gun(self, name, held):
+        """Picks up one you have found. held: the one in your hands, which is what you put down if you have two already. Returns that, or None."""
+        left = (held if held in self.carrying else self.carrying[0]) if self.laden else None
+        self.carrying = [name if n == left else n for n in self.carrying] + ([] if left else [name])
+        return left
 
     def end(self, how):
         """how: out, dead or drowned. Works out what it was worth and writes it down."""
@@ -393,6 +402,9 @@ class Trip:
                         k["stash"][n] = k["stash"].get(n, 0) + v
             else:
                 k["bandages"], k["belt"] = self.bandages, list(self.belt)
+                k["guns"] = [n for n in k["guns"] if n in ISSUE or n not in k["kit"]]   # what you took down and put down is still down there
+                k["kit"] = list(self.carrying)
+            k["guns"] = [n for n in guns.ORDER if n in k["guns"] or n in self.carrying]   # what you found is yours
         else:                                                          # everything you carried stays down there, the pack itself too
             paid = 0
             met = []
@@ -474,7 +486,7 @@ class Trip:
             if k["bandages"] >= CARRY or not self.lift(name):
                 return False
             k["bandages"] += 1
-        elif i is None or k["belt"][i] >= belt.MOST[i] or not self.lift(name):
+        elif i is None or not belt.room_for(k["belt"], i) or not self.lift(name):
             return False
         else:
             k["belt"][i] += 1
@@ -484,7 +496,7 @@ class Trip:
     def buy_belt(self, i):
         """Returns bought, poor or full."""
         k = self.kept
-        if k["belt"][i] >= belt.MOST[i]:
+        if not belt.PRICE[i] or k["belt"][i] >= belt.MOST[i]:
             return "full"
         if k["money"] < belt.PRICE[i]:
             return "poor"

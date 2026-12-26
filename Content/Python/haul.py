@@ -13,7 +13,7 @@ def place(trip, i):
     """Where one of these would go: your pocket or belt if it's something you use and there is room there, else your pack, else None."""
     if i == L.BANDAGE and trip.bandages < T.CARRY:
         return POCKET
-    if 0 <= i - B.FIRST < len(B.MOST) and trip.belt[i - B.FIRST] < B.MOST[i - B.FIRST]:
+    if 0 <= i - B.FIRST < len(B.MOST) and B.room_for(trip.belt, i - B.FIRST):
         return POCKET
     return PACK if trip.pack.used + L.ROOM[i] <= trip.pack.room + .001 else None
 

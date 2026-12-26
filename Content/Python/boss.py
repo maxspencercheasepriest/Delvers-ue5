@@ -477,12 +477,13 @@ def full(what, r):
 
 
 def hoard(places, r, which=Boss):
-    """What it keeps: whatever of that kind is nearest its lair is full of the best things there are, and never locked."""
+    """What it keeps: whatever of that kind is nearest its lair is full of the best things there are, and never locked. Returns where that is."""
     kind, *what = which.hoard
     near = [s for s in places if s.kind == kind and s.where in which.parts or s.kind == kind == "altar" and s.where & loot.CATHEDRAL]
     if near:
         s = min(near, key=lambda s: math.dist(s.at, which.lair))
         s.locked, s.done, s.inside = False, False, full(what, r) + [i for i in s.inside if i in {q[0] for q in loot.REQUESTS}]
+        return s.at
 
 
 def remains(at, r, which=Boss):

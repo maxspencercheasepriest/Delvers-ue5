@@ -183,7 +183,7 @@ class Hollowed:
         self.heard, self.stung, self.sees, self.dead = None, False, None, 0.   # dead: seconds since it fell
         self.clock, self.wind, self.cool, self.breath = .02 * i, 0., 0., 3. + 2. * i
         self.intent, self.path, self.goal, self.asking, self.since, self.pace, self.stuck = Intent(at), [], None, False, 9., 0., 0.
-        self.feet = stairs.Feet(self.heavy)
+        self.feet, self.reeling = stairs.Feet(self.heavy), 0.          # reeling: how much longer it is no use for anything
 
     alive = property(lambda self: self.health > 0.)
 
@@ -291,6 +291,11 @@ class Hunt:
         self.said.append(("hurt" if h.alive else "die", h.at, h))
         return not h.alive
 
+    def reel(self, h, seconds):
+        """Something heavy has knocked the sense out of it: it stops, and whatever blow it was about to land doesn't."""
+        if h.alive and not h.boss:
+            h.reeling, h.wind, h.cool = max(h.reeling, seconds), 0., max(h.cool, .4)
+
     def tick(self, dt, prey, seconds=.002):
         """Returns what happened: [(what, where, which)], what being call, breath, wind, strike, hurt, die or douse."""
         self.jobs.run(seconds)
@@ -300,6 +305,9 @@ class Hunt:
                 h.dead += dt
                 continue
             if h.heard is None and not h.stung and h.mind.mood in (DORMANT, WANDER, LISTEN) and far(h.at, prey.at) > REST:
+                continue
+            if h.reeling > 0.:
+                h.reeling, h.pace = h.reeling - dt, 0.
                 continue
             h.clock -= dt
             h.cool -= dt

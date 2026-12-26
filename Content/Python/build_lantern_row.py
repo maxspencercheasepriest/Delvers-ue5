@@ -17,6 +17,7 @@ import cave_life as CL
 import wading as WD
 import districts
 import factions
+import finds
 import gallery
 import guns
 import hud_layout as HL
@@ -1285,6 +1286,20 @@ def held(spawn):
         attempt("A bullet hole", hole, i)
 
 
+def lying(spawn):
+    """The weapons you can come across, parked out of sight until finds.py puts one or two of them somewhere."""
+    for name, many in finds.MODELS:
+        for i in range(many):
+            a = spawn(unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Find_%s_%d" % (name, i), "Finds")
+            a.set_editor_property("tags", ["KitBuilt", "Find_%s_%d" % (name, i), "Find"])
+            a.set_editor_property("hidden", True)
+            c = a.static_mesh_component
+            c.set_mobility(unreal.ComponentMobility.MOVABLE)
+            c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Find_{name}"))
+            ghost(c)
+            a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
+
+
 def bag(spawn):
     """The knife, the dynamite and what it does, parked out of sight (see kitbag.py)."""
     def tag(a, name):
@@ -1303,7 +1318,7 @@ def bag(spawn):
             c.set_editor_property("cast_shadow", False)
             c.set_material(0, EAL.load_asset(f"{KIT}/{'Materials' if material == 'MI_Puff' else 'Hud'}/{material}"))
             c.set_editor_property("translucency_sort_priority", order)
-    for q in [("Hand", "Hand_Pistol"), ("Knife", "Knife"), ("Dynamite", "Dynamite"), ("Glare", "Hud_Card", "MI_Flash", 3)] + [("Stick%d" % i, "Dynamite") for i in range(3)] + [("Puff%d" % i, "Hud_Card", "MI_Puff", 1) for i in range(6)]:
+    for q in [("Hand", "Hand_Pistol"), ("Knife", "Knife"), ("Dynamite", "Dynamite"), ("Left", "Hand_L"), ("Sabre", "Sabre"), ("Sledge", "Sledge"), ("Axe", "Axe"), ("Glare", "Hud_Card", "MI_Flash", 3)] + [("Stick%d" % i, "Dynamite") for i in range(3)] + [("Puff%d" % i, "Hud_Card", "MI_Puff", 1) for i in range(6)]:
         attempt("The " + q[0].lower(), model, *q)
     for name, candela, reach, shadows in (("Spark", 3., 500., False), ("BlastLight", 9000., 4500., True)):
         c = tag(spawn(unreal.PointLight, away, None, "Bag_" + name, "Bag"), name).point_light_component
@@ -1594,6 +1609,7 @@ def level(layout, MAP, start, facing, daylight):
         attempt("What hunts you", hollowed, spawn)
         attempt("The things people want", asked, spawn)
         attempt("The things that move about", about, spawn)
+        attempt("The weapons lying about", lying, spawn)
         attempt("The train", railway, spawn)
     else:
         attempt("The people in the square", people, spawn)
