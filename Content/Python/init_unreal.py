@@ -9,6 +9,7 @@ import traceback
 
 import unreal
 
+import ambience
 import arrivals
 import cave_life
 import wading
@@ -26,7 +27,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 58  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 59  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -263,6 +264,7 @@ class Walker:
         self.crowd = None                                              # who casts a shadow
         self.lit = None                                                # the lights that swell with the ichor
         self.beat = None                                               # the great heart, heard through the tunnels
+        self.air = None                                                # what the place sounds like
         self.shallows = None                                           # all the water, and who is in it
         self.pawn, self.jumping, self.crouching, self.held = None, False, False, None
         self.sent, self.begun = False, None                            # sent: you pressed Deploy; begun: where that put you last time
@@ -434,7 +436,9 @@ class Walker:
         if pawn != self.pawn:
             self.tidy(world, pawn)
             self.setup(pawn, pc)
-            self.menu, self.lit, self.beat, self.city, self.crowd, self.shallows = None, None, None, None, None, None
+            if self.air and self.air.hum:
+                self.air.hum.set_volume_multiplier(.001)
+            self.menu, self.lit, self.beat, self.city, self.crowd, self.shallows, self.air = None, None, None, None, None, None, None
         if pawn.get_actor_location().z < -3400.:  # fell through something: back to the start. The bottom of the mine is at -2500
             pawn.set_actor_location(self.start, False, True)
         try:  # the ichor swells and dies
@@ -457,6 +461,16 @@ class Walker:
         except Exception:
             self.beat = False
             report("The heartbeat stopped.", traceback.format_exc())
+        try:  # the air of the place, and small sounds a little way off
+            if self.air is None:
+                self.air = ambience.Air(world, unreal, str(unreal.GameplayStatics.get_current_level_name(world, True)), lambda: settings.now.loud)
+            if self.air:
+                lp = self.loop
+                way = lp.line_out if lp and lp.under else None
+                self.air.tick(dt, pawn.get_actor_location(), max(.8 if lp and lp.under and lp.trip.health < 40. else 0., .6 if way and way.state in ("coming", "leaving") else 0.))
+        except Exception:
+            self.air = False
+            report("The air went quiet.", traceback.format_exc())
         try:  # only the districts you are near are drawn
             if self.city is None:
                 self.city = districts.Switch(world, unreal)

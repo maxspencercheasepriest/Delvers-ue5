@@ -148,7 +148,7 @@ def small_things():
                 continue
             import_file(os.path.join(ART, d, f), KIT + "/Sounds")
             got.pop(("MySounds/" if d == "Sounds" else "Sounds/") + f, None)
-            if f in ("Menu_Music.wav", "River.wav"):
+            if f in ("Menu_Music.wav", "River.wav", "Cave_Air.wav", "Square_Air.wav"):
                 tune = EAL.load_asset(f"{KIT}/Sounds/{f[:-4]}")
                 tune.set_editor_property("looping", True)
                 EAL.save_loaded_asset(tune)

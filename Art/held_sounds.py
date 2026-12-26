@@ -8,7 +8,10 @@ def high(x, f): return x - low(x, f)
 def noise(s): return rg.normal(0, 1, int(R * s))
 def ring(s, fs, d): t = T(s); return sum(np.sin(2 * np.pi * f * t + i) * np.exp(-t * d * (1 + .3 * i)) / (1 + .5 * i) for i, f in enumerate(fs))
 def at(out, x, t, g=1.): i = int(t * R); n = min(len(x), len(out) - i); out[i:i + n] += g * x[:n]; return out
-def save(n, x, peak): x = x / np.abs(x).max() * peak; x[-400:] *= np.linspace(1, 0, 400); w = wave.open(f"{OUT}/{n}.wav", "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((x * 32767).astype("<i2").tobytes()); w.close()
+REAL = set(l[2:].split(":")[0] for l in open(OUT + "/CREDITS.md") if l.startswith("- ")) if os.path.exists(OUT + "/CREDITS.md") else set()  # real recordings have taken these places (free_sounds.py): don't write over them
+def save(n, x, peak):
+    if n in REAL: return
+    x = x / np.abs(x).max() * peak; x[-400:] *= np.linspace(1, 0, 400); w = wave.open(f"{OUT}/{n}.wav", "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((x * 32767).astype("<i2").tobytes()); w.close()
 def clack(fs, d=55, g=.5): t = T(.16); return ring(.16, fs, d) * .5 + high(noise(.16), 1800) * np.exp(-t * 170) * g + low(noise(.16), 500) * np.exp(-t * 60) * 1.5
 def shot():
     t = T(2.6); x = high(noise(2.6), 900) * np.exp(-t * 70) * 1.6 + low(noise(2.6), 700) * np.exp(-t * 14) * 5 + np.sin(2 * np.pi * (46 * t + 9 * (1 - np.exp(-t * 26)))) * np.exp(-t * 11) * 3.2
@@ -44,5 +47,6 @@ if __name__ == "__main__":
     save("Shells", c2(((1500, 2200), 60, .02, .5), ((1650, 2500), 60, .12, .6)), .3); t = T(.4); save("Rod", high(low(noise(.4), 3800), 900) * np.hanning(len(t)) * .4 + ring(.4, (2600, 4100), 20) * .15, .25); save("Ram", c2(((300, 700), 40, .01, 1)) + at(np.zeros(int(R * .4)), low(noise(.2), 300) * np.exp(-T(.2) * 30), .01, 2), .5); t = T(.45); save("Pump", low(high(noise(.45), 500), 2600) * np.hanning(len(t)) * .6 + at(np.zeros(len(t)), clack((600, 1300), 50, .3), .36, .8), .4)
     t = T(1.4); x = low(noise(1.4), 700) * np.exp(-t * 9) * 6 + high(low(noise(1.4), 6000), 900) * np.exp(-t * 4.5) * (1 - np.exp(-t * 30)); [at(x, ring(.12, (f, f * 1.6), 40), d, .25) for f, d in zip(rg.uniform(500, 1500, 9), rg.uniform(.35, 1.1, 9))]; save("Splash", x, .7)
     t = T(.9); save("Gasp", high(low(noise(.9), 3600), 700) * np.sin(np.pi * np.minimum(1, t / .62)) ** 1.5, .45)
-    n = int(R * 6); k = int(R * 1); x = low(noise(7), 420) * 3 + high(low(noise(7), 2400), 500) * (1 + .35 * np.sin(2 * np.pi * T(7) * 2 / 6)); f = np.sqrt(np.linspace(0, 1, k)); y = x[:n].copy(); y[:k] = x[:k] * f + x[n:n + k] * f[::-1]; w = wave.open(f"{OUT}/River.wav", "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((y / np.abs(y).max() * .4 * 32767).astype("<i2").tobytes()); w.close()  # its end runs into its beginning
+    n = int(R * 6); k = int(R * 1); x = low(noise(7), 420) * 3 + high(low(noise(7), 2400), 500) * (1 + .35 * np.sin(2 * np.pi * T(7) * 2 / 6)); f = np.sqrt(np.linspace(0, 1, k)); y = x[:n].copy(); y[:k] = x[:k] * f + x[n:n + k] * f[::-1]
+    if "River" not in REAL: w = wave.open(f"{OUT}/River.wav", "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((y / np.abs(y).max() * .4 * 32767).astype("<i2").tobytes()); w.close()  # its end runs into its beginning
     for k in range(4): t = T(.26); x = low(noise(.26), 260 + 40 * k) * np.exp(-t * 34) * 3 + high(low(noise(.26), 4200), 1100) * np.exp(-(t - .012) ** 2 * 9000) * .5 + high(low(noise(.26), 5200), 1500) * np.exp(-np.abs(t - .075 - .008 * k) * 65) * .22; save(f"Step_{k}", x, .38)

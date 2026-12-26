@@ -18,6 +18,7 @@ import water
 
 S, V, R = unreal.GameplayStatics, unreal.Vector, unreal.Rotator
 MINE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Art", "MySounds")
+TAKES = (MINE, os.path.join(os.path.dirname(MINE), "Sounds"))            # where other takes of a sound may be
 SCREEN = 14.           # cm in front of your eye that the display is drawn
 SOUNDS = tuple(sorted({"Dry", "Step_0", "Step_1", "Step_2", "Step_3", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Glass", "Hit_Soft", "Hit_Water", "Wade_0", "Wade_1", "Wade_2", "Wade_3", "Wade_In", "Glance", "Clunk", "Rod", "Glass_0", "Glass_1"} | set(ground.SOUNDS) | {g["shot"] for g in G.GUNS.values()}
                       | {c[1] for g in G.GUNS.values() for clip in g["clips"].values() for c in clip["cues"] if c[1] not in ("gives", "one")}))
@@ -70,7 +71,7 @@ class Held:
         self.sounds = {n: [unreal.load_asset("/Game/Kit/Sounds/" + n)] for n in SOUNDS}
         for n in SOUNDS:                                               # other takes of the same sound, if you have added any: Shot_b, Shot_c...
             for x in "bcdef":
-                if os.path.exists(os.path.join(MINE, n + "_" + x + ".wav")):
+                if any(os.path.exists(os.path.join(d, n + "_" + x + ".wav")) for d in TAKES if d == MINE or not os.path.exists(os.path.join(MINE, n + ".wav"))):  # (a stand-in is never mixed with your recording)
                     self.sounds[n].append(unreal.load_asset("/Game/Kit/Sounds/" + n + "_" + x))
         self.on_rifle = [n for n in self.parts if n != "Rifle_Body" and not n.startswith(("Hud_", "Hole", "Dust", "Stuck", "Spout", "Ripple", "Shard", "Haze")) and n != "Lamp"]
         self.put("Lamp", HL.LAMP + (0., 0., 0.))
