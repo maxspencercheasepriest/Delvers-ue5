@@ -53,6 +53,42 @@ def put(box, trip, i, where=PACK):
     return TOOK
 
 
+def drop(box, trip, i, where, ground):
+    """One thing onto the ground: out of the box if where is None, else from wherever you had it."""
+    if where is not None:
+        return put(ground, trip, i, where)
+    if ground is box or i not in box.inside:
+        return GONE
+    box.inside.remove(i)
+    ground.inside.append(i)
+    return TOOK
+
+
+def shift(trip, i, where):
+    """From your pack to your belt or pocket, or the other way."""
+    if where == PACK:
+        if i not in trip.pack.items:
+            return GONE
+        trip.pack.items.remove(i)                                      # (so that a full pack doesn't stop it, and place() looks at the belt first)
+        if place(trip, i) != POCKET:
+            trip.pack.items.append(i)
+            return FULL
+        if i == L.BANDAGE:
+            trip.bandages += 1
+        else:
+            trip.belt[i - B.FIRST] += 1
+        return TOOK
+    if (trip.bandages if i == L.BANDAGE else trip.belt[i - B.FIRST]) < 1:
+        return GONE
+    if not trip.pack.add(i):
+        return FULL
+    if i == L.BANDAGE:
+        trip.bandages -= 1
+    else:
+        trip.belt[i - B.FIRST] -= 1
+    return TOOK
+
+
 def take_all(box, trip):
     """Everything there is room for, dearest first. Returns what came across."""
     return [i for i in sorted(box.inside, key=lambda i: -L.WORTH[i]) if take(box, trip, i) == TOOK]
@@ -64,5 +100,12 @@ def theirs(box):
 
 
 def mine(trip):
-    """[(thing, how many, PACK or POCKET)]: your pack, bulkiest first as it is on Tab, then what is on your belt."""
-    return [(i, n, PACK) for i, n in trip.pack.rows(True)] + [(i, n, POCKET) for i, n in [(L.BANDAGE, trip.bandages)] + [(B.FIRST + k, n) for k, n in enumerate(trip.belt)] if n]
+    """[(thing, how many, PACK)]: your pack, bulkiest first."""
+    return [(i, n, PACK) for i, n in trip.pack.rows(True)]
+
+
+def worn(bandages, belt):
+    """What each of loop_layout.TOOLS shows: (thing or None if it never leaves you, its name, how many). The first is what you swing: the knife, unless you found something better."""
+    big = next((k for k in range(B.KEY + 1, len(B.THINGS)) if belt[k]), None)
+    first = (None, "Knife", 1) if big is None else (B.FIRST + big, B.THINGS[big][0], belt[big])
+    return [first, (None, "Lantern", 1), (None, "Journal", 1), (L.BANDAGE, L.NAMES[L.BANDAGE], bandages)] + [(B.FIRST + k, B.THINGS[k][0], belt[k]) for k in (B.DYNAMITE, B.MEDKIT, B.TONIC, B.KEY)]

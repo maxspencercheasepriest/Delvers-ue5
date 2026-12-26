@@ -91,11 +91,11 @@ MORE = [("item", n, "%ds" % loot.WORTH[loot.NAMES.index(n)]) for n in STUFF] + [
 GRID = lambda i: (30., 82. + 66. * i) if i < 5 else (770., 82. + 66. * (i - 5))   # where each graphics setting is on its panel
 BAR, PRESS, EMPTY, NEXT = (len(MORE) - 4 + i for i in range(4))
 ROWS, COLUMNS = 10, 2                                                  # of the stash that fit on a page
-_pack = lambda room, cost: {"name": "%s pack" % ("Bigger" if room == 16 else "Biggest"), "what": "Room for %d" % room, "price": cost}
-TILES = [dict(id="bandage", c=0, r=0, img="Bandage", name="Bandage", what="Stops the worst of it", price=trip.BANDAGE_COST), dict(id="medkit", c=0, r=1, img="Medkit", name="Medkit", what="Good as new, if you can stay still for it", price=belt.PRICE[belt.MEDKIT]),
-         dict(id="tonic", c=0, r=2, img="Tonic", name="Tonic", what="Run for half a minute and never tire", price=belt.PRICE[belt.TONIC]),
-         dict(id="pack", c=1, r=0, img="Canteen", kinds=[_pack(*trip.PACKS[0]), _pack(*trip.PACKS[1]), {"name": "Pack", "what": "Nothing bigger is made", "price": 0}]), dict(id="key", c=1, r=1, img="Keys", name="Key", what="Opens one lock. The best things are behind locks", price=belt.PRICE[belt.KEY]),
-         dict(id="dynamite", c=1, r=2, img="Dynamite", name="Dynamite", what="Not a thing to sell by post", price=0, only=1), dict(id="guns", c=2, r=0, img="Rifle", name="Guns", what="Across the square from the apothecary. Press E at the counter to see what they have", price=0, only=1)]
+_pack = lambda room, cost: {"name": "%s pack" % ("Bigger" if room == 16 else "Biggest"), "what": "Room for %d" % room, "price": cost, "img": "Items/%s_pack" % ("Bigger" if room == 16 else "Biggest")}
+TILES = [dict(id="bandage", c=0, r=0, img="Items/Clean_bandage", name="Bandage", what="Stops the worst of it", price=trip.BANDAGE_COST), dict(id="medkit", c=0, r=1, img="Items/Medkit", name="Medkit", what="Good as new, if you can stay still for it", price=belt.PRICE[belt.MEDKIT]),
+         dict(id="tonic", c=0, r=2, img="Items/Tonic", name="Tonic", what="Run for half a minute and never tire", price=belt.PRICE[belt.TONIC]),
+         dict(id="pack", c=1, r=0, img="Items/Bigger_pack", kinds=[_pack(*trip.PACKS[0]), _pack(*trip.PACKS[1]), {"name": "Pack", "what": "Nothing bigger is made", "price": 0, "img": "Items/Biggest_pack"}]), dict(id="key", c=1, r=1, img="Items/Key", name="Key", what="Opens one lock. The best things are behind locks", price=belt.PRICE[belt.KEY]),
+         dict(id="dynamite", c=1, r=2, img="Items/Dynamite", name="Dynamite", what="Not a thing to sell by post", price=0, only=1), dict(id="guns", c=2, r=0, img="Rifle", name="Guns", what="Across the square from the apothecary. Press E at the counter to see what they have", price=0, only=1)]
 
 
 def more(screens, i, x, y, wide=None):

@@ -2,17 +2,21 @@
   python3 Art/loop_art.py [FONT FOLDER]        overlay() lays them over a picture as the game would"""
 import json, math, os, random, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
-import hud_art as A, factions as FA, hud_layout as HL, loop_layout as LL, guns as G, quests as Q, trip as T, belt as B_, tuning
+import hud_art as A, factions as FA, hud_layout as HL, loop_layout as LL, guns as G, quests as Q, trip as T, belt as B_, tuning, item_art as IA
 if len(sys.argv) > 1 and __name__ == "__main__": A.FONT = os.path.join(sys.argv[1], "CrimsonText-")
 S, SS, F, BONE, DIM, GOLD, RED = A.S, A.SS, A.F, A.BONE, A.DIM, A.GOLD, A.RED
 def size(pic): return next(c[4] for c in LL.CARDS if c[1] == pic)
 def rows(pic, lines, draw):
     """One picture, a row for each line."""
     w, h = size(pic); w, h = round(w * S), round(h * S); s = A.Sheet(w, h * len(lines)); [draw(s, w, h * i + h / 2, line) for i, line in enumerate(lines)]; s.save(pic)
+def icon(s, name, x, y, high):
+    """The picture of a thing (item_art.py), in the middle of x, y. Says so if there isn't one yet."""
+    if os.path.exists(IA.path(name)): s.art("Items/" + IA.slug(name), (x - high / 2, y - high / 2, x + high / 2, y + high / 2))
+    else: print("NO PICTURE of", name, "- run Art/item_art.py")
 def draw():
     semi = lambda n: F(n, "SemiBold")
     rows("Prompts", LL.PROMPTS, lambda s, w, y, t: s.text(w / 2, y, t, semi(32), BONE, "mm", .5))
-    def item(s, w, y, t): name, worth = t.split("|"); s.text(14, y, name, semi(31), BONE, "lm"); s.text(w - 96, y, worth, semi(28), GOLD, "rm")
+    def item(s, w, y, t): name, worth = t.split("|"); icon(s, name, 36, y, 64); s.text(82, y, name, semi(31), BONE, "lm"); s.text(w - 82, y, worth, semi(28), GOLD, "rm")
     rows("Items", LL.ITEMS, item)
     rows("Titles", LL.TITLES, lambda s, w, y, t: s.text(w / 2, y, t.upper(), semi(56), BONE, "mm", 6)); rows("Subs", LL.SUBS, lambda s, w, y, t: s.text(w / 2, y, t, F(30), DIM if t[:2] != "E " else GOLD, "mm", .5))
     def want(s, w, y, q):
@@ -23,8 +27,16 @@ def draw():
     for x0, x1, y in ((-.42, .42, .256), (-.42, .42, -.222)): s.line([at(x0, y), at(x1, y)], (92, 80, 60), 1.6)
     s.line([at(.055, .232), at(.055, -.198)], (74, 62, 44), 1.4); s.text(*at(.065, .205), "Asked for", F(30), DIM, "lm", 1); s.save("Panel")
     w, h = (round(v * S) for v in size("Haul")); s = A.Sheet(w, h); s.poly(A.notched(8, 8, w - 8, h - 8, 26), (9, 8, 8, 232), DIM, 3); s.poly(A.notched(18, 18, w - 18, h - 18, 22), None, (74, 62, 44), 1.4)   # the two lists
-    for x0, x1, y in ((-.42, -.012, .274), (.012, .42, .274), (-.42, .42, -.226)): s.line([at(x0, y), at(x1, y)], (92, 80, 60), 1.6)
-    s.line([at(0., .352), at(0., -.226)], (74, 62, 44), 1.4); s.save("Haul")
+    e, X = LL.HAUL_EDGE[0] - .025, LL.HAUL_X; at = lambda x, y: (w / 2 + x * S, h / 2 - (y - .020) * S); half = X[2] / 2
+    for x0, x1, y in ((-e, -half - .008, .274), (-half + .008, half - .008, .274), (half + .008, e, .274), (-e, half - .008, -.252)): s.line([at(x0, y), at(x1, y)], (92, 80, 60), 1.6)
+    s.line([at(-half, .352), at(-half, -.252)], (74, 62, 44), 1.4); s.line([at(half, .352), at(half, -.335)], (74, 62, 44), 1.4); t = LL.TOOL_SIZE / 2
+    for i, (_, says) in enumerate(LL.TOOLS): x, y = LL.tool_at(i); s.poly(A.notched(*at(x - t, y + t), *at(x + t, y - t), 8), (22, 18, 15, 255), (92, 80, 60), 1.8); s.text(*at(x, y - t - .012), says, F(22), DIM, "mm", .5)
+    s.text(*at(X[2] - .195, -.166), "Asked for", F(28), DIM, "lm", 1); s.save("Haul")
+    arms = lambda s, w, y, n: s.text(0, y, G.GUNS[n]["label"], semi(28), BONE, "lm"); rows("Arms", G.ORDER, arms); w, h = (round(v * S) for v in size("Shots")); s = A.Sheet(w, h); s.text(48, h / 2, "loaded", F(24), DIM, "lm"); s.text(181, h / 2, "spare", F(24), DIM, "lm"); s.save("Shots")
+    q = 150; s = Image.new("RGBA", (q * LL.ICON_WIDE, q * LL.ICON_HIGH), (0, 0, 0, 0))
+    for i, n in enumerate(LL.ICONS):
+        if os.path.exists(IA.path(n)): t = Image.open(IA.path(n)).resize((q - 6, q - 6), Image.LANCZOS); s.paste(t, (i % LL.ICON_WIDE * q + 3, i // LL.ICON_WIDE * q + 3))
+    s.save(A.OUT + "T_Hud_Icons.png")
     rows("Heads", LL.HEADS, lambda s, w, y, t: s.text(w / 2, y, ("The " * (t in LL.said.BIG) + t).upper(), semi(44 if len(t) < 18 else 34), BONE, "mm", 4))
     rows("HaulSays", list(LL.HAUL_SAYS.values()), lambda s, w, y, t: s.text(w / 2, y, t, F(31), BONE, "mm", .5)); rows("HaulDoes", [t for _, t in LL.HAUL_DOES], lambda s, w, y, t: s.text(4, y, t, F(30), GOLD, "lm", .5))
     w, h = (round(v * S) for v in size("Lit")); s = A.Sheet(w, h); s.poly([(0, 1), (w, 1), (w, h - 1), (0, h - 1)], GOLD + (46,)); s.save("Lit"); s = A.Sheet(w, h); s.poly([(2, 3), (w - 2, 3), (w - 2, h - 3), (2, h - 3)], GOLD + (20,), GOLD, 2); s.save("Sought")
@@ -58,15 +70,17 @@ def people():
             for j, t in enumerate(wrapped(says, f, w - 80)): s.text(40, h * k + 48 + 54 * j, t, f, BONE, "lm")
             side = FA.ALL.get(q.side); ends = [("Pays", f"{q.pays}s" + (f" and {q.thanks} standing with {side.name.replace('The', 'the')}" if side else ""))]
             if k < 2: ends = [("What", q.thing), ("How" if q.deed else "Where", q.place)] + ([] if q.deed else [("Room", "%g in your pack" % q.room)]) + ends
+            k < 2 and not q.deed and icon(s, q.thing, w - 150, h * (k + 1) - 124, 220)
             for j, (a, b) in enumerate(ends): y = h * (k + 1) - 48 * len(ends) + 48 * j - 6; s.text(40, y, a, F(33), DIM, "lm"); s.text(170, y, b, g, GOLD, "lm")
             if side: s.poly([(8, h * k + 14), (18, h * k + 14), (18, h * (k + 1) - 14), (8, h * (k + 1) - 14)], side.colour + (255,))
         s.save(f"Talk_{i}", False)
-    def ware(s, w, y, q): n, mine = q; s.text(14, y, G.GUNS[n]["label"], F(31, "SemiBold"), DIM if mine else BONE, "lm"); s.text(400, y, G.BLURBS[n], F(28), DIM, "lm"); s.text(w - 14, y, "Yours" if mine else f"{T.GUN_COSTS[n]}s", F(30, "SemiBold"), DIM if mine else GOLD, "rm")
+    def ware(s, w, y, q): n, mine = q; g = Image.open(f"{A.OUT}T_Hud_Gun_{n}.png").convert("RGBA"); g = g.crop(g.getbbox()); k = min(150 / g.width, 56 / g.height) * SS; g = g.resize((round(g.width * k), round(g.height * k)), Image.LANCZOS); s.im.alpha_composite(g, (round(82 * SS - g.width / 2), round(y * SS - g.height / 2))); s.text(172, y, G.GUNS[n]["label"], F(31, "SemiBold"), DIM if mine else BONE, "lm"); s.text(486, y, G.BLURBS[n], F(28), DIM, "lm"); s.text(w - 14, y, "Yours" if mine else f"{T.GUN_COSTS[n]}s", F(30, "SemiBold"), DIM if mine else GOLD, "rm")
     def good(s, w, y, q):
         if type(q[1]) is int: return ware(s, w, y, q)
-        n, what, price = q; s.text(14, y, n, F(31, "SemiBold"), BONE if price else DIM, "lm"); s.text(400, y, what, F(28), DIM, "lm"); price and s.text(w - 14, y, f"{price}s", F(30, "SemiBold"), GOLD, "rm")
+        n, what, price = q; icon(s, {"Bandage": "Clean bandage", "Pack": "Biggest pack"}.get(n, n), 82, y, 66); s.text(172, y, n, F(31, "SemiBold"), BONE if price else DIM, "lm"); s.text(486, y, what, F(28), DIM, "lm"); price and s.text(w - 14, y, f"{price}s", F(30, "SemiBold"), GOLD, "rm")
     rows("Wares", [(n, m) for n in G.ORDER for m in (0, 1)] + LL.GOODS, good)
-    rows("Notes", LL.NOTES, lambda s, w, y, q: (s.text(20, y, q[0], F(31, "SemiBold"), BONE, "lm"), s.text(w - 20, y, q[1], F(29), GOLD, "rm")))
+    wants = dict(zip(LL.WANTS, (LL.loot.NAMES[q[0]] for q in LL.loot.REQUESTS))); of = lambda t: wants.get(t, t)
+    rows("Notes", LL.NOTES, lambda s, w, y, q: (of(q[0]) in LL.loot.NAMES and icon(s, of(q[0]), 26, y, 50), s.text(64, y, q[0], F(31, "SemiBold"), BONE, "lm"), s.text(w - 20, y, q[1], F(29), GOLD, "rm")))
     for n, art, key in (("Dynamite", "Dynamite", "3"), ("Medkit", "Medkit", "4"), ("Tonic", "Tonic", "5"), ("Key", "Keys", ""), ("Knife", "Knife", "V"), ("Journal", "Journal", "J")):
         w, h = (round(v * S) for v in size(n)); s = A.Sheet(w, h); s.poly(A.notched(5, 5, w - 5, h - 5, 8), (9, 8, 8, 195), DIM, 2); s.art(art, (16, 18, w - 16, h - 16) if n in LL.SHELF else (18, 20, w - 18, h - 30), bright=1.15); s.save(n)
     names = [tuning.LABELS[k] for k in tuning.ORDER]                    # the keys, which may have been moved: small on the belt, larger in front of a line of words
@@ -93,7 +107,7 @@ def overlay(path, loop, save, faint=0.):
     for c in sorted(LL.CARDS, key=lambda c: c[5]):
         on, cell, sz, shift = loop.card(c[0])
         if not on: continue
-        t = Image.open(f"{A.OUT}T_Hud_{f'Talk_{loop.page}' if c[0] == 'Talk' else c[1]}.png").convert("RGBA"); x, y, w, h = HL.on_screen(c, sz, shift, W / H); t = t.crop((round(cell[0] * t.width), round(cell[1] * t.height), max(1, round((cell[0] + cell[2]) * t.width)), max(1, round((cell[1] + cell[3]) * t.height)))).resize((max(1, round(w * H)), max(1, round(h * H))), Image.LANCZOS)
+        t = Image.open(f"{A.OUT}T_Hud_{f'Talk_{loop.page}' if c[0] == 'Talk' else 'Gun_' + loop.haul.guns[int(c[0][-1])][0] if c[0].startswith('HaulGun') else c[1]}.png").convert("RGBA"); x, y, w, h = HL.on_screen(c, sz, shift, W / H); t = t.crop((round(cell[0] * t.width), round(cell[1] * t.height), max(1, round((cell[0] + cell[2]) * t.width)), max(1, round((cell[1] + cell[3]) * t.height)))).resize((max(1, round(w * H)), max(1, round(h * H))), Image.LANCZOS)
         if c[0] == "Hurt": t.putalpha(t.getchannel("A").point(lambda v: int(v * faint)))
         im.alpha_composite(Image.new("RGBA", im.size), (0, 0)); lay = Image.new("RGBA", im.size); lay.paste(t, (round(W / 2 + (x - w / 2) * H), round(H / 2 - (y + h / 2) * H))); im.alpha_composite(lay)
     im.convert("RGB").save(save, quality=92)

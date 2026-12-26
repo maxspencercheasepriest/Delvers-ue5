@@ -55,6 +55,7 @@ WANTS = loot.WANTS
 row = lambda i, n: (0., i / float(n), 1., 1. / n)                      # the slice of a picture that shows line i of n
 ROWS, FOUND = 9, 3
 _y = lambda i: .205 - i * .043
+ware_y = lambda i: .208 - i * .051                                     # in the shops, where the pictures are larger
 
 #        name            picture     anchor    offset          size          draw order: as hud_layout.CARDS
 CARDS = [("Hurt",        "Hurt",     (0, 0),   (0., 0.),       (2.42, 1.02), -5),
@@ -68,7 +69,7 @@ CARDS = [("Hurt",        "Hurt",     (0, 0),   (0., 0.),       (2.42, 1.02), -5)
          ("BandagesN",   "Digits",   (-1, -1), (.774, .076),   (.021, .034), 2),
          ("Purse",       "Purse",    (1, 1),   (-.112, -.112), (.180, .052), 0)] \
     + [("Purse%d" % i,   "Digits",   (1, 1),   (-.062 - i * .019, -.112), (.021, .034), 2) for i in range(4)] \
-    + [("Found%d" % i,   "Items",    (1, 0),   (-.225, -.060 - i * .040), (.400, .036), 3) for i in range(FOUND)] \
+    + [("Found%d" % i,   "Items",    (1, 0),   (-.225, -.060 - i * .050), (.400, .048), 3) for i in range(FOUND)] \
     + [("Panel",         "Panel",    (0, 0),   (0., .020),     (.900, .760), 10),
        ("Title",         "Titles",   (0, 0),   (0., .335),     (.700, .062), 12),
        ("Sub",           "Subs",     (0, 0),   (0., .283),     (.640, .036), 12),
@@ -78,14 +79,14 @@ CARDS = [("Hurt",        "Hurt",     (0, 0),   (0., 0.),       (2.42, 1.02), -5)
        ("Foot",          "Subs",     (0, 0),   (0., -.315),    (.640, .036), 12)] \
     + [("Sum%d" % i,     "Digits",   (0, 0),   (.085 - i * .022, -.250), (.024, .039), 13) for i in range(4)] \
     + [("Key%d" % i,     "Digits",   (0, 0),   (-.405, _y(i)), (.017, .0275), 13) for i in range(ROWS)] \
-    + [("Row%d" % i,     "Items",    (0, 0),   (-.190, _y(i)), (.400, .036), 12) for i in range(ROWS)] \
+    + [("Row%d" % i,     "Items",    (0, 0),   (-.190, _y(i)), (.350, .042), 12) for i in range(ROWS)] \
     + [("Count%d" % i,   "Digits",   (0, 0),   (.030, _y(i)),  (.018, .029), 13) for i in range(ROWS)] \
     + [("Want%d" % i,    "Wants",    (0, 0),   (.240, .150 - i * .062), (.360, .036), 12) for i in range(4)]
 CARDS += [("Exit%d" % i,   "Diamond",  (0, 1),   (0., -.084),    (.024, .024), 1) for i in (3,)]
 CARDS += [("Mark",       "Mark",     (0, 1),   (0., -.084),    (.026, .026), 2),    # the nearest thing you were asked for, or somebody with something to say
           ("Plain",      "Plain",    (0, 0),   (0., .020),     (.900, .760), 10),   # somebody talking, or a shop
           ("Talk",       "Talk_0",   (0, 0),   (0., .020),     (.780, .420), 12)] \
-    + [("Ware%d" % i,    "Wares",    (0, 0),   (.020, _y(i)),  (.780, .036), 12) for i in range(ROWS)]
+    + [("Ware%d" % i,    "Wares",    (0, 0),   (.020, ware_y(i)),  (.780, .048), 12) for i in range(ROWS)]
 CARDS += [("Eye",        "Eye",      (-1, -1), (.098, .205),  (.110, .048), 1),    # how easily you can be seen
           ("Colours",    "Colours",  (-1, -1), (.186, .205),  (.040, .048), 1),    # whose you are wearing
           ("BossName",   "Titles",   (0, 1),   (0., -.128),    (.520, .046), 2),    # while the big one is after you
@@ -123,24 +124,49 @@ def words(picture, i, wide):
     return x and ((x, c[1], 1. - x, c[3]), (1. - x) * wide, x / 2. * wide, (x - .5) * wide)
 
 
-#       what you opened and what you carry, side by side (haul_screen.py): 0 is the left list, 1 the right
-HAUL, HAUL_STEP, HAUL_X = 12, .036, (-.215, .215)
+#       what you opened, or the ground at your feet, what is in your pack, and what you brought with you (haul_screen.py): 0 is the left list, 1 the pack, 2 what you brought
+HAUL, HAUL_STEP, HAUL_X = 9, .050, (-.425, 0., .425)
+HAUL_WIDE, HAUL_EDGE = .207, (.650, -.360, .400)                       # half a list; how far the panel goes to either side, down and up. Let go of a thing past that and it is on the ground
 haul_y = lambda i: .222 - i * HAUL_STEP
-PACK = "your pack"
-HEADS = loot.KINDS + [loot.LEFT] + list(said.BIG) + [PACK]
-HAUL_SAYS = {"Click": "Click a thing to move it across, or press its number", "Full": "There's no room for the rest", "Swap": "No room for that. Put something back and it comes across", "Gone": "Somebody has had that"}
+PACK, GROUND, KIT = "your pack", "on the ground", "with you"
+HEADS = loot.KINDS + [loot.LEFT] + list(said.BIG) + [PACK, GROUND, KIT]
+HAUL_SAYS = {"Click": "Drag a thing across, or click it. Drag it off the edge to drop it", "Full": "There's no room for the rest", "Swap": "No room for that. Put something back and it comes across", "Gone": "Somebody has had that",
+             "Ground": "Drag a thing off the edge to drop it, or press its number", "Up": "What you're taking down. Change it under Loadout and Stash in the menu", "Room": "There's no room for that", "Drop": "Let go to drop it here", "Keep": "That stays with you"}
 HAUL_DOES = [("E", "Take all that fits"), ("Tab", "Close")]
-CARDS += [("Haul", "Haul", (0, 0), (0., .020), (.900, .760), 15)] \
-    + [("HaulHead" + s, "Heads", (0, 0), (x, .322), (.400, .054), 17) for s, x in zip("LR", HAUL_X)] \
-    + [("HaulLit", "Lit", (0, 0), (0., 0.), (.410, .035), 16), ("HaulWant", "Sought", (0, 0), (0., 0.), (.410, .035), 16)] \
-    + [("HaulRow%s%d" % (s, i), "Items", (0, 0), (x + .020, haul_y(i)), (.400, .036), 17) for s, x in zip("LR", HAUL_X) for i in range(HAUL)] \
+#       what hangs on you, four to a line: (what the picture is called, what it says under it). The first is the knife, or whatever you found to swing instead of it
+TOOLS = [("Knife", "Blade"), ("Lantern", "Lantern"), ("Journal", "Journal"), ("Clean bandage", "Bandages"), ("Dynamite", "Dynamite"), ("Medkit", "Medkit"), ("Tonic", "Tonics"), ("Key", "Keys")]
+TOOL_SIZE = .086
+tool_at = lambda i: (HAUL_X[2] - .150 + .100 * (i % 4), .036 - .118 * (i // 4))
+gun_y = lambda i: .214 - .078 * i
+ICONS = list(dict.fromkeys(loot.NAMES + [t[0] for t in TOOLS]))        # one picture with all of them, ICON_WIDE to a line
+ICON_WIDE = 10
+ICON_HIGH = -(-len(ICONS) // ICON_WIDE)
+
+
+def icon(name):
+    """The slice of the Icons picture that shows this thing."""
+    i = ICONS.index(name)
+    return (i % ICON_WIDE) / float(ICON_WIDE), (i // ICON_WIDE) / float(ICON_HIGH), 1. / ICON_WIDE, 1. / ICON_HIGH
+
+
+CARDS += [("Haul", "Haul", (0, 0), (0., .020), (1.300, .760), 15)] \
+    + [("HaulHead" + s, "Heads", (0, 0), (x, .322), (.400, .054), 17) for s, x in zip("LRK", HAUL_X)] \
+    + [("HaulLit", "Lit", (0, 0), (0., 0.), (.410, .049), 16), ("HaulWant", "Sought", (0, 0), (0., 0.), (.410, .049), 16)] \
+    + [("HaulRow%s%d" % (s, i), "Items", (0, 0), (x + .024, haul_y(i)), (.400, .048), 17) for s, x in zip("LR", HAUL_X) for i in range(HAUL)] \
     + [("HaulCount%s%d" % (s, i), "Digits", (0, 0), (x + .190, haul_y(i)), (.018, .029), 18) for s, x in zip("LR", HAUL_X) for i in range(HAUL)] \
-    + [("HaulKey%d" % i, "Digits", (0, 0), (HAUL_X[0] - .192, haul_y(i)), (.015, .024), 18) for i in range(9)] \
-    + [("HaulRoomBack", "BarBack", (0, 0), (HAUL_X[1], -.204), (.406, .016), 17), ("HaulMore", "Bone", (0, 0), (HAUL_X[1], -.204), (.400, .010), 18), ("HaulOver", "Blood", (0, 0), (HAUL_X[1], -.204), (.400, .010), 18),
-       ("HaulRoom", "Gold", (0, 0), (HAUL_X[1], -.204), (.400, .010), 19), ("HaulSays", "HaulSays", (0, 0), (0., -.254), (.700, .038), 17)] \
-    + [("HaulCap%d" % i, "KeyNames", (0, 0), (x - .060 - .008, -.312), (.120, .036), 17) for i, x in enumerate((-.190, .150))] \
-    + [("HaulDoes%d" % i, "HaulDoes", (0, 0), (x + .110, -.312), (.220, .036), 17) for i, x in enumerate((-.190, .150))] \
-    + [("HaulPointer", "Pointer", (0, 0), (.013, -.017), (.034, .034), 20)]
+    + [("HaulKey%s%d" % (s, i), "Digits", (0, 0), (x - .192, haul_y(i)), (.015, .024), 18) for s, x in zip("LR", HAUL_X) for i in range(HAUL)] \
+    + [("HaulRoomBack", "BarBack", (0, 0), (HAUL_X[1], -.212), (.406, .016), 17), ("HaulMore", "Bone", (0, 0), (HAUL_X[1], -.212), (.400, .010), 18), ("HaulOver", "Blood", (0, 0), (HAUL_X[1], -.212), (.400, .010), 18),
+       ("HaulRoom", "Gold", (0, 0), (HAUL_X[1], -.212), (.400, .010), 19), ("HaulSays", "HaulSays", (0, 0), (-.210, -.272), (.800, .038), 17)] \
+    + [("HaulCap%d" % i, "KeyNames", (0, 0), (x - .060 - .008, -.318), (.120, .036), 17) for i, x in enumerate((-.430, -.090))] \
+    + [("HaulDoes%d" % i, "HaulDoes", (0, 0), (x + .110, -.318), (.220, .036), 17) for i, x in enumerate((-.430, -.090))] \
+    + [("HaulGun%d" % i, "Gun_Rifle", (0, 0), (HAUL_X[2] - .098, gun_y(i)), (.200, .0625), 17) for i in range(2)] \
+    + [("HaulName%d" % i, "Arms", (0, 0), (HAUL_X[2] + .108, gun_y(i) + .016), (.190, .030), 17) for i in range(2)] \
+    + [("HaulShot%d" % i, "Shots", (0, 0), (HAUL_X[2] + .108, gun_y(i) - .016), (.190, .030), 17) for i in range(2)] \
+    + [("HaulIn%s%d" % (s, i), "Digits", (0, 0), (HAUL_X[2] + .108 + x, gun_y(i) - .016), (.014, .0225), 18) for i in range(2) for s, x in (("TensA", -.084), ("OnesA", -.072), ("TensB", .008), ("OnesB", .020))] \
+    + [("HaulTool%d" % i, "Icons", (0, 0), tool_at(i), (.066, .066), 17) for i in range(len(TOOLS))] + [("HaulMany%d" % i, "Digits", (0, 0), (tool_at(i)[0] + .031, tool_at(i)[1] - .028), (.018, .029), 18) for i in range(len(TOOLS))] \
+    + [("HaulAsk%d" % i, "Wants", (0, 0), (HAUL_X[2] - .020, -.202 - i * .034), (.360, .036), 17) for i in range(4)] \
+    + [("HaulWorth", "Subs", (0, 0), (-.030, -.238), (.640, .036), 17)] + [("HaulSum%d" % i, "Digits", (0, 0), (.084 - .015 * i, -.238), (.016, .026), 18) for i in range(4)] \
+    + [("HaulDrag", "Icons", (0, 0), (0., 0.), (.090, .090), 20), ("HaulPointer", "Pointer", (0, 0), (.013, -.017), (.034, .034), 21)]
 NAMES = {c[0] for c in CARDS}
 
 

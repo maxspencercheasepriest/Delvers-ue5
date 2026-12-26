@@ -87,7 +87,7 @@ class Loop:
         self.prey, self.swimming, self.tired = H.Prey(), False, 0.     # tired: how worn out the river says you are, 0 to 1
         self.line, self.said, self.bar, self.found = None, 0., None, []    # what the prompt says, for how much longer; how full the bar is; things just found
         self.spot, self.search, self.binding, self.was, self.open, self.shut = None, 0., 0., {}, False, .7
-        self.haul, self.hush, self.mouse = None, set(), (0., 0.)     # haul: what you have opened (haul_screen.py)
+        self.haul, self.hush, self.mouse, self.drawn = None, set(), (0., 0.), {}   # haul: what you have opened (haul_screen.py); drawn: which gun each of its pictures shows
         self.hurt, self.beat, self.clock, self.dying, self.rung = 0., 0., 0., 0., 0.
         self.wind, self.pant = T.Wind(), 0.
         self.fast = 1.                                                 # how fast you run, against the usual
@@ -282,7 +282,11 @@ class Loop:
         tap, shut = self.pressed("use", use), self.pressed("pack", sort)
         if self.haul:                                                  # the keys and the mouse are for that, except to walk
             self.sift(dt, down, tap, shut)
-            tap = use = heal = sort = False
+            tap = use = heal = False
+            down = lambda *k: False
+        elif shut and not t.result and not self.swimming:              # just your pack, what you brought, and the ground
+            self.look_down()
+            tap = use = heal = False
             down = lambda *k: False
         self.held.looting = bool(self.haul) or "LeftMouseButton" in self.hush
         if t.result:                                                   # how it went, until you press E
@@ -294,7 +298,7 @@ class Loop:
                 self.open = self.held.sorting = True
             tap = use = False
         else:
-            self.open = self.held.sorting = sort
+            self.open, self.held.sorting = False, bool(self.haul)
         v = self.pawn.get_velocity()
         speed = math.hypot(v.x, v.y)
         self.wind.tick(dt, self.swimming or sprint and speed > 380., speed > 20.)
@@ -326,8 +330,6 @@ class Loop:
             self.tint()
             return None
         self.get_on(.005)
-        if self.open and not t.result:
-            self.sort(down)
         me = self.feet()                                               # the compass shows the three nearest ways out
         self.nearest = sorted((getattr(w, "mark", w.at) for w in self.ways), key=lambda p: math.dist(p, me))[:3]
         self.held.exit = [c * 100. for c in self.nearest[0]] if self.nearest else None
@@ -791,19 +793,57 @@ class Loop:
     def look_in(self, s):
         """What is in it on one side and what you carry on the other. Nothing waits for you while you choose."""
         s.seen, self.search, self.said = True, 0., 0.
-        self.haul, self.stood, self.fit = haul_screen.Screen(s, self.trip), self.feet(), self.trip.health
+        self.haul, self.stood, self.fit = haul_screen.Screen(s, self.trip, self.dropped()), self.feet(), self.trip.health
+        self.haul.guns = self.armed()
         self.hush |= {"E", "LeftMouseButton"}
         self.play("Take", .5, 1.2)
+
+    def look_down(self):
+        """Your pack on its own: what is on the ground here is on the left. Up top there is only what you mean to take down."""
+        here = self.dropped()
+        self.page = None
+        self.haul, self.stood, self.fit = haul_screen.Screen(here, self.trip, here, not self.under), self.feet(), self.trip.health
+        self.haul.guns = self.armed()
+        if not self.under:
+            self.haul.taken = taken()
+        self.hush |= {"E", "LeftMouseButton"}
+        self.play("Take", .4, 1.3)
+
+    def armed(self):
+        """The guns you have with you: [(name, rounds in it, rounds over)]."""
+        t = self.trip
+        names = (getattr(t, "carrying", None) or t.kit) if self.under else t.kept["kit"]
+        return [(n, self.held.guns[n]["loaded"], self.held.guns[n]["spare"]) for n in names if n in self.held.guns]
+
+    def dropped(self):
+        """The things on the ground where you stand. An empty place isn't kept until something is put there."""
+        me = self.feet()
+        here = min((s for s in self.spots if s.kind == L.LEFT and math.dist(s.at, me) < 1.5), key=lambda s: math.dist(s.at, me), default=None)
+        return here or L.Spot(L.LEFT, me, 0, .6, 2., [])
 
     def sift(self, dt, down, everything, shut):
         """While it is open. Walking off, being hit or falling in the river closes it as well as Tab, and what you left stays there."""
         h = self.haul
+        if not h.grab:
+            alone, h.ground = self.alone, self.dropped()
+            if alone:                                                  # you can walk about with only your pack open
+                h.box = h.ground
         number = next((i for i, k in enumerate(NUMBERS) if self.pressed("sift" + k, down(k))), None)
-        did = h.tick(dt, self.mouse, self.pressed("click", down("LeftMouseButton") and "LeftMouseButton" not in self.hush), number, everything)
+        did = h.tick(dt, self.mouse, down("LeftMouseButton") and "LeftMouseButton" not in self.hush, number, everything)
+        h.guns = self.armed()
+        if h.ground.inside and h.ground not in self.spots:
+            self.spots.append(h.ground)
+        if h.ground in self.spots and h.ground is not h.box or self.alone:
+            h.ground.done = not h.ground.inside
         if did:
-            self.play("Dry" if did == "full" else "Take", .4 if did == "full" else .7, .8 if did == "put" else self.r.uniform(.95, 1.05))
-        if shut or everything and not h.box.inside or self.swimming or self.trip.health < self.fit or math.dist(self.feet(), self.stood) > 1.2:
+            self.play("Dry" if did == "full" else "Take", .4 if did == "full" else .7, .8 if did in ("put", "dropped") else self.r.uniform(.95, 1.05))
+        if did == "dropped":
+            self.say("You left it behind", 2.)
+        gone = not self.alone and (everything and not h.box.inside or math.dist(self.feet(), self.stood) > 1.2)
+        if shut or gone or self.swimming or self.under and self.trip.health < self.fit:
             self.close()
+
+    alone = property(lambda self: bool(self.haul) and self.haul.only)
 
     def close(self):
         if self.haul:
@@ -847,22 +887,6 @@ class Loop:
                 item, many = L.REQUESTS[i][:2]
                 out.append(3 * len(Q.QUESTS) + 2 * i + (pack.count(item) >= many))
         return out[:LL.ROWS] or [len(LL.NOTES) - 1]
-
-    def sort(self, down):
-        """Tab and a number puts one of something down where you stand."""
-        for k, (i, _) in zip(NUMBERS, self.trip.pack.rows(True)):
-            if self.pressed("drop" + k, down(k)):
-                self.trip.pack.items.remove(i)
-                me = self.feet()
-                here = next((s for s in self.spots if s.kind == L.LEFT and math.dist(s.at, me) < 1.5), None)
-                if not here:
-                    here = L.Spot(L.LEFT, me, 0, .6, 2., [])
-                    self.spots.append(here)
-                here.inside.append(i)
-                here.done = False
-                self.play("Take", .5, .8)
-                self.say("You left it behind", 2.)
-                return
 
     def grab(self, tap):
         """The thing somebody asked you for, when you are standing over it."""
@@ -919,7 +943,7 @@ class Loop:
                 elif state == Q.FOUND:
                     t.hand_over(i)
                     self.play("Coins", .9)
-            self.held.sorting = self.page is not None or bool(t.result)
+            self.held.sorting = self.page is not None or bool(t.result) or bool(self.haul)
             return
         self.person = who
         if who is not None:
@@ -938,7 +962,7 @@ class Loop:
             self.page = self.counter()
             for k in NUMBERS:                                          # a number already held down doesn't buy anything
                 self.was["buy" + k] = True
-        self.held.sorting = self.page is not None or bool(t.result)
+        self.held.sorting = self.page is not None or bool(t.result) or bool(self.haul)
 
     def chatting(self):
         """Are you standing by one of the people who only want to talk?"""
@@ -1006,7 +1030,7 @@ class Loop:
     def count(self):
         """Works out once a frame what the panel's rows and numbers say."""
         t, r = self.trip, self.trip.result
-        self.rows = r["rows"] if r else t.pack.rows(True) if self.under else []
+        self.rows = r["rows"] if r else []
         self.total = (r["paid"] if r["how"] == "out" else sum(L.WORTH[i] * n for i, n in r["rows"])) if r else t.pack.worth
         self.figures = {**LL.digits("Sum", self.total), **LL.digits("Purse", t.kept["money"])}
 
@@ -1038,6 +1062,11 @@ class Loop:
                 return False, cell, size, shift
             if n.startswith("HaulCap"):
                 return True, LL.row(settings.ORDER.index(settings.key(LL.HAUL_DOES[i][0])), len(settings.ORDER)), size, shift
+            if n.startswith("HaulGun") and i < len(self.haul.guns) and n in self.held.ink:
+                gun = self.haul.guns[i][0]
+                if self.drawn.get(n) != gun:
+                    self.drawn[n] = gun
+                    self.held.ink[n].set_texture_parameter_value("Picture", self.held.picture(gun))
             return self.haul.card(n)
         if n == "Hurt":
             on = self.red > .01
@@ -1105,6 +1134,8 @@ class Loop:
                 on = (notes and i < len(self.notes)) if n.startswith("Note") else i < len(lines)
                 if on:
                     cell = LL.row(self.notes[i], len(LL.NOTES)) if n.startswith("Note") else HL.digit(i + 1) if n.startswith("Key") else LL.row(lines[i], 2 * len(G.ORDER) + len(LL.GOODS))
+                    if n.startswith("Key") and shop:
+                        shift = (0., LL.ware_y(i) - LL._y(i))
         elif n in LL.BELT or n.startswith("BeltN"):
             have = t.belt if self.under else t.kept["belt"]
             have = have[i if n.startswith("BeltN") else LL.BELT.index(n)]
@@ -1114,10 +1145,10 @@ class Loop:
         elif n in ("Bandages", "BandagesN"):
             on, cell = True, HL.digit(t.bandages if self.under else t.kept["bandages"]) if n[-1] == "N" else cell
         elif n in self.figures:
-            on = self.figures[n] is not None and (self.open if n.startswith("Sum") else self.open or not self.under)
+            on = self.figures[n] is not None and (self.open if n.startswith("Sum") else self.open or not self.under or self.alone)
             cell = HL.digit(self.figures[n] or 0)
         elif n == "Purse":
-            on = self.open or not self.under
+            on = self.open or not self.under or self.alone
         elif n.startswith("Found"):
             on = i < len(self.found) and not self.open
             cell = LL.row(self.found[i][0], len(LL.ITEMS)) if on else cell

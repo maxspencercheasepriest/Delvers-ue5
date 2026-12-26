@@ -4,14 +4,14 @@ import glob, hashlib, io, itertools, json, os
 from PIL import Image
 from playwright.sync_api import sync_playwright
 import sys
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(HERE), "Content", "Python")); import guns, trip, belt, loot, factions, tuning as settings, menu_layout as ML
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(HERE), "Content", "Python")); import guns, trip, belt, loot, factions, tuning as settings, menu_layout as ML, item_art as IA
 GUNS = [dict(id=n, label=guns.GUNS[n]["label"], blurb=guns.BLURBS[n], price=f"{trip.GUN_COSTS[n]}s") for n in guns.ORDER]
 OUT = HERE + "/Menu/"; W, H, SHARP, PAD = 1600, 900, 1.35, 46
 NAMES = ("baker", "marine", "explorer"); BITS = list(itertools.product((0, 1), repeat=4))
 STATES = [("choose", k, dict(who=k)) for k in NAMES] + [("main", f"{w}:{''.join(map(str, b))}", dict(who=w, taken=list(b))) for w in NAMES + ("scrapper",) for b in BITS] \
     + [("delvers", f"{''.join(map(str, o))}:{w}:{r}", dict(own=[n for n, y in zip(NAMES, o) if y], who=w, rich=bool(r), cost=trip.HIRE)) for o in itertools.product((0, 1), repeat=3) if any(o) for w in NAMES + ("scrapper",) for r in (0, 1)] + [("requests", f"{s}:{''.join(map(str, b))}", dict(sel=s, taken=[bool(x) for x in b])) for s in range(4) for b in BITS] \
-    + [("loadout", f"{v}{k}", dict(guns=GUNS, v=v, above=k == "a")) for v in range(3) for k in "ab"] + [("bits", "all", dict(guns=GUNS)), ("more", "all", dict(more=ML.MORE))] \
-    + [("stash", k, dict(above=k == "a", belt=["Bandages", "Dynamite", "Medkits", "Tonics", "Keys"])) for k in "ab"] + [("traders", f"{v}{p}{k}", dict(goods=ML.TILES, v=v, p=p, above=k == "a")) for k in "ab" for v in range(3) for p in range(3)] + [("factions", f"{v}{k}", dict(factions=[dict(vars(f), id=n) for n, f in factions.ALL.items()], needs=factions.NEEDS, v=v, above=k == "a")) for k in "ab" for v in range(3)] + [("settings", "all", dict(actions=[a[:2] for a in settings.ACTIONS])), ("graphics", "all", dict(picks=[[p[0], p[1], *ML.GRID(i)] for i, p in enumerate(settings.PICKS)]))]
+    + [("loadout", f"{v}{k}", dict(guns=GUNS, v=v, above=k == "a")) for v in range(3) for k in "ab"] + [("bits", "all", dict(guns=GUNS)), ("more", "all", dict(more=[(*m, IA.slug(m[1]) if m[0] == "item" else "") for m in ML.MORE]))] \
+    + [("stash", k, dict(above=k == "a", belt=[["Bandages", "Clean_bandage"], ["Dynamite", "Dynamite"], ["Medkits", "Medkit"], ["Tonics", "Tonic"], ["Keys", "Key"]])) for k in "ab"] + [("traders", f"{v}{p}{k}", dict(goods=ML.TILES, v=v, p=p, above=k == "a")) for k in "ab" for v in range(3) for p in range(3)] + [("factions", f"{v}{k}", dict(factions=[dict(vars(f), id=n) for n, f in factions.ALL.items()], needs=factions.NEEDS, v=v, above=k == "a")) for k in "ab" for v in range(3)] + [("settings", "all", dict(actions=[a[:2] for a in settings.ACTIONS])), ("graphics", "all", dict(picks=[[p[0], p[1], *ML.GRID(i)] for i, p in enumerate(settings.PICKS)]))]
 JS = r"""
 class DCLogic { setState() {} }
 const src = document.querySelector('script[data-dc-script]').textContent, holder = document.querySelector('x-dc'), helmet = holder.querySelector('helmet'); document.head.append(...helmet.childNodes); helmet.remove();
