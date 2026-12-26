@@ -41,7 +41,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:
 <div data-seg="top" class="cloth" style="position: absolute; left: 22px; top: -14px; width: 346px; height: 178px"></div>
 <img data-seg="top" src="img/Logo.png" alt="Delvers" style="position: absolute; left: 44px; top: 18px; width: 302px; filter: brightness(1.45) drop-shadow(0 3px 6px #000)">
 <section data-seg="heading" class="iron" style="position: absolute; left: 40px; top: 190px; width: 310px; box-sizing: border-box; padding: 24px 24px 22px; height: 520px"><h2 style="margin: 0 0 8px; font-weight: 400; font-size: 25px; letter-spacing: .07em; color: #dcb878">ON YOUR BELT</h2><div style="color: #d3c5a9">{{ note }}</div>
-<sc-for list="{{ belt }}" as="b"><div data-act="{{ b.act }}" style="{{ b.box }}">{{ b.n }}</div></sc-for>
+<sc-for list="{{ belt }}" as="b"><div data-act="{{ b.act }}" style="{{ b.box }}"><img src="{{ b.img }}" alt="" style="position: absolute; left: 4px; top: 2px; width: 44px; height: 44px; object-fit: contain">{{ b.n }}</div></sc-for>
 <div style="position: absolute; left: 24px; right: 24px; bottom: 22px; color: #b7a88c; font-size: 18px; border-top: 1px solid #3f3021; padding-top: 12px">Nothing in your stash can be lost. Selling everything leaves things for your belt, and whatever you have been asked for.</div></section>
 <section data-seg="panel" class="iron" style="position: absolute; left: 390px; top: 122px; width: 1170px; height: 660px; box-sizing: border-box; padding: 24px 30px"><h2 style="margin: 0 0 8px; font-weight: 400; font-size: 25px; letter-spacing: .07em; color: #dcb878">YOUR STASH</h2><div style="color: #d3c5a9">{{ how }}</div></section>
 <sc-if value="{{ above }}"><button type="button" data-act="sellall" data-seg="all" class="red" style="position: absolute; right: 40px; bottom: 34px; width: 330px; height: 62px; box-sizing: border-box; text-align: center; font-size: 25px; letter-spacing: .08em; border: 2px solid #57402b">SELL EVERYTHING</button></sc-if>
@@ -51,7 +51,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:
 class Component extends DCLogic {
 state = {};
 renderVals() { const up = this.state.above; return { above: up, note: up ? 'Pick one to put it away where you can\'t lose it.' : 'What you left up top.', how: up ? 'Pick something to sell one. Things for your belt go back on it, or are sold if it is full.' : 'It is all still up there. You can sell it when you are back.',
-belt: this.state.belt.map((n, i) => ({ n, act: up ? 'away:' + (i - 1) : '', box: `position: absolute; left: 24px; top: ${124 + 52 * i}px; width: 262px; height: 50px; box-sizing: border-box; padding: 11px 8px; font-size: 22px; border-bottom: 1px solid #3f3021` })) }; }
+belt: this.state.belt.map(([n, img], i) => ({ n, img: '../../UI/Items/' + img + '.png', act: up ? 'away:' + (i - 1) : '', box: `position: absolute; left: 24px; top: ${124 + 52 * i}px; width: 262px; height: 50px; box-sizing: border-box; padding: 11px 8px 11px 60px; font-size: 22px; border-bottom: 1px solid #3f3021` })) }; }
 }
 </script>
 </body>
