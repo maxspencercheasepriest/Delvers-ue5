@@ -41,6 +41,8 @@ class Dark:
         lit = l.hunt.map.lit[k]
         if tap:
             self.put(k, not lit)
+            if lit:
+                l.did(lambda t: t.lamps.add(k))
             l.play("Search_1", .4, 1.4 if lit else 1.1)
             l.hunt.noise(l.feet(), 3.)
             return True
@@ -96,7 +98,7 @@ class Dark:
     # ---- being seen, and hearing
     def look(self, prey):
         """0 hidden, 1 half hidden, 2 plain to see."""
-        d = SM.seen_from(prey.light, prey.gait, prey.lantern)
+        d = SM.seen_from(prey.light, prey.gait, prey.lantern) * prey.shade
         self.eye = 0 if d < HIDDEN else 1 if d < HALF else 2
 
     def steps(self, dt):

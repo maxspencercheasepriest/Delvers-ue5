@@ -5,6 +5,7 @@ import math
 import unreal
 
 import belt as B
+import factions
 import water
 
 S, V, R, ML = unreal.GameplayStatics, unreal.Vector, unreal.Rotator, unreal.MathLibrary
@@ -49,11 +50,12 @@ class Bag:
         self.wait = max(0., self.wait - dt)
         free = not self.doing and not l.swimming and not l.open and l.page is None and not l.binding and self.wait <= 0.
         if knife and free:
-            if l.wind.left < B.STAB_WIND:
+            tires = 0. if "knife" in self.trip.perks else B.STAB_WIND
+            if l.wind.left < tires:
                 l.say("You are too tired")
             else:
-                l.wind.left -= B.STAB_WIND
-                l.wind.idle = 0.
+                l.wind.left -= tires
+                l.wind.idle = 0. if tires else l.wind.idle
                 self.begin("Knife")
         elif sticks and free:
             if not l.under:
@@ -62,6 +64,7 @@ class Bag:
                 l.say("You have no dynamite")
             elif len(self.sticks) < THROWN:
                 self.trip.belt[B.DYNAMITE] -= 1
+                self.trip.tally.fired += 1                             # (no quieter than a gun)
                 self.begin("Dynamite")
                 l.play("Fuse", .6)
         elif tonic and free:
@@ -96,11 +99,12 @@ class Bag:
             if name == "Knife":
                 if l.hunt:
                     l.hunt.noise(l.feet(), 3.)
-                    got = B.stab(l.hunt.all, l.feet(), math.radians(yaw))
+                    got = B.stab(l.hunt.all, l.feet(), math.radians(yaw), factions.KNIFE if "knife" in self.trip.perks else 1.)
                     if got:
                         dead = l.hunt.hurt(*got)
                         self.held.struck(dead)
                         if dead:
+                            l.did(lambda t: setattr(t, "stabbed", t.stabbed + 1))
                             l.felled(got[0])
                         l.play("Hit_Soft", .9)
             else:

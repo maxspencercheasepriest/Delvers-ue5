@@ -47,6 +47,7 @@ class Held:
         self.sizes = self.parts["Rifle_Body"].get_actor_scale3d().x  # 1, unless the models came in at another size
         self.health, self.lit = 100, False
         self.mark_ = [9., False]                                       # how long ago you last hurt something, and whether that killed it
+        self.drill = 1.                                                # how fast you load, against the usual (the Battery's)
         self.wading = False                                            # standing in the sewer water
         self.lungs, self.wet = 1., False                               # breath left, 0 to 1; wet: swimming, so the gun is put away
         self.guns = {n: {"loaded": g["holds"], "spare": g["carry"] - g["holds"], "turned": 0} for n, g in G.GUNS.items()}
@@ -276,7 +277,7 @@ class Held:
             self.play_clip(g["clips"]["load"])
         if self.clip is not None:
             was = self.t
-            self.t += dt
+            self.t += dt * (self.drill if self.clip is g["clips"]["load"] else 1.)
             if each and was < each[0] <= self.t and self.loaded:       # start at the first empty barrel
                 self.t += each[1] * self.loaded
                 self.skip()

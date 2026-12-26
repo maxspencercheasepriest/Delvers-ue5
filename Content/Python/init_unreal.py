@@ -27,7 +27,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 64  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 65  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -44,7 +44,7 @@ KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "
 
 def fingerprint():
     h = hashlib.md5()
-    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py"), os.path.join(ROOT, "Content", "Python", "hud_layout.py"), os.path.join(ROOT, "Content", "Python", "menu_layout.py"), os.path.join(ROOT, "Content", "Python", "guns.py"), os.path.join(ROOT, "Content", "Python", "loop_layout.py"), os.path.join(ROOT, "Content", "Python", "quests.py"), os.path.join(ROOT, "Content", "Python", "belt.py"), os.path.join(ROOT, "Content", "Python", "districts.py"), os.path.join(ROOT, "Content", "Python", "train.py"), os.path.join(ROOT, "Content", "Data", "train.tsv"), os.path.join(ROOT, "Content", "Python", "loose.py"), os.path.join(ROOT, "Content", "Python", "loot.py"), os.path.join(ROOT, "Content", "Python", "cave_life.py"), os.path.join(ROOT, "Content", "Python", "bodies.py"), os.path.join(ROOT, "Content", "Python", "gallery.py")):
+    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py"), os.path.join(ROOT, "Content", "Python", "hud_layout.py"), os.path.join(ROOT, "Content", "Python", "menu_layout.py"), os.path.join(ROOT, "Content", "Python", "guns.py"), os.path.join(ROOT, "Content", "Python", "loop_layout.py"), os.path.join(ROOT, "Content", "Python", "quests.py"), os.path.join(ROOT, "Content", "Python", "factions.py"), os.path.join(ROOT, "Content", "Python", "belt.py"), os.path.join(ROOT, "Content", "Python", "districts.py"), os.path.join(ROOT, "Content", "Python", "train.py"), os.path.join(ROOT, "Content", "Data", "train.tsv"), os.path.join(ROOT, "Content", "Python", "loose.py"), os.path.join(ROOT, "Content", "Python", "loot.py"), os.path.join(ROOT, "Content", "Python", "cave_life.py"), os.path.join(ROOT, "Content", "Python", "bodies.py"), os.path.join(ROOT, "Content", "Python", "gallery.py")):
         with open(f, "rb") as g:
             h.update(g.read())
     for d in ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds", "Menu", "MySounds", "Models"):
@@ -608,7 +608,7 @@ class Walker:
         if crouch != self.crouching:
             pawn.crouch() if crouch else pawn.un_crouch()
             self.crouching = crouch
-        pawn.get_editor_property("character_movement").set_editor_property("max_walk_speed", SPRINT if sprint else WALK * (.55 if aiming else 1.))
+        pawn.get_editor_property("character_movement").set_editor_property("max_walk_speed", SPRINT * (self.loop.fast if self.loop else 1.) if sprint else WALK * (.55 if aiming else 1.))
         jump = down("SpaceBar")
         if jump != self.jumping:
             if not jump:

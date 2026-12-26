@@ -2,6 +2,7 @@
 import math
 
 import belt
+import factions as FA
 import loot
 import tuning as settings
 import trip
@@ -9,7 +10,7 @@ import trip
 SEE, FAR, TALL = 51., 395., 2 * 395. * math.tan(math.radians(51. / 2)) * 9 / 16   # field of view, how far off people stand, how much height you see there
 #              camera x, y, z          pitch, yaw
 VIEW = {"Surface": ((-750., -60., 104.), (3.5, 3.5)), "LanternRow": ((-340., 40., 104.), (3.5, 1.5))}
-STAND = {"main": [-.178], "delvers": [-.067], "choose": [-.52, 0., .52], "requests": [], "loadout": [], "stash": [], "traders": [], "settings": [], "graphics": []}   # across the screen, in screen heights from the middle
+STAND = {"main": [-.178], "delvers": [-.067], "choose": [-.52, 0., .52], "requests": [], "loadout": [], "stash": [], "traders": [], "settings": [], "graphics": [], "factions": []}   # across the screen, in screen heights from the middle
 WHO = ("baker", "marine", "explorer")
 CARDS = 84                                                             # pictures the menu can have up at once
 KEY, RIM = 3.6, 9.                                                     # candela
@@ -68,7 +69,7 @@ def figure(screens, number, x, y, right=False):
 def yours(screens, screen, shown, order, kept, who=""):
     """Adds what depends on you: your money, your reputation, how often somebody has been down, and the guns you have picked."""
     cards = list(shown["cards"])
-    if screen in ("main", "delvers", "requests", "loadout", "stash", "traders", "settings", "graphics"):
+    if screen in ("main", "delvers", "requests", "loadout", "stash", "traders", "settings", "graphics", "factions"):
         cards += figure(screens, min(99999, kept["money"]), 1510., 24.)
     if screen == "delvers" and who in WHO and who in kept["delvers"]:
         for i, n in enumerate(kept["delvers"][who]):
@@ -143,6 +144,31 @@ def traders(screens, kept, above):
         spots += [s for s in this["spots"] if s[0] == "buy:" + g["id"]]
         if g["id"] in have:
             cards += figure(screens, have[g["id"]][0], 390. + 398. * g["c"] + 18. + 324., 218. + 178. * g["r"] + 14., True)
+    return {"cards": cards, "spots": spots}
+
+
+def faction(screens, kept, above):
+    """The three factions: a bar for how you stand, what is unlocked, what you have that they want, and whose colours you wear. The tiles are the last cards: three unlocks, a button and a bar for each."""
+    where = "a" if above else "b"
+    base = screens["factions/0" + where]
+    each = len(FA.NEEDS) + 2
+    rest = len(base["cards"]) - each * len(FA.ALL)
+    cards, spots = base["cards"][:rest], list(base["spots"])
+    for i, (side, f) in enumerate(FA.ALL.items()):
+        have, x = kept["standing"].get(side, 0), 390. + 398. * i
+        at = rest + each * i
+        for k, need in enumerate(FA.NEEDS):
+            cards.append(screens["factions/%d%s" % (have >= need, where)]["cards"][at + k])
+        cards.append(screens["factions/%d%s" % (2 if kept["colours"] == side else 0, where)]["cards"][at + each - 2])
+        if have:
+            c = base["cards"][at + each - 1]
+            cards.append([c[0], c[1], c[2], c[3] * min(1., have / float(FA.NEEDS[-1])), c[4]])
+        cards += figure(screens, have, x + 348., 122. + 122., True)
+        for k, (name, _) in enumerate(f.wants):
+            y, many = 122. + 476. + 36. * k, kept["stash"].get(name, 0)
+            cards += figure(screens, min(99, many), x + 348., y + 5., True)
+            if above and many and have < FA.MOST:
+                spots.append(["give:%s:%d" % (side, k), x + 14., y - 1., 346., 36.])
     return {"cards": cards, "spots": spots}
 
 

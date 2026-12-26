@@ -4,6 +4,7 @@ import json
 import os
 
 import belt
+import factions
 import loot
 import quests
 import words as said
@@ -41,6 +42,8 @@ PROMPTS += [CALLS["balloon"], "The balloon is taking gas. The whole park can hea
             CALLS["trap"], "Somebody up there is hauling. The whole house can hear it", "The ropes are tight. Stand on the star", "They've let go of the ropes. Ring again"]
 PROMPTS += [b[0] for b in said.BIG.values()] + [t for k, b in said.BIG.items() if k != "Verger" for t in (*b[1:], "E   Search the " + k)]   # the big ones
 PROMPTS += MORE
+DEED = "That's the job done. Now get out alive"
+PROMPTS += [DEED]
 RUMOURS = RUMOURS + MORE
 OPENERS = ("Search homes and crates, then get out alive", *[b[0] for b in said.BIG.values()])               # gives way to the first thing you can do
 TALK = [p for p in PROMPTS if p.startswith("E   Talk to")]
@@ -84,6 +87,7 @@ CARDS += [("Mark",       "Mark",     (0, 1),   (0., -.084),    (.026, .026), 2),
           ("Talk",       "Talk_0",   (0, 0),   (0., .020),     (.780, .420), 12)] \
     + [("Ware%d" % i,    "Wares",    (0, 0),   (.020, _y(i)),  (.780, .036), 12) for i in range(ROWS)]
 CARDS += [("Eye",        "Eye",      (-1, -1), (.098, .205),  (.110, .048), 1),    # how easily you can be seen
+          ("Colours",    "Colours",  (-1, -1), (.186, .205),  (.040, .048), 1),    # whose you are wearing
           ("BossName",   "Titles",   (0, 1),   (0., -.128),    (.520, .046), 2),    # while the big one is after you
           ("BossBack",   "BarBack",  (0, 1),   (0., -.160),    (.486, .014), 1),
           ("BossBar",    "Blood",    (0, 1),   (0., -.160),    (.480, .009), 2)]
@@ -96,7 +100,7 @@ CARDS += [(n, n, (-1, -1), (.842 + .092 * i, .098), (.084, .092), 0) for i, n in
 GOODS = [("Bandage", "Stops the worst of it", 8), ("Medkit", "Good as new, if you can sit still for it", belt.PRICE[belt.MEDKIT]), ("Tonic", "Run for half a minute and never tire", belt.PRICE[belt.TONIC]),
          ("Bigger pack", "Room for 16", 40), ("Biggest pack", "Room for 20", 110), ("Pack", "They have nothing bigger than yours", None), ("Dynamite", "Light it, throw it, get away from it", belt.PRICE[belt.DYNAMITE]), ("Key", "Opens one lock. Best things are behind locks", belt.PRICE[belt.KEY])]
 #       the journal: three lines for each quest (looking, got it on you, got it home), two for each noticeboard request, and one for nothing
-NOTES = [n for q in quests.QUESTS for n in ((q.thing, q.place), (q.thing, "In your pack. Get it out"), (q.thing, "Take it to " + quests.PEOPLE[q.who][0]))] \
+NOTES = [n for q in quests.QUESTS for n in ((q.thing, q.place), (q.thing, "In your pack. Get it out" if not q.deed else "Good so far. Get out now" if q.deed[0] in (factions.SILENT, factions.FAST) else "Done. Get out alive"), (q.thing, ("Tell " if q.deed else "Take it to ") + quests.PEOPLE[q.who][0]))] \
     + [n for w, p in zip(WANTS, ("Homes", "The canal, the pit, The Works", "Homes, pubs, shops", "The Works, the pit")) for n in ((w, p), (w, "In your pack. Get out with it"))] \
     + [(q.thing, t[2]) for q in quests.QUESTS for t in q.trail] \
     + [("Nothing yet", "People in the square have work for you")]

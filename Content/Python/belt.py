@@ -40,15 +40,15 @@ STAB_REACH, STAB_HARM, STAB_WIND, STAB_AGAIN = 1.9, 45., 8., .75       # how far
 STAB_BIG = 120.                                                        # what it does to the big one in the church in its sleep
 
 
-def stab(everyone, me, yaw):
-    """Who you would hit: (which, how much it hurts), or None. One that hasn't noticed you dies of it."""
+def stab(everyone, me, yaw, hard=1.):
+    """Who you would hit: (which, how much it hurts), or None. One that hasn't noticed you dies of it. hard: how much harder than usual you stab."""
     best = None
     for h in everyone:
         dx, dy, dz = h.at[0] - me[0], h.at[1] - me[1], h.at[2] - me[2]
         d = math.hypot(dx, dy)
         if h.alive and d < STAB_REACH and abs(dz) < 1.3 and (d < .4 or (dx * math.cos(yaw) + dy * math.sin(yaw)) / d > .55) and (best is None or d < best[0]):
             best = (d, h)
-    return best and (best[1], STAB_HARM if best[1].sees is not None else min(best[1].health, STAB_BIG if best[1].boss else 9999.))
+    return best and (best[1], STAB_HARM * hard if best[1].sees is not None else min(best[1].health, STAB_BIG if best[1].boss else 9999.))
 
 
 # ---- dynamite

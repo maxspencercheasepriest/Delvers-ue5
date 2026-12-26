@@ -8,6 +8,7 @@ import os
 import unreal
 
 import belt
+import factions
 import guns as G
 import menu_layout as ML
 import tuning as settings
@@ -88,6 +89,8 @@ class Menu:
             shown = ML.stash(self.screens, mine, self.trip.stashed(), self.page, self.above)
         elif self.screen == "traders":
             shown = ML.traders(self.screens, mine, self.above)
+        elif self.screen == "factions":
+            shown = ML.faction(self.screens, mine, self.above)
         elif self.screen == "settings":
             shown = ML.setting(self.screens, settings.now, self.binding)
         elif self.screen == "graphics":
@@ -177,6 +180,15 @@ class Menu:
         elif what in ("lift", "away", "sellall", "buy"):
             if self.above:
                 self.trade(what, which)
+            return "stay"
+        elif what == "wear":
+            if self.above:
+                self.trip.wear(which)
+            return "stay"
+        elif what == "give":
+            side, _, k = which.partition(":")
+            if self.above and self.trip.give(side, factions.ALL[side].wants[int(k)][0]) and self.coins:
+                S.play_sound2d(self.world, self.coins, .4 * settings.now.loud, 1.3)
             return "stay"
         elif what == "page":
             self.page = int(which)

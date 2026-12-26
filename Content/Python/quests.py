@@ -1,14 +1,19 @@
 """Who in the square wants something fetched, what it is, and where in the Delve it turned up missing. Plain words and numbers, no Unreal.
 Each person asks for one thing at a time. The thing itself is put somewhere different on every trip until you bring it up; places are metres."""
+import factions
 import loot
 
 #          who, where they stand, which mannequin. The first, fourth and fifth are in front of you when you arrive; the others wait outside the pub and the Assay Office
 PEOPLE = [("Mrs Pell", (-1., 5., 0.), 1), ("Corrigan", (-26., -3.25, 0.), 0), ("Miss Thorne", (30., 20.5, 0.), 1), ("Father Abel", (9., -3., 0.), 0), ("Sergeant Voss", (4., -5.5, 0.), 0)]
+FACTIONS = len(PEOPLE)                                                 # the ones after these speak for a faction, in the order of factions.IDS
+PEOPLE += [(f.who, f.at, f.body) for f in factions.ALL.values()]
 NOT, ASKED, FOUND, DONE = range(4)                                     # not asked yet, still down there, brought up but not handed over, finished
 
 
 class Quest:
-    def __init__(self, who, thing, room, rattle, model, size, lift, where, place, pays, thanks, ask, wait, end, trail=(), many=1):
+    def __init__(self, who, thing, room, rattle, model, size, lift, where, place, pays, thanks, ask, wait, end, trail=(), many=1, deed=None):
+        self.deed = deed                                               # (what, how much) from factions.py, for a job that is something done and not something fetched
+        self.side = factions.IDS[who - FACTIONS] if who >= FACTIONS else None   # whose job it is: thanks is then standing with them
         self.trail, self.many = trail, many                            # trail: what somebody missing left behind, in order: (where, what it says, what the journal says then); many: how many are wanted
         self.who, self.thing, self.room, self.rattle, self.model, self.size, self.lift = who, thing, room, rattle, model, size, lift
         self.where, self.place, self.pays, self.thanks, self.says = where, place, pays, thanks, (ask, wait, end)
@@ -72,6 +77,55 @@ QUESTS = [
           "I need three samples of ichor, each from a different place. Not a bottle somebody left lying about. Drawn fresh, by you. The tanks and stands will do. It takes a moment, and it hisses.",
           "Three, each from a different tank or stand. Stay close and hold on until it stops.",
           "Three samples, three places, and they are all moving the same way. Look at them. No, don't. Take your money.", many=3),
+    # ---- the factions' jobs. thanks is standing with them. They come in this order
+    Quest(5, "Lamplighter's round", 1., 0., "Papers", .22, .01, loot.PART["Terraces"], "The Terraces", 40, 10,
+          "Every lamp down there was lit by one man, on one round, and he wrote it all in a book. Where, and when, and who was awake to see. Fetch it. Don't let anything see you reading it.",
+          "His book. He lodged in the Terraces. Walk, don't run, and keep out of the light.",
+          "So that's his way round. Now we know where the dark ought to be. You may wear our colours, if you'd care to."),
+    Quest(5, "Six lamps out", 1., 0., "Papers", .22, .01, 0, "Any six lamps, on one trip", 50, 12,
+          "Six lamps. Put them out by hand, all in one trip, and come home. They hunt by those lights, you know. Everybody thinks it's the other way about.",
+          "Six, by hand, and then get out alive. The same lamp twice is one lamp.",
+          "I felt it get darker from up here. Good.", deed=(factions.LAMPS, 6)),
+    Quest(5, "A silent hundred", 1., 0., "Papers", .22, .01, 0, "Get out with 100s of finds and no shot fired", 80, 14,
+          "Bring up a hundred shillings' worth and never fire a shot. No dynamite either, dear. If they know you were there, it wasn't done properly.",
+          "A hundred shillings' worth in your pack, and not one shot. A knife is not a shot.",
+          "And nobody will ever know. Except me.", deed=(factions.SILENT, 100)),
+    Quest(5, "Governor's cipher", 1., 0., "Papers", .22, .01, loot.PART["Gaol"], "The Gaol", 130, 16,
+          "The Governor of the Gaol wrote to somebody every week, right up to the end, in cipher. Not to anyone up here. I want to know who was writing back.",
+          "It's in the Gaol. He kept it out of sight, so look low, and listen for keys.",
+          "Oh. Oh, I see. No, dear. Better that I don't say it out loud."),
+    Quest(6, "Fitter's tools", 3., .8, "Tools_Dropped", .7, 0., loot.STATION, "Lowgate Station", 60, 10,
+          "My guns want a proper fitter's tools, and the Company won't sell me any. There's a set at Lowgate, where they mended the engines. Weighs like a dead dog. Bring it.",
+          "Lowgate Station. They rattle something awful. If anything comes to look, you've got a gun.",
+          "Ha! Look at the steel in that. Here, wear our colours, and I'll see your pouches are filled."),
+    Quest(6, "Four shot dead", 1., 0., "Papers", .22, .01, 0, "Any four Hollowed, on one trip", 70, 12,
+          "I don't want a thing fetched. I want four of them shot dead in one trip, and you back here to say so. With a gun. Any fool can throw dynamite.",
+          "Four, with a gun, one trip, and walk out after. Aim for the head and you'll save on powder.",
+          "Four! I'd have liked to hear that. How did she kick?", deed=(factions.SHOT, 4)),
+    Quest(6, "Harbour volley gun", 4., .6, "Gun_Volley", 1., .13, loot.PART["Docks"], "The Docks", 120, 14,
+          "The harbour watch had a volley gun at the Docks. Seven barrels, all at once. They never got to fire it, and that keeps me awake. Go and get her for me.",
+          "Somewhere about the Docks. Leave room in your pack, and keep back from the water.",
+          "There she is. Seven barrels and not a spot of rust. I'll not sleep tonight either."),
+    Quest(6, "One of the big ones", 1., 0., "Papers", .22, .01, 0, "The Verger, the Lighterman or the Turnkey", 220, 16,
+          "There's a big one down there every night. Minster, Docks or Gaol, they take it in turns. I want one dead. Use whatever you like. Use all of it.",
+          "They'll tell you which it is as you go down. Take more rounds than you think, then take some more.",
+          "You did what? Say it again, slower. Somebody get this one a drink!", deed=(factions.BIG, 1)),
+    Quest(7, "Betting satchel", 1., .3, "Suitcase_Open", .45, 0., loot.PART["Theatre"], "The Theatre", 50, 10,
+          "We ran rats at the Theatre, Sundays, under the stage. Best money in the city. The satchel's still there with all the bets in it. In and out, before it knows you've been.",
+          "The Theatre. Don't stop to look at the scenery.",
+          "That's the one! My mum's bet is still in it. She'd have won, and all. Here, have our colours."),
+    Quest(7, "Two knifed", 1., 0., "Papers", .22, .01, 0, "Any two Hollowed, on one trip", 80, 12,
+          "Guns are for people who can't get close. Kill two of them with your knife, in one trip, and get home. That's how you find out if you're one of us.",
+          "Two, with the knife. Get behind it before it hears you and one stab does it.",
+          "Look at the state of your sleeves. You're one of us, you are.", deed=(factions.STABBED, 2)),
+    Quest(7, "Out in eight minutes", 1., 0., "Papers", .22, .01, 0, "Get out in eight minutes, with 60s of finds", 90, 14,
+          "Eight minutes. Down, grab sixty shillings' worth, and out again. I've done it in six. I had a dog with me, mind.",
+          "Eight minutes from when you land, sixty shillings' worth. Know your way out before you start.",
+          "Eight minutes! You're not even breathing hard. You are? Well, hide it better.", deed=(factions.FAST, 60)),
+    Quest(7, "First runner's lamp", 1., .5, "Ichor_Portable", 1., 0., loot.PART["Gullet"], "The Gullet", 140, 16,
+          "Our first runner was my brother Joe. Quickest there ever was. He went down the Gullet for a bet, and we saw his lamp go round the corner. Bring it home, would you?",
+          "The Gullet. It's all throat down there. Don't stand still in it.",
+          "Still lit. Course it is. He'd have been so cross that you were quicker."),
 ]
 FIRST = len(loot.LOOT)                                                 # in your pack, quest things are numbered on from the loot
 loot.also([(q.thing, 0, q.room, q.rattle, 0) for q in QUESTS])
@@ -102,7 +156,7 @@ def hide(m, kept, r):
     yield
     out, trails = {}, {}
     for i, q in enumerate(QUESTS):
-        if kept[i] != ASKED or q.many > 1:
+        if kept[i] != ASKED or q.many > 1 or q.deed:
             continue
         for where in [t[0] for t in q.trail] + [q.where]:
             able = homes.get(where) or m.main_list

@@ -25,7 +25,7 @@ A run is one trip: prepare, go down, find what you came for, get out alive.
 ## Menus
 First version is in the game: `Content/Python/menu.py`, with Unreal's mannequins standing in the real square until our own models exist. It opens when you
 press Play, and on M. Panels are drawn from `Art/Menu/src` by `Art/menu_art.py`. Your choices are kept in `Saved/Menu.json`. It moves to C++ with the rest.
-Works: choosing a Delver, switching to a Scrapper, taking and putting back requests, Deploy, Exit. Loadout picks the two guns you take. Stash keeps what you brought up until you sell it (`trip.py`). Traders sells everything but guns and dynamite. Settings is `tuning.py`, kept in `Saved/Settings.json`. Delvers hires the others for good (`trip.py`, HIRE) and sends Scrappers, who risk nothing of yours. Does nothing yet: Factions.
+Works: choosing a Delver, switching to a Scrapper, taking and putting back requests, Deploy, Exit. Loadout picks the two guns you take. Stash keeps what you brought up until you sell it (`trip.py`). Traders sells everything but guns and dynamite. Settings is `tuning.py`, kept in `Saved/Settings.json`. Delvers hires the others for good (`trip.py`, HIRE) and sends Scrappers, who risk nothing of yours. Factions shows how you stand with the three, takes things they want from your stash, and is where you put on or take off their colours (`factions.py`).
 Requests you take are tracked in your pack (Tab) and paid when you get out. `Menu_Music.wav` in `Art/Sounds` will play and loop here.
 - **Main menu:** who is going down, the requests taken, the kit, and Deploy.
 - **Choose your first Delver:** Baker, Marine or Explorer.
@@ -78,6 +78,7 @@ Python, played in the editor. `hollowed.py`, `loot.py`, `trip.py` and `sound_map
 - **The Verger:** the boss, in `boss.py`: how it wakes, charges, gives up and what it keeps. Its body is the seventh from `hollowed()` in `build_lantern_row.py`; `SHAPES` in `hollowed.py` says where it can be hit.
 - **On your belt:** knife, dynamite, medkit, tonic, keys and journal. `belt.py` has the prices, how many you can carry and how each works; `kitbag.py` does it in the editor; `Art/tools.py` makes the models.
 - **Quests:** `quests.py` has five people in the square with two each: what they say, what they want, where it can be and what it pays. Stand-in bodies for now.
+- **Factions:** `factions.py` has the three: the Snuffers (stealth, violet), the Battery (firepower, orange) and the Terriers (fast and close, green). Each has somebody in the square with four jobs (the last twelve in `quests.py`), things they take from your stash, and three unlocks at 10, 26 and 45 standing that work only while you wear their colours. A job with `deed` is something done on one trip, counted by `Tally`; everything else is fetched. `Trip.perks` says what works now and `Loop.gear` puts it to use. Checked by `Scripts/test_factions.py`.
 - **Guns are bought only at Crowther & Vale in the square**, never in the menu. How many you carry (`CARRIED`) and prices (`GUN_COSTS`) are in `trip.py`. The two Company guns can't be lost for good.
 - **Slow to load means it hits harder.** Load times and damage are at the top of each gun in `guns.py`. The volley gun is loaded a barrel at a time.
 

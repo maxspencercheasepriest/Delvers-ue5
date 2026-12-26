@@ -5,6 +5,7 @@ import math
 import os
 
 import belt
+import factions
 import guns
 import loot
 import quests
@@ -21,7 +22,7 @@ CARRIED = 2                                                            # guns yo
 ISSUE = [n for n in guns.ORDER if not GUN_COSTS[n]]
 HIRE = {"baker": 300, "marine": 400, "explorer": 400}                  # shillings, once, and they are yours for good
 SCRAP_ROUNDS = 8                                                       # what a Scrapper has for the worn rifle that comes with them
-START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "belt": belt.START, "stash": {}, "clues": {}, "delvers": {}, "quests": [0] * len(quests.QUESTS)}
+START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "belt": belt.START, "stash": {}, "clues": {}, "delvers": {}, "quests": [0] * len(quests.QUESTS), "standing": {}, "colours": ""}
 
 
 def read(path):
@@ -47,6 +48,10 @@ def read(path):
         for i, v in (old.get("clues") or {}).items():
             if int(i) < len(quests.QUESTS) and quests.QUESTS[int(i)].trail:
                 kept["clues"][i] = max(0, min(len(quests.QUESTS[int(i)].trail), int(v)))
+        for n, v in (old.get("standing") or {}).items():
+            if n in factions.ALL:
+                kept["standing"][n] = max(0, min(factions.MOST, int(v)))
+        kept["colours"] = old.get("colours") if old.get("colours") in factions.ALL else ""
         for i, v in enumerate((old.get("quests") or [])[:len(quests.QUESTS)]):
             kept["quests"][i] = v if v in (0, 1, 2, 3) else 0
     except Exception:
@@ -223,9 +228,11 @@ class Trip:
     def __init__(self, path):
         self.path, self.kept, self.who = path, read(path), ""
         self.belt = list(self.kept["belt"])
+        self.tally = factions.Tally()
         self.down, self.result, self.health, self.bandages, self.pack = False, None, 100., 0, loot.Pack()
 
     scrap = property(lambda self: self.who == "scrapper")
+    perks = property(lambda self: factions.perks(self.kept["colours"], self.kept["standing"]))   # what the faction you wear the colours of lets you use
     kit = property(lambda self: ["Rifle"] if self.scrap else self.kept["kit"])
 
     def hire(self, name):
@@ -240,7 +247,7 @@ class Trip:
 
     def begin(self, taken, who=""):
         """A Scrapper goes down with their own few things and nothing of yours, so there is nothing of yours to lose."""
-        self.who = who
+        self.who, self.tally = who, factions.Tally()
         self.down, self.result, self.taken, self.health = True, None, list(taken), 100.
         self.belt = list(self.kept["belt"])
         if self.scrap:
@@ -268,6 +275,8 @@ class Trip:
             for i in self.pack.items:
                 if quests.FIRST <= i < belt.FIRST and self.pack.items.count(i) >= quests.QUESTS[i - quests.FIRST].many:
                     k["quests"][i - quests.FIRST] = quests.FOUND
+            for i in self.deeds():
+                k["quests"][i] = quests.FOUND
             k["money"], k["renown"], k["out"] = k["money"] + paid, k["renown"] + renown, k["out"] + 1
             if self.scrap:                                             # what they found for a belt they haven't got goes in your stash
                 for n, v in [(t[0], v) for t, v in zip(belt.THINGS, self.belt)] + [(loot.NAMES[loot.BANDAGE], self.bandages - 1)]:
@@ -428,7 +437,34 @@ class Trip:
         self.kept["quests"][i] = quests.ASKED
         write(self.path, self.kept)
 
+    def deeds(self):
+        """The jobs you have on that are something done, and that this trip has done as things stand."""
+        return [i for i, q in enumerate(quests.QUESTS) if q.deed and self.kept["quests"][i] == quests.ASKED and self.tally.met(q.deed, self.pack.worth)]
+
+    # ---- the factions
+    def please(self, side, much):
+        s = self.kept["standing"]
+        s[side] = min(factions.MOST, s.get(side, 0) + much)
+
+    def wear(self, side):
+        """Puts a faction's colours on, or takes them off if you have them on."""
+        self.kept["colours"] = "" if self.kept["colours"] == side else side
+        write(self.path, self.kept)
+
+    def give(self, side, name):
+        """Hands a faction one of the things it wants out of your stash. No money in it, only standing."""
+        much = dict(factions.ALL[side].wants).get(name)
+        if not much or self.kept["standing"].get(side, 0) >= factions.MOST or not self.lift(name):
+            return False
+        self.please(side, much)
+        write(self.path, self.kept)
+        return True
+
     def hand_over(self, i):
         k, q = self.kept, quests.QUESTS[i]
-        k["quests"][i], k["money"], k["renown"] = quests.DONE, k["money"] + q.pays, k["renown"] + q.thanks
+        k["quests"][i], k["money"] = quests.DONE, k["money"] + q.pays
+        if q.side:
+            self.please(q.side, q.thanks)
+        else:
+            k["renown"] += q.thanks
         write(self.path, k)

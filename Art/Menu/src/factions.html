@@ -1,0 +1,70 @@
+<!-- the menu screens as the game uses them. Art/menu_art.py turns them into pictures; edit here, then run it again -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Factions: Delvers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:none}
+a{color:#e2d6be;text-decoration:none}a:hover{color:#fff3d6}
+a:focus-visible,button:focus-visible{outline:2px solid #d6a24a;outline-offset:3px}
+.scene{background:none}
+.iron{background:#1a1512 url(img/iron2.jpg);background-blend-mode:multiply;border:2px solid #57402b;box-shadow:inset 0 0 0 4px #0b0908,inset 0 0 0 5px #3a2c1f,inset 0 0 60px #000c,0 14px 40px #000b}
+.cloth{background:url(img/Cloth.png) center top/100% 100% no-repeat}
+.red{background:linear-gradient(#7d1c18,#4c0f0d);box-shadow:inset 0 0 0 1px #a8392c,inset 0 0 26px #1d0403}
+.red:hover{background:linear-gradient(#96241d,#5e1411)}
+.row:hover{background:#ffffff0d}
+button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;cursor:pointer;text-align:left}
+</style>
+</helmet>
+<div class="scene" style="position: relative; width: 1600px; height: 900px; overflow: hidden; font-family: 'Crimson Text', Georgia, serif; color: #e2d6be; font-size: 20px; line-height: 1.3">
+<div data-seg="shade" style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,6,5,.8), rgba(8,6,5,.3) 45%, rgba(8,6,5,.82))"></div>
+<nav data-seg="top" aria-label="Main" class="iron" style="position: absolute; left: 0; right: 0; top: 0; height: 80px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 0 32px 0 392px; border-width: 0 0 2px; letter-spacing: .08em">
+<div style="display: flex; gap: 36px; align-items: center">
+<a data-act="go:main">PLAY</a>
+<a data-act="go:delvers">DELVERS</a>
+<a data-act="go:loadout">LOADOUT</a>
+<a data-act="go:stash">STASH</a>
+<a data-act="go:traders">TRADERS</a>
+<a data-act="go:requests">REQUESTS</a>
+<a data-act="go:factions" class="red" style="padding: 11px 22px" aria-current="page">FACTIONS</a>
+</div>
+<div style="display: flex; gap: 24px; align-items: center; letter-spacing: 0">
+<span style="display: flex; gap: 9px; align-items: center"><img src="img/Coins.png" alt="Shillings" style="height: 34px"><i style="width: 58px"></i></span>
+</div>
+</nav>
+<div data-seg="top" class="cloth" style="position: absolute; left: 22px; top: -14px; width: 346px; height: 178px"></div>
+<img data-seg="top" src="img/Logo.png" alt="Delvers" style="position: absolute; left: 44px; top: 18px; width: 302px; filter: brightness(1.45) drop-shadow(0 3px 6px #000)">
+<section data-seg="heading" class="iron" style="position: absolute; left: 40px; top: 190px; width: 310px; box-sizing: border-box; padding: 24px 24px 22px"><h2 style="margin: 0 0 8px; font-weight: 400; font-size: 25px; letter-spacing: .07em; color: #dcb878">FACTIONS</h2><div style="color: #d3c5a9">{{ note }}</div>
+<div style="color: #b7a88c; font-size: 18px; margin-top: 14px; border-top: 1px solid #3f3021; padding-top: 12px">Each has somebody in the square with jobs for you. Do them and your standing goes up. So does handing over what they want: pick it here to give one.</div>
+<div style="color: #b7a88c; font-size: 18px; margin-top: 10px">What you have unlocked works while you wear their colours. You can wear one faction's at a time.</div></section>
+<sc-for list="{{ sides }}" as="s"><section data-seg="{{ s.seg }}" class="iron" style="{{ s.box }}"><div style="{{ s.band }}"></div>
+<h2 style="{{ s.head }}">{{ s.name }}</h2><div style="color: #e2d6be; font-size: 19px">{{ s.way }}</div><div style="color: #b7a88c; font-size: 18px; font-style: italic">{{ s.motto }}</div>
+<div style="position: absolute; left: 24px; top: 122px; font-size: 19px; color: #d3c5a9">Standing with {{ s.who }}</div><div style="{{ s.track }}"></div>
+<div style="position: absolute; left: 24px; right: 24px; top: 449px; display: flex; font-size: 17px; color: #b7a88c"><span style="flex: 1">From your stash</span><span style="width: 72px; text-align: right">Standing</span><span style="width: 74px; text-align: right">You have</span></div>
+<sc-for list="{{ s.wants }}" as="w"><div style="{{ w.box }}"><span style="flex: 1">{{ w.name }}</span><span style="{{ w.tone }}">{{ w.worth }}</span></div></sc-for></section></sc-for>
+<sc-for list="{{ tiles }}" as="g"><div data-act="{{ g.act }}" data-seg="{{ g.seg }}" style="{{ g.box }}"><div style="{{ g.top }}"><span>{{ g.name }}</span><span style="{{ g.tone }}">{{ g.tag }}</span></div><div style="font-size: 18px; line-height: 1.2; color: #b7a88c">{{ g.what }}</div></div></sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":900}}'>
+class Component extends DCLogic {
+state = {};
+renderVals() { const v = this.state.v, up = this.state.above, col = (i) => 390 + 398 * i, all = this.state.factions, ink = (f, a) => `rgba(${f.colour.join(',')},${a})`;
+return { note: up ? 'Three crews who go down for their own reasons.' : 'You can change colours and hand things over when you are back up.',
+sides: all.map((f, i) => ({ seg: 'side' + i, name: f.name.toUpperCase(), way: f.way, motto: f.motto, who: f.who, box: `position: absolute; left: ${col(i)}px; top: 122px; width: 374px; height: 664px; box-sizing: border-box; padding: 26px 24px`,
+band: `position: absolute; left: 6px; right: 6px; top: 6px; height: 9px; background: ${ink(f, 1)}`, head: `margin: 0; font-weight: 400; font-size: 27px; letter-spacing: .07em; color: ${ink(f, 1)}`, track: 'position: absolute; left: 24px; top: 151px; width: 322px; height: 10px; background: #000; box-shadow: 0 0 0 1px #57402b',
+wants: f.wants.map(([name, worth], k) => ({ name, worth: '+' + worth, box: `position: absolute; left: 24px; right: 24px; top: ${474 + 36 * k}px; height: 36px; display: flex; align-items: center; font-size: 20px; border-bottom: 1px solid #3f3021`, tone: `width: 72px; text-align: right; margin-right: 74px; color: ${ink(f, 1)}` })) })),
+tiles: all.flatMap((f, i) => [...f.unlocks.map(([, name, what], k) => ({ act: '', seg: `u${i}${k}`, name, what, tag: v ? 'Unlocked' : 'At ' + this.state.needs[k], top: 'display: flex; justify-content: space-between; align-items: baseline; font-size: 22px; ' + (v ? '' : 'color: #8d8069'), tone: 'font-size: 18px; color: ' + (v ? ink(f, 1) : '#8d8069'),
+box: `position: absolute; left: ${col(i) + 18}px; top: ${294 + 90 * k}px; width: 338px; height: 82px; box-sizing: border-box; padding: 9px 14px; border: 1px solid ${v ? ink(f, .75) : '#57402b'}; background: ${v ? `linear-gradient(${ink(f, .20)}, ${ink(f, .08)}), rgba(9,7,6,.93)` : 'rgba(9,7,6,.93)'}` })),
+{ act: up ? 'wear:' + f.id : '', seg: 'wear' + i, name: v === 2 ? 'You wear their colours' : 'Wear their colours', what: '', tag: '', top: 'text-align: center; font-size: 22px; letter-spacing: .04em; ' + (v === 2 ? 'color: #14100c' : up ? '' : 'color: #8d8069'), tone: '',
+box: `position: absolute; left: ${col(i) + 18}px; top: 716px; width: 338px; height: 50px; box-sizing: border-box; padding: 10px 14px; border: 1px solid ${ink(f, 1)}; background: ${v === 2 ? ink(f, 1) : 'rgba(9,7,6,.93)'}` },
+{ act: '', seg: 'bar' + i, name: '', what: '', tag: '', top: '', tone: '', box: `position: absolute; left: ${col(i) + 26}px; top: 275px; width: 322px; height: 10px; background: ${ink(f, 1)}` }]) }; }
+}
+</script>
+</body>
+</html>
