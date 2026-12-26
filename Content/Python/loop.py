@@ -939,7 +939,7 @@ class Loop:
         if seer and who is None:
             if tap:
                 self.wants = "perks"                                   # init_unreal.py opens the menu there
-            elif not self.said or self.line == LL.WELCOME:
+            elif not self.said or self.line in LL.GREETINGS:
                 self.say(LL.SEER, .05)
         elif who is not None:
             i = Q.next_for(who, t.kept["quests"])
@@ -948,7 +948,7 @@ class Loop:
                     self.say("Nothing more to ask of you just now", .05)
             elif tap:
                 self.page = i
-            elif not self.said or self.line == LL.WELCOME:
+            elif not self.said or self.line in LL.GREETINGS:
                 self.say(LL.TALK[who], .05)
         elif tap and not self.counter() and self.chatting():
             self.rumour = (self.rumour + 1) % len(LL.RUMOURS)
@@ -1014,7 +1014,7 @@ class Loop:
         ink = self.held.ink.get("Hurt")
         if ink and self.red > .01:
             ink.set_scalar_parameter_value("Faint", float(self.red))
-        if not self.under and (not self.said or self.line == LL.WELCOME and self.counter()) and not self.trip.result and self.page is None:
+        if not self.under and (not self.said or self.line in LL.GREETINGS and self.counter()) and not self.trip.result and self.page is None:
             at = self.counter()
             if not at and not self.said and self.person is None and self.chatting():
                 self.say("E   Ask what they have heard", .05)

@@ -43,6 +43,7 @@ PROMPTS += [b[0] for b in said.BIG.values()] + [t for k, b in said.BIG.items() i
 PROMPTS += MORE
 SEER = "E   Talk to Zerrin, who teaches perks"
 TAUGHT = "Zerrin has something to teach you, by the striped tent"
+GREETINGS = ("People here have work for you. Follow the red mark", TAUGHT)     # give way to whatever is in front of you
 PROMPTS += [SEER, TAUGHT, "E   Pick the lock", "Picking the lock", "Not yet"]
 RUMOURS = RUMOURS + MORE
 OPENERS = ("Search homes and crates, then get out alive", *[b[0] for b in said.BIG.values()])               # gives way to the first thing you can do
