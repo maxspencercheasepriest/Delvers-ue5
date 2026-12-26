@@ -13,6 +13,7 @@ import belt as B
 import boss as BO
 import contracts
 import dark
+import factions as FA
 import guns as G
 import haul_screen
 import hollowed as H
@@ -90,6 +91,7 @@ class Loop:
         self.haul, self.hush, self.mouse = None, set(), (0., 0.)     # haul: what you have opened (haul_screen.py)
         self.hurt, self.beat, self.clock, self.dying, self.rung = 0., 0., 0., 0., 0.
         self.wind, self.pant = T.Wind(), 0.
+        self.fast = 1.                                                 # how fast you run, against the usual
         self.nearest = []
         self.gone = set()                                              # whose bodies are put away because they are far off
         self.bodies, self.shapes, self.doing, self.busy, self.r = {}, {}, {}, {}, random.Random()
@@ -145,6 +147,9 @@ class Loop:
         if self.under:
             if trip.scrap:
                 held.guns["Rifle"]["spare"] = T.SCRAP_ROUNDS
+            elif "pouches" in trip.perks:
+                for n, q in held.guns.items():
+                    q["spare"] = min(99, int(G.GUNS[n]["carry"] * FA.POUCHES) - G.GUNS[n]["holds"])   # (the display has room for two figures)
             self.ways = T.ways()
             self.call_out()
             self.reading = self.read()
@@ -274,6 +279,8 @@ class Loop:
         self.found = [[i, t - dt] for i, t in self.found if t > dt]
         self.bar = None
         t = self.trip
+        t.tally.clock += dt if self.under else 0.
+        self.gear()
         if self.dying > 0.:
             self.close()
             self.held.looting = False
@@ -372,6 +379,26 @@ class Loop:
             t.health = min(P.MENDS_TO, t.health + P.MENDS * dt)
         self.well = t.health
 
+    def gear(self):
+        """What the colours you wear do for you. You can change them in the menu while you are in the square."""
+        has = self.trip.perks
+        self.wind.RUNS = T.Wind.RUNS * (FA.LUNGS if "lungs" in has else 1.)
+        self.fast = FA.FEET if "feet" in has else 1.
+        self.held.drill = FA.DRILL if "drill" in has else 1.
+        self.prey.shade = FA.COAT if "coat" in has else 1.
+        self.soft = FA.SOLES if "soles" in has else 1.
+        self.hushed = FA.RAG if "rag" in has else 1.
+
+    def did(self, what):
+        """You have done something that a job may count. what(tally) writes it down. Says so if that finishes one."""
+        t = self.trip
+        if not self.under:
+            return
+        before = t.deeds()
+        what(t.tally)
+        if any(Q.QUESTS[i].deed[0] not in (FA.SILENT, FA.FAST) for i in t.deeds() if i not in before):
+            self.say(LL.DEED, 5.)
+
     def die(self, dt):
         self.dying -= dt
         self.hurt = 1.
@@ -400,14 +427,15 @@ class Loop:
             under = self.hunt.map.nearest(p.at)
             if under is not None:
                 self.loose.step(p, under)
-                self.hunt.noise(p.at, SM.step_carry(p.gait, self.hunt.map.under[under]) + (self.trip.pack.rattle if p.gait != SM.CROUCH else 0.))
+                self.hunt.noise(p.at, SM.step_carry(p.gait, self.hunt.map.under[under]) * (self.soft if p.gait != SM.SPRINT else 1.) + (self.trip.pack.rattle if p.gait != SM.CROUCH else 0.))
         for gun in self.held.bangs:
-            self.hunt.noise(p.at, LOUD.get(gun, 75.))
-            self.loose.loud(p.at, LOUD.get(gun, 75.))
+            self.hunt.noise(p.at, LOUD.get(gun, 75.) * self.hushed)
+            self.loose.loud(p.at, LOUD.get(gun, 75.) * self.hushed)
+            self.trip.tally.fired += 1
         self.held.bangs = []
         for what, at, who in self.hunt.tick(dt, p):
             if what == "die":
-                self.trip.tally[1 if who.boss else 0] += 1
+                self.trip.count[1 if who.boss else 0] += 1
             if what in ("strike", "ram"):
                 self.trip.health = max(0., self.trip.health - (who.ram if what == "ram" else who.harm) * self.r.uniform(.85, 1.15) * (P.THICK if self.trip.can("thick") else 1.))
                 self.hurt, self.binding = 1., 0.
@@ -531,14 +559,17 @@ class Loop:
             self.gallery.hit(b, h, at, metres)
             return
         gun = G.GUNS[b.name]
-        dead = self.hunt.hurt(h, h.shot(gun, metres, at[2] - h.at[2], getattr(b, "power", 1.), getattr(b, "shot", None)))
+        dead = self.hunt.hurt(h, h.shot(gun, metres, at[2] - h.at[2], getattr(b, "power", 1.), getattr(b, "shot", None)) * (FA.HOT if h.boss and "hot" in self.trip.perks else 1.))
         self.held.struck(dead)
         if dead:
             self.say("", 0.)
+            self.did(lambda t: setattr(t, "shot", t.shot + 1))
             self.felled(h)
 
     def felled(self, h):
         """The big one leaves something behind."""
+        if h.boss:
+            self.did(lambda t: setattr(t, "big", t.big + 1))
         if h.boss and self.spots is not None:
             self.spots.append(BO.remains(h.at, self.r, type(h)))
             self.say(h.killed, 6.)
@@ -783,7 +814,7 @@ class Loop:
         if self.search < s.seconds:
             return
         if s.kind != L.LEFT:                                           # (what you put down yourself teaches you nothing)
-            self.trip.tally[2] += 1
+            self.trip.count[2] += 1
         if not s.inside:
             self.search, s.done = -1., True
             self.say("Nothing in it", 2.)
@@ -848,7 +879,7 @@ class Loop:
         k, pack, out = self.trip.kept["quests"], self.trip.pack.items if self.under else [], []
         for i, state in enumerate(k):
             if state in (Q.ASKED, Q.FOUND):
-                have = pack.count(Q.FIRST + i) >= Q.QUESTS[i].many
+                have = i in self.trip.deeds() if Q.QUESTS[i].deed else pack.count(Q.FIRST + i) >= Q.QUESTS[i].many
                 known = self.jobs.notes().get(i)
                 out.append(3 * i + 2 if state == Q.FOUND else 3 * i + 1 if have else LL.NOTES.index((Q.QUESTS[i].thing, known)) if known else 3 * i)
         for i, on in enumerate(self.trip.taken if self.under else taken()):
@@ -1095,6 +1126,9 @@ class Loop:
             if on:
                 at, me = self.nearest[i - 1], self.feet()
                 shift = (HL.exit_mark(self.pc.get_control_rotation().yaw, at[0] - me[0], at[1] - me[1]), 0.)
+        elif n == "Colours":
+            on = bool(t.kept["colours"]) and not self.open
+            cell = LL.row(FA.IDS.index(t.kept["colours"]), len(FA.IDS)) if on else cell
         elif n == "Mark":
             at, me = self.mark(), self.feet()
             on = at is not None

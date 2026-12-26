@@ -2,7 +2,7 @@
 import math
 
 import belt
-import factions
+import factions as FA
 import loot
 import perks as P
 import tuning as settings
@@ -11,7 +11,7 @@ import trip
 SEE, FAR, TALL = 51., 395., 2 * 395. * math.tan(math.radians(51. / 2)) * 9 / 16   # field of view, how far off people stand, how much height you see there
 #              camera x, y, z          pitch, yaw
 VIEW = {"Surface": ((-750., -60., 104.), (3.5, 3.5)), "LanternRow": ((-340., 40., 104.), (3.5, 1.5))}
-STAND = {"main": [-.178], "delvers": [-.067], "choose": [-.52, 0., .52], "requests": [], "loadout": [], "stash": [], "traders": [], "settings": [], "graphics": [], "perks": []}   # across the screen, in screen heights from the middle
+STAND = {"main": [-.178], "delvers": [-.067], "choose": [-.52, 0., .52], "requests": [], "loadout": [], "stash": [], "traders": [], "settings": [], "graphics": [], "perks": [], "factions": []}   # across the screen, in screen heights from the middle
 WHO = ("baker", "marine", "explorer")
 CARDS = 84                                                             # pictures the menu can have up at once
 KEY, RIM = 3.6, 9.                                                     # candela
@@ -69,7 +69,7 @@ def figure(screens, number, x, y, right=False):
 def yours(screens, screen, shown, order, kept, who=""):
     """Adds what depends on you: your money, your reputation, how often somebody has been down, and the guns you have picked."""
     cards = list(shown["cards"])
-    if screen in ("main", "delvers", "perks", "requests", "loadout", "stash", "traders", "settings", "graphics"):
+    if screen in ("main", "delvers", "perks", "requests", "loadout", "stash", "traders", "settings", "graphics", "factions"):
         cards += figure(screens, min(99999, kept["money"]), 1510., 24.)
     if screen == "main":
         cards += figure(screens, kept["renown"], 350., 777., True)
@@ -120,7 +120,7 @@ def delvers(screens, t, who, main, above):
         if hand:
             cards.append(piece(screens, len(ROW) + int(n[8:]), x + 72., y + 6.))
         if hand or n in k["delvers"] or n == main:
-            cards += figure(screens, P.level(t.person(n)["xp"])[0], x + 362., y + 29., True)
+            cards += figure(screens, P.level(t.person(n)["xp"])[0], x + 362., y + 36., True)
     if how in ("main", "yours") and q:
         if who.startswith("scrapper"):
             cards.append(big(screens, who, 1074., 156.))
@@ -137,9 +137,9 @@ ICONS = {"wind": "M6 18h24a6 6 0 1 0-6-6M6 26h32a6 6 0 1 1-6 6M6 34h16a5 5 0 1 1
          "soles": "M12 8h10v16c6 4 16 4 18 10v4H12zM12 32h28M6 44h34", "coat": "M18 8l6 5l6-5l8 6l-4 26H14L10 14zM24 13v27M19 22h.1M19 30h.1", "rag": "M6 20h26v8H6zM32 18l6 6l-6 6M12 14c6-6 12 4 18-2M12 34c6 6 12-4 18 2",
          "pouches": "M10 18h12v18H10zM26 18h12v18H26zM10 24h12M26 24h12M13 18v-6M19 18v-6M29 18v-6M35 18v-6", "drill": "M24 8a16 16 0 1 1-14 8M10 8v8h8M24 16v9l6 4", "hot": "M24 6c2 8 12 12 12 22a12 12 0 0 1-24 0c0-6 4-8 5-13c4 2 5 5 5 8c3-4 4-10 2-17z",
          "lungs": "M24 8v16M24 20c-4 0-6 2-6 6M24 20c4 0 6 2 6 6M18 16C10 18 8 30 8 38c6 3 10 0 10-4zM30 16c8 2 10 14 10 22c-6 3-10 0-10-4z", "feet": "M20 8h9v14c5 3 12 3 13 9v5H20zM6 14h9M4 22h11M8 30h7", "knife": "M8 40l10-10M14 26l8 8M20 28C26 18 34 10 42 6c-2 10-9 18-18 26z"}
-SIDES = list(factions.ALL)                                             # the last three columns of the mystic's tiles, a faction to each
+SIDES = list(FA.ALL)                                                  # the last three columns of the mystic's tiles, a faction to each
 LESSONS = [dict(id=p[0], name=p[1], what=p[2], cost=p[3], need="Your level %d" % p[4], c=i % 4, r=i // 4, icon=ICONS[p[0]], colour="") for i, p in enumerate(P.ALL)] \
-    + [dict(id=u[0], name=u[1], what=u[2], cost=P.SIDE_COST[r], need="Standing %d" % factions.NEEDS[r], c=4 + c, r=r, icon=ICONS.get(u[0], ICONS["steady"]), colour=factions.ALL[n].colour) for c, n in enumerate(SIDES) for r, u in enumerate(factions.ALL[n].unlocks)]
+    + [dict(id=u[0], name=u[1], what=u[2], cost=P.SIDE_COST[r], need="Standing %d" % FA.NEEDS[r], c=4 + c, r=r, icon=ICONS.get(u[0], ICONS["steady"]), colour="#%02x%02x%02x" % FA.ALL[n].colour) for c, n in enumerate(SIDES) for r, u in enumerate(FA.ALL[n].unlocks)]
 SAYS = ("locked", "dear", "teach", "has", "fresh")                     # the ways a tile can look: trip.offer's words
 
 
@@ -219,6 +219,31 @@ def traders(screens, kept, above):
         spots += [s for s in this["spots"] if s[0] == "buy:" + g["id"]]
         if g["id"] in have:
             cards += figure(screens, have[g["id"]][0], 390. + 398. * g["c"] + 18. + 324., 218. + 178. * g["r"] + 14., True)
+    return {"cards": cards, "spots": spots}
+
+
+def faction(screens, kept, above):
+    """The three factions: a bar for how you stand, what is unlocked, what you have that they want, and whose colours you wear. The tiles are the last cards: three unlocks, a button and a bar for each."""
+    where = "a" if above else "b"
+    base = screens["factions/0" + where]
+    each = len(FA.NEEDS) + 2
+    rest = len(base["cards"]) - each * len(FA.ALL)
+    cards, spots = base["cards"][:rest], list(base["spots"])
+    for i, (side, f) in enumerate(FA.ALL.items()):
+        have, x = kept["standing"].get(side, 0), 390. + 398. * i
+        at = rest + each * i
+        for k, need in enumerate(FA.NEEDS):
+            cards.append(screens["factions/%d%s" % (have >= need, where)]["cards"][at + k])
+        cards.append(screens["factions/%d%s" % (2 if kept["colours"] == side else 0, where)]["cards"][at + each - 2])
+        if have:
+            c = base["cards"][at + each - 1]
+            cards.append([c[0], c[1], c[2], c[3] * min(1., have / float(FA.NEEDS[-1])), c[4]])
+        cards += figure(screens, have, x + 348., 122. + 122., True)
+        for k, (name, _) in enumerate(f.wants):
+            y, many = 122. + 476. + 36. * k, kept["stash"].get(name, 0)
+            cards += figure(screens, min(99, many), x + 348., y + 5., True)
+            if above and many and have < FA.MOST:
+                spots.append(["give:%s:%d" % (side, k), x + 14., y - 1., 346., 36.])
     return {"cards": cards, "spots": spots}
 
 

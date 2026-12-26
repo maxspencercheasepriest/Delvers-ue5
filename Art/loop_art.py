@@ -2,7 +2,7 @@
   python3 Art/loop_art.py [FONT FOLDER]        overlay() lays them over a picture as the game would"""
 import json, math, os, random, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
-import hud_art as A, hud_layout as HL, loop_layout as LL, guns as G, quests as Q, trip as T, belt as B_, tuning
+import hud_art as A, factions as FA, hud_layout as HL, loop_layout as LL, guns as G, quests as Q, trip as T, belt as B_, tuning
 if len(sys.argv) > 1 and __name__ == "__main__": A.FONT = os.path.join(sys.argv[1], "CrimsonText-")
 S, SS, F, BONE, DIM, GOLD, RED = A.S, A.SS, A.F, A.BONE, A.DIM, A.GOLD, A.RED
 def size(pic): return next(c[4] for c in LL.CARDS if c[1] == pic)
@@ -56,7 +56,10 @@ def people():
         s = A.Sheet(w, h * 3)
         for k, says in enumerate(q.says):
             for j, t in enumerate(wrapped(says, f, w - 80)): s.text(40, h * k + 48 + 54 * j, t, f, BONE, "lm")
-            for j, (a, b) in enumerate((("What", q.thing), ("Where", q.place), ("Room", "%g in your pack" % q.room), ("Pays", f"{q.pays}s")) if k < 2 else (("Pays", f"{q.pays}s"),)): y = h * (k + 1) - 48 * (4 if k < 2 else 1) + 48 * j - 6; s.text(40, y, a, F(33), DIM, "lm"); s.text(170, y, b, g, GOLD, "lm")
+            side = FA.ALL.get(q.side); ends = [("Pays", f"{q.pays}s" + (f" and {q.thanks} standing with {side.name.replace('The', 'the')}" if side else ""))]
+            if k < 2: ends = [("What", q.thing), ("How" if q.deed else "Where", q.place)] + ([] if q.deed else [("Room", "%g in your pack" % q.room)]) + ends
+            for j, (a, b) in enumerate(ends): y = h * (k + 1) - 48 * len(ends) + 48 * j - 6; s.text(40, y, a, F(33), DIM, "lm"); s.text(170, y, b, g, GOLD, "lm")
+            if side: s.poly([(8, h * k + 14), (18, h * k + 14), (18, h * (k + 1) - 14), (8, h * (k + 1) - 14)], side.colour + (255,))
         s.save(f"Talk_{i}", False)
     def ware(s, w, y, q): n, mine = q; s.text(14, y, G.GUNS[n]["label"], F(31, "SemiBold"), DIM if mine else BONE, "lm"); s.text(400, y, G.BLURBS[n], F(28), DIM, "lm"); s.text(w - 14, y, "Yours" if mine else f"{T.GUN_COSTS[n]}s", F(30, "SemiBold"), DIM if mine else GOLD, "rm")
     def good(s, w, y, q):
@@ -80,6 +83,9 @@ def people():
         if i: s.poly(top + bot[::-1], (9, 8, 8, 200), col, 2.5); q = min(h * .22, up * .95); s.poly([(c + q * math.cos(a * math.pi / 12), y + q * math.sin(a * math.pi / 12)) for a in range(24)], col)
         else: s.poly(top + [(x, y_ - 2.5) for x, y_ in top[::-1]], col); [s.poly([(top[j][0], top[j][1]), (top[j][0] + d + 2, top[j][1] + h * .17), (top[j][0] + d, top[j][1] + h * .17)], col) for j, d in ((5, -6), (12, 0), (19, 6))]
     s.save("Eye")
+    w, h = (round(v * S) for v in size("Colours")); s = A.Sheet(w, h * len(FA.ALL))   # a small shield in the colours you wear
+    for i, f in enumerate(FA.ALL.values()): s.poly([(w * a, h * (i + b)) for a, b in ((.14, .10), (.5, .18), (.86, .10), (.86, .52), (.5, .92), (.14, .52))], f.colour + (255,), BONE, 2.5); s.line([(w * .5, h * (i + .20)), (w * .5, h * (i + .86))], (20, 14, 10), 2)
+    s.save("Colours")
     w, h = (round(v * S) for v in size("Mark")); s = A.Sheet(w, h); c = w / 2; s.poly([(c, 3), (w - 3, c), (c, h - 3), (3, c)], A.RED + (255,), BONE, 2.5); s.save("Mark")
 def overlay(path, loop, save, faint=0.):
     """loop: anything with loop.Loop's card()."""

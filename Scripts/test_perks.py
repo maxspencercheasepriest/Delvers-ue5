@@ -6,7 +6,7 @@ n = [0, 0]
 def ok(name, good, note=""): n[0] += 1; n[1] += not good; print(("ok    " if good else "FAIL  ") + name, note)
 def new(): return T.Trip(os.path.join(tempfile.mkdtemp(), "Saved", "Delver.json"))
 def go(t, who, how, kills=3, big=0, searched=9, items=()):
-    t.begin([False] * 4, who); t.tally = [kills, big, searched]; t.pack.items = list(items); t.end(how); t.result = None
+    t.begin([False] * 4, who); t.count = [kills, big, searched]; t.pack.items = list(items); t.end(how); t.result = None
 ok("levels start at 1 and stop at 50", P.level(0)[0] == 1 and P.level(10 ** 7) == (50, 1., 0)); xp = 0
 for i in range(1, 50): xp += P.step(i); ok("level %d" % (i + 1), P.level(xp)[0] == i + 1 and P.level(xp - 1)[0] == i) if P.level(xp)[0] != i + 1 or P.level(xp - 1)[0] != i else None
 usual = sum(P.earned(4, 0, 12, True, 240, 1)); print("      an ordinary trip:", usual, "  trips to level 50:", round(xp / usual, 1), "  your own:", round(sum(P.step(i, True) for i in range(1, 50)) / usual)); ok("level 50 takes a while, but not for ever", 12 < xp / usual < 40); ok("nobody can learn everything", sum(P.COST.values()) > 50)

@@ -16,6 +16,7 @@ import crowd
 import cave_life as CL
 import wading as WD
 import districts
+import factions
 import gallery
 import guns
 import hud_layout as HL
@@ -951,11 +952,34 @@ def hollowed(spawn):
             a.set_actor_scale3d(unreal.Vector(.42 * big, .42 * big, 1.8 * big))
 
 
+def colours(spawn, side, at):
+    """A lamp in a faction's colour over whoever speaks for them, and the cloth they wear, which is returned."""
+    linear = [(v / 255.) ** 2.2 for v in side.colour]
+    m = new_material("M_" + side.name.split()[-1])
+    m.set_editor_property("used_with_skeletal_mesh", True)
+    dye = MEL.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -400, 0)
+    dye.set_editor_property("constant", unreal.LinearColor(*[.03 + .20 * v for v in linear], 1))   # worn, not new
+    MEL.connect_material_property(dye, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rough = MEL.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 200)
+    rough.set_editor_property("r", .85)
+    MEL.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    MEL.recompile_material(m)
+    EAL.save_loaded_asset(m)
+    c = spawn(unreal.PointLight, at + unreal.Vector(0, 0, 290), None, side.name + "'s lamp", "People").point_light_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    r, g, b = side.colour
+    for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=7., light_color=unreal.Color(r=r, g=g, b=b, a=255), attenuation_radius=520., source_radius=8., cast_shadows=False).items():
+        c.set_editor_property(k, v)
+    return m
+
+
 def people(spawn):
     """The ones in the square who want things fetched. Unreal's mannequins if their own bodies are missing."""
     man, woman, still = mannequins()
     for i, (name, (x, y, z), body) in enumerate(quests.PEOPLE):
         at = unreal.Vector(x * 100, y * 100, z * 100)
+        side = factions.ALL[factions.IDS[i - quests.FACTIONS]] if i >= quests.FACTIONS else None
+        cloth = side and attempt("The colours of " + side.name, colours, spawn, side, at)
         s = spawn(unreal.StaticMeshActor, at + unreal.Vector(0, 0, 225), None, name + "'s mark", "People")   # red, over their head while they have something to say
         s.set_editor_property("tags", ["KitBuilt", "Sign%d" % i, "Signs"])
         c = s.static_mesh_component
@@ -986,6 +1010,8 @@ def people(spawn):
             bodies.dress(c, who, 1.3 * i)
             continue
         c.set_skinned_asset_and_update(woman if body else man)
+        for k in range(c.get_num_materials()) if cloth else ():
+            c.set_material(k, cloth)
         if still:
             c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
             c.override_animation_data(still, True, True, .8 * i, .92 + .04 * i)

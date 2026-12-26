@@ -38,6 +38,7 @@ class Prey:
     def __init__(self):
         self.at, self.yaw, self.gait, self.moving = (0., 0., 0.), 0., SM.STILL, False
         self.lantern, self.hurt, self.gone, self.light = False, False, False, 0.    # gone: dead, or in the river where they won't follow
+        self.shade = 1.                                                # how much of the usual distance you are seen from (the Snuffers' coat)
         self.swims = False                                             # in deep water, where one of them will
 
 
@@ -326,7 +327,7 @@ class Hunt:
         if prey.gone:
             return None
         d = far(h.at, prey.at)
-        reach = SM.seen_from(prey.light, prey.gait, prey.lantern) * self.keen(h.at)
+        reach = SM.seen_from(prey.light, prey.gait, prey.lantern) * self.keen(h.at) * prey.shade
         if h.mind.mood not in (STALK, RUSH) and d > 2.5:               # it hasn't noticed you yet, so which way it faces matters
             to = math.atan2(prey.at[1] - h.at[1], prey.at[0] - h.at[0])
             reach *= 1. if math.cos(to - h.yaw) > -.1 else .3
