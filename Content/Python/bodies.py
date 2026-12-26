@@ -4,7 +4,8 @@ build_lantern_row.py calls this. What the files are called says what they are:
   T_Boss_B/N/R/G.png  its colour, relief, roughness (red) with metal (green), and glow. Any but B can be left out
   T_HollowedPale_B    the same body in other colours: LOOKS says whose, and what it lacks it borrows
   SM_Show_Coat.fbx    a thing that doesn't move
-A body's moves are Idle, Walk, Run, Strike, Roar, Die and Search, and any can be left out. Up0 to DownFast2 are for stairs (stairs.py): all twelve or none."""
+A body's moves are Idle, Walk, Run, Strike, Roar, Die and Search, and any can be left out. Up0 to DownFast2 are for stairs (stairs.py): all twelve or none.
+The Delvers, the men in the square and the mystic are Microsoft Rocketbox people (MIT, see ROCKETBOX-LICENSE.md there) dressed for the part."""
 import os
 import re
 
@@ -18,7 +19,8 @@ MINE, HOME = os.path.join(ROOT, "Art", "Models"), "/Game/Kit/Bought"
 MOVES = ("Idle", "Walk", "Run", "Strike", "Roar", "Die", "Search")
 CLIMB = tuple(stairs.NAMES)                                            # A_*_Up0.fbx and so on: up and down stairs, slow and fast, for three depths of step
 LOOKS = {"HollowedPale": "Hollowed", "HollowedRaw": "Hollowed", "Lady0b": "Lady0", "Lady1b": "Lady1", "Lady3b": "Lady3", "Lighterman": "Hollowed", "Turnkey": "Boss"}   # (the last two have bodies of their own as well, and only borrow the moves)
-LADIES = {"Mrs Pell": "Lady2", "Miss Thorne": "Lady4"}                 # which of the women is which
+FOLK = {"Mrs Pell": "Lady2", "Miss Thorne": "Lady4", "Corrigan": "Corrigan", "Father Abel": "Abel", "Sergeant Voss": "Voss"}   # who in the square has which body
+DELVERS = ("Baker", "Marine", "Explorer")                              # the menu's three, in the order of menu_layout.WHO
 #          who, where (metres), which way she faces
 KEEPERS = [("the gunsmith", "Lady1", (3.45, -13.2, .14), 0.), ("the apothecary", "Lady0", (.55, 17.25, .14), 180.), ("the outfitter", "Lady3", (24.9, -27.35, .14), 0.)]
 TALKING = [("Lady0b", 100.), ("Lady1b", 220.), ("Lady3b", 340.)]       # the ones who stand and talk in the square: which, and whereabouts in the ring

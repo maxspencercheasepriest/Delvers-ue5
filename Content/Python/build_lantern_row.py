@@ -855,6 +855,10 @@ def menu(spawn, name):
         c = a.skeletal_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         ghost(c)
+        who = attempt("A bought body", bodies.body, bodies.DELVERS[i])
+        if who:
+            bodies.dress(c, who, 1.7 * i)
+            continue
         if body:
             c.set_skinned_asset_and_update(body)
         if body and still:
@@ -948,7 +952,7 @@ def hollowed(spawn):
 
 
 def people(spawn):
-    """The ones in the square who want things fetched. Unreal's mannequins until they have faces of their own."""
+    """The ones in the square who want things fetched. Unreal's mannequins if their own bodies are missing."""
     man, woman, still = mannequins()
     for i, (name, (x, y, z), body) in enumerate(quests.PEOPLE):
         at = unreal.Vector(x * 100, y * 100, z * 100)
@@ -961,7 +965,7 @@ def people(spawn):
         c.set_editor_property("cast_shadow", False)
         c.set_material(0, EAL.load_asset(f"{KIT}/Hud/MI_Sign"))
         s.set_actor_scale3d(unreal.Vector(SCALE, .34 * SCALE, .34 * SCALE))
-        who = attempt("A bought body", bodies.body, bodies.LADIES.get(name, ""))
+        who = attempt("A bought body", bodies.body, bodies.FOLK.get(name, ""))
         solid(spawn, at, name)
         if not man and not who:                                        # no mannequins in this copy of Unreal: a post is better than nobody
             a = spawn(unreal.StaticMeshActor, at + unreal.Vector(0, 0, 88), None, name, "People")
