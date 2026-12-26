@@ -11,15 +11,21 @@ Made by Art/free_sounds.py, which has the recipe for each. Anything not listed h
 - From lavenderdotpet/CC0-Public-Domain-Sounds, by way of Robj1925/free-sfx-library: 100-CC0-SFX, 100-CC0-wood-metal-SFX, 100-cc0-sfx-2, 25-CC0-bang-sfx, 25-CC0-mud-sfx, 40-cc0-water-splash-slime-sfx, 75-cc0-breaking-falling-hit-sfx, 80-CC0-RPG-SFX, 80-CC0-creature-SFX, 80-CC0-creature-sfx-2, beast_or_animal, kenney_impactsounds, kenney_rpgaudio, warfork-cc0
 - From the Red Eclipse ambience set and JingleScript, by way of the same library: eerie_wind.ogg, jinglescript-sfx/water-drop.wav
 - Single clips marked CC0 on Freesound, by way of ESC-50: gulps (freesound.org/s/87565), ANML_M_Ext_Crows_Flock_Angry2 (freesound.org/s/173865)
+- From freesound.org: Single Heartbeat HQ_BeatSmith.wav by Lunardrive (freesound.org/s/22417), gun_.22mm_7.5mm_9mm_close_single_shots_m10.wav by johanwestling (freesound.org/s/377786), Inserting Magazine.wav by morganpurkis (freesound.org/s/379977), Single Pistol Gunshot 3.wav by morganpurkis (freesound.org/s/385811), Single Gunshot 6.wav by morganpurkis (freesound.org/s/388054), Single Gunshot 6.2 HP.wav by morganpurkis (freesound.org/s/392226), train-braking.wav by Radio_fragola_gorizia (freesound.org/s/400093), Air Rifle by Fission9 (freesound.org/s/466310), 29_Disparo_Arpon.wav by ChristianAnd (freesound.org/s/468854), Shotgun Shot 03.wav by LilMati (freesound.org/s/473846), Single Barreled Shotgun Loading.wav by sentryx86 (freesound.org/s/52202), Quick deep breath by abrmy (freesound.org/s/547906), Shotgun Shot sfx by lumikon (freesound.org/s/564480), single steam train chuff by birdOfTheNorth (freesound.org/s/623817), Gunshot.wav by Cloud-10 (freesound.org/s/632821), Shotgun Fire by hyperix6 (freesound.org/s/660299), load_gun_slow.ogg by mchrpt (freesound.org/s/660975), 9mm Handgun Being Dry Fired by serøutōnin--deprivəd (freesound.org/s/674568), S22-09 Fuse burning.wav by craigsmith (freesound.org/s/675769), 357 Magnum Revolver Gunshot with Tail by Shark_Anthony (freesound.org/s/683175), Revolver Cylinder Spin - Remington 1875 by Guy_Personface (freesound.org/s/795313), Mauser 98k - bolt-action mechanism sound by Walking.With.Microphones (freesound.org/s/802673), Train Whistle 3-chime e-flat minor by Hockinfinger (freesound.org/s/854370), A Glock handgun having its magazine removed and re-inserted  by serøutōnin--deprivəd (freesound.org/s/854460)
 
 ## Sound by sound
 
 - Bandage: cc0/kenney_rpgaudio/Audio/cloth1.ogg, cc0/kenney_rpgaudio/Audio/cloth2.ogg, cc0/kenney_rpgaudio/Audio/cloth3.ogg, cc0/kenney_rpgaudio/Audio/cloth4.ogg, oap/action_tear_paper
 - Bell: cc0/100-CC0-SFX/bell_01.ogg
 - Blast: cc0/25-CC0-bang-sfx/cannon_02.ogg, cc0/80-CC0-RPG-SFX/stones_03.ogg, cc0/warfork-cc0/sounds/weapons/gren_strong_explosion1.ogg, oap/creepy_impacts_reverb_02
+- Bolt: fs/802673
+- Break: fs/52202
+- Case_Small: oap/action_shell_casing_on_concrete_01
 - Cave_Air: oap/creepy_drone_01, red/eerie_wind.ogg
 - Chain: oap/creepy_chains_02
+- Clunk: oap/indoor_lever_pull_05
 - Coins: cc0/80-CC0-RPG-SFX/item_coins_02.ogg, cc0/kenney_rpgaudio/Audio/handleCoins.ogg
+- Crank: fs/795313
 - Creak_0: oap/creepy_creaks_01
 - Creak_1: oap/creepy_creaks_02
 - Crows: esc/4-173865-A-9
@@ -27,10 +33,16 @@ Made by Art/free_sounds.py, which has the recipe for each. Anything not listed h
 - Drip_0: cc0b/jinglescript-sfx/water-drop.wav
 - Drip_1: cc0b/jinglescript-sfx/water-drop.wav
 - Drip_2: cc0b/jinglescript-sfx/water-drop.wav
+- Dry: fs/674568
 - Far_Groan: oap/creepy_groan_female_01
+- Fuse: fs/675769
+- Gasp: fs/547906
 - Glance: cc0/warfork-cc0/sounds/weapons/ric2.ogg
 - Glass_0: cc0/75-cc0-breaking-falling-hit-sfx/bfh1_glass_falling_01.ogg
 - Glass_1: cc0/75-cc0-breaking-falling-hit-sfx/bfh1_glass_falling_03.ogg
+- Heart: fs/22417
+- Hiss: cc0/100-cc0-sfx-2/sfx100v2_air_02.ogg
+- Hiss_Small: cc0/100-cc0-sfx-2/sfx100v2_air_03.ogg
 - Hit_Glass: oap/action_small_window_pane_break
 - Hit_Glass_b: cc0/75-cc0-breaking-falling-hit-sfx/bfh1_glass_breaking_02.ogg, cc0/75-cc0-breaking-falling-hit-sfx/bfh1_glass_falling_02.ogg
 - Hit_Metal: oap/impact_metal_hit_surface_03
@@ -59,14 +71,29 @@ Made by Art/free_sounds.py, which has the recipe for each. Anything not listed h
 - Lighterman_Surface: cc0/40-cc0-water-splash-slime-sfx/splash_04.ogg, cc0/40-cc0-water-splash-slime-sfx/splash_07.ogg, cc0/40-cc0-water-splash-slime-sfx/splash_11.ogg, oap/ambient_water_waterfall_lp
 - Lighterman_Swim: oap/ambient_water_bubbles_lp, oap/ambient_water_lapping_01_lp, oap/ambient_water_underwater_lp
 - Lighterman_Wind: cc0/80-CC0-creature-SFX/burble_02.ogg, oap/creepy_creature_02
+- Mag_In: fs/379977
+- Mag_Out: fs/854460
 - Menu_Music: oap/creepy_drone_01, oap/creepy_pipe_organ_01, oap/creepy_strings_01
 - Pad_0: cc0/100-cc0-sfx-2/sfx100v2_footstep_wet_01.ogg, oap/footsteps_shoe_dirt_walk_01
 - Pad_1: cc0/100-cc0-sfx-2/sfx100v2_footstep_wet_02.ogg, oap/footsteps_shoe_dirt_walk_02
 - Pad_2: cc0/100-cc0-sfx-2/sfx100v2_footstep_wet_03.ogg, oap/footsteps_shoe_dirt_walk_03
 - Pant: oap/voice_male_breathing_01
+- Ratchet: fs/795313
 - River: oap/ambient_water_river_01_lp
+- Round_In: fs/660975
 - Search_0: oap/interaction_knapsack_leather_open
 - Search_1: oap/body_movement_withGear_02, oap/interaction_knapsack_leather_close
+- Shells: fs/660975
+- Shot_Crack: fs/377786, fs/385811
+- Shot_Crack_b: fs/377786, fs/385811
+- Shot_Crack_c: fs/377786, fs/385811
+- Shot_Harpoon: cc0/100-cc0-sfx-2/sfx100v2_air_02.ogg, fs/466310, fs/468854
+- Shot_Heavy: fs/632821, fs/683175
+- Shot_Heavy_b: fs/385811, fs/632821
+- Shot_Rifle2: fs/392226, fs/632821
+- Shot_Rifle2_b: fs/388054, fs/632821
+- Shot_Shotgun: fs/564480, fs/660299
+- Shot_Shotgun_b: fs/473846, fs/660299
 - Splash: cc0/100-CC0-SFX/splash_01.ogg, cc0/40-cc0-water-splash-slime-sfx/splash_04.ogg, cc0/40-cc0-water-splash-slime-sfx/splash_07.ogg
 - Square_Air: oap/ambient_light_wind_through_trees_with_birds_01_lp, oap/ambient_restaurant_lp
 - Stab: cc0/25-CC0-mud-sfx/mud_06.ogg, cc0/kenney_rpgaudio/Audio/knifeSlice.ogg, oap/impact_punch_regular_03
@@ -95,9 +122,13 @@ Made by Art/free_sounds.py, which has the recipe for each. Anything not listed h
 - Step_Wood_2: cc0/100-cc0-sfx-2/sfx100v2_footstep_wood_03.ogg, oap/footsteps_shoe_wood_walk_03
 - Step_Wood_3: cc0/100-cc0-sfx-2/sfx100v2_footstep_wood_04.ogg, oap/footsteps_shoe_wood_walk_04
 - Take: cc0/kenney_rpgaudio/Audio/cloth3.ogg, cc0/kenney_rpgaudio/Audio/handleSmallLeather.ogg
+- Train_Brakes: fs/400093
+- Train_Chuff_0: fs/623817
+- Train_Chuff_1: fs/623817
 - Train_Lever: oap/indoor_lever_pull_01, oap/interaction_hatch_close
 - Train_Rumble: oap/ambient_train_passby_01
 - Train_Steam: cc0/100-cc0-sfx-2/sfx100v2_air_01.ogg
+- Train_Whistle: fs/854370
 - Turnkey_Breath: cc0/beast_or_animal/Growl 1.wav, oap/voice_male_breathing_01
 - Turnkey_Crash: cc0/100-CC0-wood-metal-SFX/metal_slam_01.ogg, cc0/80-CC0-RPG-SFX/stones_03.ogg, oap/creepy_impacts_reverb_03
 - Turnkey_Die: oap/creepy_chains_02, oap/creepy_impacts_reverb_02, oap/voice_giant_deathscream_01

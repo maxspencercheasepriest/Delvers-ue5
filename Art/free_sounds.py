@@ -1,6 +1,6 @@
 """Real recordings that are free to share, cut and fitted to the names the game uses. Fetches them, writes Art/Sounds/*.wav and Art/Sounds/CREDITS.md.
   python3 Art/free_sounds.py [name ...]      (needs numpy and ffmpeg; no names does them all)
-Three sources: cc0/ and red/ are public domain (CC0). esc/ are single clips each marked CC0 by whoever recorded them. oap/ is Oculus Audio Pack 01,
+Four sources: cc0/, red/ and fs/ (freesound.org) are public domain (CC0). esc/ are single clips each marked CC0 by whoever recorded them. oap/ is Oculus Audio Pack 01,
 which is CC BY 4.0: free to use and share, but its credit line has to stay with the game. A recording of Flick's in Art/MySounds still wins over any of these."""
 import json, os, re, subprocess, sys, tempfile, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -10,6 +10,31 @@ from held_sounds import R, low, high, noise, at
 OUT, RAW = H.OUT, "https://raw.githubusercontent.com/"
 CACHE = os.environ.get("FREE_SOUNDS_CACHE") or os.path.join(tempfile.gettempdir(), "delvers_free_sounds")
 LIB, OAP, ESC = RAW + "Robj1925/free-sfx-library/HEAD/sounds/", RAW + "facebookincubator/Meta-open-sound/HEAD/corpora/oculus-audio-pack/", RAW + "karolpiczak/ESC-50/master/"
+# recordings from freesound.org, each checked to be CC0 on its own page: where the file is, who made it, what they called it
+FS = {"22417": ('22/22417_120830-hq.mp3', 'Lunardrive', 'Single Heartbeat HQ_BeatSmith.wav'),
+      "377786": ('377/377786_4817223-hq.mp3', 'johanwestling', 'gun_.22mm_7.5mm_9mm_close_single_shots_m10.wav'),
+      "379977": ('379/379977_5937039-hq.mp3', 'morganpurkis', 'Inserting Magazine.wav'),
+      "385811": ('385/385811_5937039-hq.mp3', 'morganpurkis', 'Single Pistol Gunshot 3.wav'),
+      "388054": ('388/388054_5937039-hq.mp3', 'morganpurkis', 'Single Gunshot 6.wav'),
+      "392226": ('392/392226_5937039-hq.mp3', 'morganpurkis', 'Single Gunshot 6.2 HP.wav'),
+      "400093": ('400/400093_7681954-hq.mp3', 'Radio_fragola_gorizia', 'train-braking.wav'),
+      "466310": ('466/466310_9395330-hq.mp3', 'Fission9', 'Air Rifle'),
+      "468854": ('468/468854_9934055-hq.mp3', 'ChristianAnd', '29_Disparo_Arpon.wav'),
+      "473846": ('473/473846_6142149-hq.mp3', 'LilMati', 'Shotgun Shot 03.wav'),
+      "52202": ('52/52202_626508-hq.mp3', 'sentryx86', 'Single Barreled Shotgun Loading.wav'),
+      "547906": ('547/547906_4920550-hq.mp3', 'abrmy', 'Quick deep breath'),
+      "564480": ('564/564480_11870622-hq.mp3', 'lumikon', 'Shotgun Shot sfx'),
+      "623817": ('623/623817_12923717-hq.mp3', 'birdOfTheNorth', 'single steam train chuff'),
+      "632821": ('632/632821_10403690-hq.mp3', 'Cloud-10', 'Gunshot.wav'),
+      "660299": ('660/660299_13432509-hq.mp3', 'hyperix6', 'Shotgun Fire'),
+      "660975": ('660/660975_14428325-hq.mp3', 'mchrpt', 'load_gun_slow.ogg'),
+      "674568": ('674/674568_7157894-hq.mp3', 'serøutōnin--deprivəd', '9mm Handgun Being Dry Fired'),
+      "675769": ('675/675769_2524442-hq.mp3', 'craigsmith', 'S22-09 Fuse burning.wav'),
+      "683175": ('683/683175_3692246-hq.mp3', 'Shark_Anthony', '357 Magnum Revolver Gunshot with Tail'),
+      "795313": ('795/795313_2825355-hq.mp3', 'Guy_Personface', 'Revolver Cylinder Spin - Remington 1875'),
+      "802673": ('802/802673_4835746-hq.mp3', 'Walking.With.Microphones', 'Mauser 98k - bolt-action mechanism sound'),
+      "854370": ('854/854370_5233408-hq.mp3', 'Hockinfinger', 'Train Whistle 3-chime e-flat minor'),
+      "854460": ('854/854460_7157894-hq.mp3', 'serøutōnin--deprivəd', 'A Glock handgun having its magazine removed and re-inserted ')}
 ESC_BY = {"4-173865-A-9": ("ANML_M_Ext_Crows_Flock_Angry2", "173865"), "1-87565-A-29": ("gulps", "87565")}
 W, A, S2, B, M, RPG, C1, C2 = ("cc0/" + d for d in ("40-cc0-water-splash-slime-sfx/", "100-CC0-SFX/", "100-cc0-sfx-2/sfx100v2_", "75-cc0-breaking-falling-hit-sfx/bfh1_", "25-CC0-mud-sfx/mud_", "80-CC0-RPG-SFX/", "80-CC0-creature-SFX/", "80-CC0-creature-sfx-2/"))
 K, WM, BEAST = "cc0/kenney_rpgaudio/Audio/", "cc0/100-CC0-wood-metal-SFX/", "cc0/beast_or_animal/"
@@ -79,6 +104,17 @@ put("Lighterman_Hurt", .85, L("oap/voice_ogre_hurt_01", rate=.7), L(M + "04.ogg"
 put("Lighterman_Strike", .95, L("oap/interaction_whoosh_medium_01", g=.5, rate=.8), L("oap/impact_punch_harder_04", b=.8, t=.1), L("oap/creepy_blood_squish_slimy_02", .15, 1., g=.6, t=.1), L(W + "splash_02.ogg", g=.4, t=.1)); put("Lighterman_Wind", .75, L(C1 + "burble_02.ogg", rate=.8), L("oap/creepy_creature_02", .1, 1., g=.7, rate=.85), sec=1.1)
 put("Lighterman_Surface", .95, L(W + "splash_04.ogg", rate=.55), L(W + "splash_07.ogg", rate=.65, g=.9), L(W + "splash_11.ogg", rate=.7, g=.6, t=.35), L("oap/ambient_water_waterfall_lp", 2., 4., g=.35, t=.1), sec=2.6); put("Lighterman_Swim", .45, L("oap/ambient_water_lapping_01_lp", 3., 5., rate=.8, lo=700), L("oap/ambient_water_underwater_lp", 5., 7., g=.5, lo=200), L(BUB, 1., 3., g=.3, lo=900), sec=1.9)
 
+# ---- guns (Flick's own Martini, flintlock and volley gun are in Art/MySounds and are left alone)
+put("Shot_Crack", .85, L("fs/377786", .24, 2.1), L("fs/385811", g=.45, lo=1200, t=.04), sec=1.8); put("Shot_Crack_b", .85, L("fs/377786", 3.50, 5.4), L("fs/385811", g=.45, lo=1200, t=.04), sec=1.8); put("Shot_Crack_c", .85, L("fs/377786", 6.88, 8.8), L("fs/385811", g=.45, lo=1200, t=.04), sec=1.8)
+put("Shot_Heavy", .92, L("fs/683175", .05), L("fs/632821", g=.4)); put("Shot_Heavy_b", .92, L("fs/385811"), L("fs/632821", g=.4, rate=.95))
+put("Shot_Shotgun", .95, L("fs/660299", 0., 2.8), L("fs/564480", b=.9, g=.5, lo=900)); put("Shot_Shotgun_b", .95, L("fs/660299", 0., 2.8, rate=.94), L("fs/473846", b=1.2, g=.5, lo=1200))
+put("Shot_Rifle2", .93, L("fs/392226", 0., 2.8), L("fs/632821", g=.35)); put("Shot_Rifle2_b", .93, L("fs/388054"), L("fs/632821", g=.35))
+put("Shot_Harpoon", .70, L("fs/468854", .08), L("fs/466310", b=.6, g=.5), L(S2 + "air_02.ogg", g=.35, t=.05), sec=1.)
+put("Mag_Out", .42, L("fs/854460", 3.46, 3.80)); put("Mag_In", .50, L("fs/379977", b=.42)); put("Bolt", .55, L("fs/802673", 1.02, 1.55)); put("Shells", .30, L("fs/660975", .60, .95)); put("Round_In", .35, L("fs/660975", 3.60, 3.90))
+put("Break", .50, L("fs/52202", .33, .75)); put("Crank", .40, L("fs/795313", .80, 1.50)); put("Ratchet", .30, L("fs/795313", 2.74, 3.05)); put("Clunk", .55, L("oap/indoor_lever_pull_05", b=.45)); put("Dry", .30, L("fs/674568")); put("Case_Small", .16, L("oap/action_shell_casing_on_concrete_01", b=.9))
+put("Hiss", .22, L(S2 + "air_02.ogg")); put("Hiss_Small", .16, L(S2 + "air_03.ogg")); put("Fuse", .30, L("fs/675769", 1., 2.5)); put("Heart", .80, L("fs/22417", b=.8), L("fs/22417", b=.8, rate=1.9, g=.35)); put("Gasp", .45, L("fs/547906", 1.35, 2.3))
+put("Train_Whistle", .80, L("fs/854370", .98, 5.6, hall=.35), sec=5.4); put("Train_Chuff_0", .75, L("fs/623817")); put("Train_Chuff_1", .75, L("fs/623817", rate=.92)); put("Train_Brakes", .65, L("fs/400093", 9.0, 15.4), sec=6.3)
+
 # ---- the lift and the train
 put("Chain", .55, L("oap/creepy_chains_02", .15, 2.6)); put("Winch", .60, L("oap/creepy_chains_01", .1, 4.3, g=.7), L("oap/indoor_machine_generic_01_lp", 5., 9.2), sec=4.2); put("Bell", .60, L(A + "bell_01.ogg", rate=.8, t=0.), L(A + "bell_01.ogg", rate=.8, t=.45), sec=2.2)
 put("Train_Lever", .70, L("oap/indoor_lever_pull_01", rate=.85), L("oap/interaction_hatch_close", g=.7, t=.9)); put("Train_Steam", .50, L(S2 + "air_01.ogg", rate=.8), sec=3.); put("Train_Rumble", .70, L("oap/ambient_train_passby_01", 12., 15., lo=420), sec=3.); put("Crows", .75, L("esc/4-173865-A-9", 0., 3.4))
@@ -94,7 +130,7 @@ MANIFEST = {}
 def fetch(url, name):
     os.makedirs(CACHE, exist_ok=True); f = os.path.join(CACHE, re.sub(r"[^\w.\-]", "_", name))
     if not os.path.exists(f):
-        d = urllib.request.urlopen(url, timeout=30).read()
+        d = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=30).read()
         with open(f + ".part", "wb") as o: o.write(d)
         os.replace(f + ".part", f)
     return f
@@ -105,6 +141,7 @@ def source(src):
     if kind == "oap":
         if not MANIFEST: MANIFEST.update({os.path.basename(s["original_name"])[:-4].strip(): s["file"] for s in json.load(open(fetch(OAP + "manifest.json", "oap_manifest.json")))["samples"]})
         f = MANIFEST[rest][:-4] + ".ogg"; url = OAP + "ogg/" + f
+    elif kind == "fs": url = "https://cdn.freesound.org/previews/" + FS[rest][0]
     elif kind == "esc": url = ESC + "audio/" + rest + ".wav"
     else: url = LIB + {"cc0": "lavender-cc0-sounds/", "cc0b": "", "red": "redeclipse-ambience/"}[kind] + rest
     head, tail = url.split("//", 1); f = fetch(head + "//" + urllib.parse.quote(tail), src)
@@ -143,7 +180,7 @@ def credits():
     t = ["# Where the recordings in this folder came from", "", "Made by Art/free_sounds.py, which has the recipe for each. Anything not listed here was made by this project.", "", "## Needs this credit wherever the game is shared", "",
          '> "Oculus Audio Pack 01" by Oculus VR, LLC (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Clips cut, mixed and changed in pitch.', "", "## Public domain (CC0), no credit needed", "",
          "- From lavenderdotpet/CC0-Public-Domain-Sounds, by way of Robj1925/free-sfx-library: " + ", ".join(sorted({f.split("/")[0] for f in used(("cc0",))})), "- From the Red Eclipse ambience set and JingleScript, by way of the same library: " + ", ".join(used(("red", "cc0b"))),
-         "- Single clips marked CC0 on Freesound, by way of ESC-50: " + ", ".join("%s (freesound.org/s/%s)" % ESC_BY[f] for f in used(("esc",))), "", "## Sound by sound", ""]
+         "- Single clips marked CC0 on Freesound, by way of ESC-50: " + ", ".join("%s (freesound.org/s/%s)" % ESC_BY[f] for f in used(("esc",))), "- From freesound.org: " + ", ".join("%s by %s (freesound.org/s/%s)" % (FS[f][2], FS[f][1], f) for f in used(("fs",))), "", "## Sound by sound", ""]
     t += ["- %s: %s" % (n, ", ".join(sorted({q["src"] for q in s[3]}))) for n, s in sorted(SPEC.items())]
     with open(os.path.join(OUT, "CREDITS.md"), "w") as f: f.write("\n".join(t) + "\n")
 
