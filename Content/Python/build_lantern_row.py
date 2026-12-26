@@ -1030,6 +1030,48 @@ def targets(spawn):
         a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
 
 
+def rifled():
+    """How Unreal's people run with a rifle up: ({left, right, fwd, die: path}, whether those hold a gun). Epic has renamed these between versions, so they are looked for by the words in them."""
+    home = "/Game/Characters/Mannequins"
+    have = {a.split(".")[-1]: a for a in EAL.list_assets(home, True, False)} if EAL.does_directory_exist(home) else {}
+    def pick(*words, no=()):
+        able = [n for n in have if all(any(w in n for w in q.split("|")) for q in words) and not any(w in n for w in ("Start", "Stop", "Pivot", "Montage", "BS_", "AO_", "ABP_", "Additive", "Crouch", "Pistol") + no)]
+        return next((have[n] for n in sorted(able, key=lambda n: ("Jog" not in n, not n.startswith("MF_"), len(n), n)) if isinstance(EAL.load_asset(have[n]), unreal.AnimSequence)), None)
+    got = {"left": pick("Rifle", "Jog|Run|Walk", "Left", no=("Fwd", "Bwd", "Right")), "right": pick("Rifle", "Jog|Run|Walk", "Right", no=("Fwd", "Bwd", "Left")), "fwd": pick("Rifle", "Jog|Run|Walk", "Fwd", no=("Left", "Right")), "die": pick("Death", "Back|Front") or pick("Death")}
+    armed = bool(got["left"] and got["right"] or got["fwd"])
+    if not armed:
+        got["fwd"] = moves()[2] or None
+    return {k: v for k, v in got.items() if v}, armed
+
+
+def runner(spawn):
+    """The Delver at the back of the shooting gallery, gun up. gallery.py runs him from side to side."""
+    man, _, _ = mannequins()
+    if not man:
+        raise RuntimeError("There is no Unreal mannequin for him.")
+    does, armed = rifled()
+    at = unreal.Vector((gallery.LINE - gallery.BACK) * 100, gallery.MIDDLE * 100, gallery.FLOOR * 100)
+    a = spawn(unreal.SkeletalMeshActor, at, unreal.Rotator(roll=0., pitch=0., yaw=-90.), "Delver target", "Gallery")
+    a.set_editor_property("tags", ["KitBuilt", "Delver", "RangeDelver"] + ["%s=%s" % q for q in does.items()] + (["armed"] if armed else []))
+    c = a.skeletal_mesh_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    ghost(c)
+    crowd.thrifty(c, unreal)
+    c.set_skinned_asset_and_update(man)
+    first = does.get("left") or does.get("fwd")
+    if first:
+        c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+        c.override_animation_data(EAL.load_asset(first), True, True, 0., 1.)
+    unreal.log("Kit: the Delver in the gallery moves by " + (", ".join(does.values()) or "nothing"))
+    a = spawn(unreal.StaticMeshActor, at, None, "Delver target's rifle", "Gallery")
+    a.set_editor_property("tags", ["KitBuilt", "DelverGun", "RangeDelverGun"])
+    c = a.static_mesh_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Gun_Rifle"))
+    ghost(c)
+    a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
+
+
 def shown(spawn):
     """The outfitter's windows, each with a small lamp over it."""
     some = False
@@ -1492,6 +1534,7 @@ def level(layout, MAP, start, facing, daylight):
         attempt("The women in the shops and the square", women, spawn)
         attempt("The outfitter's windows", shown, spawn)
         attempt("The targets in the gallery", targets, spawn)
+        attempt("The Delver in the gallery", runner, spawn)
     attempt("The menu in " + layout, menu, spawn, MAP.split("/")[-1])
     if not les.save_current_level():
         raise RuntimeError("The level could not be saved.")

@@ -121,7 +121,7 @@ class Loop:
         if not self.under:
             try:
                 import gallery
-                self.gallery = gallery.Gallery(self, {int(str(a.get_editor_property("tags")[1])[6:]): a for a in S.get_all_actors_with_tag(world, "Targets")}, S.get_all_actors_with_tag(world, "RangeLamp"))
+                self.gallery = gallery.Gallery(self, {int(str(a.get_editor_property("tags")[1])[6:]): a for a in S.get_all_actors_with_tag(world, "Targets")}, S.get_all_actors_with_tag(world, "RangeLamp"), self.runner(world))
             except Exception as why:
                 unreal.log_error("The targets in the shooting gallery don't work: %s" % why)
         self.dark = dark.Dark(self)
@@ -148,8 +148,17 @@ class Loop:
                 self.say("People here have work for you. Follow the red mark", 9.)
 
     # ---- small helpers
-    def stand_at(self, a, at, yaw, roll=0.):
-        a.set_actor_location_and_rotation(V(at[0] * 100., at[1] * 100., at[2] * 100.), R(roll=roll, pitch=0., yaw=yaw), False, True)
+    def runner(self, world):
+        """The Delver who runs about at the back of the shooting gallery, as gallery.Delver wants him, or None."""
+        him, gun = S.get_all_actors_with_tag(world, "RangeDelver"), S.get_all_actors_with_tag(world, "RangeDelverGun")
+        if not him:
+            return None
+        t = [str(q) for q in him[0].get_editor_property("tags")]
+        moves = {q.split("=")[0]: unreal.load_asset(q.split("=")[1]) for q in t if "=/" in q}
+        return him[0], gun[0] if gun else None, moves, "armed" in t
+
+    def stand_at(self, a, at, yaw, roll=0., pitch=0.):
+        a.set_actor_location_and_rotation(V(at[0] * 100., at[1] * 100., at[2] * 100.), R(roll=roll, pitch=pitch, yaw=yaw), False, True)
 
     def fetch(self):
         """Reads the map the Hollowed walk and hear by, a little at a time. It starts while you are still in the square, so it is ready when you get down."""
