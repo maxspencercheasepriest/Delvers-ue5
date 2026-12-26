@@ -66,7 +66,7 @@ def add(k):
     @piece
     def Lift_Rails(p):
         """What stays when the pit's lift is away: the guide rails, the stops, and a bell to ring for it. Origin as the cage's."""
-        for x in (-1.624, 1.624): p.box((x, 0, 21), (.16, .2, 42.), "Iron", bev=.01); [p.beam((x, 0, z * 3), (x, 0, z * 3 + .1), .3, "Plate") for z in range(1, 14)]
+        for x in (-1.624, 1.624): p.box((x, 0, 21), (.16, .2, 42.), "Iron", bev=.01); [p.beam((x * 1.1, 0, z * 3), (x * 1.1, 0, z * 3 + .1), .3, "Plate") for z in range(1, 14)]
         for x in (-1.624, 1.624): p.beam((x, .1, 1.4), (x, 1.5, 0), .1, "Iron"); p.box((x, 0, .06), (.5, .5, .12), "Plate", bev=.01)
         for q in (-1, 1): p.box((q * .9, 0, .05), (.3, 1.9, .1), "Planks", bev=.01)
         bell(p, 2.15, -1.2)

@@ -7503,7 +7503,7 @@ mesh	Litter_OldTown_m3_0_m1	-7540.0	-780.0	-740.0	0.00	1.000
 mesh	Litter_OldTown_m2_0_m1	-5430.0	-460.0	-770.0	0.00	1.000
 mesh	Litter_OldTown_2_0_1	8430.0	-1490.0	530.0	0.00	1.000
 mesh	Litter_OldTown_m3_m1_1	-7690.0	1250.0	400.0	0.00	1.000
-mesh	Litter_OldTown_m3_m1_m1	-7860.0	790.0	-720.0	0.00	1.000
+mesh	Litter_OldTown_m3_m1_m1	-7850.0	790.0	-720.0	0.00	1.000
 mesh	Litter_OldTown_2_m1_1	8710.0	1290.0	510.0	0.00	1.000
 mesh	Litter_OldTown_m2_m1_m1	-4890.0	1040.0	-800.0	0.00	1.000
 mesh	Litter_OldTown_m3_0_1	-7900.0	-760.0	400.0	0.00	1.000
@@ -7737,7 +7737,7 @@ mesh	Litter_Line6_15_m12_m1	48240.0	36650.0	-790.0	0.00	1.000
 mesh	Litter_Line6_14_m12_m1	47840.0	37130.0	-790.0	0.00	1.000
 mesh	Litter_Gardens_17_m10_m1	56090.0	30370.0	-670.0	0.00	1.000
 mesh	Litter_Gardens_17_m8_m1	54880.0	25530.0	-680.0	0.00	1.000
-mesh	Litter_Gardens_16_m11_m1	52800.0	33630.0	-780.0	0.00	1.000
+mesh	Litter_Gardens_16_m11_m1	52800.0	33620.0	-780.0	0.00	1.000
 mesh	Litter_DeadRoad_12_m11_m2	40000.0	33590.0	-1300.0	0.00	1.000
 mesh	Litter_Gardens_17_m9_0	56780.0	26960.0	-230.0	0.00	1.000
 mesh	Litter_PostTube_11_m12_m1	35300.0	37910.0	-790.0	0.00	1.000
@@ -7746,7 +7746,7 @@ mesh	Litter_Line6_14_m13_m1	47530.0	40160.0	-790.0	0.00	1.000
 mesh	Litter_PostTube_11_m13_m1	35900.0	40340.0	-790.0	0.00	1.000
 mesh	Litter_Gardens_17_m9_m2	55530.0	28370.0	-1040.0	0.00	1.000
 mesh	Litter_Gardens_18_m9_m1	57660.0	28630.0	-680.0	0.00	1.000
-mesh	Litter_Gardens_17_m11_m1	55910.0	33500.0	-680.0	0.00	1.000
+mesh	Litter_Gardens_17_m11_m1	55930.0	33480.0	-680.0	0.00	1.000
 mesh	Litter_Gardens_16_m12_m1	53230.0	35430.0	-770.0	0.00	1.000
 mesh	Litter_DeadLine_18_m8_m1	59930.0	23990.0	-790.0	0.00	1.000
 mesh	Litter_Gardens_17_m10_m2	55490.0	28990.0	-1040.0	0.00	1.000
@@ -7832,7 +7832,7 @@ mesh	Litter_DeadLine_19_m12_m1	61120.0	36730.0	-790.0	0.00	1.000
 mesh	Litter_Theatre_13_m16_m1	42100.0	49450.0	-800.0	0.00	1.000
 mesh	Litter_Gaol_15_m14_0	49360.0	44210.0	-290.0	0.00	1.000
 mesh	Litter_Gaol_16_m16_m1	52710.0	49440.0	-750.0	0.00	1.000
-mesh	Litter_Theatre_11_m16_0	36720.0	48930.0	-130.0	0.00	1.000
+mesh	Litter_Theatre_11_m16_0	36710.0	48930.0	-130.0	0.00	1.000
 mesh	Litter_Theatre_12_m16_0	39700.0	49890.0	-270.0	0.00	1.000
 mesh	Litter_Theatre_12_m16_m2	38740.0	48620.0	-940.0	0.00	1.000
 mesh	Litter_Gaol_15_m17_m1	49760.0	51700.0	-800.0	0.00	1.000
