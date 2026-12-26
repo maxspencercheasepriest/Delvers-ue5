@@ -47,6 +47,7 @@ class Swimmer:
         self.swimming, self.under = False, False
         self.tired, self.air, self.health, self.dead = 0., AIR, 100., 0.
         self.vx = self.vy = self.vz = 0.
+        self.strong = 1.                                               # how much longer you last than most (perks.py)
 
     def over(self, x, y):
         for r in self.all:
@@ -87,7 +88,7 @@ class Swimmer:
         if not self.swimming:
             self.tired = max(0., self.tired - dt * 3.)
         else:
-            before, self.tired = self.tired, min(TIRES, self.tired + dt)
+            before, self.tired = self.tired, min(TIRES, self.tired + dt / self.strong)
             for when, what in ((TIRES * .65, "tiring"), (TIRES, "sinking")):
                 if before < when <= self.tired:
                     said.append(what)

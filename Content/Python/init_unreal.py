@@ -542,12 +542,20 @@ class Walker:
                 self.loop.swimming = bool(self.river) and self.river.swim.swimming
                 self.loop.tired = self.river.swim.tired / 25. if self.river else 0.
                 self.loop.mouse = (dx, dy)
+                if self.river:
+                    self.river.swim.strong = 2. if self.loop.trip.can("swim") else 1.
                 out = self.loop.tick(dt, down, look.yaw, down("LeftShift") and ahead > 0 and not crouch, crouch)
                 if out == "still":                                     # you are dying
                     self.held.screen(pc)
                     return
                 if out:
                     self.go_up(world, out)
+                    return
+                if self.loop.wants:                                    # somebody you spoke to does their business in the menu
+                    screen, self.loop.wants = self.loop.wants, None
+                    self.open_menu(world, pc, pawn, name)
+                    if self.menu:
+                        self.menu.show_first(screen)
                     return
             except Exception:
                 self.lost(world)

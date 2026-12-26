@@ -49,6 +49,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:
 <a data-act="go:requests" class="row" style="padding: 13px 22px; border-bottom: 1px solid #3f3021; ">REQUESTS</a>
 <a data-act="go:delvers" class="row" style="padding: 13px 22px; border-bottom: 1px solid #3f3021">DELVERS</a>
 <a data-act="go:loadout" class="row" style="padding: 13px 22px; border-bottom: 1px solid #3f3021">LOADOUT</a>
+<a data-act="go:perks" class="row" style="padding: 13px 22px; border-bottom: 1px solid #3f3021">PERKS</a>
 <a data-act="go:settings" class="row" style="padding: 13px 22px; border-bottom: 1px solid #3f3021">SETTINGS</a>
 <button type="button" data-act="exit" class="row" style="padding: 13px 22px">EXIT</button>
 </div>
@@ -72,6 +73,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:
 <div data-seg="name" style="position: absolute; left: 432px; bottom: 40px; width: 420px; text-align: center; text-shadow: 0 2px 8px #000">
 <div style="font-size: 40px; letter-spacing: .06em">{{ name }}</div>
 <div style="color: #d3c5a9; font-size: 20px">{{ about }}</div>
+<div style="display: flex; justify-content: space-between; width: 330px; margin: 6px auto 0; font-size: 20px; color: #c9baa0"><span>Level</span><span style="margin-right: 34px">Perk points</span></div>
 </div>
 
 <div data-seg="rep" style="position: absolute; left: 40px; bottom: 40px; width: 310px">
@@ -90,7 +92,7 @@ renderVals() { const all = [
 { who: 'The Assay Office', what: 'Two flasks of ichor', short: 'Canal, pit, Works', why: 'Weighed and paid on the spot.', pay: '91s', rep: 2, market: '60s', where: 'The canal, the pit, The Works', carry: 'One space in your pack', noise: 'Glass. It clinks when you run', img: 'img/Ichor.png', tilt: '1deg' },
 { who: 'The Last Light', what: 'Three tins of beef', short: 'Homes, pubs, shops', why: 'The kitchen is down to turnips.', pay: '19s', rep: 2, market: '12s', where: 'Homes, pubs, shops', carry: 'One and a half spaces', noise: 'A dull knock', img: 'img/Canteen.png', tilt: '.8deg' },
 { who: 'The Company', what: 'A pressure gauge', short: 'The Works, the pit', why: 'The winding house needs one that works.', pay: '29s', rep: 2, market: '18s', where: 'The Works, the pit', carry: 'Half a space', noise: 'Slight', img: 'img/Watch.png', tilt: '-.9deg' }]; const n = this.state.who, rows = all.filter((x, i) => this.state.taken[i]);
-return { rows, none: !rows.length, name: n === 'scrapper' ? 'A SCRAPPER' : 'THE ' + n.toUpperCase(), about: n === 'scrapper' ? 'Their own worn kit. Nothing of yours to lose.' : 'Delver. Yours for good.' }; }
+return { rows, none: !rows.length, name: n === 'scrapper' ? '\u00a0' : 'THE ' + n.toUpperCase(), about: n === 'scrapper' ? 'Scrapper. Takes nothing of yours.' : 'Your main Delver.' }; }
 }
 </script>
 </body>

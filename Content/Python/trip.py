@@ -3,10 +3,13 @@ Kept in Saved/Delver.json. Nothing is written until a trip is over, so stopping 
 import json
 import math
 import os
+import random
 
 import belt
+import factions
 import guns
 import loot
+import perks
 import quests
 
 HEAL, HEAL_TIME = 45., 2.6
@@ -21,7 +24,9 @@ CARRIED = 2                                                            # guns yo
 ISSUE = [n for n in guns.ORDER if not GUN_COSTS[n]]
 HIRE = {"baker": 300, "marine": 400, "explorer": 400}                  # shillings, once, and they are yours for good
 SCRAP_ROUNDS = 8                                                       # what a Scrapper has for the worn rifle that comes with them
-START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "belt": belt.START, "stash": {}, "clues": {}, "delvers": {}, "quests": [0] * len(quests.QUESTS)}
+for _side in factions.ALL.values():
+    perks.also([u[0] for u in _side.unlocks])                          # what each faction has the mystic teach
+START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "belt": belt.START, "stash": {}, "clues": {}, "delvers": {}, "grown": {}, "scrappers": [], "yours": 0, "last": ISSUE[:CARRIED], "worn": [], "came": [], "quests": [0] * len(quests.QUESTS)}
 
 
 def read(path):
@@ -44,6 +49,15 @@ def read(path):
         for n, v in (old.get("delvers") or {}).items():
             if n in HIRE:
                 kept["delvers"][n] = [max(0, int(q)) for q in v][:2]
+        for n, q in (old.get("grown") or {}).items():
+            if n in HIRE:
+                kept["grown"][n] = perks.tidy(q)
+        for q in (old.get("scrappers") or [])[:perks.SCRAPPERS]:
+            if 0 <= int(q["id"]) < len(perks.NAMES) and all(q["id"] != o["id"] for o in kept["scrappers"]):
+                kept["scrappers"].append(dict(perks.tidy(q), id=int(q["id"]), gift=max(0, int(q["gift"])), been=[max(0, int(v)) for v in q["been"]][:2]))
+        kept["last"] = [n for n in dict.fromkeys(old.get("last") or kept["kit"]) if n in guns.ORDER][:CARRIED] or ISSUE[:CARRIED]
+        kept["worn"] = [max(0, int(v)) for v in old.get("worn") or []][:1 + len(belt.THINGS)]
+        kept["came"] = [max(0, int(v)) for v in old.get("came") or []][:4]
         for i, v in (old.get("clues") or {}).items():
             if int(i) < len(quests.QUESTS) and quests.QUESTS[int(i)].trail:
                 kept["clues"][i] = max(0, min(len(quests.QUESTS[int(i)].trail), int(v)))
@@ -65,8 +79,9 @@ class Wind:
     """Your stamina: running and jumping spend it, standing still brings it back fastest. Run right out and you have to get some back first."""
     RUNS, JUMP, WAIT, REST, MOVING, AGAIN = 9., 14., .8, 7., 11., 30.   # seconds of running; a jump's cost; seconds before it starts coming back; seconds to full, still and walking; how much before you can run again
 
-    def __init__(self, left=100.):
-        self.left, self.idle, self.blown, self.fresh = left, 0., False, 0.
+    def __init__(self, left=100., rest=1.):
+        """rest: how long it takes to come back, against the usual (perks.py)."""
+        self.left, self.idle, self.blown, self.fresh, self.rest = left, 0., False, 0., rest
 
     can = property(lambda self: self.left > 0. and not self.blown)
 
@@ -81,8 +96,8 @@ class Wind:
         self.idle = 0. if running else self.idle + dt
         if running:
             self.left = max(0., self.left - 100. / self.RUNS * dt)
-        elif self.idle > self.WAIT:
-            self.left = min(100., self.left + 100. / (self.MOVING if moving else self.REST) * dt)
+        elif self.idle > self.WAIT * self.rest:
+            self.left = min(100., self.left + 100. / (self.MOVING if moving else self.REST) / self.rest * dt)
         self.blown = self.left <= 0. or self.blown and self.left < self.AGAIN
 
     def jump(self):
@@ -224,8 +239,9 @@ class Trip:
         self.path, self.kept, self.who = path, read(path), ""
         self.belt = list(self.kept["belt"])
         self.down, self.result, self.health, self.bandages, self.pack = False, None, 100., 0, loot.Pack()
+        self.tally, self.spared = [0, 0, 0], False                     # Hollowed, big ones and things gone through this trip; has Not Yet been used
 
-    scrap = property(lambda self: self.who == "scrapper")
+    scrap = property(lambda self: self.who.startswith("scrapper"))
     kit = property(lambda self: ["Rifle"] if self.scrap else self.kept["kit"])
 
     def hire(self, name):
@@ -238,15 +254,105 @@ class Trip:
         write(self.path, k)
         return True
 
+    # ---- levels and perks (perks.py). who: a Delver's name, or "scrapper" and the number of theirs
+    def person(self, who):
+        """Their experience and perks: {xp, perks, new}, or None if you have nobody like that."""
+        if who.startswith("scrapper"):
+            return next((q for q in self.kept["scrappers"] if "scrapper%d" % q["id"] == who), None)
+        return self.kept["grown"].setdefault(who, perks.fresh()) if who in HIRE else None
+
+    def can(self, key):
+        """Has whoever is down there now got this perk?"""
+        return self.down and key in ((self.person(self.who) or {}).get("perks") or ())
+
+    def rank(self):
+        """Your own level, which nobody's death takes away."""
+        return perks.level(self.kept["yours"], True)[0]
+
+    def unspent(self, who):
+        """Is there a perk this one could learn now?"""
+        return bool(self.person(who)) and any(self.offer(who, k) == "teach" for k in perks.COST)
+
+    def offer(self, who, key):
+        """What the mystic says to somebody about a perk: "has", "fresh" (learnt since they last went down, so it can be taken back), "teach", "dear" (not enough points) or "locked"."""
+        q = self.person(who)
+        if not q:
+            return "locked"
+        if key in q["perks"]:
+            return "fresh" if key in q["new"] else "has"
+        side = next((n for n, f in factions.ALL.items() if key in [u[0] for u in f.unlocks]), None)
+        if side and [u[0] for u in factions.ALL[side].unlocks].index(key) >= factions.unlocked(self.kept["standing"].get(side, 0)) or self.rank() < perks.RANK[key]:
+            return "locked"
+        return "teach" if perks.points(q) >= perks.COST[key] else "dear"
+
+    def learn(self, who, key):
+        """Learns it, or takes it back if they haven't been down since. Returns True if anything changed."""
+        said, q = self.offer(who, key), self.person(who)
+        if said == "teach":
+            q["perks"].append(key)
+            q["new"].append(key)
+        elif said == "fresh":
+            q["perks"].remove(key)
+            q["new"].remove(key)
+        else:
+            return False
+        write(self.path, self.kept)
+        return True
+
+    def take_on(self, r=random):
+        """Another Scrapper, free. Returns what they are called here, or None if you have as many as you can."""
+        if len(self.kept["scrappers"]) >= perks.SCRAPPERS:
+            return None
+        q = perks.scrapper(self.kept["scrappers"], r)
+        self.kept["scrappers"].append(q)
+        write(self.path, self.kept)
+        return "scrapper%d" % q["id"]
+
+    def let_go(self, who):
+        q = self.person(who) if who.startswith("scrapper") else None
+        if q:
+            self.kept["scrappers"].remove(q)
+            write(self.path, self.kept)
+        return bool(q)
+
+    def grow(self, how):
+        """What a trip teaches: whoever went, if they came back, and you either way."""
+        k, q = self.kept, self.person(self.who)
+        fetched = sum(quests.FIRST <= i < belt.FIRST for i in set(self.pack.items))
+        k["came"] = perks.earned(*self.tally, how == "out", self.pack.worth, fetched)
+        k["yours"] += sum(k["came"])
+        if q and how == "out":
+            q["xp"], q["new"] = q["xp"] + sum(k["came"]), []
+        elif self.scrap:
+            self.kept["scrappers"] = [o for o in k["scrappers"] if o is not q]
+        elif q:
+            k["grown"][self.who] = perks.fresh()
+
+    def refill(self):
+        """Puts back what they went down with, as far as the stash has it."""
+        k = self.kept
+        for i, much in enumerate(k["worn"]):
+            name = belt.THINGS[i - 1][0] if i else loot.NAMES[loot.BANDAGE]
+            have = lambda: k["belt"][i - 1] if i else k["bandages"]
+            while have() < min(much, belt.MOST[i - 1] if i else CARRY) and self.lift(name):
+                if i:
+                    k["belt"][i - 1] += 1
+                else:
+                    k["bandages"] += 1
+
     def begin(self, taken, who=""):
         """A Scrapper goes down with their own few things and nothing of yours, so there is nothing of yours to lose."""
         self.who = who
         self.down, self.result, self.taken, self.health = True, None, list(taken), 100.
         self.belt = list(self.kept["belt"])
+        self.tally, self.spared = [0, 0, 0], False
+        more = perks.MULE if self.can("mule") else 0.
         if self.scrap:
-            self.belt, self.pack, self.bandages = [0] * len(belt.THINGS), loot.Pack(START["room"]), 1
+            self.belt, self.pack, self.bandages = [0] * len(belt.THINGS), loot.Pack(START["room"] + more), 1
             return
-        self.pack, self.bandages = loot.Pack(self.kept["room"]), max(1, min(CARRY, int(self.kept["bandages"])))   # somebody always presses one on you at the lift
+        now, was = [self.kept["bandages"]] + self.belt, self.kept["worn"]
+        self.kept["worn"] = [max(v, was[i] if i < len(was) else 0) for i, v in enumerate(now)]   # what you like to have on you, even if you couldn't this time
+        self.pack, self.bandages = loot.Pack(self.kept["room"] + more), max(1, min(CARRY, int(self.kept["bandages"])))   # somebody always presses one on you at the lift
 
     def end(self, how):
         """how: out, dead or drowned. Works out what it was worth and writes it down."""
@@ -254,6 +360,10 @@ class Trip:
             return self.result
         self.down, k = False, self.kept
         k["trips"] += 1
+        been = (self.person(self.who) or {}).get("been") if self.scrap else None
+        if been:
+            been[0], been[1] = been[0] + 1, been[1] + (how == "out")
+        self.grow(how)
         if self.who in HIRE:
             been = k["delvers"].setdefault(self.who, [0, 0])
             been[0], been[1] = been[0] + 1, been[1] + (how == "out")
@@ -281,15 +391,17 @@ class Trip:
             k["lost"] += 1
             if not self.scrap:
                 k["guns"] = [n for n in k["guns"] if n in ISSUE or n not in k["kit"]]
-                k["kit"] = [n for n in k["kit"] if n in ISSUE] or ISSUE[:CARRIED]
+                k["kit"] = ([n for n in k["kit"] if n in ISSUE] + [n for n in ISSUE if n not in k["kit"]])[:CARRIED]   # (the Company always has another)
                 k["room"], k["bandages"], k["belt"] = START["room"], 0, [0] * len(belt.THINGS)
+        if not self.scrap:
+            self.refill()
         self.result = {"how": how, "paid": paid, "met": met, "rows": self.pack.rows(), "items": list(self.pack.items), "taken": self.taken}
         write(self.path, k)
         return self.result
 
     def heal(self):
         self.bandages -= 1
-        self.health = min(100., self.health + HEAL)
+        self.health = min(100., self.health + (perks.HEALER if self.can("healer") else HEAL))
 
     def mend(self):
         """The medkit: good as new."""
@@ -341,6 +453,8 @@ class Trip:
         else:
             k["belt"][i] -= 1
         k["stash"][name] = k["stash"].get(name, 0) + 1
+        if len(k["worn"]) > i + 1:                                     # you meant to leave it behind, so it isn't put back
+            k["worn"][i + 1] = k["bandages"] if i < 0 else k["belt"][i]
         write(self.path, k)
         return True
 
@@ -405,8 +519,11 @@ class Trip:
             return "poor"
         k["money"] -= GUN_COSTS[name]
         k["guns"] = [n for n in guns.ORDER if n in k["guns"] or n == name]
-        if len(k["kit"]) < CARRIED:
+        if name in k["last"]:                                          # one you used to carry goes straight back in your hands
+            k["kit"] = ([n for n in k["last"] if n in k["guns"]] + [n for n in k["kit"] if n not in k["last"]])[:CARRIED]
+        elif len(k["kit"]) < CARRIED:
             k["kit"] = k["kit"] + [name]
+            k["last"] = list(k["kit"])
         write(self.path, k)
         return "bought"
 
@@ -421,6 +538,7 @@ class Trip:
             k["kit"] = [n for n in k["kit"] if n != name]
         else:
             k["kit"] = (k["kit"] + [name])[-CARRIED:]
+        k["last"] = list(k["kit"])
         write(self.path, k)
         return True
 

@@ -865,7 +865,7 @@ def menu(spawn, name):
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=candela, light_color=unreal.Color(r=colour[0], g=colour[1], b=colour[2], a=255), attenuation_radius=420., source_radius=18., cast_shadows=True).items():
             c.set_editor_property(k, v)
-    for n, order in [("Card%d" % i, 200 + i) for i in range(ML.CARDS)] + [("CardGlow", 230), ("CardPointer", 240)]:
+    for n, order in [("Card%d" % i, 200 + i) for i in range(ML.CARDS)] + [("CardGlow", 200 + ML.CARDS), ("CardPointer", 210 + ML.CARDS)]:
         a = tag(spawn(unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Menu_" + n, "Menu"), n)
         c = a.static_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
@@ -985,6 +985,42 @@ def people(spawn):
         if still:
             c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
             c.override_animation_data(still, True, True, .8 * i, .92 + .04 * i)
+
+
+def mystic(spawn):
+    """Zerrin, who teaches perks (perks.py), under a violet lamp of their own. A stand-in until there is an SK_Mystic in Art/Models."""
+    man, woman, still = mannequins()
+    at = unreal.Vector(*(q * 100 for q in quests.MYSTIC))
+    s = spawn(unreal.StaticMeshActor, at + unreal.Vector(0, 0, 225), None, "Zerrin's mark", "People")   # red, over their head while somebody has points to spend
+    s.set_editor_property("tags", ["KitBuilt", "MysticSign", "Mystic"])
+    c = s.static_mesh_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Hud_Card"))
+    ghost(c)
+    c.set_editor_property("cast_shadow", False)
+    c.set_material(0, EAL.load_asset(f"{KIT}/Hud/MI_Sign"))
+    s.set_actor_scale3d(unreal.Vector(SCALE, .34 * SCALE, .34 * SCALE))
+    solid(spawn, at, "Zerrin")
+    c = spawn(unreal.PointLight, at + unreal.Vector(-70, -60, 230), None, "Zerrin's lamp", "People").point_light_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=9., light_color=unreal.Color(r=120, g=110, b=255, a=255), attenuation_radius=460., source_radius=12., cast_shadows=False).items():
+        c.set_editor_property(k, v)
+    who = attempt("A bought body", bodies.body, "Mystic") or attempt("A bought body", bodies.body, "Lady0b")
+    if not who and not woman:
+        return
+    a = spawn(unreal.SkeletalMeshActor, at, unreal.Rotator(roll=0, pitch=0, yaw=90.), "Zerrin", "People")   # facing the middle of the square
+    a.set_editor_property("tags", ["KitBuilt", "Zerrin", "Mystic", "Keepers"])
+    c = a.skeletal_mesh_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    ghost(c)
+    attempt("Standing still out of sight", crowd.thrifty, c, unreal)
+    if who:
+        bodies.dress(c, who, 4.1)
+        return
+    c.set_skinned_asset_and_update(woman)
+    if still:
+        c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+        c.override_animation_data(still, True, True, 2.3, .85)
 
 
 def solid(spawn, at, name):
@@ -1532,6 +1568,7 @@ def level(layout, MAP, start, facing, daylight):
     else:
         attempt("The people in the square", people, spawn)
         attempt("The women in the shops and the square", women, spawn)
+        attempt("The mystic", mystic, spawn)
         attempt("The outfitter's windows", shown, spawn)
         attempt("The targets in the gallery", targets, spawn)
         attempt("The Delver in the gallery", runner, spawn)

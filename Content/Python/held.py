@@ -52,6 +52,7 @@ class Held:
         self.guns = {n: {"loaded": g["holds"], "spare": g["carry"] - g["holds"], "turned": 0} for n, g in G.GUNS.items()}
         self.name, self.want, self.last, self.up = "Rifle", "Rifle", "Revolver", 1.  # in your hands, being fetched, the one before; up: 1 raised, 0 put away
         self.order = list(G.ORDER)                                     # what you brought with you, in the order of the number keys
+        self.steady = False                                            # a perk (perks.py)
         self.aim = self.run = self.wall = self.kick = self.trigger = self.bob = self.sway_x = self.sway_y = 0.
         self.clip, self.t, self.cue, self.flash, self.smoke, self.stride, self.step, self.hole = None, 0., 0, 0., 9., 0., 0, 0
         self.push = self.back = 0.                                     # how far the last shot is still throwing your view up, and how far it has to come back
@@ -551,7 +552,7 @@ class Held:
         g = self.gun
         shots = self.loaded if g.get("together") else g["pellets"]     # the volley gun fires every barrel that is loaded
         self.loaded, self.turned, self.kick = 0 if g.get("together") else self.loaded - 1, self.turned + 1, 1.
-        self.push += g["climb"] * (1. - .25 * HL.smooth(self.aim))
+        self.push += g["climb"] * (P.KICK if self.steady else 1.) * (1. - .25 * HL.smooth(self.aim))
         self.play(g["shot"], 1., .02)
         self.play_clip(g["clips"]["fire"])
         at, f, s, u = self.camera()
@@ -564,8 +565,10 @@ class Held:
         self.smoke, self.thick, on = 0., g["smoke"], 35. + g["muzzle"][0]
         self.gunsmoke(at + f * on + s * (8. * side) - u * (low * on + 5. * side), f, s, 1. - side)
         d, q, k = f - u * low, g["spread"], HL.smooth(self.aim)
+        stray = P.STEADY if self.steady else 1.
         air = self.pawn.get_editor_property("character_movement").is_falling()
         wide = q["hip"] + (q["aim"] - q["hip"]) * k + (q["walk"] * (1. - .6 * k) if moving else 0.) + (q["air"] if air else 0.)
+        wide *= stray
         shot = object()
         self.bangs.append(self.name)
         for i in range(shots):

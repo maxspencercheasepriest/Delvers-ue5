@@ -41,6 +41,9 @@ PROMPTS += [CALLS["balloon"], "The balloon is taking gas. The whole park can hea
             CALLS["trap"], "Somebody up there is hauling. The whole house can hear it", "The ropes are tight. Stand on the star", "They've let go of the ropes. Ring again"]
 PROMPTS += [b[0] for b in said.BIG.values()] + [t for k, b in said.BIG.items() if k != "Verger" for t in (*b[1:], "E   Search the " + k)]   # the big ones
 PROMPTS += MORE
+SEER = "E   Talk to Zerrin, who teaches perks"
+TAUGHT = "Zerrin has something to teach you, by the striped tent"
+PROMPTS += [SEER, TAUGHT, "E   Pick the lock", "Picking the lock", "Not yet"]
 RUMOURS = RUMOURS + MORE
 OPENERS = ("Search homes and crates, then get out alive", *[b[0] for b in said.BIG.values()])               # gives way to the first thing you can do
 TALK = [p for p in PROMPTS if p.startswith("E   Talk to")]

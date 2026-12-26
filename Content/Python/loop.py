@@ -20,6 +20,7 @@ import hud_layout as HL
 import loop_layout as LL
 import loot as L
 import loose
+import perks as P
 import quests as Q
 import tuning as settings
 import sound_map as SM
@@ -125,6 +126,11 @@ class Loop:
             except Exception as why:
                 unreal.log_error("The targets in the shooting gallery don't work: %s" % why)
         self.dark = dark.Dark(self)
+        self.sore, self.wants, self.mystic = 0., None, None            # sore: how long since you were last hurt; wants: a menu screen to open
+        for a in S.get_all_actors_with_tag(world, "Mystic"):
+            which = str(a.get_editor_property("tags")[1])
+            if which == "MysticSign":
+                self.mystic = a
         found = {}
         for a in S.get_all_actors_with_tag(world, "Loose"):
             a.set_actor_hidden_in_game(True)
@@ -133,6 +139,8 @@ class Loop:
         held.health = 100
         if self.under:
             trip.begin(taken(), sent())
+            self.wind = T.Wind(rest=P.WIND if trip.can("wind") else 1.)
+            held.steady = trip.can("steady")
         held.carry(trip.kit if self.under else trip.kept["kit"])
         if self.under:
             if trip.scrap:
@@ -283,6 +291,8 @@ class Loop:
             if self.shut <= 0. and tap:
                 t.result, self.open = None, False
                 self.held.sorting = False
+                if self.ready():
+                    self.say(LL.TAUGHT, 8.)
             else:
                 self.open = self.held.sorting = True
             tap = use = False
@@ -335,13 +345,32 @@ class Loop:
                     self.dark.tick(tap)
         if self.hunt:
             self.hunted(dt, yaw, sprint, crouch)
+        self.mend(dt)
         self.held.health = t.health
         self.tint()
+        if t.health <= 0. and t.can("notyet") and not t.spared:
+            t.spared, t.health, self.hurt = True, P.LEFT, 1.
+            self.say("Not yet", 3.)
+            self.play("Heart", 1.)
         if t.health <= 0.:
             self.dying = DYING
             self.play("Hollow_Strike", .9, .7)
             return "still"
         return None
+
+    def ready(self):
+        """Could whoever goes down next learn something? Looked at once a second."""
+        if self.clock > getattr(self, "asked", -9.) + 1.:
+            self.asked, self.could = self.clock, self.trip.unspent(sent())
+        return self.could
+
+    def mend(self, dt):
+        """Slow Mending."""
+        t = self.trip
+        self.sore = 0. if t.health < getattr(self, "well", 100.) - .01 or self.swimming else self.sore + dt
+        if t.can("mends") and self.sore > P.MENDS_AFTER and 0. < t.health < P.MENDS_TO:
+            t.health = min(P.MENDS_TO, t.health + P.MENDS * dt)
+        self.well = t.health
 
     def die(self, dt):
         self.dying -= dt
@@ -377,8 +406,10 @@ class Loop:
             self.loose.loud(p.at, LOUD.get(gun, 75.))
         self.held.bangs = []
         for what, at, who in self.hunt.tick(dt, p):
+            if what == "die":
+                self.trip.tally[1 if who.boss else 0] += 1
             if what in ("strike", "ram"):
-                self.trip.health = max(0., self.trip.health - (who.ram if what == "ram" else who.harm) * self.r.uniform(.85, 1.15))
+                self.trip.health = max(0., self.trip.health - (who.ram if what == "ram" else who.harm) * self.r.uniform(.85, 1.15) * (P.THICK if self.trip.can("thick") else 1.))
                 self.hurt, self.binding = 1., 0.
                 self.held.push -= 14. if what == "ram" else 8. if who.boss else 4.
                 self.play(self.voice(who, "Strike"), 1., self.r.uniform(.94, 1.06))
@@ -697,7 +728,7 @@ class Loop:
                 self.play("Bandage", .7)
         if self.binding:
             self.binding = 0. if sprint or self.swimming else self.binding + dt
-            takes = B.MEDKIT_TIME if self.mending else T.HEAL_TIME
+            takes = (B.MEDKIT_TIME if self.mending else T.HEAL_TIME) * (P.BINDER if t.can("binder") else 1.)
             self.bar = self.binding / takes
             self.say("Using the medkit" if self.mending else "Bandaging", .1)
             if self.binding >= takes:
@@ -743,14 +774,16 @@ class Loop:
         if self.search < 0.:                                           # just finished with it: let go of E first
             return
         before = self.search
-        self.search += dt
+        self.search += dt * (P.HANDS if self.trip.can("hands") else 1.)
         self.bar = min(1., self.search / s.seconds)
         if int(before / .9) != int(self.search / .9) or not before:    # you can be heard doing it
             self.play("Search_%d" % self.r.randrange(2), .6, self.r.uniform(.9, 1.1))
             if self.hunt:
-                self.hunt.noise(s.at, s.loud)
+                self.hunt.noise(s.at, s.loud * (P.QUIET if self.trip.can("quiet") else 1.))
         if self.search < s.seconds:
             return
+        if s.kind != L.LEFT:                                           # (what you put down yourself teaches you nothing)
+            self.trip.tally[2] += 1
         if not s.inside:
             self.search, s.done = -1., True
             self.say("Nothing in it", 2.)
@@ -782,22 +815,29 @@ class Loop:
 
     def unlock(self, s, dt, use):
         """The best things are locked away. A key opens one lock and stays in it."""
-        if not self.trip.belt[B.KEY]:
+        key = self.trip.belt[B.KEY] > 0
+        if not key and not self.trip.can("picks"):
             if not self.said or self.line in LL.OPENERS:
                 self.say("It's locked, and you have no key", .05)
             return
         if not use:
             self.search = 0.
             if not self.said or self.line in LL.OPENERS:
-                self.say("E   Unlock the " + s.kind, .05)
+                self.say("E   Unlock the " + s.kind if key else "E   Pick the lock", .05)
             return
         if self.search < 0.:
             return
+        before, takes = self.search, B.LOCK_TIME if key else P.PICK_TIME
         self.search += dt
-        self.bar = min(1., self.search / B.LOCK_TIME)
-        self.say("Unlocking it", .1)
-        if self.search >= B.LOCK_TIME:
-            self.trip.belt[B.KEY] -= 1
+        self.bar = min(1., self.search / takes)
+        self.say("Unlocking it" if key else "Picking the lock", .1)
+        if not key and (int(before / 1.4) != int(self.search / 1.4) or not before):
+            self.play("Unlock", .35, 1.3)
+            if self.hunt:
+                self.hunt.noise(s.at, P.PICK_LOUD)
+        if self.search >= takes:
+            if key:
+                self.trip.belt[B.KEY] -= 1
             s.locked, self.search = False, -1.                         # let go of E, then search it
             self.play("Unlock", .8)
             if self.hunt:
@@ -891,7 +931,17 @@ class Loop:
             self.held.sorting = self.page is not None or bool(t.result)
             return
         self.person = who
-        if who is not None:
+        seer = near(Q.MYSTIC, 2.6)
+        if self.mystic:                                                # a mark over the mystic too, while whoever goes down next could learn something
+            x, y, _ = Q.MYSTIC
+            self.mystic.set_actor_hidden_in_game(not self.ready())
+            self.mystic.set_actor_location_and_rotation(V(x * 100., y * 100., 225. + 5. * math.sin(self.clock * 2.)), ML.make_rot_from_xz(V(x * 100. - eye.x, y * 100. - eye.y, 0.), V(0., 0., 1.)), False, True)
+        if seer and who is None:
+            if tap:
+                self.wants = "perks"                                   # init_unreal.py opens the menu there
+            elif not self.said or self.line == LL.WELCOME:
+                self.say(LL.SEER, .05)
+        elif who is not None:
             i = Q.next_for(who, t.kept["quests"])
             if i is None:
                 if not self.said:
