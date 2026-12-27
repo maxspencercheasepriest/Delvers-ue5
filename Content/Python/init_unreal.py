@@ -27,7 +27,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 77  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 79  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -513,7 +513,7 @@ class Walker:
         down = lambda *names: raw(*[k for k in map(settings.key, names) if k])   # wherever you have moved it to in Settings
         self.adjust(world, pc)
         m = down("M")
-        if (not self.asked and name in MENU_FIRST) or (m and not self.menu_key and not self.menu):
+        if (not self.asked and name in MENU_FIRST) or (m and not self.menu_key and not self.menu and not (self.loop and self.loop.end)):
             self.menu_key = True
             self.open_menu(world, pc, pawn, name)
         esc = settings.pausing(raw)
@@ -574,7 +574,8 @@ class Walker:
                     self.river.swim.strong = 2. if self.loop.trip.can("swim") else 1.
                 out = self.loop.tick(dt, down, look.yaw, down("LeftShift") and ahead > 0 and not crouch, crouch)
                 if out == "still":                                     # you are dying
-                    self.held.screen(pc)
+                    if not self.loop.end:
+                        self.held.screen(pc)
                     return
                 if out:
                     self.go_up(world, out)

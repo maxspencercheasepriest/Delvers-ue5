@@ -5,7 +5,8 @@ front face, facing -Y in Blender. Shading is textures times vertex colour only, 
   python3 Art/kit.py sheet out.png     render every piece on one sheet"""
 import bpy, bmesh, math, mathutils.noise, os, random, sys
 from mathutils import Vector as V, Matrix, Euler
-HERE = os.path.dirname(os.path.abspath(__file__)); TEX = HERE + "/Textures/"
+HERE = os.path.dirname(os.path.abspath(__file__)); TEX = HERE + "/Textures/"; sys.path.append(HERE + "/../Content/Python")
+import relief as RL
 pi, sin, cos = math.pi, math.sin, math.cos
 #        metres per tile, metal, glow, tint
 MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "TileWhite": (2, 0, 0), "TileGreen": (2, 0, 0), "TileFloor": (2, 0, 0), "Enamel": (2, 0, 0), "CarriageWood": (2, 0, 0), "Posters": (1, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
@@ -66,7 +67,7 @@ def _material(n):
         if glow: b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = glow
         return m
     def img(k, cs):
-        i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TEX}T_{BORROWS.get(n, n)}_{k}.png", check_existing=True); i.image.colorspace_settings.name = cs; return i
+        i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TEX}T_{n}Wide_{k}.jpg" if n in RL.WIDE else f"{TEX}T_{BORROWS.get(n, n)}_{k}.png", check_existing=True); i.image.colorspace_settings.name = cs; return i
     if n in ("SacCore", "SacSkin"):  # a see-through skin round a soft glow that is gone by its edge: the same sums as build_lantern_row.yolk and skin
         import importlib.util; q = importlib.util.spec_from_file_location("cave_life", HERE + "/../Content/Python/cave_life.py"); CL = importlib.util.module_from_spec(q); q.loader.exec_module(CL)
         node = lambda k, **v: (lambda x: [setattr(x, a, w) for a, w in v.items()] and x or x)(t.nodes.new("ShaderNode" + k))
@@ -84,6 +85,17 @@ def _material(n):
     run = None
     if n in ("Ashlar", "MossStone", "GreatStone"):  # the pattern runs on from one piece to the next: each is shifted by where it stands (place() works that out)
         uvn, at, sc_, ad = t.nodes.new("ShaderNodeUVMap"), t.nodes.new("ShaderNodeAttribute"), t.nodes.new("ShaderNodeVectorMath"), t.nodes.new("ShaderNodeVectorMath"); at.attribute_type = "OBJECT"; at.attribute_name = "shift"; sc_.operation = "SCALE"; sc_.inputs["Scale"].default_value = 1 / MATS[n][0]; L(at.outputs["Vector"], sc_.inputs[0]); L(uvn.outputs[0], ad.inputs[0]); L(sc_.outputs[0], ad.inputs[1]); run = ad.outputs[0]
+    elif n in RL.WIDE:  # the same, but which way it runs on depends on which way the face looks: WHICH in build_lantern_row.py
+        def op(k, a, c, f=None):
+            q = t.nodes.new("ShaderNodeVectorMath"); q.operation = k; L(a, q.inputs[0])
+            if isinstance(c, float): q.inputs["Scale"].default_value = c
+            else: L(c, q.inputs[1])
+            return q.outputs[0]
+        def at(k): q = t.nodes.new("ShaderNodeAttribute"); q.attribute_type = "OBJECT"; q.attribute_name = k; return q.outputs["Vector"]
+        def pick(a, c, over):
+            g, x = t.nodes.new("ShaderNodeMath"), t.nodes.new("ShaderNodeMix"); g.operation = "GREATER_THAN"; g.inputs[1].default_value = over; L(way.outputs["Alpha"], g.inputs[0]); x.data_type = "VECTOR"; L(g.outputs[0], x.inputs[0]); L(a, x.inputs[4]); L(c, x.inputs[5]); return x.outputs[1]
+        way = t.nodes.new("ShaderNodeVertexColor"); way.layer_name = "Col"; small, wide = RL.WIDE[n]
+        run = op("ADD", op("SCALE", t.nodes.new("ShaderNodeUVMap").outputs[0], small / wide), op("SCALE", pick(pick(at("shift_f"), at("shift_y"), .25), at("shift"), .75), 1 / wide))
     B, N, R = img("B", "sRGB"), img("N", "Non-Color"), img("R", "Non-Color")
     if run: [L(run, q.inputs[0]) for q in (B, N, R)]
     vc = t.nodes.new("ShaderNodeVertexColor"); vc.layer_name = "Col"; mx = t.nodes.new("ShaderNodeVectorMath"); mx.operation = "MULTIPLY"
@@ -96,10 +108,18 @@ def _material(n):
     if glow: L(mx.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = glow
     return m
 
+ROUND = {"Iron", "Stone", "Brass", "Planks", "Plate", "Gilt", "Ashlar", "MossStone", "GreatStone", "Brick", "Enamel", "Lamp", "TileWhite", "CarriageWood", "Canvas"}
+def rounder(n, r, mat):
+    """How many sides something round gets: enough that you don't see corners on it. Square and six-sided things stay as they are."""
+    return max(n, min(28, 10 + int(r * 110))) if n >= 8 and r > .02 and mat in ROUND else n
+def facing(ax, own, mat):
+    """Which way a face looks, for the material to know how to run its picture on from piece to piece: see WHICH in build_lantern_row.py."""
+    return 1. if own or mat not in RUNS_ON else (.5, 1., 0.)[ax]
+RUNS_ON = {"Brick", "Cobble", "Stone", "Slate", "Planks", "Earth", "IchorRock", "BrickFlesh", "BoneWeb", "Corrugated", "Iron", "Plate", "Ashlar", "MossStone", "GreatStone"}
 class P:
     """Collects faces for one piece."""
     sheet = .001
-    def __init__(s, name): s.clear = name.endswith("_Clear"); s.name, s.v, s.f, s.m, s.c, s.sm, s.uv, s.rnd = name, [], [], [], [], [], [], random.Random(name); s.ropes, s.fine = [], []
+    def __init__(s, name): s.clear = name.endswith("_Clear"); s.name, s.v, s.f, s.m, s.c, s.sm, s.uv, s.rnd = name, [], [], [], [], [], [], random.Random(name); s.lean = {}; s.ropes, s.fine = [], []
     def big(s):
         """The stone for large plain surfaces: great blocks for the cathedral, mossy below ground and by the water, pale everywhere else."""
         n = s.name; return "GreatStone" if n.startswith(("Minster", "Cathedral")) else "MossStone" if n.startswith(("Canal", "Tunnel", "Delve", "Shaft", "Cut_", "Pend", "Viaduct", "Arch_")) else "Ashlar"
@@ -123,8 +143,8 @@ class P:
     def _add(s, pts, mat, shade, smooth, uv):
         i = len(s.v); s.v += [V(p) for p in pts]; s.f.append(tuple(range(i, i + len(pts)))); s.m.append(mat); s.c.append(shade); s.sm.append(smooth); s.uv.append(uv)
     def box(s, c, d, mat, rot=(0, 0, 0), bev=.012, shade=None, wob=0.):
-        """Bevelled box. c centre, d full size, rot degrees."""
-        shade = shade if shade is not None else s.rnd.uniform(.8, 1.15); R = Euler([math.radians(a) for a in rot]).to_matrix(); c = V(c); h = [max(x / 2, .001) for x in d]; b = min(bev, min(h) * .45)
+        """Bevelled box. c centre, d full size, rot degrees. Its edges are lit as if they were round: see round_off()."""
+        shade = shade if shade is not None else s.rnd.uniform(.8, 1.15); R = Euler([math.radians(a) for a in rot]).to_matrix(); c = V(c); h = [max(x / 2, .001) for x in d]; b = min(max(bev, min(.026, min(d) * .13)) if min(d) > .05 else bev, min(h) * .45); first = len(s.f); flat = {}
         J = {k: V([s.rnd.uniform(-wob, wob) for _ in range(3)]) for k in range(8)}
         def p(x, y, z, a):  # corner sign and which axis is at full extent
             q = [x * (h[0] - (0 if a == 0 else b)), y * (h[1] - (0 if a == 1 else b)), z * (h[2] - (0 if a == 2 else b))]; return c + R @ (V(q) + J[(x > 0) + 2 * (y > 0) + 4 * (z > 0)])
@@ -134,6 +154,7 @@ class P:
             for sg in S:
                 q = []
                 for su, sw in ((-1, -1), (1, -1), (1, 1), (-1, 1)): k = [0, 0, 0]; k[a] = sg; k[u] = su; k[w] = sw; q.append(p(*k, a))
+                nf = (q[1] - q[0]).cross(q[3] - q[0]); nf = nf.normalized() if nf.length > 1e-12 else R @ V([float(i == a) for i in range(3)]); flat.update({tuple(v): nf if nf.dot(q[0] + q[2] - 2 * c) > 0 else -nf for v in q})
                 s.face(q, mat, shade, out=c)
             for su in S:
                 for sw in S:
@@ -142,10 +163,11 @@ class P:
         for x in S:
             for y in S:
                 for z in S: q = [p(x, y, z, 0), p(x, y, z, 1), p(x, y, z, 2)]; s.face(q, mat, shade * 1.25, out=c)
+        for i in range(first, len(s.f)): s.lean[i] = [flat.get(tuple(s.v[k])) for k in s.f[i]]   # every corner is lit like the big face it touches, so light rolls over the edge instead of breaking on it
     def beam(s, a, b, w, mat, h=None, **k):
         a, b = V(a), V(b); d = b - a; L = d.length; e = d.to_track_quat("X", "Z").to_euler(); s.box((a + b) / 2, (L, w, h or w), mat, [math.degrees(x) for x in e], **k)
     def tube(s, pts, rad, mat, n=12, shade=1., cap=True, smooth=True):
-        pts = [V(p) for p in pts]; rad = rad if isinstance(rad, (list, tuple)) else [rad] * len(pts); rings = []; ref = None; run = 0.
+        pts = [V(p) for p in pts]; rad = rad if isinstance(rad, (list, tuple)) else [rad] * len(pts); rings = []; ref = None; run = 0.; n = rounder(n, max(rad), mat) if smooth else n
         for i, p in enumerate(pts):
             t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
             if ref is None: ref = V((0, 0, 1)) if abs(t.z) < .9 else V((1, 0, 0))
@@ -161,7 +183,7 @@ class P:
                 for k in range(n): j = (k + 1) % n; m = (pts[i] + pts[i + 1]) / 2; q = [m + (x - m) * .97 for x in (A[k], B[k], B[j], A[j])]; s.face(q, mat, shade * .5, smooth, both=False, out=m + (sum(q, V((0, 0, 0))) / 4 - m) * 3)
     def lathe(s, at, prof, mat, n=12, shade=1.):
         """Turned shape. prof = [(radius, height)] starting at the bottom and running up the outside; it may fold inwards at the top."""
-        at = V(at); T = MATS[mat][0] or 1; around = max(1, round(2 * pi * max(r for r, z in prof) / T * 2)) / 2; run = 0.; R = [[at + V((max(r, .0005) * cos(2 * pi * k / n), max(r, .0005) * sin(2 * pi * k / n), z)) for k in range(n)] for r, z in prof]
+        at = V(at); n = rounder(n, max(r for r, z in prof), mat); T = MATS[mat][0] or 1; around = max(1, round(2 * pi * max(r for r, z in prof) / T * 2)) / 2; run = 0.; R = [[at + V((max(r, .0005) * cos(2 * pi * k / n), max(r, .0005) * sin(2 * pi * k / n), z)) for k in range(n)] for r, z in prof]
         for i in range(len(prof) - 1):
             nx = run + math.hypot(prof[i + 1][0] - prof[i][0], prof[i + 1][1] - prof[i][1])
             for k in range(n): j = (k + 1) % n; s.face([R[i][k], R[i][j], R[i + 1][j], R[i + 1][k]], mat, shade, True, [(run / T, k / n * around), (run / T, (k + 1) / n * around), (nx / T, (k + 1) / n * around), (nx / T, k / n * around)], both=False)
@@ -230,21 +252,32 @@ class P:
         bpy.data.objects.remove(o); bpy.data.curves.remove(cu)
     def mesh(s):
         me = bpy.data.meshes.new("SM_" + s.name); me.from_pydata(s.v, [], s.f); names = list(dict.fromkeys(s.m)); [me.materials.append(material(n)) for n in names]; ix = {n: i for i, n in enumerate(names)}
-        uv = me.uv_layers.new(name="UVMap").data; col = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER").data
+        uv = me.uv_layers.new(name="UVMap").data; col = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER").data; lean = me.attributes.new("lean", "FLOAT_VECTOR", "CORNER").data if s.lean else None
+        for i, ns in s.lean.items():
+            for li, q in zip(me.polygons[i].loop_indices, ns): lean[li].vector = q if q else (0, 0, 0)
         for p, n, sh, sm, u in zip(me.polygons, s.m, s.c, s.sm, s.uv):
             p.material_index = ix[n]; p.use_smooth = sm; T = MATS[n][0] or 1; a = p.normal; ax = max(range(3), key=lambda i: abs(a[i])); ex = [max(c) - min(c) for c in zip(*(me.vertices[i].co for i in p.vertices))]
+            turned = n in ("Planks", "Iron") and (ex[2] if ax < 2 else ex[1]) > (ex[1] if ax == 0 else ex[0]) * 1.5; way = facing(ax, bool(u) or turned, n)
             for k, li in enumerate(p.loop_indices):
                 w = me.vertices[me.loops[li].vertex_index].co
                 if u: q = u[k]
                 else:
                     q = (w.y, w.z) if ax == 0 else (w.x, w.z) if ax == 1 else (w.x, w.y)
-                    if n in ("Planks", "Iron") and (ex[2] if ax < 2 else ex[1]) > (ex[1] if ax == 0 else ex[0]) * 1.5: q = q[::-1]  # grain runs along the length
+                    if turned: q = q[::-1]  # grain runs along the length
                     q = (q[0] / T, q[1] / T)
-                uv[li].uv = q; v = sh[k] if isinstance(sh, list) else sh; g = v[1] if isinstance(v, tuple) else None; v = min(1, (v if g is None else v[0]) * .8); col[li].color = (v, v if g is None else g, v, 1)  # (a pair is brightness, and how much flesh there is in the rock)
+                uv[li].uv = q; v = sh[k] if isinstance(sh, list) else sh; g = v[1] if isinstance(v, tuple) else None; v = min(1, (v if g is None else v[0]) * .8); col[li].color = (v, v if g is None else g, v, way)  # (a pair is brightness, and how much flesh there is in the rock)
         me.validate(); me.update()
         if any(s.sm):  # join the faces up so curves shade smoothly, but keep real corners crisp
             b = bmesh.new(); b.from_mesh(me); bmesh.ops.remove_doubles(b, verts=b.verts, dist=min(2e-4, s.sheet * .2)); b.to_mesh(me); b.free(); me.set_sharp_from_angle(angle=math.radians(38)); me.update()
-        return me
+        round_off(me); return me
+
+def round_off(me):
+    """Lights the edges of boxes as if they were round."""
+    a = me.attributes.get("lean")
+    if not a: return
+    import numpy as np
+    n = len(me.loops); own, now = np.zeros(n * 3, np.float32), np.zeros(n * 3, np.float32); a.data.foreach_get("vector", own); me.corner_normals.foreach_get("vector", now); own, now = own.reshape(-1, 3), now.reshape(-1, 3)
+    own = np.where((np.abs(own).sum(1) > .1)[:, None], own, now); me.attributes.remove(a); me.attributes.new("custom_normal", "FLOAT_VECTOR", "CORNER").data.foreach_set("vector", own.ravel()); me.update()
 
 # ---------------------------------------------------------------- pieces
 K = {}
@@ -2373,7 +2406,7 @@ def place(n, x, y, z, yaw, s, col):
         if not me.vertices: me.from_pydata([(-4, -3, 0), (4, -3, 0), (4, 2, 0), (-4, 2, 0), (-4, -2, 0), (4, -2, 0), (4, -2, 8), (-4, -2, 8)], [], [(0, 1, 2, 3), (4, 5, 6, 7)]); me.materials.append(material("Stone")); me.uv_layers.new(name="UVMap"); [setattr(me.uv_layers[0].data[i], "uv", (me.vertices[l.vertex_index].co.x / 2, (me.vertices[l.vertex_index].co.y + me.vertices[l.vertex_index].co.z) / 2)) for i, l in enumerate(me.loops)]; c = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER"); [setattr(d, "color", (.5, .5, .5, 1)) for d in c.data]
     else: me = falling(n) if _preview else get(n)
     if _eye and n in ("Fx_Plume", "Fx_Steam", "Fx_Mist"): me = puffed(n, V((x, y, z)), s); yaw, s = 0, 1
-    o = bpy.data.objects.new(n, me); col.objects.link(o); o.location = (x, y, z); o.rotation_euler = (0, 0, math.radians(yaw)); o.scale = (s,) * 3; a = math.radians(yaw); o["shift"] = (x * cos(a) + y * sin(a) + .37 * (y * cos(a) - x * sin(a)), z, 0.); return o
+    o = bpy.data.objects.new(n, me); col.objects.link(o); o.location = (x, y, z); o.rotation_euler = (0, 0, math.radians(yaw)); o.scale = (s,) * 3; a = math.radians(yaw); o["shift"] = (x * cos(a) + y * sin(a) + .37 * (y * cos(a) - x * sin(a)), z, 0.); o["shift_y"] = (y * cos(a) - x * sin(a) - .37 * (x * cos(a) + y * sin(a)), z, 0.); o["shift_f"] = (x * cos(a) + y * sin(a), y * cos(a) - x * sin(a), 0.); return o
 def scene(): bpy.ops.wm.read_factory_settings(use_empty=True); _cache.clear(); return bpy.context.scene
 def setup(sc, w, h, spp):
     sc.render.engine = "CYCLES"; c = sc.cycles; c.samples = spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.transparent_max_bounces = 32; c.max_bounces = 6; c.transparent_max_bounces = 12; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 30; c.caustics_reflective = c.caustics_refractive = False
@@ -2438,13 +2471,13 @@ def render_sheet(out):
         z += max(h[2] - l[2] for _, l, h in r) + .9
     for q, e, c in (((-22, -26, z + 8), 26000, (1, .82, .62)), ((26, -30, z * .5), 9000, (.55, .72, 1)), ((0, -30, -4), 5000, (1, .7, .5))): d = bpy.data.lights.new("l", "AREA"); d.energy = e; d.color = c; d.size = 12; o = bpy.data.objects.new("l", d); o.location = q; o.rotation_euler = (V((0, 0, z / 2)) - V(q)).to_track_quat("-Z", "Y").to_euler(); sc.collection.objects.link(o)
     cam = camera(sc, (0, -70, z / 2 + 3), (0, 0, z / 2), 36 * 70 / max(53, z * 16 / 9 * 1.03)); sc.render.filepath = "/tmp/sheet.exr"; bpy.ops.render.render(write_still=True); grade("/tmp/sheet.exr", out, cam, [], False, 1.5)
-def export():
-    """Meshes as FBX, and the street as text in Unreal units (cm, Y flipped, yaw negated)."""
+def export(only=None):
+    """Meshes as FBX, and the street as text in Unreal units (cm, Y flipped, yaw negated). only: which pieces, and then no street."""
     d = HERE + "/Meshes"; os.makedirs(d, exist_ok=True); sc = scene()
-    for n in K:
+    for n in only or K:
         o = place(n, 0, 0, 0, 0, 1, sc.collection); o.name = "SM_" + n; bpy.ops.object.select_all(action="DESELECT"); o.select_set(True)
         bpy.ops.export_scene.fbx(filepath=f"{d}/SM_{n}.fbx", use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", colors_type="LINEAR", add_leaf_bones=False, bake_anim=False, path_mode="STRIP"); bpy.data.objects.remove(o)
-    for m in ("lantern_row", "surface"): layout(m)
+    for m in ("lantern_row", "surface") if not only else (): layout(m)
 def layout(m):
     LR = district(m)
     with open(f"{HERE}/{m}.tsv", "w") as f:
