@@ -1598,6 +1598,19 @@ UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Ope
 # The square is wide open, so its lamps overlap: at the reach they have underground, over 40 with shadows met in one spot, and Unreal is set up for 32.
 # They stop where you can hardly see them any more, and the unshadowed light makes up for part of it. The sun is too faint for its shadow to show, and that shadow is as big as the map.
 REACH, FILL = 6., 1.4
+# Underground a dozen halls full of lamps meet the same way: at a reach of 12, 23 lamps with shadows lit an average spot and up to 50 the worst, and every one of them is worked out for
+# every dot on the screen. At 4 it is about 10, and you can't see where one stops. Two halls have so many that theirs reach a little less. Scripts/test_lamps.py counts them.
+BELOW, CROWDED, FILL_BELOW = 4., {"Infirmary": 3., "Theatre": 3.}, 1.15
+
+
+def lamp_reach(what, w, at, below):
+    """How far a lamp lights, cm. what: its kind. w: how strong. at: where it is, m. below: in the Delve and not on the surface."""
+    k = REACH
+    if what == "Ambient" or below and what in ("Cave", "Moon"):        # the soft light that stands in for all that bounces about has no shadows, and is meant to go a long way
+        k = 12.
+    elif below:
+        k = CROWDED.get(districts.of(*at), BELOW)
+    return 950. if what == "Range" else 100. * max(6., min(90., (w * k) ** .5))   # the shooting gallery's lamps stay inside its walls
 
 
 def spare(spawn):
@@ -1676,20 +1689,19 @@ def put_down(spawn, layout, line):
         c.set_editor_property("intensity", w * .29)
         c.set_editor_property("light_color", unreal.Color(r=srgb(q[5]), g=srgb(q[6]), b=srgb(q[7]), a=255))
         c.set_editor_property("source_radius", float(q[9]))
-        c.set_editor_property("attenuation_radius", 100 * max(6, min(90, (w * (12 if layout == "lantern_row" or q[1] == "Ambient" else REACH)) ** .5)))
+        c.set_editor_property("attenuation_radius", lamp_reach(q[1], w, (at.x / 100., at.y / 100., at.z / 100.), layout == "lantern_row"))
         c.set_editor_property("cast_shadows", q[1] not in ("Ambient", "Cave") and w >= 60)
         if q[1] not in ("Ambient", "Cave") and w < 1000:  # far-off lamps fade out, to keep the frame rate up
             c.set_editor_property("max_draw_distance", 7000. if w >= 60 else 4000.)
             c.set_editor_property("max_distance_fade_range", 1200.)
-        if q[1] == "Range":  # the shooting gallery's lamps stay inside its walls, and gallery.py puts them out while nobody is near
-            c.set_editor_property("attenuation_radius", 950.)
+        if q[1] == "Range":  # gallery.py puts them out while nobody is near
             a.set_editor_property("tags", ["KitBuilt", "RangeLamp", "Lamps"])
         if q[1] == "Cave":  # cave_life.py makes these swell and die with the sacs beside them
             a.set_editor_property("tags", ["KitBuilt", "CaveLight"])
         if q[1] in ("Growth", "Ambient", "Cave"):  # a glow with no lamp to be seen: without this, water and wet stone show it as a pale disc
             c.set_editor_property("specular_scale", .10 if q[1] == "Growth" else 0.)
         if q[1] in ("Ambient", "Cave"):  # stands in for bounced light, so it must not light the fog or leave highlights
-            c.set_editor_property("intensity", w * .29 * .45 * (1. if layout == "lantern_row" else FILL))
+            c.set_editor_property("intensity", w * .29 * .45 * (FILL_BELOW if layout == "lantern_row" else FILL))
             c.set_editor_property("volumetric_scattering_intensity", 0.)
             c.set_editor_property("source_radius", 600.)
     if layout == "lantern_row" and q[0] in ("mesh", "light") and q[1] not in ("Ooze_City", "Fx_Drips"):  # districts.py draws only the parts of the city you are near (those two are spread over all of it)

@@ -14,6 +14,7 @@ import cave_life
 import wading
 import crowd
 import districts
+import speed
 import guns as G
 import hud_layout as HL
 import tuning as settings
@@ -26,7 +27,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 76  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 77  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -38,7 +39,7 @@ def key(name):
 
 FOUND, SENT = {}, {}  # how Unreal had each graphics setting before you changed it here, and what it was last told
 settings.now = settings.Settings(os.path.join(ROOT, "Saved", "Settings.json"))
-KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "Escape", "P", "U", "Enter", "Q", "X", "E", "H", "V", "J", "Tab", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "B", "G", "I", "K", "L", "N", "O", "P", "Y", "Z", "LeftAlt", "CapsLock", "MiddleMouseButton", "ThumbMouseButton", "ThumbMouseButton2")}
+KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "Escape", "P", "U", "Enter", "Q", "X", "E", "H", "V", "J", "F7", "Tab", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "B", "G", "I", "K", "L", "N", "O", "P", "Y", "Z", "LeftAlt", "CapsLock", "MiddleMouseButton", "ThumbMouseButton", "ThumbMouseButton2")}
 
 
 def fingerprint():
@@ -253,6 +254,7 @@ class Walker:
     def __init__(self):
         self.city = None                                               # which districts are drawn
         self.crowd = None                                              # who casts a shadow
+        self.speed = None                                              # writes down how fast it runs, when you press F7
         self.lit = None                                                # the lights that swell with the ichor
         self.beat = None                                               # the great heart, heard through the tunnels
         self.air = None                                                # what the place sounds like
@@ -496,6 +498,17 @@ class Walker:
             self.crowd = False
             report("The people's shadows stopped switching on and off.", traceback.format_exc())
         name = str(unreal.GameplayStatics.get_current_level_name(world, True))
+        try:  # F7: how fast it runs here, and what the graphics card is busy with
+            if self.speed is None:
+                self.speed = speed.Speed(world, unreal, ROOT, VERSION)
+            if self.speed:
+                at = pawn.get_actor_location()
+                said = self.speed.tick(dt, pc.is_input_key_down(KEYS["F7"]), name, (at.x / 100., at.y / 100., at.z / 100. - .9), pc.get_viewport_size(), pc)
+                if said:
+                    unreal.SystemLibrary.print_string(world, said, True, False, unreal.LinearColor(.8, .75, .65, 1.), 6.)
+        except Exception:
+            self.speed = False
+            report("The frame rate could not be written down.", traceback.format_exc())
         raw = lambda *names: any(pc.is_input_key_down(KEYS[n]) for n in names)
         down = lambda *names: raw(*[k for k in map(settings.key, names) if k])   # wherever you have moved it to in Settings
         self.adjust(world, pc)
