@@ -216,11 +216,21 @@ def small_things():
             done(got, os.path.join(ART, d, f))
 
 
+def empty(m):
+    """Takes everything out of a material. Unreal 5.8 only takes away every other box each time it is asked, and water with an old way out left in it as well as its new one won't compile: it is drawn as grey squares."""
+    left = MEL.get_num_material_expressions(m)
+    while left:
+        MEL.delete_all_material_expressions(m)
+        before, left = left, MEL.get_num_material_expressions(m)
+        if left >= before:
+            raise RuntimeError(f"{m.get_name()} could not be emptied: {left} boxes are still in it")
+
+
 def new_material(name):
     path = f"{KIT}/Materials/{name}"
     m = EAL.load_asset(path) if EAL.does_asset_exist(path) else None
     if m:  # wiped and drawn again, not deleted: everything already placed is using it
-        MEL.delete_all_material_expressions(m)
+        empty(m)
     else:
         m = tools.create_asset(name, KIT + "/Materials", unreal.Material, unreal.MaterialFactoryNew())
     m.set_editor_property("used_with_nanite", True)
@@ -672,7 +682,8 @@ def cave_materials():
                 must(add(m, E.MaterialExpressionConstant3Vector, constant=T(*v, 1)), "", w, n)
         else:
             MEL.connect_material_property(two(m, ADD, two(m, MUL, froth, foam), add(m, E.MaterialExpressionConstant3Vector, constant=T(*flat_colour, 1))), "", P.MP_BASE_COLOR)
-        finish(m)
+        sound(m)
+        EAL.save_loaded_asset(m)
     def water_or_plain(name, *q):
         try:
             moving_water(name, True, *q)

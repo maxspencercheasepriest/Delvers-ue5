@@ -1,4 +1,4 @@
-"""Draws the brick, stone and rock materials against a stand-in for Unreal: every box joined, and the flat look left standing if the depth can't be made.
+"""Draws the brick, stone, rock and water materials against a stand-in for Unreal: every box joined, and the flat look left standing if the depth can't be made.
 It can't say that Unreal accepts them.  python3 Scripts/test_relief.py"""
 import os, sys, types
 from unittest.mock import MagicMock
@@ -12,16 +12,20 @@ class Box:
     def get_editor_property(s, k): return s.p.get(k)
     def get_name(s): return s.kind
 class Mel:
-    refuse = no_pins = False; made = {}
+    refuse = no_pins = no_water = False; made = {}
     def create_material_expression(m, cls, x=0, y=0): b = Box(cls); b.home = m; m.into.setdefault("boxes", []).append(b); return b
-    def delete_all_material_expressions(m): m.into.clear(); m.p.clear()
+    def delete_all_material_expressions(m): left = m.into.get("boxes", [])[1::2]; m.into.clear(); m.into["boxes"] = left   # Unreal 5.8 only takes every other one
+    def get_num_material_expressions(m): return len(m.into.get("boxes", []))
     def get_material_expression_input_names(e): return ["UVs", "Tex"] + (["DDX(UVs)", "DDY(UVs)"] if e.p.get("mip_value_mode") == "TMVM_DERIVATIVE" and not Mel.no_pins else [])
     def connect_material_expressions(a, out, b, into):
         assert a.home is b.home, "joined across two materials"
         if "Custom" in b.kind: assert into in [q.p["input_name"] for q in b.p["inputs"]], into
         b.into[into] = a; return True
     def connect_material_property(a, out, what): a.home.into[what] = a; return True
-    def recompile_material(m): return ["no"] if Mel.refuse and any("Custom" in b.kind and "HSampler" in b.p["code"] for b in m.into.get("boxes", [])) else []
+    def recompile_material(m):
+        ways = sum("SingleLayerWater" in b.kind for b in m.into.get("boxes", []))
+        if ways > 1 or ways and Mel.no_water: return ["The material can contain only one Single Layer Water Material node"]
+        return ["no"] if Mel.refuse and any("Custom" in b.kind and "HSampler" in b.p["code"] for b in m.into.get("boxes", [])) else []
     def set_material_instance_parent(i, p): i.p["parent"] = p
     def set_material_instance_scalar_parameter_value(i, k, v): i.p[k] = v
     set_material_instance_vector_parameter_value = set_material_instance_texture_parameter_value = set_material_instance_scalar_parameter_value
@@ -56,6 +60,11 @@ ok("its pictures are read where it says, as sharp as before", all(b.into[""] is 
 ok("the plain one is untouched", not deep(g("M_Kit")) and not any("mip_value_mode" in b.p for b in g("M_Kit").into["boxes"]))
 r = g("MI_MineRock"); ok("the mine's rock has it", len(deep(r)) == 1 and set(deep(r)[0].into) == {"P", "V", "N", "G", "H", "Far", "Wide", "Deep"})
 ok("there is a height picture for each", all(os.path.exists(f"{ROOT}/Art/Textures/T_{n}_H.png") for n in relief.DEEP))
+outs = lambda n: sum("SingleLayerWater" in b.kind for b in g("MI_" + n).into["boxes"])
+many = {n: len(m.into["boxes"]) for n, m in Mel.made.items() if "boxes" in m.into}; g = go()
+ok("drawn again, nothing is left over from before", many == {n: len(m.into["boxes"]) for n, m in Mel.made.items() if "boxes" in m.into} and not B.WRONG)
+ok("all three waters are clear, with one way out each", len(B.WATERS) == 3 and all(outs(n) == 1 for n in B.WATERS))
+Mel.no_water = True; g = go(); Mel.no_water = False; ok("if clear water is refused there is plain water instead", all(outs(n) == 0 and "MP_BASE_COLOR" in g("MI_" + n).into and "MP_OPACITY" not in g("MI_" + n).into for n in B.WATERS) and not B.WRONG); g = go()
 for what in ("refuse", "no_pins"):
     setattr(Mel, what, True); g = go(); setattr(Mel, what, False)
     ok("flat again, and it says so, if Unreal won't have it: " + what, all(g("MI_" + n).p["parent"] is g("M_Kit") for n in relief.DEEP) and not deep(g("MI_MineRock")) and any("depth in brick" in w for w in B.WRONG))

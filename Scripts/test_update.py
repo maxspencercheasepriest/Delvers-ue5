@@ -50,6 +50,7 @@ class Mel:
     def __getattr__(s, k):
         if k == "recompile_material": return lambda m: g.drawn.append(m.name) or (["no"] if g.refuse == m.name else [])
         if k == "create_material_expression": return lambda m, *a: Bag("box")
+        if k == "get_num_material_expressions": return lambda m: 0
         if k == "get_material_expression_input_names": return lambda e: ["DDX", "DDY"]
         if k == "get_material_instance_scalar_parameter_value": return lambda *a: 0.
         return lambda *a, **q: True
