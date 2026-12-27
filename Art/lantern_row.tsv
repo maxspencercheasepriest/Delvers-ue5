@@ -7102,6 +7102,21 @@ mesh	Mine_Lamp	-8077.4	697.2	5210.0	-90.00	1.000
 mesh	Mine_Lamp	-8322.6	902.8	5910.0	-90.00	1.000
 mesh	IchorLamp_Wall	39600.0	25355.0	-570.0	-90.00	1.000
 mesh	Ga_Barrow	39760.0	25760.0	-800.0	-120.00	1.000
+mesh	Pe_Docks	45341.2	35605.1	-800.0	191.66	1.000
+mesh	Mine_Lamp	45305.6	35435.9	-590.0	0.00	1.000
+mesh	Mine_Lamp	42233.9	35034.1	-590.0	0.00	1.000
+mesh	Pe_Gardens	50357.3	33210.8	-800.0	355.91	1.000
+mesh	Mine_Lamp	50242.6	33829.5	-590.0	0.00	1.000
+mesh	Mine_Lamp	49667.3	32098.6	-590.0	0.00	1.000
+mesh	Pe_Infirmary	40127.2	20371.6	-800.0	158.66	1.000
+mesh	Mine_Lamp	40004.7	20493.5	-590.0	0.00	1.000
+mesh	Mine_Lamp	38386.9	20977.3	-590.0	0.00	1.000
+mesh	Pe_Gaol	47710.0	49996.3	-800.0	22.91	1.000
+mesh	Mine_Lamp	47537.2	49998.1	-590.0	0.00	1.000
+mesh	Mine_Lamp	48445.1	50134.9	-590.0	0.00	1.000
+mesh	Pe_Exchange	34317.2	8576.4	0.0	127.16	1.000
+mesh	Mine_Lamp	34485.2	8617.2	210.0	0.00	1.000
+mesh	Mine_Lamp	35282.1	9221.3	210.0	0.00	1.000
 mesh	Cave_Shell	0.0	0.0	0.0	0.00	1.000
 mesh	Cave_Floor	0.0	0.0	0.0	0.00	1.000
 mesh	Cave_Ribs	0.0	0.0	0.0	0.00	1.000
@@ -7598,10 +7613,10 @@ mesh	Litter_Lowgate_12_m2_m1	38640.0	4790.0	-790.0	0.00	1.000
 mesh	Litter_Exchange_11_m3_m1	35250.0	8250.0	-730.0	0.00	1.000
 mesh	Litter_Exchange_10_m3_m1	34990.0	8490.0	-510.0	0.00	1.000
 mesh	Litter_TheMain_11_m2_m1	37930.0	3370.0	-590.0	0.00	1.000
-mesh	Litter_Exchange_10_m3_0	33770.0	8880.0	-10.0	0.00	1.000
+mesh	Litter_Exchange_10_m3_0	33750.0	8880.0	-10.0	0.00	1.000
 mesh	Litter_TheMain_12_m2_m1	39790.0	4850.0	-550.0	0.00	1.000
-mesh	Litter_Exchange_10_m4_0	33460.0	10880.0	10.0	0.00	1.000
-mesh	Litter_Exchange_11_m3_0	35520.0	9350.0	0.0	0.00	1.000
+mesh	Litter_Exchange_10_m4_0	33460.0	10870.0	10.0	0.00	1.000
+mesh	Litter_Exchange_11_m3_0	35520.0	9360.0	0.0	0.00	1.000
 mesh	Litter_Exchange_11_m4_0	35490.0	10010.0	0.0	0.00	1.000
 mesh	Litter_Line3_11_m3_m1	37760.0	9390.0	-790.0	0.00	1.000
 mesh	Litter_Line3_11_m4_m1	38010.0	9980.0	-790.0	0.00	1.000
@@ -7667,9 +7682,9 @@ mesh	Litter_Terraces_15_m4_2	49550.0	10240.0	1030.0	0.00	1.000
 mesh	Litter_Terraces_15_m3_2	49030.0	9310.0	1050.0	0.00	1.000
 mesh	Litter_Infirmary_14_m7_m1	45080.0	21740.0	-800.0	0.00	1.000
 mesh	Litter_Cleft_15_m6_m2	48920.0	18750.0	-1090.0	0.00	1.000
-mesh	Litter_Infirmary_11_m7_m1	38010.0	21420.0	-800.0	0.00	1.000
+mesh	Litter_Infirmary_11_m7_m1	38010.0	21430.0	-800.0	0.00	1.000
 mesh	Litter_DeadLine_15_m4_1	50890.0	11920.0	710.0	0.00	1.000
-mesh	Litter_Infirmary_12_m7_m1	40030.0	20800.0	-790.0	0.00	1.000
+mesh	Litter_Infirmary_12_m7_m1	40000.0	20810.0	-800.0	0.00	1.000
 mesh	Litter_Line4_14_m8_m1	46620.0	23110.0	-790.0	0.00	1.000
 mesh	Litter_Infirmary_13_m7_m1	43090.0	20930.0	-780.0	0.00	1.000
 mesh	Litter_Cleft_15_m7_m2	49510.0	20040.0	-1170.0	0.00	1.000
@@ -7716,7 +7731,7 @@ mesh	Litter_NavviesCrossing_14_m10_0	47490.0	28880.0	-240.0	0.00	1.000
 mesh	Litter_Gardens_16_m8_m1	53190.0	25540.0	-760.0	0.00	1.000
 mesh	Litter_Gardens_16_m9_m1	52770.0	27220.0	-760.0	0.00	1.000
 mesh	Litter_NavviesCrossing_15_m9_0	48490.0	28320.0	-250.0	0.00	1.000
-mesh	Litter_Gardens_15_m10_m1	50110.0	30390.0	-780.0	0.00	1.000
+mesh	Litter_Gardens_15_m10_m1	50110.0	30340.0	-790.0	0.00	1.000
 mesh	Litter_NavviesCrossing_15_m10_0	48190.0	28840.0	-240.0	0.00	1.000
 mesh	Litter_Line5_15_m11_m1	48320.0	32650.0	-790.0	0.00	1.000
 mesh	Litter_Line5_14_m11_m1	47960.0	32560.0	-790.0	0.00	1.000
@@ -7758,10 +7773,10 @@ mesh	Litter_Docks_12_m11_m1	40580.0	34420.0	-780.0	0.00	1.000
 mesh	Litter_Docks_12_m12_m1	39970.0	36770.0	-800.0	0.00	1.000
 mesh	Litter_Docks_14_m13_m1	45850.0	39710.0	-790.0	0.00	1.000
 mesh	Litter_Gardens_17_m12_m1	54790.0	35320.0	-680.0	0.00	1.000
-mesh	Litter_Docks_14_m12_m1	45950.0	37030.0	-750.0	0.00	1.000
+mesh	Litter_Docks_14_m12_m1	45960.0	37040.0	-750.0	0.00	1.000
 mesh	Litter_Line6_14_m14_m1	47190.0	41810.0	-790.0	0.00	1.000
-mesh	Litter_Docks_13_m11_m1	43130.0	34250.0	-790.0	0.00	1.000
-mesh	Litter_Docks_13_m12_m1	43620.0	36820.0	-720.0	0.00	1.000
+mesh	Litter_Docks_13_m11_m1	43120.0	34240.0	-790.0	0.00	1.000
+mesh	Litter_Docks_13_m12_m1	43620.0	36850.0	-720.0	0.00	1.000
 mesh	Litter_PostTube_11_m14_m1	36960.0	42870.0	-790.0	0.00	1.000
 mesh	Litter_Docks_11_m12_m1	37990.0	37540.0	-800.0	0.00	1.000
 mesh	Litter_Line7_14_m14_m1	46670.0	43550.0	-790.0	0.00	1.000
@@ -7784,8 +7799,8 @@ mesh	Litter_Docks_14_m12_m2	45200.0	36460.0	-950.0	0.00	1.000
 mesh	Litter_Docks_13_m13_0	44150.0	38650.0	-260.0	0.00	1.000
 mesh	Litter_ConvictsWalk_13_m14_m1	44480.0	43260.0	-780.0	0.00	1.000
 mesh	Litter_Line7_14_m15_m1	45590.0	46280.0	-790.0	0.00	1.000
-mesh	Litter_Docks_13_m11_0	43820.0	34470.0	50.0	0.00	1.000
 mesh	Litter_Gullet_18_m12_m2	57920.0	37360.0	-1380.0	0.00	1.000
+mesh	Litter_Docks_13_m11_0	43850.0	34320.0	70.0	0.00	1.000
 mesh	Litter_Docks_12_m13_m2	40950.0	41020.0	-980.0	0.00	1.000
 mesh	Litter_DeadLine_18_m10_m1	60660.0	29800.0	-780.0	0.00	1.000
 mesh	Litter_Docks_12_m14_m1	40400.0	42600.0	-780.0	0.00	1.000
@@ -7802,7 +7817,7 @@ mesh	Litter_ConvictsWalk_14_m14_0	46410.0	44220.0	-170.0	0.00	1.000
 mesh	Litter_Gullet_18_m13_m2	58780.0	40080.0	-1410.0	0.00	1.000
 mesh	Litter_Gaol_15_m15_m1	49580.0	46490.0	-740.0	0.00	1.000
 mesh	Litter_Gaol_14_m14_m1	47720.0	44540.0	-800.0	0.00	1.000
-mesh	Litter_Gaol_14_m16_m1	47330.0	49450.0	-740.0	0.00	1.000
+mesh	Litter_Gaol_14_m16_m1	47330.0	49450.0	-750.0	0.00	1.000
 mesh	Litter_SceneryCanal_12_m15_m2	39050.0	46080.0	-1390.0	0.00	1.000
 mesh	Litter_Line7_13_m15_m1	44680.0	47650.0	-780.0	0.00	1.000
 mesh	Litter_DeadLine_19_m11_m1	61290.0	33460.0	-790.0	0.00	1.000
@@ -7818,13 +7833,13 @@ mesh	Litter_Theatre_11_m15_m2	37330.0	47840.0	-1060.0	0.00	1.000
 mesh	Litter_ConvictsWalk_15_m14_m1	49780.0	42900.0	-780.0	0.00	1.000
 mesh	Litter_Theatre_11_m16_m1	36740.0	49550.0	-790.0	0.00	1.000
 mesh	Litter_Gaol_15_m15_0	50270.0	47060.0	-210.0	0.00	1.000
-mesh	Litter_Gaol_15_m16_m1	49660.0	49550.0	-780.0	0.00	1.000
+mesh	Litter_Gaol_15_m16_m1	49670.0	49550.0	-780.0	0.00	1.000
 mesh	Litter_Theatre_11_m16_m2	37610.0	48940.0	-1040.0	0.00	1.000
 mesh	Litter_Theatre_10_m16_m1	34720.0	49530.0	-800.0	0.00	1.000
 mesh	Litter_SceneryCanal_11_m15_m2	38180.0	47650.0	-1210.0	0.00	1.000
 mesh	Litter_SceneryCanal_11_m16_m2	38000.0	48050.0	-1090.0	0.00	1.000
 mesh	Litter_Theatre_13_m15_m1	41940.0	47360.0	-790.0	0.00	1.000
-mesh	Litter_Gaol_14_m16_0	47260.0	49150.0	-290.0	0.00	1.000
+mesh	Litter_Gaol_14_m16_0	47420.0	48760.0	-290.0	0.00	1.000
 mesh	Litter_Gullet_18_m14_m2	58180.0	42640.0	-1400.0	0.00	1.000
 mesh	Litter_Gaol_16_m15_m1	52780.0	46500.0	-780.0	0.00	1.000
 mesh	Litter_Theatre_11_m15_0	37630.0	47600.0	-130.0	0.00	1.000
@@ -8701,6 +8716,16 @@ light	Inside	-8084.8	703.3	5170.0	1	0.47	0.17	60	8.0
 light	Inside	-8315.2	896.7	5870.0	1	0.38	0.11	40	8.0
 light	Inside	39430.0	25500.0	-480.0	1	0.47	0.17	70	10.0
 light	Lamp	39680.0	25355.0	-565.0	1	0.47	0.17	190	10.0
+light	Lamp	45305.6	35435.9	-600.0	1	0.47	0.17	55	10.0
+light	Lamp	42233.9	35034.1	-600.0	1	0.47	0.17	55	10.0
+light	Lamp	50242.6	33829.5	-600.0	1	0.47	0.17	55	10.0
+light	Lamp	49667.3	32098.6	-600.0	1	0.47	0.17	55	10.0
+light	Lamp	40004.7	20493.5	-600.0	1	0.47	0.17	55	10.0
+light	Lamp	38386.9	20977.3	-600.0	1	0.47	0.17	55	10.0
+light	Lamp	47537.2	49998.1	-600.0	1	0.47	0.17	55	10.0
+light	Lamp	48445.1	50134.9	-600.0	1	0.47	0.17	55	10.0
+light	Lamp	34485.2	8617.2	200.0	1	0.47	0.17	55	10.0
+light	Lamp	35282.1	9221.3	200.0	1	0.47	0.17	55	10.0
 light	Cave	14624.9	-1517.3	1662.0	1	0.27	0.11	34000	500.0
 light	Cave	9094.7	-5557.4	2126.7	1	0.27	0.11	34000	500.0
 light	Cave	-1235.4	-5605.0	3052.1	1	0.27	0.11	34000	500.0
