@@ -21,6 +21,7 @@ import haul_screen
 import hollowed as H
 import hud_layout as HL
 import lifts
+import limp
 import loop_layout as LL
 import loot as L
 import loose
@@ -43,6 +44,7 @@ SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_S
 VOICES = ("Breath", "Roar", "Hurt", "Strike", "Wind", "Die", "Crash", "Keys", "Surface", "Swim")   # what each of the big ones can have of its own: Art/Sounds/Turnkey_Keys.wav and so on
 COMING = {"room": ("Bell", "Winch", "Train_Steam"), "hoist": ("Bell", "Winch", "Chain"), "trap": ("Bell", "Winch", "Creak_0")}   # what is heard while each way out is on its way
 DYING = 3.
+FALLING = 5.                                                           # the same when you see yourself fall
 #         how many of them there are in each part on an ordinary trip, not counting the big ones (boss.py). OLD is everything round Lantern Row above the tunnels. arrivals.py puts them somewhere different every time
 OLD = "old"
 USUAL = {OLD: 4, L.TUNNELS: 3, L.STATION: 2, L.EXCHANGE: 4, **{L.PART[n]: q[1] for n, q in L.RING.items()}}
@@ -84,6 +86,76 @@ def hand_in(met):
         pass
 
 
+class Fallen:
+    """You, dead: the menu's body of whoever you sent down, limp, and the menu's camera on it."""
+    BACK, UP, OUT, SEE = 2.7, .75, .7, 80.                             # m behind you and above your eyes, how many seconds it takes to draw back, and how wide it sees
+
+    def __init__(self, loop, yaw):
+        self.loop, self.t, self.body = loop, 0., None
+        there = {str(a.get_editor_property("tags")[1]): a for a in S.get_all_actors_with_tag(loop.world, "Menu")}
+        who = loop.trip.who
+        i = list(T.HIRE).index(who) if who in T.HIRE else 0                 # (the menu shows a Scrapper as the first of them too)
+        self.man, self.cam, self.lamp = (there.get(n) for n in ("Man%d" % i, "Camera", "Key%d" % i))
+        self.ok = bool(self.man and self.cam)
+        if not self.ok:
+            return
+        self.at, self.yaw = loop.feet(), yaw
+        v = loop.pawn.get_velocity()
+        self.going = v.x / 100., v.y / 100., v.z / 100.
+        self.eye = self.at[0], self.at[1], self.at[2] + 1.6
+        self.to = self.clearest()
+        self.look = self.at[0], self.at[1], self.at[2] + 1.
+        self.saw = self.cam.camera_component.get_editor_property("field_of_view")
+        self.man.set_actor_location_and_rotation(V(self.at[0] * 100., self.at[1] * 100., self.at[2] * 100. + 4.), R(roll=0., pitch=0., yaw=yaw - 90.), False, True)
+        self.man.set_actor_hidden_in_game(False)
+        if self.lamp:                                                  # your own light has gone out, and it is dark down there
+            self.lamp.set_actor_location(V(*[(e + (q - e) * .6) * 100. for e, q in zip(self.eye, self.to)]), False, True)
+            self.lamp.set_actor_hidden_in_game(False)
+        self.cam.camera_component.set_editor_property("field_of_view", self.SEE)
+        self.film()
+        loop.pc.set_view_target_with_blend(self.cam, 0.)
+
+    def clearest(self):
+        """Somewhere to see it from that isn't inside a wall: behind you if there is room."""
+        best = None
+        for turn in (180., 140., 220., 100., 260., 50., 310., 0.):
+            a = math.radians(self.yaw + turn)
+            to = self.eye[0] + math.cos(a) * self.BACK, self.eye[1] + math.sin(a) * self.BACK, self.eye[2] + self.UP
+            hit = self.loop.line_to(self.eye, to)
+            room = hit[3] / 100. / math.dist(self.eye, to) if hit else 1.
+            if best is None or room > best[0] + .1:
+                best = room, to
+            if room >= 1.:
+                break
+        k = best[0] if best[0] >= 1. else max(0., best[0] - .12)
+        return tuple(e + (q - e) * k for e, q in zip(self.eye, best[1]))
+
+    def film(self):
+        k = HL.smooth(min(1., .25 + self.t / self.OUT))
+        at = tuple(e + (q - e) * k for e, q in zip(self.eye, self.to))
+        self.cam.set_actor_location_and_rotation(V(*[q * 100. for q in at]), ML.make_rot_from_x(V(*[p - q for p, q in zip(self.look, at)])), False, True)
+
+    def tick(self, dt):
+        self.t += dt
+        if self.body is None and self.t > .04:                         # (it has to have been drawn once, or physics takes hold of it in the wrong pose)
+            self.body = limp.Limp(self.man, self.at, self.going, self.loop.blow or limp.blow((-math.cos(math.radians(self.yaw)), -math.sin(math.radians(self.yaw)), 0.), **limp.SLUMP))
+        if self.body:
+            self.body.tick(dt)
+            if self.body.failed:
+                raise RuntimeError("there is no physics in it")
+            now = self.body.where()
+            if math.dist(now, self.at) < 12.:
+                self.look = tuple(a + (b - a) * min(1., dt * 5.) for a, b in zip(self.look, now))
+        self.film()
+
+    def close(self):
+        self.man.set_actor_hidden_in_game(True)
+        if self.lamp:
+            self.lamp.set_actor_hidden_in_game(True)
+        self.cam.camera_component.set_editor_property("field_of_view", self.saw)
+        self.loop.pc.set_view_target_with_blend(self.loop.pawn, 0.)
+
+
 class Loop:
     def __init__(self, world, pc, pawn, held, name, trip):
         self.world, self.pc, self.pawn, self.held, self.name, self.trip = world, pc, pawn, held, name, trip
@@ -101,6 +173,7 @@ class Loop:
         self.bodies, self.shapes, self.doing, self.busy, self.r = {}, {}, {}, {}, random.Random()
         self.boss, self.warned = None, False
         self.scent, self.smelt, self.claims, self.told = BT.Scent(self.r), False, [], False   # what carrying the proof does; whether you know; where any proof lies that you haven't got; whether you have heard who there is a price on
+        self.limp, self.left, self.blow, self.end = {}, None, None, None   # limp: the dead that physics has hold of; left: what the big one left to search; blow: what last hit you; end: your own body and the camera on it (Fallen)
         self.lifts, self.lift_from = None, .9                          # the cages that go up and down, and how high in one you are
         self.line_out, self.train, self.rumble, self.chuff, self.beats, self.seat, self.whole, self.waiting = None, None, 0., 0., 0, None, 100., None   # the way out that is a train, the train, when it is next heard, where you are standing in it, how you were when it left, where they wait for it
         self.chat, self.rumour = [a for a in S.get_all_actors_with_tag(world, "Chatters")], self.r.randrange(len(LL.RUMOURS))
@@ -377,6 +450,7 @@ class Loop:
         if t.health <= 0.:
             self.dying = DYING
             self.play("Hollow_Strike", .9, .7)
+            self.topple(yaw)
             return "still"
         return None
 
@@ -416,14 +490,37 @@ class Loop:
 
     def die(self, dt):
         self.dying -= dt
-        self.hurt = 1.
+        self.hurt = 1. if not self.end else self.hurt
         self.tint()
         dark = max(0., min(1., (DYING - self.dying) / 1.8))
+        if self.end:                                                   # you see yourself go down, and then it goes dark
+            dark = max(0., min(1., 1. - self.dying / 1.4))
+            for h in self.hunt.all if self.hunt else ():               # those round you stop where they are
+                if h.alive:
+                    h.pace = h.wind = 0.
+                self.stand(h, dt)
+            try:
+                self.end.tick(dt)
+            except Exception as why:
+                unreal.log_error("Your own body could not be shown falling: %s" % why)
+                self.end.close()
+                self.end, self.dying = None, min(self.dying, DYING)
         S.get_player_camera_manager(self.world, 0).set_manual_camera_fade(dark, unreal.LinearColor(.01, 0., 0., 1.), False)
         if self.dying <= 0.:
             self.trip.end("dead")
             return "dead"
         return "still"
+
+    def topple(self, yaw):
+        """Your own body goes limp where you stood, and you see it from behind. Without it, it only goes dark."""
+        try:
+            end = Fallen(self, yaw)
+        except Exception as why:
+            unreal.log_error("Your own body could not be shown falling: %s" % why)
+            return
+        if end.ok:
+            self.end, self.dying = end, FALLING
+            self.held.stow()
 
     def drowned(self):
         self.trip.end("drowned")
@@ -454,6 +551,7 @@ class Loop:
             if what in ("strike", "ram"):
                 self.trip.health = max(0., self.trip.health - (who.ram if what == "ram" else who.harm) * self.r.uniform(.85, 1.15) * (P.THICK if self.trip.can("thick") else 1.))
                 self.hurt, self.binding = 1., 0.
+                self.blow = limp.blow((p.at[0] - who.at[0], p.at[1] - who.at[1], 0.), **(limp.BLAST if what == "ram" else limp.HIT))
                 self.held.push -= 14. if what == "ram" else 8. if who.boss else 4.
                 self.play(self.voice(who, "Strike"), 1., self.r.uniform(.94, 1.06))
             elif what == "douse":
@@ -486,7 +584,7 @@ class Loop:
         self.dark.look(p)
         self.dark.steps(dt)
         for h in self.hunt.all:
-            self.stand(h)
+            self.stand(h, dt)
 
     def voice(self, who, what):
         """Which sound it makes: its own if it has one, or what they all share."""
@@ -505,7 +603,7 @@ class Loop:
                 p = self.pawn.get_actor_location()
                 self.pawn.set_actor_location(V(p.x + dx * k, p.y + dy * k, p.z), True, False)   # (stops at walls)
 
-    def stand(self, h):
+    def stand(self, h, dt=0.):
         """Puts the body where it is, and has it walk, run or lie there."""
         if h.i not in self.bodies:
             return
@@ -519,12 +617,17 @@ class Loop:
                 return
         if h.dead > 1. and self.doing.get(h.i) == "down":
             return
+        if h.i in self.limp:
+            self.lie(h, dt)
+            return
         lift = 0. if moves[0] else 90.                                 # the plain stand-in has its middle at its middle, not its feet
         x, y, z = (c * 100. for c in h.at)
         if h.i not in self.doing:
             a.set_actor_hidden_in_game(False)
             self.doing[h.i] = None
-        if not h.alive and moves[5]:                                   # a bought body falls by itself, so leave it upright and let it
+        if not h.alive and moves[0] and self.doing[h.i] not in ("dying", "limp") and self.go_limp(h, a):
+            return
+        if not h.alive and moves[5]:                                   # without physics, a bought body falls by itself, so leave it upright and let it
             if self.doing[h.i] != "dying":
                 self.doing[h.i] = "dying"
                 a.set_actor_location_and_rotation(V(x, y, z), R(roll=0., pitch=0., yaw=math.degrees(h.yaw) - 90.), False, True)
@@ -574,12 +677,42 @@ class Loop:
             c.set_position(h.feet.phase * ST.BEAT[h.heavy][do - 1], False)
         c.set_play_rate(.8 if h.act == "under" else ST.rate(h.pace / h.size, do == 2) if do in (1, 2) else .7 if do == 0 else 1.)
 
+    def go_limp(self, h, a):
+        """Lets physics have the body of one that has just died. Returns False if it can't, and then it falls the old way."""
+        self.doing[h.i] = "limp"                                       # (tried once)
+        x, y, z = h.at
+        me, way = self.prey.at, (math.cos(h.yaw), math.sin(h.yaw))
+        try:
+            a.set_actor_location_and_rotation(V(x * 100., y * 100., z * 100. + 4.), R(roll=0., pitch=0., yaw=math.degrees(h.yaw) - 90.), False, True)   # (a little up, so that its feet don't start inside the floor)
+            self.limp[h.i] = limp.Limp(a, h.at, (way[0] * h.pace, way[1] * h.pace, 0.), getattr(h, "blow", None) or limp.blow((x - me[0], y - me[1], 0.), **limp.SLUMP), h.boss)
+            return True
+        except Exception as why:
+            unreal.log_error("A body could not go limp: %s" % why)
+            return False
+
+    def lie(self, h, dt):
+        body = self.limp[h.i]
+        try:
+            looked = body.tick(dt)
+        except Exception as why:
+            unreal.log_error("A body stopped being limp: %s" % why)
+            looked, body.failed = False, True
+        if body.failed:                                                # back to falling by its own move
+            del self.limp[h.i]
+            return
+        if looked and self.left and self.left[0] is h:                 # what the big one left stays with its body, unless that has gone where you can't follow
+            x, y, z = body.was
+            z = self.floor(x, y, z)
+            if z is not None and abs(z - body.at[2]) < 1.2 and math.dist((x, y), body.at[:2]) < 6.:
+                h.at = self.left[1].at = (x, y, z)
+
     def bullet(self, b, h, at, metres):
         """held.py says a bullet went into one of them."""
         if self.gallery and h in self.gallery.all:
             self.gallery.hit(b, h, at, metres)
             return
         gun = G.GUNS[b.name]
+        h.blow = limp.shot(getattr(b, "v", None) or [p - q for p, q in zip(h.at, self.prey.at)], G.share(gun), H.part(h.shape, at[2] - h.at[2]) > 1.)
         dead = self.hunt.hurt(h, h.shot(gun, metres, at[2] - h.at[2], getattr(b, "power", 1.), getattr(b, "shot", None)) * (FA.HOT if h.boss and "hot" in self.trip.perks else 1.))
         self.held.struck(dead)
         if dead:
@@ -593,6 +726,7 @@ class Loop:
             self.did(lambda t: setattr(t, "big", t.big + 1))
         if h.boss and self.spots is not None:
             self.spots.append(BO.remains(h.at, self.r, type(h)))
+            self.left = h, self.spots[-1]
             self.say(h.killed, 6.)
 
     # ---- what you can do
@@ -804,8 +938,12 @@ class Loop:
         elif n and speed > .8:
             if n.hits(*me):
                 self.trip.health, self.hurt = 0., 1.
+                self.blow = limp.blow((*n.moved, 0.), **limp.TRAIN)
             for h in self.hunt.all if self.hunt else ():
-                if h.alive and n.hits(*h.at) and self.hunt.hurt(h, 9999.):
+                if not h.alive or not n.hits(*h.at):
+                    continue
+                h.blow = limp.blow((*n.moved, 0.), **limp.TRAIN)
+                if self.hunt.hurt(h, 9999.):
                     self.felled(h)
         return False
 

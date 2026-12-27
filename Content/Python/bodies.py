@@ -78,6 +78,36 @@ def climbs(who):
 
 
 # ---- bringing them in
+def can_die():
+    """The bodies that may have to go limp (limp.py): what hunts you, and the Delvers."""
+    looks = [q[0] for q in HOLLOWED + BIG] + list(DELVERS)
+    return sorted({n for q in looks for n in (q, LOOKS.get(q)) if n and "SK_%s.fbx" % n in files()})
+
+
+def joints(kit):
+    """Gives those bodies something for physics to take hold of, as Unreal would for a body brought in by hand. One that has it is left alone, so you can change its joints yourself."""
+    failed = []
+    for name in can_die():
+        mesh = asset("SK_" + name)
+        if not mesh:
+            continue
+        q = mesh.get_editor_property("physics_asset") or unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem).create_physics_asset(mesh, True, 0)
+        if not q:
+            failed.append(name)
+            continue
+        if not EAL.save_loaded_asset(q, False) or not EAL.save_loaded_asset(mesh, False):   # (neither is saved by being made)
+            failed.append(name)
+            continue
+        kit.MADE.append(q.get_path_name().split(".")[0])              # (so that if one is deleted it is made again)
+    if failed:
+        raise RuntimeError("These have no joints, so they fall stiffly: " + ", ".join(failed))
+
+
+def limp_key(mark):
+    """Changes when they need looking at again. mark(path): what is in a file."""
+    return unchanged.key([joints], and_=[(n, mark(os.path.join(MINE, "SK_%s.fbx" % n))) for n in can_die()])
+
+
 def options(skeleton=None, moves=False):
     o = unreal.FbxImportUI()
     kind = unreal.FBXImportType.FBXIT_ANIMATION if moves else unreal.FBXImportType.FBXIT_SKELETAL_MESH
@@ -195,6 +225,8 @@ def bring_in(kit):
                 yield "Your moves: " + f[2:-4]
                 kit.first("%s/%s" % (HOME, f[:-4]))
                 kit.attempt("The move " + f, move, f, q.group(1))
+    yield "Your bodies: their joints"
+    kit.part("joints", ("The joints that let the dead go limp", lambda: joints(kit)), key=limp_key(kit.FILES.mark))
     o = unreal.FbxImportUI()
     for k, v in dict(automated_import_should_detect_type=False, import_mesh=True, import_as_skeletal=False, import_materials=False, import_textures=False, import_animations=False, mesh_type_to_import=unreal.FBXImportType.FBXIT_STATIC_MESH).items():
         o.set_editor_property(k, v)

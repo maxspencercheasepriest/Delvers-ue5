@@ -21,7 +21,7 @@ class Comp(MagicMock):
     def _get_child_mock(s, **k): return MagicMock(**k)
 class Actor:
     """Only the calls the game may make on an actor: anything misspelt raises."""
-    def __init__(s, tags=(), at=None): s.tags, s.at, s.rot, s.hidden, s.scale = list(tags), at or V(), Rot(), True, V(1, 1, 1); s.static_mesh_component, s.skeletal_mesh_component, s.point_light_component = MagicMock(), MagicMock(), MagicMock()
+    def __init__(s, tags=(), at=None): s.tags, s.at, s.rot, s.hidden, s.scale = list(tags), at or V(), Rot(), True, V(1, 1, 1); s.static_mesh_component, s.skeletal_mesh_component, s.point_light_component = MagicMock(), MagicMock(), MagicMock(); s.skeletal_mesh_component.get_socket_location.side_effect = Exception("no bones in the stand-in, so everybody falls the old way (test_limp.py has some)")
     def get_editor_property(s, k): return {"tags": s.tags}[k]
     def set_actor_hidden_in_game(s, v): assert v in (True, False); s.hidden = bool(v)
     def set_actor_enable_collision(s, v): pass
@@ -105,7 +105,7 @@ class DefaultPawn(Actor):
     def destroy_actor(s): g.actors.remove(s)
 U.DefaultPawn = DefaultPawn
 U.PointLight, U.StaticMeshActor, U.LinearColor, U.load_asset, U.is_editor, U.log_error = PointLight, StaticMeshActor, (lambda *a: a), (lambda p: p), (lambda: False), (lambda t: print("      Unreal's log:", t))
-for k in ("AttachmentRule", "TraceTypeQuery", "DrawDebugTrace", "MovementMode", "PropertyAccessChangeNotifyMode", "EditorDialog", "AppMsgType", "QuitPreference"): setattr(U, k, MagicMock())
+for k in ("AttachmentRule", "TraceTypeQuery", "DrawDebugTrace", "MovementMode", "PropertyAccessChangeNotifyMode", "EditorDialog", "AppMsgType", "QuitPreference", "VisibilityBasedAnimTickOption"): setattr(U, k, MagicMock())
 sys.modules["unreal"] = U
 import stairs as ST, guns as G, hud_layout as HL, hollowed as H, loop as LOOP, loot as L, trip as T, init_unreal as I, quests as Q, menu_layout as ML, belt as B, tuning as TU, loose as LO, finds as FI, haul as HA
 def level(name):
