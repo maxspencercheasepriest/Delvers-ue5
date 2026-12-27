@@ -1,7 +1,6 @@
 """Unreal runs this whenever the project opens. It builds Lantern Row if it isn't there yet, and lets you walk it:
 while you are playing in the editor it turns the keyboard and mouse into movement. This stands in for the C++ player,
 so it only works in the editor, not in a packaged game."""
-import hashlib
 import math
 import os
 import random
@@ -27,7 +26,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 69  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 70  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -43,19 +42,9 @@ KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "
 
 
 def fingerprint():
-    h = hashlib.md5()
-    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py"), os.path.join(ROOT, "Content", "Python", "hud_layout.py"), os.path.join(ROOT, "Content", "Python", "menu_layout.py"), os.path.join(ROOT, "Content", "Python", "guns.py"), os.path.join(ROOT, "Content", "Python", "loop_layout.py"), os.path.join(ROOT, "Content", "Python", "quests.py"), os.path.join(ROOT, "Content", "Python", "factions.py"), os.path.join(ROOT, "Content", "Python", "belt.py"), os.path.join(ROOT, "Content", "Python", "districts.py"), os.path.join(ROOT, "Content", "Python", "train.py"), os.path.join(ROOT, "Content", "Python", "lifts.py"), os.path.join(ROOT, "Content", "Data", "train.tsv"), os.path.join(ROOT, "Content", "Python", "loose.py"), os.path.join(ROOT, "Content", "Python", "loot.py"), os.path.join(ROOT, "Content", "Python", "cave_life.py"), os.path.join(ROOT, "Content", "Python", "bodies.py"), os.path.join(ROOT, "Content", "Python", "gallery.py")):
-        with open(f, "rb") as g:
-            h.update(g.read())
-    for d in ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds", "Menu", "MySounds", "Models"):
-        if not os.path.isdir(os.path.join(ROOT, "Art", d)):
-            continue
-        for f in sorted(os.listdir(os.path.join(ROOT, "Art", d))):
-            if not os.path.isfile(os.path.join(ROOT, "Art", d, f)):
-                continue
-            with open(os.path.join(ROOT, "Art", d, f), "rb") as g:  # contents, not size: a flipped face doesn't change the size
-                h.update(f.encode() + hashlib.md5(g.read()).digest())
-    return h.hexdigest()
+    """What this version would build, in a few letters. build_lantern_row.py works it out."""
+    import build_lantern_row
+    return build_lantern_row.fingerprint()
 
 
 def tell(text):
@@ -128,8 +117,7 @@ def first_open():
     exists, now = all(unreal.EditorAssetLibrary.does_asset_exist(m) for m in (MAP, "/Game/Maps/LanternRow")), fingerprint()
     old = open(STAMP).read() if os.path.exists(STAMP) else ""
     build = not exists
-    if exists and old != now:
-        tell("The map has been updated, so it will rebuild now. Only what changed is brought in again.\n\nAnything you have added yourself is left alone.")
+    if exists and old != now:                                          # no message box here: it used to sit waiting for OK before it began
         build = True
     if not build:
         if exists:
@@ -137,13 +125,15 @@ def first_open():
         return
     try:
         import build_lantern_row
-        build_lantern_row.build()
+        build_lantern_row.build(afresh=not old)   # delete Saved/LanternRow.built to have everything put down again
         os.makedirs(os.path.dirname(STAMP), exist_ok=True)
         wrong = build_lantern_row.WRONG
-        if wrong:  # no stamp, so it tries again next time
+        if wrong:  # stamped unfinished, so it tries what failed again next time, and only that
             text = report("The build finished, but these parts failed.", *wrong)
             tell("You can press Play and walk round, but part of the game is missing:\n\n" + "\n".join("- " + w.split("\n")[0] for w in wrong) + "\n\nSend Claude this file from the project folder:\nSaved/LanternRow-error.txt\n\n" + text[-600:])
             unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(MAP)
+            with open(STAMP, "w") as f:
+                f.write("unfinished")
             return
         unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(MAP)
         with open(STAMP, "w") as f:

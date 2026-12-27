@@ -12,6 +12,7 @@ import re
 import unreal
 
 import stairs
+import unchanged
 
 EAL, MEL = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
@@ -124,6 +125,25 @@ def master(new_material):
     return m
 
 
+def key():
+    """Changes when the bought things' materials would come out differently."""
+    return unchanged.key([master, material], and_=files(".png"))
+
+
+def material(name, parent, kit):
+    full = "%s/MI_%s" % (HOME, name)
+    kit.MADE.append(full)
+    i = EAL.load_asset(full) if EAL.does_asset_exist(full) else kit.tools.create_asset("MI_" + name, HOME, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    MEL.set_material_instance_parent(i, parent)
+    has = {k: next((n for n in (name, LOOKS.get(name)) if n and "T_%s_%s.png" % (n, k) in files()), None) for k in "BNRG"}
+    for k, n in has.items():
+        if n:
+            MEL.set_material_instance_texture_parameter_value(i, k, asset("T_%s_%s" % (n, k)))
+    MEL.set_material_instance_scalar_parameter_value(i, "Glow", 5. if has["G"] else 0.)
+    MEL.set_material_instance_scalar_parameter_value(i, "Metal", 1. if has["R"] else 0.)
+    EAL.save_loaded_asset(i)
+
+
 def bring_in(kit):
     """kit is build_lantern_row itself. Yields what it is doing. Anything that fails is reported and the stand-in is used instead."""
     if not files():
@@ -131,8 +151,6 @@ def bring_in(kit):
     got = kit.have()
     path = lambda f: os.path.join(MINE, f)
     yield "Your models"
-    kit.attempt("The bought models' material", master, kit.new_material)
-    parent = EAL.load_asset("/Game/Kit/Materials/M_Bought")
     def picture(f):
         kit.import_file(path(f), HOME)
         tex = asset(f[:-4])
@@ -143,22 +161,16 @@ def bring_in(kit):
         EAL.save_loaded_asset(tex)
         kit.done(got, path(f))
     for f in files(".png"):
-        yield "Your pictures: " + f[2:-4]
         if not kit.same(got, path(f), "%s/%s" % (HOME, f[:-4])):
+            yield "Your pictures: " + f[2:-4]
+            kit.first("%s/%s" % (HOME, f[:-4]))
             kit.attempt("The picture " + f, picture, f)
-    def material(name):
-        full = "%s/MI_%s" % (HOME, name)
-        i = EAL.load_asset(full) if EAL.does_asset_exist(full) else kit.tools.create_asset("MI_" + name, HOME, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-        MEL.set_material_instance_parent(i, parent)
-        has = {k: next((n for n in (name, LOOKS.get(name)) if n and "T_%s_%s.png" % (n, k) in files()), None) for k in "BNRG"}
-        for k, n in has.items():
-            if n:
-                MEL.set_material_instance_texture_parameter_value(i, k, asset("T_%s_%s" % (n, k)))
-        MEL.set_material_instance_scalar_parameter_value(i, "Glow", 5. if has["G"] else 0.)
-        MEL.set_material_instance_scalar_parameter_value(i, "Metal", 1. if has["R"] else 0.)
-        EAL.save_loaded_asset(i)
-    for f in files("_B.png"):
-        kit.attempt("The material for " + f[2:-6], material, f[2:-6])
+    def materials():
+        master(kit.new_material)
+        parent = EAL.load_asset("/Game/Kit/Materials/M_Bought")
+        for f in files("_B.png"):
+            kit.attempt("The material for " + f[2:-6], material, f[2:-6], parent, kit)
+    kit.part("bought", ("The bought models' materials", materials), key=key())
     def mesh(f):
         was = asset(f[:-4]) or asset("SK_" + LOOKS.get(f[3:-4], ""))         # one that borrows its moves has to have the same skeleton
         kit.import_file(path(f), HOME, options(was.get_editor_property("skeleton") if was else None))
@@ -167,8 +179,9 @@ def bring_in(kit):
         kit.done(got, path(f))
     for f in files(".fbx"):
         if f.startswith("SK_"):
-            yield "Your bodies: " + f[3:-4]
             if not kit.same(got, path(f), "%s/%s" % (HOME, f[:-4])):
+                yield "Your bodies: " + f[3:-4]
+                kit.first("%s/%s" % (HOME, f[:-4]))
                 kit.attempt("The body " + f, mesh, f)
     def move(f, who):
         kit.import_file(path(f), HOME, options(asset("SK_" + who).get_editor_property("skeleton"), True))
@@ -178,8 +191,9 @@ def bring_in(kit):
     for f in files(".fbx"):
         q = re.match(r"A_(\w+)_[A-Za-z0-9]+\.fbx$", f)
         if q and asset("SK_" + q.group(1)):
-            yield "Your moves: " + f[2:-4]
             if not kit.same(got, path(f), "%s/%s" % (HOME, f[:-4])):
+                yield "Your moves: " + f[2:-4]
+                kit.first("%s/%s" % (HOME, f[:-4]))
                 kit.attempt("The move " + f, move, f, q.group(1))
     o = unreal.FbxImportUI()
     for k, v in dict(automated_import_should_detect_type=False, import_mesh=True, import_as_skeletal=False, import_materials=False, import_textures=False, import_animations=False, mesh_type_to_import=unreal.FBXImportType.FBXIT_STATIC_MESH).items():
@@ -199,6 +213,7 @@ def bring_in(kit):
         kit.done(got, path(f))
     for f in files(".fbx"):
         if f.startswith("SM_"):
-            yield "Your things: " + f[3:-4]
             if not kit.same(got, path(f), "%s/%s" % (HOME, f[:-4])):
+                yield "Your things: " + f[3:-4]
+                kit.first("%s/%s" % (HOME, f[:-4]))
                 kit.attempt("The model " + f, thing, f)
