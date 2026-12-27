@@ -26,7 +26,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 71  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 72  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -56,7 +56,7 @@ def report(*what):
     text = "\n\n".join(what)
     os.makedirs(os.path.dirname(ERRORS), exist_ok=True)
     with open(ERRORS, "a") as f:
-        f.write("Unreal " + unreal.SystemLibrary.get_engine_version() + "\n" + text + "\n\n")
+        f.write("Delvers version %d, Unreal " % VERSION + unreal.SystemLibrary.get_engine_version() + "\n" + text + "\n\n")
     unreal.log_error(text)
     return text
 
@@ -656,10 +656,13 @@ def tick(dt):
         state["away"] = state.get("away", 0) + 1
         if state["away"] > 20:  # really stopped, not just between two maps
             walker.asked = False
-            state["broken"] = False  # pressing Play again is a fresh try
+            state["broken"] = state["told"] = False  # pressing Play again is a fresh try
             walker.trip = None  # stopping in the middle of a trip costs you nothing
         return
     state["away"] = 0
+    if not state.get("told"):  # before anything that could go wrong, and before the menu
+        state["told"] = True
+        unreal.SystemLibrary.print_string(world, "Delvers version %d" % VERSION, True, False, unreal.LinearColor(.8, .75, .65, 1.), 15.)
     if state["broken"]:
         return
     try:
