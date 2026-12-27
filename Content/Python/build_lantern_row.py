@@ -155,7 +155,7 @@ def import_file(path, folder, options=None):
 def textures():
     got = have()
     for f in sorted(os.listdir(os.path.join(ART, "Textures"))):
-        if not f.endswith(".png"):
+        if not f.endswith((".png", ".jpg")):
             continue
         if same(got, os.path.join(ART, "Textures", f), f"{KIT}/Textures/{f[:-4]}"):
             continue
@@ -163,10 +163,10 @@ def textures():
         first(f"{KIT}/Textures/{f[:-4]}")
         import_file(os.path.join(ART, "Textures", f), KIT + "/Textures")
         tex = EAL.load_asset(f"{KIT}/Textures/{f[:-4]}")
-        if f.endswith("_N.png"):
+        if f[:-4].endswith("_N"):
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
             tex.set_editor_property("srgb", False)
-        elif f.endswith(("_R.png", "_H.png")):
+        elif f[:-4].endswith(("_R", "_H")):
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
             tex.set_editor_property("srgb", False)
         EAL.save_loaded_asset(tex)
@@ -292,9 +292,13 @@ def sunk(m, where, param):
 def heights(m, name):
     """A surface's height picture, for own_code to look things up in."""
     e = MEL.create_material_expression(m, unreal.MaterialExpressionTextureObjectParameter, -2000, 1900)
-    for k, v in dict(parameter_name="H", texture=EAL.load_asset(f"{KIT}/Textures/T_{name}_H"), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS).items():
+    for k, v in dict(parameter_name="H", texture=EAL.load_asset(f"{KIT}/Textures/{relief.picture(name, 'H')}"), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS).items():
         e.set_editor_property(k, v)
     return e
+
+
+# how far along its picture each piece starts. A: 1 is a face along the piece's length (or one with its own idea of where the picture goes), a half a face across it, 0 a floor
+WHICH = "return A > .75 ? float2(X, Z) : A > .25 ? float2(Y, Z) : float2(P, Q);"
 
 
 def masters():
@@ -340,19 +344,49 @@ def masters():
         stands.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
         stands.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
         MEL.connect_material_expressions(vector(0, 0, 0, 600), "", stands, "")
-        D, A = E.MaterialExpressionDotProduct, E.MaterialExpressionAppendVector
-        shift = two(A, two(D, stands, along(1, -.37, 0, 200), 200, -1800), two(D, stands, vector(0, 0, -1, 400), 400, -1800), 300)
-        face, slid = MEL.create_material_expression(m, E.MaterialExpressionTextureCoordinate, -1500, 0), two(E.MaterialExpressionMultiply, shift, param(m, E.MaterialExpressionScalarParameter, "Across", 0., 1100), 300, -1350)
-        where = two(E.MaterialExpressionAdd, face, slid, 100, -1150)
-        if deep:                                                       # only what is left over past whole pictures: plain small numbers, which is all own_code can take
-            left = MEL.create_material_expression(m, E.MaterialExpressionFrac, -1400, 500)
-            MEL.connect_material_expressions(slid, "", left, "")
-            where = sunk(m, two(E.MaterialExpressionAdd, face, left, 500, -1250), param)
+        D, M = E.MaterialExpressionDotProduct, E.MaterialExpressionMultiply
+        run = param(m, E.MaterialExpressionScalarParameter, "Across", 0., 1100)
+        def slid(way, at):                                             # only what is left over past whole pictures: plain small numbers, which is all own_code can take
+            left = MEL.create_material_expression(m, E.MaterialExpressionFrac, -1400, at)
+            MEL.connect_material_expressions(two(M, two(D, stands, way, at, -1800), run, at, -1600), "", left, "")
+            return left
+        paint = MEL.create_material_expression(m, E.MaterialExpressionVertexColor, -600, -150)
+        kind = MEL.create_material_expression(m, E.MaterialExpressionMultiply, -1500, 700)      # which way a face looks: kit.py's mesh() writes it where see-throughness would go
+        kind.set_editor_property("const_b", 1.)
+        if not MEL.connect_material_expressions(paint, "A", kind, "A"):
+            raise RuntimeError("the models' colours have no A")
+        shift = own_code(m, WHICH, 2, dict(A=kind, X=slid(along(1, -.37, 0, 200), 200), Y=slid(along(-.37, -1, 0, 300), 300), Z=slid(vector(0, 0, -1, 400), 400), P=slid(along(1, 0, 0, 500), 500), Q=slid(along(0, 1, 0, 600), 600)), -1200, 400)
+        face = two(M, MEL.create_material_expression(m, E.MaterialExpressionTextureCoordinate, -1700, 0), param(m, E.MaterialExpressionScalarParameter, "Zoom", 1., 1000), 0, -1500)
+        where = two(E.MaterialExpressionAdd, face, shift, 100, -1150)
+        if deep:
+            where = sunk(m, where, param)
         for e in tex.values():
             MEL.connect_material_expressions(where, "", e, "")
-        if deep:
+        try:
             whole_mips(m, tex.values(), face)
-        base = mul(m, mul(m, tex["B"], MEL.create_material_expression(m, E.MaterialExpressionVertexColor, -600, -150), 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
+        except Exception:
+            if deep:
+                raise
+            for e in tex.values():                                     # a little less sharp here and there, but still a picture
+                e.set_editor_property("mip_value_mode", unreal.TextureMipValueMode.TMVM_NONE)
+        # slow stains over whole streets, wherever the wall or the floor stands, so that no two stretches match
+        spot = MEL.create_material_expression(m, E.MaterialExpressionWorldPosition, -2300, 2200)
+        slant = two(E.MaterialExpressionAppendVector, two(D, spot, vector(.00043, 0, .00026, 2300), 2300, -2100), two(D, spot, vector(0, .00043, -.00026, 2400), 2400, -2100), 2300, -1900)
+        grime = MEL.create_material_expression(m, E.MaterialExpressionTextureSample, -1700, 2300)
+        for k, v in dict(texture=EAL.load_asset(f"{KIT}/Textures/T_Grime_R"), sampler_type=S.SAMPLERTYPE_MASKS).items():
+            grime.set_editor_property(k, v)
+        MEL.connect_material_expressions(slant, "", grime, "")
+        stain = MEL.create_material_expression(m, E.MaterialExpressionLinearInterpolate, -1300, 2300)
+        stain.set_editor_property("const_a", 1.)
+        def shade(lo, hi, at):
+            e = MEL.create_material_expression(m, E.MaterialExpressionLinearInterpolate, -1500, at)
+            e.set_editor_property("const_a", lo)
+            e.set_editor_property("const_b", hi)
+            MEL.connect_material_expressions(grime, "R", e, "Alpha")
+            return e
+        MEL.connect_material_expressions(shade(*relief.STAIN, 2300), "", stain, "B")
+        MEL.connect_material_expressions(param(m, E.MaterialExpressionScalarParameter, "Grime", 0., 2500), "", stain, "Alpha")
+        base = mul(m, mul(m, mul(m, tex["B"], stain, 100), paint, 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
         MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
         MEL.connect_material_property(tex["N"], "RGB", P.MP_NORMAL)
         MEL.connect_material_property(tex["R"], "R", P.MP_ROUGHNESS)
@@ -1437,13 +1471,15 @@ def instances(m, f, g, d=None):
     for n, (metal, glow) in TEXTURED.items():
         i = make("MI_" + n, m, {"Metallic": metal, "Glow": glow, "Across": ACROSS.get(n, 0.)})
         for k in "BNR":
-            MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Textures/T_{BORROWS.get(n, n)}_{k}"))
+            MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Textures/{relief.picture(BORROWS.get(n, n), k)}"))
+        for k, v in relief.laid(n, ACROSS.get(n, 0.)).items():         # these always come from relief.py
+            MEL.set_material_instance_scalar_parameter_value(i, k, v)
         if n in relief.DEEP:
             wide, deep, _ = relief.DEEP[n]
             if i.get_editor_property("parent") != (d or m):
                 MEL.set_material_instance_parent(i, d or m)
             if d:  # these two always come from relief.py
-                MEL.set_material_instance_texture_parameter_value(i, "H", EAL.load_asset(f"{KIT}/Textures/T_{n}_H"))
+                MEL.set_material_instance_texture_parameter_value(i, "H", EAL.load_asset(f"{KIT}/Textures/{relief.picture(n, 'H')}"))
                 MEL.set_material_instance_scalar_parameter_value(i, "Wide", wide * 100.)
                 MEL.set_material_instance_scalar_parameter_value(i, "Deep", deep)
             MEL.update_material_instance(i)
@@ -1475,7 +1511,8 @@ def meshes():
     for k, v in dict(import_mesh=True, import_as_skeletal=False, import_materials=False, import_textures=False, import_animations=False, mesh_type_to_import=unreal.FBXImportType.FBXIT_STATIC_MESH).items():
         o.set_editor_property(k, v)
     d = o.get_editor_property("static_mesh_import_data")
-    for k, v in dict(combine_meshes=True, build_nanite=True, auto_generate_collision=False, vertex_color_import_option=unreal.VertexColorImportOption.REPLACE).items():
+    for k, v in dict(combine_meshes=True, build_nanite=True, auto_generate_collision=False, vertex_color_import_option=unreal.VertexColorImportOption.REPLACE,
+                     normal_import_method=unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS).items():   # (as the model has them: kit.py lights its edges as if they were round)
         d.set_editor_property(k, v)
     for folder, f in models():
         if same(got, os.path.join(ART, folder, f), f"{KIT}/Meshes/{f[:-4]}"):
@@ -1798,7 +1835,7 @@ def level(layout, MAP, start, facing, daylight, afresh=True):
 
 def art():
     """Every file that is brought in."""
-    for d, ends in (("Textures", ".png"), ("Hud", ".png"), ("Menu", ".png"), ("Sounds", ".wav"), ("MySounds", ".wav"), ("Meshes", ".fbx"), ("Weapons", ".fbx"), ("Held", ".fbx"), ("Models", (".png", ".fbx"))):
+    for d, ends in (("Textures", (".png", ".jpg")), ("Hud", ".png"), ("Menu", ".png"), ("Sounds", ".wav"), ("MySounds", ".wav"), ("Meshes", ".fbx"), ("Weapons", ".fbx"), ("Held", ".fbx"), ("Models", (".png", ".fbx"))):
         if os.path.isdir(os.path.join(ART, d)):
             for f in sorted(os.listdir(os.path.join(ART, d))):
                 if f.endswith(ends):
