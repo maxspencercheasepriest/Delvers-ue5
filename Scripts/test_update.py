@@ -9,7 +9,7 @@ for d in () if ONLY else ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sound
     os.makedirs(f"{HOME}/Art/{d}"); [os.symlink(f"{ROOT}/Art/{d}/{f}", f"{HOME}/Art/{d}/{f}") for f in os.listdir(f"{ROOT}/Art/{d}") if os.path.isfile(f"{ROOT}/Art/{d}/{f}")]
 for f in () if ONLY else ("lantern_row.tsv", "surface.tsv"): shutil.copy(f"{ROOT}/Art/{f}", f"{HOME}/Art/{f}")
 if not ONLY: os.symlink(ROOT + "/Content", HOME + "/Content")
-g = types.SimpleNamespace(assets={}, maps={}, open=None, brought=[], drawn=[], opened=[], unsaved=set(), gone=[], put=0, count=0, refuse=None)
+g = types.SimpleNamespace(assets={}, maps={}, open=None, brought=[], drawn=[], opened=[], unsaved=set(), gone=[], put=0, count=0, jointed=[], refuse=None)
 class Names(type):
     def __getattr__(s, k):
         if k.startswith("__"): raise AttributeError(k)
@@ -21,7 +21,7 @@ class Bag:
     def set_editor_property(s, k, v): s.p[k] = v
     def get_editor_property(s, k):
         if k in ("static_materials",): return []
-        if k == "parent": return s.p.get(k)
+        if k in ("parent", "physics_asset"): return s.p.get(k)
         return s.p.setdefault(k, Bag(k))
     def __getattr__(s, k):
         if k.startswith("__") or k in ("p", "did", "name"): raise AttributeError(k)
@@ -82,8 +82,9 @@ class U(types.ModuleType):
         return Names(k, (), {})
 u = U("unreal"); mel = Mel(); u.EditorAssetLibrary, u.MaterialEditingLibrary, u.AnimSequence, u.StaticMeshComponent = Eal, mel, AnimSequence, Bag
 u.Paths = types.SimpleNamespace(project_dir=lambda: HOME, convert_relative_path_to_full=lambda p: p, engine_dir=lambda: HOME + "/nowhere/Engine", project_content_dir=lambda: HOME)
-u.AssetToolsHelpers = types.SimpleNamespace(get_asset_tools=lambda t=Tools(): t); u.LevelEditorSubsystem, u.EditorActorSubsystem, u.UnrealEditorSubsystem = "les", "actors", "editor"
-u.get_editor_subsystem = lambda k, q={"les": Levels(), "actors": Actors(), "editor": MagicMock()}: q[k]
+u.AssetToolsHelpers = types.SimpleNamespace(get_asset_tools=lambda t=Tools(): t); u.LevelEditorSubsystem, u.EditorActorSubsystem, u.UnrealEditorSubsystem, u.SkeletalMeshEditorSubsystem = "les", "actors", "editor", "joints"
+u.get_editor_subsystem = lambda k, q={"les": Levels(), "actors": Actors(), "editor": MagicMock(), "joints": types.SimpleNamespace(create_physics_asset=lambda m, on, lod: made(m))}: q[k]
+def made(m): p = "/Game/Kit/Bought/" + m.name + "_PhysicsAsset"; a = g.assets[p] = Bag(m.name + "_PhysicsAsset"); a.get_path_name = lambda: p + "." + a.name; m.p["physics_asset"] = a; g.jointed.append(m.name); return a
 u.SystemLibrary = MagicMock(get_engine_version=lambda: "stand-in"); u.ScopedSlowTask = MagicMock(); u.BlueprintEditorLibrary = MagicMock(); u.get_default_object = lambda c: Bag("walk"); u.log = u.log_warning = u.log_error = lambda t: None
 u.EditorDialog = types.SimpleNamespace(show_message=lambda *a: told.append(a[1])); told = []
 u.EditorLoadingAndSavingUtils = types.SimpleNamespace(new_blank_map=lambda keep: g.gone.append("blank"))
@@ -102,11 +103,15 @@ def afresh():
 q = opens(); every, all_drawn = q.put, len(q.drawn); ok("the first time everything is made", every > 11000 and len(q.brought) > 2000 and all_drawn > 30 and not B.WRONG and "ready" in told[-1], str((every, len(q.brought), all_drawn, B.WRONG[:2], told)))
 q = opens(); ok("opened again, nothing is", (q.brought, q.drawn, q.put, q.opened, told) == ([], [], 0, ["Surface"], []), str((q.brought[:3], q.drawn[:3], q.put, q.opened)))
 one, two = (subprocess.run([sys.executable, __file__, "print", HOME], capture_output=True, text=True, env=dict(os.environ, PYTHONHASHSEED=str(i))).stdout for i in (1, 2)); ok("it is reckoned the same whenever Unreal is started", one == two == open(HOME + "/Saved/LanternRow.built").read() + "\n", one + two)
+# what lets the dead go limp
+able = ["SK_" + q for q in bodies.can_die()]; ok("whatever can die has joints, and nobody else", {"SK_Hollowed", "SK_Boss", "SK_Lighterman", "SK_Turnkey", "SK_Baker", "SK_Marine", "SK_Explorer"} == set(able) == set(g.jointed) and all(g.assets["/Game/Kit/Bought/" + q].p.get("physics_asset") for q in able), str((able, g.jointed)))
+g.jointed.clear(); q = opens(); ok("they are made once", not g.jointed and not q.put)
+del g.assets["/Game/Kit/Bought/SK_Boss_PhysicsAsset"]; g.assets["/Game/Kit/Bought/SK_Boss"].p["physics_asset"] = None; bodies.RING = (bodies.RING[0] + .5, *bodies.RING[1:]); q = opens(); ok("one that is deleted is made again, and only that", g.jointed == ["SK_Boss"] and not q.brought, str(g.jointed)); bodies.RING = (bodies.RING[0] - .5, *bodies.RING[1:]); opens()
 # bodies and moves that lost their skeletons, as every one did before version 74
 people = sorted(f for f in os.listdir(ROOT + "/Art/Models") if f.startswith(("SK_", "A_")) and f.endswith(".fbx")); held = lambda: all(g.assets["/Game/Kit/Bought/" + f[:-4]].p.get("skeleton") for f in people)
 ok("every body and move still has its skeleton the next time", len(people) > 60 and held()); before = look()
 for f in people: g.assets["/Game/Kit/Bought/" + f[:-4]].p["skeleton"] = None
-bodies.BONES = "0"; q = opens(); ok("those that lost it come in again, and no other model", sorted(q.brought) == people and q.gone[0] == "blank" and len(q.gone) == len(people) + 1 and "M_Kit" not in q.drawn and not B.WRONG and "ready" in told[-1], str((len(q.brought), q.gone[:3], q.drawn[:3], B.WRONG[:1]))); ok("whoever uses them is put down again as they were", look() == before)
+bodies.BONES = "0"; q = opens(); ok("those that lost it come in again, and no other model", sorted(q.brought) == people and q.gone[0] == "blank" and len(q.gone) == len(people) + 1 + len(able) and "M_Kit" not in q.drawn and not B.WRONG and "ready" in told[-1], str((len(q.brought), q.gone[:3], q.drawn[:3], B.WRONG[:1]))); ok("whoever uses them is put down again as they were", look() == before)
 q = opens(); ok("and then they keep it", held() and not q.brought and not q.put)
 # a model that was only exported again, and one that is different
 def swap(name, d): p = f"{HOME}/Art/Meshes/{name}"; os.remove(p); open(p, "wb").write(d)

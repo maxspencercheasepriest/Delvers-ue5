@@ -4,6 +4,7 @@ import json
 import os
 
 import belt
+import bounty
 import factions
 import loot
 import quests
@@ -19,7 +20,7 @@ PROMPTS = ["E   Search the " + k for k in loot.KINDS + [loot.LEFT]] + [
     "E   See what the apothecary has", "E   See what the outfitter has", "You have no dynamite", "Not up here", "You have no tonic", "Save it for the Delve", "You won't tire for half a minute", "You are too tired",
     "The river put it out", "You have no medkit", "Using the medkit", "It's locked, and you have no key", "Unlocking it",
     "E   Look at the guns", "Bought. Choose what you carry under Loadout in the menu, M", "You already have one", "Nothing more to ask of you just now", "People here have work for you. Follow the red mark",
-    "E   Search the Verger", "Something is asleep in front of the altar", "The Verger is awake", "It has gone back to the altar", "The Verger is dead. What it kept is yours",
+    "E   Search the Verger", "Something is asleep in front of the altar", "The Verger is awake", "It has gone back to the altar", said.BIG["Verger"][3],
     "E   Put out the lamp", "E   Light the lamp", "E   Ask what they have heard"] \
     + ["E   Look at what they left", "E   Draw off some ichor", "That's all it will give you. Find another", "That's enough ichor. Get it out"] \
     + [t[1] for q in quests.QUESTS for t in q.trail] + ["E   Unlock the " + k for k in belt.LOCKED] + ["E   Talk to " + p[0] for p in quests.PEOPLE] + ["E   Take it: " + q.thing.lower().replace("nell", "Nell").replace("voss", "Voss").replace("francis", "Francis").replace("hale", "Hale") for q in quests.QUESTS]
@@ -45,18 +46,19 @@ PROMPTS += [b[0] for b in said.BIG.values()] + [t for k, b in said.BIG.items() i
 PROMPTS += MORE + GOING
 SEER = "E   Talk to Zerrin, who teaches perks"
 TAUGHT = "Zerrin has something to teach you, by the striped tent"
-GREETINGS = ("People here have work for you. Follow the red mark", TAUGHT)     # give way to whatever is in front of you
+GREETINGS = ("People here have work for you. Follow the red mark", TAUGHT, *[b[0] for b in said.BIG.values()])     # give way to whatever is in front of you
 PROMPTS += [SEER, TAUGHT, "E   Pick the lock", "Picking the lock", "Not yet"]
 DEED = "That's the job done. Now get out alive"
 PROMPTS += [DEED]
-PROMPTS += said.FINDS
+PROMPTS += said.FINDS + [said.SMELL, said.LEFT]
 RUMOURS = RUMOURS + MORE
 OPENERS = ("Search homes and crates, then get out alive", *[b[0] for b in said.BIG.values()])               # gives way to the first thing you can do
 TALK = [p for p in PROMPTS if p.startswith("E   Talk to")]
 TAKE = [p for p in PROMPTS if p.startswith("E   Take it")]
 WELCOME = "People here have work for you. Follow the red mark"
 TITLES = ["Your pack", "You got out alive", "You died down there", "You drowned", "Crowther & Vale"] + [p[0] for p in quests.PEOPLE] + ["The apothecary", "The outfitter", "Journal"] + ["The " + k for k in said.BIG]
-SUBS = ["Press a number to leave one behind", "The rest is in your stash. Sell it from the menu, M", "Everything you were carrying is still down there", "Worth about", "Paid you", "Lost", "E   Carry on", "Gunsmiths. Press a number to buy", "E   Say you'll look for it", "E   Hand it over", "E   Leave", "Press a number to buy", "J   Put it away", "What you have been asked for"]
+SUBS = ["Press a number to leave one behind", "The rest is in your stash. Sell it from the menu, M", "Everything you were carrying is still down there", "Worth about", "Paid you", "Lost", "E   Carry on", "Gunsmiths. Press a number to buy", "E   Say you'll look for it", "E   Hand it over", "E   Leave", "Press a number to buy", "J   Put it away", "What you have been asked for", "The bounty is paid. The rest is in your stash"]
+PAID = len(SUBS) - 1                                                   # the line for when you brought up the proof (bounty.py)
 WANTS = loot.WANTS
 row = lambda i, n: (0., i / float(n), 1., 1. / n)                      # the slice of a picture that shows line i of n
 ROWS, FOUND = 9, 3
@@ -110,7 +112,9 @@ GOODS = [("Bandage", "Stops the worst of it", 8), ("Medkit", "Good as new, if yo
 NOTES = [n for q in quests.QUESTS for n in ((q.thing, q.place), (q.thing, "In your pack. Get it out" if not q.deed else "Good so far. Get out now" if q.deed[0] in (factions.SILENT, factions.FAST) else "Done. Get out alive"), (q.thing, ("Tell " if q.deed else "Take it to ") + quests.PEOPLE[q.who][0]))] \
     + [n for w, p in zip(WANTS, ("Homes", "The canal, the pit, The Works", "Homes, pubs, shops", "The Works, the pit")) for n in ((w, p), (w, "In your pack. Get out with it"))] \
     + [(q.thing, t[2]) for q in quests.QUESTS for t in q.trail] \
+    + [n for k, (proof, pays, where) in bounty.ALL.items() for n in (("The " + k, "Worth %ds dead, %s tonight" % (pays, where)), ("The " + k, "Dead. Take the proof off the body"), (proof, "In your pack. Get it out for %ds" % pays))] \
     + [("Nothing yet", "People in the square have work for you")]
+BOUNTIES = len(NOTES) - 1 - 3 * len(bounty.ALL)                        # where the lines about the price on the big one start: alive, dead, got the proof
 #       the keys, drawn apart because Settings can move them: on the lantern, the bandages and the belt, and in front of a line of words
 CAPS = [("F", .6445), ("H", .750), ("Throw", .842), ("Mend", .934), ("Drink", 1.026), ("V", 1.210), ("J", 1.302)]
 CARDS += [("Cap%d" % i, "Caps", (-1, -1), (x - .042 + .035 + .006, .1294), (.070, .024), 3) for i, (_, x) in enumerate(CAPS)] \

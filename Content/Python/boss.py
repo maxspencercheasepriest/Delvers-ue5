@@ -8,6 +8,7 @@ Plain numbers, no Unreal, like hollowed.py. Metres and seconds. Scripts/test_loo
 import math
 
 import belt
+import bounty
 import hollowed as H
 import loot
 import sound_map as SM
@@ -449,9 +450,11 @@ ALL = (Boss, Lighterman, Turnkey)
 KINDS = {b.kind: b for b in ALL}
 
 
-def choose(r, able):
-    """Which of them it is this time. able: the bodies this map has; last: the kind it was before, which is half as likely to come again."""
+def choose(r, able, wanted=""):
+    """Which of them it is this time: the one there is a price on, or any other if this map hasn't got it. able: the bodies this map has."""
     can = [b for b in ALL if b.body in able]
+    if KINDS.get(wanted) in can:
+        return KINDS[wanted]
     return r.choice(can) if can else None
 
 
@@ -487,5 +490,5 @@ def hoard(places, r, which=Boss):
 
 
 def remains(at, r, which=Boss):
-    """Its body, to search. What it swallowed is on it."""
-    return loot.Spot(which.kind, at, which.parts[0], 3., 6., full(which.leaves, r) + ([belt.FIRST + belt.KEY] * 2 if which is Turnkey else []))
+    """Its body, to search. What it swallowed is on it, and what the Company pays for."""
+    return loot.Spot(which.kind, at, which.parts[0], 3., 6., [bounty.proof(which.kind)] + full(which.leaves, r) + ([belt.FIRST + belt.KEY] * 2 if which is Turnkey else []))

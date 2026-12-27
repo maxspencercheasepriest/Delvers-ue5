@@ -120,6 +120,8 @@ METHODS = {
     "get_material": ("GetMaterial", "PrimitiveComponent", one), "set_material": ("SetMaterial", "PrimitiveComponent", nothing), "get_num_materials": ("GetNumMaterials", "PrimitiveComponent", one), "get_material_from_collision_face_index": ("GetMaterialFromCollisionFaceIndex", "PrimitiveComponent", pair),
     "create_dynamic_material_instance": ("CreateDynamicMaterialInstance", "PrimitiveComponent", one, "None"), "set_cast_shadow": ("SetCastShadow", "PrimitiveComponent", nothing), "set_static_mesh": ("SetStaticMesh", "StaticMeshComponent", one),
     "play_animation": ("PlayAnimation", "SkeletalMeshComponent", nothing), "set_play_rate": ("SetPlayRate", "SkeletalMeshComponent", nothing), "set_position": ("SetPosition", "SkeletalMeshComponent", nothing, True),
+    "set_simulate_physics": ("SetSimulatePhysics", "PrimitiveComponent", nothing), "set_collision_profile_name": ("SetCollisionProfileName", "PrimitiveComponent", nothing, True), "put_rigid_body_to_sleep": ("PutRigidBodyToSleep", "PrimitiveComponent", nothing),
+    "add_impulse_to_all_bodies_below": ("AddImpulseToAllBodiesBelow", "SkeletalMeshComponent", nothing, False, True), "set_angular_limits": ("SetAngularLimits", "SkeletalMeshComponent", nothing),
     "set_scalar_parameter_value": ("SetScalarParameterValue", "MaterialInstanceDynamic", nothing), "set_vector_parameter_value": ("SetVectorParameterValue", "MaterialInstanceDynamic", nothing), "set_texture_parameter_value": ("SetTextureParameterValue", "MaterialInstanceDynamic", nothing),
     "set_intensity": ("SetIntensity", "LightComponent", nothing), "set_volume_multiplier": ("SetVolumeMultiplier", "AudioComponent", nothing), "fade_out": ("FadeOut", "AudioComponent", nothing, 0), "stop": ("Stop", "AudioComponent", nothing), "play": ("Play", "AudioComponent", nothing, 0.),
 }
@@ -130,6 +132,7 @@ GIVEN = {
     "set_manual_camera_fade": 3, "set_movement_mode": 2, "set_walkable_floor_angle": 1, "set_capsule_size": 3, "set_visibility": 2, "does_socket_exist": 1, "get_socket_location": 1, "get_material": 1, "set_material": 2,
     "get_material_from_collision_face_index": 1, "create_dynamic_material_instance": 3, "set_cast_shadow": 1, "set_static_mesh": 1, "play_animation": 2, "set_play_rate": 1, "set_position": 2, "set_scalar_parameter_value": 2,
     "set_vector_parameter_value": 2, "set_texture_parameter_value": 2, "set_intensity": 1, "set_volume_multiplier": 1, "fade_out": 3, "play": 1,
+    "set_simulate_physics": 1, "set_collision_profile_name": 2, "put_rigid_body_to_sleep": 1, "add_impulse_to_all_bodies_below": 4, "set_angular_limits": 4,
 }
 VECTORS = ("velocity",)
 BUNDLES = ("settings", "nav_agent_props")

@@ -2,6 +2,7 @@
 import math
 
 import belt
+import bounty
 import factions as FA
 import loot
 import perks as P
@@ -77,6 +78,10 @@ def yours(screens, screen, shown, order, kept, who=""):
             k = order.index(n)
             c = screens["bits/all"]["cards"][10 + k]
             cards.append([c[0], c[1] - 20. - 200. * (k % 5) + 1150. + 146. * i, c[2] - 100. - 200. * (k // 5) + 599., c[3], c[4]])
+    if screen in ("main", "requests"):                                 # who there is a price on: the pieces are in bounty.html, the narrow ones first
+        c = screens["bounty/all"]["cards"][bounty.KINDS.index(kept["wanted"]) + (len(bounty.ALL) if screen == "requests" else 0)]
+        x, y = (872., 150.) if screen == "main" else (1040., 624.)
+        cards.append([c[0], c[1] - 100. + x, c[2] - 100. + y, c[3], c[4]])
     return {"cards": cards, "spots": shown["spots"]}
 
 
