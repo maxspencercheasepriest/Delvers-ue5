@@ -6,6 +6,7 @@ DerivedDataCache/
 *.sln
 *.slnx
 Build-log.txt
+/Exe/
 
 # what the scripts make from Art the first time you open the project
 /Content/Kit/

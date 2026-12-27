@@ -1,16 +1,18 @@
 # Delvers
 Extraction shooter in a sealed Victorian city under the ground, in Unreal Engine 5.5 or later.
 
-## This is the C++ branch
-The game is being moved from Python, which only runs inside the editor, to C++, which can be made into an .exe and played with other people. The full game is still on the `gameplay` branch, and what follows this section describes that one.
+## This is the version that can become an .exe
+It is the whole game from the `gameplay` branch, with a C++ part that lets it run without the editor. It is still for one player: teams, hosting and joining come next.
 
-1. Install Visual Studio 2026 with the game development and desktop C++ parts, and the 14.50 build tools.
+1. Install Visual Studio 2026 with the game development and desktop C++ parts.
 2. With Unreal closed, double-click `Build Delvers.bat` and wait for "IT WORKED". Do this again after every update.
-3. Open `Delvers.uproject`, wait for the map to build, and press Play.
+3. Open `Delvers.uproject` and wait for "Delvers is ready". That builds the map, which the .exe needs too. You can press Play here as usual. Then close Unreal.
+4. Double-click `Play without the editor.bat`. This runs the game as the .exe would, without the long wait of making one. If anything is wrong, the reason is in `Saved/LanternRow-error.txt`.
+5. Double-click `Make the exe.bat`. The game ends up in `Exe/Windows`. Copy that whole folder to play on another PC, which needs no Unreal.
 
-In C++ so far: walking, running, stamina, crouching, jumping, the lantern, and being put into a team. To try two players, open the menu beside Play, set Number of Players to 2 and Net Mode to Play As Listen Server. Players in a team and teams in a match are set in `Config/DefaultGame.ini`.
+How it works: the game is the Python in `Content/Python`, the same as in the editor. Outside the editor there is no Unreal Python, so the game brings its own (`ThirdParty/Python`, from python.org's package, licence beside it), `Content/Game/unreal.py` stands in for Unreal's module, and `Source/Delvers/DelversBridge.cpp` carries out what it asks for. A function that the game starts to use must be added to the tables in `Content/Game/unreal.py`: `DELVERS_BRIDGE=1 python3 Scripts/test_play.py` plays whole trips through it and names any that are missing. `Scripts/test_cpp.py` tries the C++ part that runs Python.
 
-The code is in `Source/Delvers`. Rules that need no Unreal are in `Source/Delvers/Core`, and `Scripts/test_cpp.py` holds them against the Python they came from.
+The first C++ player, with teams, is in `Source/Delvers` too, waiting for multiplayer. Players in a team and teams in a match are set in `Config/DefaultGame.ini`.
 
 ## Walk Lantern Row
 You only need Unreal. No Visual Studio, nothing to compile.

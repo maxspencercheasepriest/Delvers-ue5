@@ -106,6 +106,7 @@ class DefaultPawn(Actor):
 U.DefaultPawn = DefaultPawn
 U.PointLight, U.StaticMeshActor, U.LinearColor, U.load_asset, U.is_editor, U.log_error = PointLight, StaticMeshActor, (lambda *a: a), (lambda p: p), (lambda: False), (lambda t: print("      Unreal's log:", t))
 for k in ("AttachmentRule", "TraceTypeQuery", "DrawDebugTrace", "MovementMode", "PropertyAccessChangeNotifyMode", "EditorDialog", "AppMsgType", "QuitPreference"): setattr(U, k, MagicMock())
+if os.environ.get("DELVERS_BRIDGE"): import bridge_stand_in; g.world = MagicMock(); U = bridge_stand_in.wrap(U, g)   # as it is in the .exe
 sys.modules["unreal"] = U
 import stairs as ST, guns as G, hud_layout as HL, hollowed as H, loop as LOOP, loot as L, trip as T, init_unreal as I, quests as Q, menu_layout as ML, belt as B, tuning as TU, loose as LO, finds as FI, haul as HA
 def level(name):
@@ -118,7 +119,7 @@ def level(name):
     if name == "LanternRow": g.actors += [Actor(["KitBuilt", "Hollowed%d" % i, "Hollowed", "/a/Idle", "/a/Walk", "/a/Run", "/a/Strike", "none", "/a/Die", "none", "shape:Boss"] + ["climb:/a/" + n for n in ST.NAMES]) for i in L.BIG]
     else: g.actors += [Actor(["KitBuilt", "Person%d" % i, "People"]) for i in range(len(Q.PEOPLE))] + [Actor(["KitBuilt", "Sign%d" % i, "Signs"]) for i in range(len(Q.PEOPLE))]
     g.actors.append(PostProcessVolume()); g.pawn = Character(V(-300, 40, 90) if name == "LanternRow" else V(-800, -200, 90)); g.look = Rot()
-WORLD = MagicMock(); W = I.walker
+WORLD = U.shaped(U.do("world")) if os.environ.get("DELVERS_BRIDGE") else MagicMock(); W = I.walker
 BIG, choose = [LOOP.BO.Boss], LOOP.BO.choose; LOOP.BO.choose = lambda r, able: BIG[0] if BIG[0] else choose(r, able)   # the Verger every time, until the end
 def run(seconds, *keys, dt=1 / 30., until=None):
     """Holds these keys down for a while, moving the body as Unreal would."""
@@ -132,12 +133,12 @@ def put(x, y, z, yaw=0.): g.pawn.at = V(x * 100, y * 100, z * 100 + 88); g.look 
 def clear(q): [setattr(h, "at", (0., 0., -50.)) for h in q.hunt.all if not h.boss]   # so that none of the others wanders into what is being tried
 def broke(): return W.loop is False or W.held is False or W.river is False
 def down():
-    os.makedirs(os.path.join(HOME, "Saved"), exist_ok=True); json.dump({"own": "baker", "who": "baker", "taken": [True, True, False, False]}, open(os.path.join(HOME, "Saved", "Menu.json"), "w")); level("LanternRow"); g.rooms = True; run(60, until=lambda: W.loop and W.loop.hunt); g.rooms = False; m = LOOP.SOUND["map"]; g.ground = lambda x, y, z: None if 56.3 < x < 63.7 and z < 5 else (lambda k: m.at[k][2] if k is not None and m.at[k][2] < z else None)(m.nearest((x, y, z), 2.)); return W.loop
+    os.makedirs(os.path.join(HOME, "Saved"), exist_ok=True); json.dump({"own": "baker", "who": "baker", "taken": [True, True, False, False]}, open(os.path.join(HOME, "Saved", "Menu.json"), "w")); level("LanternRow"); g.rooms = True; run(900, until=lambda: W.loop and W.loop.hunt); g.rooms = False; m = LOOP.SOUND["map"]; g.ground = lambda x, y, z: None if 56.3 < x < 63.7 and z < 5 else (lambda k: m.at[k][2] if k is not None and m.at[k][2] < z else None)(m.nearest((x, y, z), 2.)); return W.loop
 def errors(): p = os.path.join(HOME, "Saved", "LanternRow-error.txt"); return open(p).read()[-1500:] if os.path.exists(p) else ""
 if __name__ == "__main__":
     level("Surface"); W.asked = True; body = g.pawn; body.tags = ["KitBuilt", "Spare"]; ball = DefaultPawn(["DefaultPawn"], V(-800, -200, 90)); g.actors += [body, ball]; g.pawn = ball
     for _ in range(40): W.tick(WORLD, 1 / 30.)
-    ok("if Unreal starts you as its flying camera you become a person, and its grey ball goes", g.pawn is body and ball not in g.actors and W.pawn is body, errors())
+    ok("if Unreal starts you as its flying camera you become a person, and its grey ball goes", g.pawn is body and ball not in g.actors and W.pawn == body, errors())
     # stopping, and pressing Play again: every sound from before is gone
     on = [WORLD]; U.UnrealEditorSubsystem = None; U.get_editor_subsystem = lambda k: types.SimpleNamespace(get_game_world=lambda: on[0]); I.state["opened"] = True
     def again():

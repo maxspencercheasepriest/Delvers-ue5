@@ -8,12 +8,6 @@ if not defined ENGINE if exist "%ProgramFiles%\Epic Games\UE_5.8\Engine" set "EN
 if not defined ENGINE goto noengine
 if not exist "%ENGINE%\Engine\Build\BatchFiles\Build.bat" goto noengine
 
-set "TOOLS="
-for /d %%V in ("%ProgramFiles%\Microsoft Visual Studio\18\*") do for /d %%T in ("%%V\VC\Tools\MSVC\14.50*") do set "TOOLS=%%T"
-if not defined TOOLS echo NOTE: the 14.50 build tools were not found in the usual place. If this fails, that is probably why:
-if not defined TOOLS echo open Visual Studio Installer, Modify, Individual components, search 14.50, tick "MSVC x64/x86 build tools".
-if not defined TOOLS echo.
-
 echo Building the C++ part of Delvers with %ENGINE%
 echo The first time takes a few minutes. Leave Unreal closed.
 echo.
@@ -21,7 +15,8 @@ call "%ENGINE%\Engine\Build\BatchFiles\Build.bat" DelversEditor Win64 Developmen
 if errorlevel 1 goto failed
 echo.
 echo =====================================================
-echo   IT WORKED. Now open Delvers.uproject in this folder.
+echo   IT WORKED. Now open Delvers.uproject in this folder and
+echo   wait for "Delvers is ready". README.md says what is next.
 echo =====================================================
 pause
 exit /b 0
