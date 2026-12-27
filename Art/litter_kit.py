@@ -39,7 +39,7 @@ squares = {}                                                                # na
 
 def add(k):
     """k: the kit module."""
-    sys.path.insert(0, HERE + "/../Content/Python"); import districts
+    sys.path.insert(0, HERE + "/../Content/Python"); import districts, perches
     k.LITTER = LITTER
 
     def lump(p, M, a, b, c, mat, r, shade, cut=.25):
@@ -163,7 +163,9 @@ def add(k):
         for l in open(path):
             q = l.split("\t")
             if q[0] != "n": continue
-            x, y, z = (float(c) for c in q[1:4]); d = districts.of(x, -y, z) if layout == "lantern_row" else "Square"; key = (d, math.floor(x / SIDE), math.floor(y / SIDE), round(z / 6))
+            x, y, z = (float(c) for c in q[1:4])
+            if layout == "lantern_row" and perches.on(x, y, z): continue  # nothing lies about on the iron stairs and lookouts
+            d = districts.of(x, -y, z) if layout == "lantern_row" else "Square"; key = (d, math.floor(x / SIDE), math.floor(y / SIDE), round(z / 6))
             squares.setdefault("Litter_%s_%d_%d_%d" % (d, key[1], key[2], key[3]), (layout, [], None))[1].append((x, y, z))
     for n, (layout, spots, _) in list(squares.items()):
         n2 = n.replace("-", "m").replace(" ", ""); del squares[n]; squares[n2] = (layout, spots, tuple(round(sum(c) / len(spots), 1) for c in zip(*spots))); k.K[n2] = fill(n2)
