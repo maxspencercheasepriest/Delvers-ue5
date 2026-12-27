@@ -1,5 +1,5 @@
 """The menu: Unreal's own mannequins standing in the real street, with the panels from Art/Menu drawn over them. It opens when you press Play
-and whenever you press M. build_lantern_row.py puts the camera, people, lights and cards in each map, hidden and tagged Menu.
+and whenever you press M. Esc opens a small one over whatever you were looking at, with the game stopped behind it: carry on, settings, graphics, leave. build_lantern_row.py puts the camera, people, lights and cards in each map, hidden and tagged Menu.
 What you choose is kept in Saved/Menu.json. All of this moves to C++ with the rest of the game."""
 import json
 import math
@@ -25,8 +25,8 @@ DOWN_THERE = "/Game/Maps/LanternRow"
 
 
 class Menu:
-    def __init__(self, world, pc, pawn, name, trip):
-        self.trip = trip
+    def __init__(self, world, pc, pawn, name, trip, paused=False):
+        self.trip, self.paused = trip, paused
         self.world, self.pc, self.pawn, self.name = world, pc, pawn, name
         self.parts = {str(a.get_editor_property("tags")[1]): a for a in S.get_all_actors_with_tag(world, "Menu")}
         for a in self.parts.values():
@@ -54,8 +54,11 @@ class Menu:
         self.screen, self.look = "main" if self.kept["own"] else "choose", self.kept["who"]
         if self.kept["own"]:
             self.keep()
+        if paused:
+            self.screen = "pause"
         self.page, self.binding, self.held = 0, None, None             # of the stash; the action waiting for a new key; keys that were down when it began to wait
         self.x, self.y, self.over, self.key_on, self.was, self.shown, self.clock, self.step = 0., 0., -1, False, True, {}, 0., [0.] * 3
+        self.rate, self.frames, self.since = 0, 0, 0.
         self.above = name == "Surface"                                 # what you carry is settled before you go down
         self.view, self.settle, self.dirty, self.textures, self.placed = None, 0, True, {}, {}
         cam = S.get_player_camera_manager(world, 0)
@@ -67,10 +70,11 @@ class Menu:
                 m = a.static_mesh_component
                 self.ink[n] = m.create_dynamic_material_instance(0, m.get_material(0), "None")
         self.size = self.parts["Card0"].get_actor_scale3d().x
-        pc.set_view_target_with_blend(self.parts["Camera"], 0.)
+        if not paused:
+            pc.set_view_target_with_blend(self.parts["Camera"], 0.)
         self.song = None
         tune = unreal.load_asset("/Game/Kit/Sounds/Menu_Music") if os.path.exists(os.path.join(ROOT, "Art", "Sounds", "Menu_Music.wav")) else None
-        if tune:
+        if tune and not paused:
             self.song = S.spawn_sound2d(world, tune, .7 * max(.001, settings.now.loud))
         self.click, self.coins = unreal.load_asset("/Game/Kit/Sounds/Dry"), unreal.load_asset("/Game/Kit/Sounds/Coins")
         self.chime = unreal.load_asset("/Game/Kit/Sounds/Take")
@@ -100,9 +104,13 @@ class Menu:
         elif self.screen == "factions":
             shown = ML.faction(self.screens, mine, self.above)
         elif self.screen == "settings":
-            shown = ML.setting(self.screens, settings.now, self.binding)
+            shown = ML.setting(self.screens, settings.now, self.binding, self.paused)
         elif self.screen == "graphics":
-            shown = ML.graphics(self.screens, settings.now)
+            shown = ML.graphics(self.screens, settings.now, self.paused, self.rate)
+        elif self.screen == "pause":
+            shown = self.screens["pause/" + ("a" if self.above else "b")]
+        elif self.screen in ("leave_trip", "leave_game"):
+            shown = self.screens[self.screen.replace("_", "/")]
         elif self.screen == "loadout":
             shown = ML.loadout(self.screens, G.ORDER, mine["guns"], mine["kit"], self.above)
         elif self.screen == "delvers":
@@ -111,6 +119,8 @@ class Menu:
             shown = ML.lessons(self.screens, self.trip, self.look, self.above)
         else:
             shown = self.screens[ML.state(self.screen, self.look if self.screen == "choose" else k["who"], k["taken"], self.sel)]
+        if self.paused:
+            return shown
         shown = ML.yours(self.screens, self.screen, shown, G.ORDER, mine, k["who"])
         if self.screen == "main":
             q, cards = self.trip.person(k["who"]), shown["cards"]
@@ -130,7 +140,11 @@ class Menu:
 
     # ---- every frame
     def tick(self, dt, down, dx, dy):
-        """Returns "stay", "close" (carry on where you are), "deploy" or "exit"."""
+        """Returns "stay", "close" (carry on where you are), "deploy", "menu" (the whole menu), "home" (back to the square, the trip forgotten) or "exit"."""
+        self.frames, self.since = self.frames + 1, self.since + dt
+        if self.since >= .5:                                           # how fast it is going, twice a second, for the graphics screen
+            self.rate, self.frames, self.since = round(self.frames / self.since), 0, 0.
+            self.dirty = self.dirty or self.screen == "graphics"
         dt = min(dt, .1)
         self.clock += dt
         self.measure()
@@ -148,6 +162,7 @@ class Menu:
         spots = now["spots"]
         boxes = [ML.on_screen(*s[1:], self.view[0]) for s in spots]
         press = {n: down(*k) for n, k in (("click", ("LeftMouseButton",)), ("next", ("Down", "Right", "S", "D")), ("back", ("Up", "Left", "W", "A")), ("go", ("Enter", "SpaceBar")), ("shut", ("M",)))}
+        press["esc"] = settings.pausing(down)
         hit = {n: v and not (self.was is True or self.was.get(n)) for n, v in press.items()}
         self.was = press                                               # (nothing counts until it has been let go of once: the click that starts Play isn't yours)
         if hit["next"] or hit["back"]:
@@ -157,8 +172,17 @@ class Menu:
         elif not self.key_on:
             inside = [i for i, (x, y, w, h) in enumerate(boxes) if abs(self.x - x) < w / 2. and abs(self.y - y) < h / 2.]
             self.over = inside[-1] if inside else -1
-        if hit["shut"] and self.kept["own"]:
+        if hit["shut"] and (self.kept["own"] or self.paused):
             return "close"
+        if hit["esc"]:
+            if self.screen == ("pause" if self.paused else "main"):
+                return "close"
+            if self.kept["own"] or self.paused:                        # (the first time, you have to choose somebody)
+                self.do("go:settings" if self.screen == "graphics" and not self.paused else "go:main")
+                self.over, self.dirty = -1, True
+                now = self.now()
+                spots = now["spots"]
+                boxes = [ML.on_screen(*s[1:], self.view[0]) for s in spots]
         if (hit["click"] or hit["go"]) and 0 <= self.over < len(spots):
             if self.click:
                 S.play_sound2d(self.world, self.click, .5 * settings.now.loud, 1.2)
@@ -176,7 +200,7 @@ class Menu:
         if what == "go":
             if {which, self.screen} != {"perks", "delvers"} or self.look != "new" and not self.trip.person(self.look):
                 self.look = k["who"]                                   # (between those two you go on looking at the same one)
-            self.screen, self.page = which, 0
+            self.screen, self.page = "pause" if self.paused and which == "main" else which, 0
         elif what == "pick":
             self.look = which
         elif what == "choose":
@@ -245,7 +269,7 @@ class Menu:
         elif what == "reset":
             settings.now.back()
             return "stay"
-        elif what in ("deploy", "exit"):
+        elif what in ("deploy", "exit", "close", "menu", "home"):
             return what
         if k["own"]:
             self.keep()
@@ -266,9 +290,9 @@ class Menu:
             S.play_sound2d(self.world, self.coins, .7 * settings.now.loud, 1.)
 
     def listen(self, down):
-        """Waits for the key you want. Enter, or the left mouse button, leaves it as it was."""
+        """Waits for the key you want. Esc, Enter, or the left mouse button, leaves it as it was."""
         now = {k for k in settings.ORDER if down(k)}
-        out = down("Enter") or down("LeftMouseButton")
+        out = down("Escape") or down("Enter") or down("LeftMouseButton")
         if self.held is None:
             self.held, self.let = now, not out
             return
@@ -357,4 +381,5 @@ class Menu:
             self.show(n, False)
         if self.song:
             ambience.turn(self.song, 0., 1.5)
-        self.pc.set_view_target_with_blend(self.pawn, 0.)
+        if not self.paused:
+            self.pc.set_view_target_with_blend(self.pawn, 0.)

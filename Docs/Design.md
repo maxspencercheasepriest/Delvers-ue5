@@ -25,6 +25,7 @@ A run is one trip: prepare, go down, find what you came for, get out alive.
 ## Menus
 First version is in the game: `Content/Python/menu.py`, with Unreal's mannequins standing in the real square until our own models exist. It opens when you
 press Play, and on M. Panels are drawn from `Art/Menu/src` by `Art/menu_art.py`. Your choices are kept in `Saved/Menu.json`. It moves to C++ with the rest.
+Esc (or P) shuts whatever is open, or stops the game and opens a small menu over the view: carry on, settings, graphics, leave the trip, leave the game. Leaving a trip forgets it: what you found is gone, what you took down you keep. `Config/DefaultEditorKeyBindings.ini` moves the editor's own Stop from Esc to Shift+F10.
 Works: choosing a Delver, switching to a Scrapper, taking and putting back requests, Deploy, Exit. Loadout picks the two guns you take. Stash keeps what you brought up until you sell it (`trip.py`). Traders sells everything but guns and dynamite. Settings is `tuning.py`, kept in `Saved/Settings.json`. Delvers hires the others for good (`trip.py`, HIRE) and sends Scrappers, who risk nothing of yours. Factions shows how you stand with the three, takes things they want from your stash, and is where you put on or take off their colours (`factions.py`).
 Requests you take are tracked in your pack (Tab) and paid when you get out. `Menu_Music.wav` in `Art/Sounds` will play and loop here.
 - **Main menu:** who is going down, the requests taken, the kit, and Deploy.

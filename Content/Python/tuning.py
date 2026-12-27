@@ -9,16 +9,18 @@ QUALITY = ["As Unreal is set", "Low", "Medium", "High", "Epic"]        # the fir
 SHOWN = ("ViewDistance", "AntiAliasing", "Shadow", "GlobalIllumination", "Reflection", "PostProcess", "Texture", "Effects", "Foliage", "Shading")
 LINES = [0, 0, 720, 900, 1080, 1440, 2160]                             # what the sizes under Resolution draw, top to bottom
 SCALES = [50, 60, 70, 80, 90, 100, 125, 150]
+UPSCALES = [("Auto", 0.), ("Off", 1.), ("Quality, 67%", .67), ("Balanced, 59%", .59), ("Performance, 50%", .5)]   # how much of each line is drawn; Unreal fills in the rest
+PLENTY, ENOUGH = 1440, 1300                                             # Auto: with more lines than this to draw, it draws about this many
 LIMITS = [0, 30, 60, 90, 120, 144, 240]
 _own = ["Same as overall"] + QUALITY[1:]
 #          what, what you read, the choices, which to begin with. The ones named after something in SHOWN go their own way from the overall one
 PICKS = [("quality", "Overall quality", QUALITY, 0), ("size", "Resolution", ["As Unreal is set", "Same as the window", "1280 x 720", "1600 x 900", "1920 x 1080", "2560 x 1440", "3840 x 2160"], 0),
-         ("scale", "Resolution scale", ["%d%%" % s for s in SCALES], SCALES.index(100)), ("limit", "Frame rate limit", ["As Unreal is set"] + ["%d" % n for n in LIMITS[1:]], 0), ("sync", "VSync", ["As Unreal is set", "Off", "On"], 0)] \
+         ("scale", "Resolution scale", ["%d%%" % s for s in SCALES], SCALES.index(100)), ("upscale", "Upscaling", [u[0] for u in UPSCALES], 0), ("limit", "Frame rate limit", ["As Unreal is set"] + ["%d" % n for n in LIMITS[1:]], 0), ("sync", "VSync", ["As Unreal is set", "Off", "On"], 0)] \
     + [(n, t, _own, 0) for n, t in (("ViewDistance", "View distance"), ("Shadow", "Shadows"), ("GlobalIllumination", "Bounced light"), ("Reflection", "Reflections"), ("Texture", "Textures"), ("Effects", "Smoke and effects"), ("AntiAliasing", "Smooth edges"), ("PostProcess", "Blur and glow"))]
 #          what the game calls it, what you read, the key it starts on
 ACTIONS = [("W", "Forward", "W"), ("S", "Back", "S"), ("A", "Left", "A"), ("D", "Right", "D"), ("LeftShift", "Run", "LeftShift"), ("LeftControl", "Creep", "LeftControl"), ("SpaceBar", "Jump", "SpaceBar"), ("E", "Use and search", "E"), ("Tab", "Your pack", "Tab"),
            ("R", "Reload", "R"), ("Q", "Swap guns", "Q"), ("X", "Look the gun over", "X"), ("F", "Lantern", "F"), ("V", "Knife", "V"), ("H", "Bandage", "H"), ("Throw", "Dynamite", "Three"), ("Mend", "Medkit", "Four"), ("Drink", "Tonic", "Five"), ("J", "Journal", "J")]
-#          every key you may choose, and what is painted on it. One and Two are your guns, M is the menu, U gets you unstuck, T shows what shots did
+#          every key you may choose, and what is painted on it. One and Two are your guns, M is the menu, Esc pauses (and P, until you put something on it), U gets you unstuck, T shows what shots did
 LABELS = {**{c: c for c in "ABCDEFGHIJKLNOPQRSVWXYZ"}, "Three": "3", "Four": "4", "Five": "5", "Six": "6", "Seven": "7", "Eight": "8", "Nine": "9", "LeftShift": "Shift", "LeftControl": "Ctrl", "LeftAlt": "Alt", "Tab": "Tab", "CapsLock": "Caps", "SpaceBar": "Space",
           "MiddleMouseButton": "Mouse 3", "ThumbMouseButton": "Mouse 4", "ThumbMouseButton2": "Mouse 5"}
 ORDER = list(LABELS)
@@ -101,15 +103,22 @@ class Settings:
             q = p.get(n) or p["quality"]
             out["sg.%sQuality" % n] = q - 1 if q else None
         lines, scale = LINES[p["size"]], SCALES[p["scale"]]
-        own = p["size"] > 0 or scale != 100
+        drawn = min(lines, high) if lines and high else high           # before it is scaled at all
+        more = UPSCALES[p["upscale"]][1] or (ENOUGH / float(drawn) if drawn > PLENTY and scale == 100 else 1.)
+        own = p["size"] > 0 or scale != 100 or more != 1.
         out["r.Editor.Viewport.OverridePIEScreenPercentage"] = 0 if own else None   # or the editor's own idea of it wins
-        out["r.ScreenPercentage"] = max(25, min(200, round((100. * lines / high if lines and high else 100.) * scale / 100.))) if own else None
+        out["r.ScreenPercentage"] = max(25, min(200, round((100. * lines / high if lines and high else 100.) * scale / 100. * more))) if own else None
         out["t.MaxFPS"] = LIMITS[p["limit"]] or None
         out["r.VSync"] = out["r.VSyncEditor"] = p["sync"] - 1 if p["sync"] else None
         return out
 
 
 now = Settings()                                                       # init_unreal.py puts the real one here
+
+
+def pausing(down):
+    """Is a key down that stops the game for a moment? P is there in case Unreal's editor keeps Esc to itself."""
+    return down("Escape") or "P" not in now.keys.values() and down("P")
 
 
 def key(name):
