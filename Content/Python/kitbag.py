@@ -6,6 +6,7 @@ import unreal
 
 import belt as B
 import factions
+import limp
 import water
 
 S, V, R, ML = unreal.GameplayStatics, unreal.Vector, unreal.Rotator, unreal.MathLibrary
@@ -113,6 +114,7 @@ class Bag:
                     got = B.stab(l.hunt.all, l.feet(), math.radians(yaw), self.blade, factions.KNIFE if "knife" in self.trip.perks else 1.)
                     l.hunt.noise(l.feet(), self.blade.loud if got else 3.)
                     if got:
+                        got[0].blow = limp.blow([p - q for p, q in zip(got[0].at, l.feet())], **limp.STAB)
                         dead = l.hunt.hurt(*got)
                         self.held.struck(dead)
                         if dead:
@@ -179,6 +181,7 @@ class Bag:
             for h in l.hunt.all:
                 much = B.blast(at, middle(h.at), l.sees(up, middle(h.at))) if h.alive else 0.
                 if much:
+                    h.blow = limp.blow((h.at[0] - at[0], h.at[1] - at[1], 0.), **limp.BLAST)
                     dead = l.hunt.hurt(h, much)
                     self.held.struck(dead)
                     if dead:
@@ -187,6 +190,7 @@ class Bag:
         if yours > 1.:
             l.trip.health = max(0., l.trip.health - yours)
             l.hurt, l.binding = 1., 0.
+            l.blow = limp.blow((me[0] - at[0], me[1] - at[1], 0.), **limp.BLAST)
         self.held.push += max(0., 9. - math.dist(at, me) * .4)
         self.held.panes.blast(up)
         self.boom = [at, 0.]
