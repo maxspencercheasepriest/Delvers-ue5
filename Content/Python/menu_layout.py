@@ -2,6 +2,7 @@
 import math
 
 import belt
+import bounty
 import factions as FA
 import loot
 import perks as P
@@ -11,7 +12,7 @@ import trip
 SEE, FAR, TALL = 51., 395., 2 * 395. * math.tan(math.radians(51. / 2)) * 9 / 16   # field of view, how far off people stand, how much height you see there
 #              camera x, y, z          pitch, yaw
 VIEW = {"Surface": ((-750., -60., 104.), (3.5, 3.5)), "LanternRow": ((-340., 40., 104.), (3.5, 1.5))}
-STAND = {"main": [-.178], "delvers": [-.067], "choose": [-.52, 0., .52], "requests": [], "loadout": [], "stash": [], "traders": [], "settings": [], "graphics": [], "perks": [], "factions": []}   # across the screen, in screen heights from the middle
+STAND = {"main": [-.178], "delvers": [-.067], "choose": [-.52, 0., .52], "requests": [], "loadout": [], "stash": [], "traders": [], "settings": [], "graphics": [], "perks": [], "factions": [], "pause": [], "leave_trip": [], "leave_game": []}   # across the screen, in screen heights from the middle
 WHO = ("baker", "marine", "explorer")
 CARDS = 84                                                             # pictures the menu can have up at once
 KEY, RIM = 3.6, 9.                                                     # candela
@@ -77,6 +78,10 @@ def yours(screens, screen, shown, order, kept, who=""):
             k = order.index(n)
             c = screens["bits/all"]["cards"][10 + k]
             cards.append([c[0], c[1] - 20. - 200. * (k % 5) + 1150. + 146. * i, c[2] - 100. - 200. * (k // 5) + 599., c[3], c[4]])
+    if screen in ("main", "requests"):                                 # who there is a price on: the pieces are in bounty.html, the narrow ones first
+        c = screens["bounty/all"]["cards"][bounty.KINDS.index(kept["wanted"]) + (len(bounty.ALL) if screen == "requests" else 0)]
+        x, y = (872., 150.) if screen == "main" else (1040., 624.)
+        cards.append([c[0], c[1] - 100. + x, c[2] - 100. + y, c[3], c[4]])
     return {"cards": cards, "spots": shown["spots"]}
 
 
@@ -163,7 +168,8 @@ STUFF = loot.NAMES[:len(loot.LOOT)] + [t[0] for t in belt.THINGS]      # what a 
 CHOICES = list(dict.fromkeys(c for p in settings.PICKS for c in p[2]))
 MORE = [("item", n, "%ds" % loot.WORTH[loot.NAMES.index(n)]) for n in STUFF] + [("key", settings.LABELS[k], "") for k in settings.ORDER] + [("quality", q, "") for q in CHOICES] \
     + [("bar", "", ""), ("key", "Press a key", ""), ("word", "Nothing in it yet", ""), ("word", "More, on the next page", "")]
-GRID = lambda i: (30., 82. + 66. * i) if i < 5 else (770., 82. + 66. * (i - 5))   # where each graphics setting is on its panel
+LEFT = len(settings.PICKS) - 8                                         # the last eight go down the right
+GRID = lambda i: (30., 82. + 66. * i) if i < LEFT else (770., 82. + 66. * (i - LEFT))   # where each graphics setting is on its panel
 BAR, PRESS, EMPTY, NEXT = (len(MORE) - 4 + i for i in range(4))
 ROWS, COLUMNS = 10, 2                                                  # of the stash that fit on a page
 _pack = lambda room, cost: {"name": "%s pack" % ("Bigger" if room == 16 else "Biggest"), "what": "Room for %d" % room, "price": cost, "img": "Items/%s_pack" % ("Bigger" if room == 16 else "Biggest")}
@@ -247,9 +253,9 @@ def faction(screens, kept, above):
     return {"cards": cards, "spots": spots}
 
 
-def setting(screens, s, waiting):
-    """s: a settings.Settings. waiting: the action whose new key it is waiting for, or None."""
-    base = screens["settings/all"]
+def setting(screens, s, waiting, paused=False):
+    """s: a settings.Settings. waiting: the action whose new key it is waiting for, or None. paused: from the Esc menu, so without the rest of the menu along the top."""
+    base = screens["settings/paused" if paused else "settings/all"]
     cards = list(base["cards"])
     for i, (n, (least, most, _)) in enumerate(settings.SLIDES.items()):
         cards.append(more(screens, BAR, 40. + 2. + 264., 190. + 2. + 82. + 82. * i + 14., (getattr(s, n) - least) / float(most - least)))
@@ -259,10 +265,12 @@ def setting(screens, s, waiting):
     return {"cards": cards, "spots": base["spots"]}
 
 
-def graphics(screens, s):
-    base = screens["graphics/all"]
+def graphics(screens, s, paused=False, rate=0):
+    """rate: frames a second, as it is now."""
+    base = screens["graphics/paused" if paused else "graphics/all"]
     cards = list(base["cards"])
     for i, (n, _, can, _) in enumerate(settings.PICKS):
         x, y = GRID(i)
         cards.append(more(screens, len(STUFF) + len(settings.ORDER) + CHOICES.index(can[s.picks[n]]), 42. + x + 282., 124. + y + 8.))
+    cards += figure(screens, min(999, rate), 1106., 152.) if rate else []
     return {"cards": cards, "spots": base["spots"]}

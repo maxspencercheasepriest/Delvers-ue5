@@ -11,6 +11,7 @@ import unreal
 import arrivals
 import belt as B
 import boss as BO
+import bounty as BT
 import contracts
 import dark
 import factions as FA
@@ -29,6 +30,7 @@ import tuning as settings
 import sound_map as SM
 import stairs as ST
 import trip as T
+import words as WO
 
 S, V, R, ML = unreal.GameplayStatics, unreal.Vector, unreal.Rotator, unreal.MathLibrary
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
@@ -98,6 +100,7 @@ class Loop:
         self.gone = set()                                              # whose bodies are put away because they are far off
         self.bodies, self.shapes, self.doing, self.busy, self.r = {}, {}, {}, {}, random.Random()
         self.boss, self.warned = None, False
+        self.scent, self.smelt, self.claims, self.told = BT.Scent(self.r), False, [], False   # what carrying the proof does; whether you know; where any proof lies that you haven't got; whether you have heard who there is a price on
         self.lifts, self.lift_from = None, .9                          # the cages that go up and down, and how high in one you are
         self.line_out, self.train, self.rumble, self.chuff, self.beats, self.seat, self.whole, self.waiting = None, None, 0., 0., 0, None, 100., None   # the way out that is a train, the train, when it is next heard, where you are standing in it, how you were when it left, where they wait for it
         self.chat, self.rumour = [a for a in S.get_all_actors_with_tag(world, "Chatters")], self.r.randrange(len(LL.RUMOURS))
@@ -207,7 +210,9 @@ class Loop:
         self.spots = L.spots(os.path.join(ROOT, "Art", "lantern_row.tsv"), m)
         L.fill(self.spots, self.trip.taken, self.r)
         B.scatter(self.spots, self.r)
-        which = BO.choose(self.r, self.bodies)
+        which = BO.choose(self.r, self.bodies, self.trip.kept["wanted"])
+        if which:
+            self.trip.kept["wanted"] = which.kind                      # (so the journal agrees, if this map hasn't got the other)
         hoard = BO.hoard(self.spots, self.r, which) if which else None
         yield
         self.goods, trails = yield from Q.hide(m, self.trip.kept["quests"], self.r)
@@ -466,6 +471,12 @@ class Loop:
                         self.hunt.noise(at, 30., who)
                 name = self.voice(who, {"tell": "wind", "splash": "surface"}.get(what, what).capitalize())
                 self.play_at(name, at, {"breath": .7, "wind": .9, "roar": 1.6, "crash": 1.4, "surface": 1.3, "swim": .6, "splash": 1.1}.get(what, 1.), self.r.uniform(.9, 1.08) * (.62 if who.boss and name[:7] == "Hollow_" and what not in ("roar", "crash") else 1.))
+        if self.scent.tick(dt, self.trip.pack.items):                  # they can smell what you took off it
+            self.hunt.summon(p.at, BT.REACH, None)
+            self.play("Hollow_Breath", .6, .7)
+            if not self.smelt or self.open_to_say():
+                self.smelt = True
+                self.say(WO.SMELL, 4.)
         b = self.boss
         if b and not self.warned and not b.awake and b.alive and math.dist(b.at, p.at) < b.wary and L.place(*p.at) in b.parts:
             self.warned = True
@@ -938,7 +949,7 @@ class Loop:
 
     def sift(self, dt, down, everything, shut):
         """While it is open. Walking off, being hit or falling in the river closes it as well as Tab, and what you left stays there."""
-        h = self.haul
+        h, had = self.haul, len(BT.proofs(self.trip.pack.items))
         if not h.grab:
             alone, h.ground = self.alone, self.dropped()
             if alone:                                                  # you can walk about with only your pack open
@@ -953,7 +964,7 @@ class Loop:
         if did:
             self.play("Dry" if did == "full" else "Take", .4 if did == "full" else .7, .8 if did in ("put", "dropped") else self.r.uniform(.95, 1.05))
         if did == "dropped":
-            self.say("You left it behind", 2.)
+            self.say(WO.LEFT if len(BT.proofs(self.trip.pack.items)) < had else "You left it behind", 2.)
         gone = not self.alone and (everything and not h.box.inside or math.dist(self.feet(), self.stood) > 1.2)
         if shut or gone or self.swimming or self.under and self.trip.health < self.fit:
             self.close()
@@ -997,8 +1008,10 @@ class Loop:
                 self.hunt.noise(s.at, B.LOCK_LOUD)
 
     def jotted(self):
-        """What the journal says: which lines of loop_layout.NOTES."""
+        """What the journal says: which lines of loop_layout.NOTES. The price on the big one comes first."""
         k, pack, out = self.trip.kept["quests"], self.trip.pack.items if self.under else [], []
+        who = self.trip.kept["wanted"]
+        out.append(LL.BOUNTIES + 3 * BT.KINDS.index(who) + (2 if BT.proof(who) in pack else 1 if self.boss and not self.boss.alive else 0))
         for i, state in enumerate(k):
             if state in (Q.ASKED, Q.FOUND):
                 have = i in self.trip.deeds() if Q.QUESTS[i].deed else pack.count(Q.FIRST + i) >= Q.QUESTS[i].many
@@ -1008,7 +1021,7 @@ class Loop:
             if on:
                 item, many = L.REQUESTS[i][:2]
                 out.append(3 * len(Q.QUESTS) + 2 * i + (pack.count(item) >= many))
-        return out[:LL.ROWS] or [len(LL.NOTES) - 1]
+        return (out if len(out) > 1 else out + [len(LL.NOTES) - 1])[:LL.ROWS]
 
     def grab(self, tap):
         """The thing somebody asked you for, when you are standing over it."""
@@ -1068,6 +1081,9 @@ class Loop:
             self.held.sorting = self.page is not None or bool(t.result) or bool(self.haul)
             return
         self.person = who
+        if not self.told and self.clock > 1. and not self.said and not t.result:   # once each time you come up, when nobody else is talking
+            self.told = True
+            self.say(BO.KINDS[t.kept["wanted"]].word, 8.)
         seer = near(Q.MYSTIC, 2.6)
         if self.mystic:                                                # a mark over the mystic too, while whoever goes down next could learn something
             x, y, _ = Q.MYSTIC
@@ -1120,12 +1136,19 @@ class Loop:
         """Where the red mark on the compass points, or None: a thing you were asked for within 45 m, or somebody up top you have business with."""
         me, k = self.feet(), self.trip.kept["quests"]
         if self.under:
-            at = [p for p in list(self.goods.values()) + (self.jobs.left if self.jobs.short() else []) if math.dist(p, me) < 45.]
+            at = [p for p in list(self.goods.values()) + self.unclaimed() + (self.jobs.left if self.jobs.short() else []) if math.dist(p, me) < 45.]
         else:
             says = [(i, Q.next_for(i, k)) for i in range(len(Q.PEOPLE))]
             says = [(k[q] != Q.FOUND, Q.PEOPLE[i][1]) for i, q in says if q is not None and k[q] != Q.ASKED]
             at = [p for later, p in says if later == min(s[0] for s in says)]   # whoever you owe something comes first
         return min(at, key=lambda p: math.dist(p, me)) if at else None
+
+    def unclaimed(self):
+        """Where the proof is, if the big one is dead and you haven't got it on you. Looked for twice a second."""
+        if self.boss and not self.boss.alive and self.clock > getattr(self, "looked", -9.) + .5:
+            self.looked = self.clock
+            self.claims = [s.at for s in self.spots if BT.proofs(s.inside)]
+        return self.claims
 
     def shelf(self):
         """What the apothecary or the outfitter has out, as lines of loop_layout.GOODS."""
@@ -1290,7 +1313,7 @@ class Loop:
             elif n == "Title":
                 on, cell = True, LL.row({"out": 1, "dead": 2, "drowned": 3}[r["how"]] if r else 0, len(LL.TITLES))
             elif n == "Sub":
-                on, cell = True, LL.row((1 if r["how"] == "out" else 2) if r else 0, len(LL.SUBS))
+                on, cell = True, LL.row((LL.PAID if r.get("bounty") else 1 if r["how"] == "out" else 2) if r else 0, len(LL.SUBS))
             elif n == "SumWord":
                 on, cell = True, LL.row((4 if r["how"] == "out" else 5) if r else 3, len(LL.SUBS))
             elif n == "Foot":
