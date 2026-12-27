@@ -15,6 +15,7 @@ if not exist "Binaries\Win64\UnrealEditor-Delvers.dll" goto notready
 echo Making Delvers.exe. Leave Unreal closed.
 echo The first time can take an hour or more, and needs a good deal of free space. Later ones are quicker.
 echo.
+set "uebp_LogFolder=%~dp0Saved\ExeLog"
 call "%ENGINE%\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun "-project=%~dp0Delvers.uproject" -noP4 -utf8output -unattended -nocompileeditor -platform=Win64 -clientconfig=Development -build -cook -map=Surface+LanternRow -stage -pak -prereqs -archive "-archivedirectory=%~dp0Exe"
 if errorlevel 1 goto failed
 if not exist "Exe\Windows\Delvers.exe" goto failed
@@ -29,8 +30,10 @@ exit /b 0
 :failed
 echo.
 echo =====================================================
-echo   IT DID NOT WORK. Send Claude a photo of this window.
+echo   IT DID NOT WORK. Send Claude a photo of this window, and
+echo   the file Saved\ExeLog\Log.txt from this folder if it is there.
 echo =====================================================
+if exist "Saved\ExeLog\Log.txt" findstr /c:"Error:" /c:"ERROR:" /c:"Skeleton ==" "Saved\ExeLog\Log.txt" | findstr /v /c:"[Callstack]"
 pause
 exit /b 1
 

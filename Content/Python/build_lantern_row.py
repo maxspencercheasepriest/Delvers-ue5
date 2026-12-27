@@ -1796,7 +1796,7 @@ def art():
 def fingerprint():
     """Changes when anything would come out differently: init_unreal.py builds only then."""
     q = [(label(f), mark(f)) for f in art()] + [(m[0], sorted(lines(m[0])), [(n, k) for n, _, _, k in sections(*m)]) for m in MAPS]
-    q += [part_key(*work) for _, *work in MATERIALS] + [part_key(("", hearing)), bodies.key(), unchanged.key([put_down], LOOSE, PLACES)]
+    q += [part_key(*work) for _, *work in MATERIALS] + [part_key(("", hearing)), bodies.key(), bodies.BONES, unchanged.key([put_down], LOOSE, PLACES)]
     FILES.save()
     return hashlib.md5(repr(q).encode()).hexdigest()
 

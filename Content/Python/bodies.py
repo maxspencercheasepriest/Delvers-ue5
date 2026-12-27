@@ -17,6 +17,7 @@ import unchanged
 EAL, MEL = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 MINE, HOME = os.path.join(ROOT, "Art", "Models"), "/Game/Kit/Bought"
+BONES = "1"                                                            # change this to have every body's skeleton looked at again the next time the project is opened
 MOVES = ("Idle", "Walk", "Run", "Strike", "Roar", "Die", "Search")
 CLIMB = tuple(stairs.NAMES)                                            # A_*_Up0.fbx and so on: up and down stairs, slow and fast, for three depths of step
 LOOKS = {"HollowedPale": "Hollowed", "HollowedRaw": "Hollowed", "Lady0b": "Lady0", "Lady1b": "Lady1", "Lady3b": "Lady3", "Lighterman": "Hollowed", "Turnkey": "Boss"}   # (the last two have bodies of their own as well, and only borrow the moves)
@@ -78,6 +79,38 @@ def climbs(who):
 
 
 # ---- bringing them in
+def bones(name):
+    """The skeleton of a body or of a move, or None if it has lost it."""
+    a = asset(name)
+    return a.get_editor_property("skeleton") if a else None
+
+
+def keep_bones(name):
+    """Bringing in a body saves the body but not the skeleton made for it. Not saved, it is gone the next time Unreal is opened: nobody moves, and no .exe can be made."""
+    s = bones(name)
+    if not s:
+        raise RuntimeError(name + " came in without a skeleton")
+    if not EAL.save_loaded_asset(s, False):
+        raise RuntimeError("The skeleton of %s could not be saved" % name)
+
+
+def boneless():
+    """Bodies and moves that are here but have lost their skeletons."""
+    return [f[:-4] for f in files(".fbx") if f.startswith(("SK_", "A_")) and asset(f[:-4]) and not bones(f[:-4])]
+
+
+def clear_out(lost, got, kit):
+    """Takes these away, so that they come in as if for the first time. No map may be open: it would forget who was standing where."""
+    unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
+    for name in lost:
+        got.pop(kit.label(os.path.join(MINE, name + ".fbx")), None)        # even if it can't be taken away it is brought in again, over the top
+        here = "%s/%s" % (HOME, name)
+        for path in (here, here + "_Skeleton"):
+            if EAL.does_asset_exist(path) and not EAL.delete_asset(path):
+                unreal.log_warning("Kit: %s could not be taken away" % path)
+        kit.NEW.add(name)
+
+
 def options(skeleton=None, moves=False):
     o = unreal.FbxImportUI()
     kind = unreal.FBXImportType.FBXIT_ANIMATION if moves else unreal.FBXImportType.FBXIT_SKELETAL_MESH
@@ -171,11 +204,16 @@ def bring_in(kit):
         for f in files("_B.png"):
             kit.attempt("The material for " + f[2:-6], material, f[2:-6], parent, kit)
     kit.part("bought", ("The bought models' materials", materials), key=key())
+    lost = boneless()
+    if lost:
+        yield "Your bodies: %d have lost their skeletons" % len(lost)
+        kit.attempt("Clearing out bodies without skeletons", clear_out, lost, got, kit)
     def mesh(f):
         was = asset(f[:-4]) or asset("SK_" + LOOKS.get(f[3:-4], ""))         # one that borrows its moves has to have the same skeleton
         kit.import_file(path(f), HOME, options(was.get_editor_property("skeleton") if was else None))
         if not asset(f[:-4]):
             raise RuntimeError(f + " did not import")
+        keep_bones(f[:-4])
         kit.done(got, path(f))
     for f in files(".fbx"):
         if f.startswith("SK_"):
@@ -187,6 +225,7 @@ def bring_in(kit):
         kit.import_file(path(f), HOME, options(asset("SK_" + who).get_editor_property("skeleton"), True))
         if not isinstance(asset(f[:-4]), unreal.AnimSequence):
             raise RuntimeError(f + " did not come in as an animation")
+        keep_bones(f[:-4])
         kit.done(got, path(f))
     for f in files(".fbx"):
         q = re.match(r"A_(\w+)_[A-Za-z0-9]+\.fbx$", f)

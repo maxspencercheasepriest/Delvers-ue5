@@ -9,7 +9,7 @@ for d in () if ONLY else ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sound
     os.makedirs(f"{HOME}/Art/{d}"); [os.symlink(f"{ROOT}/Art/{d}/{f}", f"{HOME}/Art/{d}/{f}") for f in os.listdir(f"{ROOT}/Art/{d}") if os.path.isfile(f"{ROOT}/Art/{d}/{f}")]
 for f in () if ONLY else ("lantern_row.tsv", "surface.tsv"): shutil.copy(f"{ROOT}/Art/{f}", f"{HOME}/Art/{f}")
 if not ONLY: os.symlink(ROOT + "/Content", HOME + "/Content")
-g = types.SimpleNamespace(assets={}, maps={}, open=None, brought=[], drawn=[], opened=[], put=0, count=0, refuse=None)
+g = types.SimpleNamespace(assets={}, maps={}, open=None, brought=[], drawn=[], opened=[], unsaved=set(), gone=[], put=0, count=0, refuse=None)
 class Names(type):
     def __getattr__(s, k):
         if k.startswith("__"): raise AttributeError(k)
@@ -44,7 +44,7 @@ def said(v, deep=0):
     if isinstance(v, (list, tuple)): return tuple(said(q) for q in v)
     return repr(v) if isinstance(v, (V, int, float, str, bool, type(None))) else type(v).__name__
 class Eal:
-    does_asset_exist = staticmethod(lambda p: p in g.assets or p in g.maps or p.startswith("/Engine/")); load_asset = staticmethod(lambda p: g.assets.get(p) or (Bag(p) if p.startswith("/Engine/") else None)); save_loaded_asset = staticmethod(lambda a: True)
+    does_asset_exist = staticmethod(lambda p: p in g.assets or p in g.maps or p.startswith("/Engine/")); load_asset = staticmethod(lambda p: g.assets.get(p) or (Bag(p) if p.startswith("/Engine/") else None)); save_loaded_asset = staticmethod(lambda a, *q: g.unsaved.discard(a) or True); delete_asset = staticmethod(lambda p: g.gone.append(p.split("/")[-1]) or bool(g.assets.pop(p)))
     does_directory_exist = staticmethod(lambda p: False); load_blueprint_class = staticmethod(lambda p: "walk"); list_assets = staticmethod(lambda *a: [])
 class Mel:
     def __getattr__(s, k):
@@ -60,6 +60,9 @@ class Tools:
         for t in q:
             f = os.path.basename(t.p["filename"]); g.brought.append(f); name = f[:-4]; path = t.p["destination_path"] + "/" + name
             g.assets[path] = g.assets.get(path) or (AnimSequence if f.startswith("A_") else Bag)(name)
+            if f.startswith(("SK_", "A_")):                                # a skeleton made for a body isn't saved with it
+                s_ = t.p["options"].p.get("skeleton") or g.assets[path].p.get("skeleton") or Bag(name + "_Skeleton"); g.assets[path].p["skeleton"] = s_
+                if s_.name == name + "_Skeleton": g.unsaved.add(s_)
     def create_asset(s, name, folder, *q): a = g.assets[folder + "/" + name] = Bag(name); return a
 class Levels:
     def load_level(s, m): g.opened.append(m); g.open, g.now = m, list(g.maps[m]); return True
@@ -83,6 +86,7 @@ u.AssetToolsHelpers = types.SimpleNamespace(get_asset_tools=lambda t=Tools(): t)
 u.get_editor_subsystem = lambda k, q={"les": Levels(), "actors": Actors(), "editor": MagicMock()}: q[k]
 u.SystemLibrary = MagicMock(get_engine_version=lambda: "stand-in"); u.ScopedSlowTask = MagicMock(); u.BlueprintEditorLibrary = MagicMock(); u.get_default_object = lambda c: Bag("walk"); u.log = u.log_warning = u.log_error = lambda t: None
 u.EditorDialog = types.SimpleNamespace(show_message=lambda *a: told.append(a[1])); told = []
+u.EditorLoadingAndSavingUtils = types.SimpleNamespace(new_blank_map=lambda keep: g.gone.append("blank"))
 u.is_editor = lambda: False
 sys.modules["unreal"] = u
 import build_lantern_row as B, bodies, cave_life as CL, init_unreal as I, lifts, unchanged as X
@@ -90,7 +94,7 @@ if ONLY: print(B.fingerprint()); sys.exit()
 def tsv(name, change): f = f"{HOME}/Art/{name}.tsv"; q = open(f).read().split("\n"); change(q); open(f, "w").write("\n".join(q))
 def opens():
     """Opens the project, as Unreal does: what was brought in, drawn, opened and put down."""
-    B.FILES = X.Files(HOME + "/Saved/Files.json"); g.brought, g.drawn, g.opened, g.put = [], [], [], 0; told.clear(); I.first_open(); g.opened = [m.split("/")[-1] for m in g.opened]; return g
+    B.FILES = X.Files(HOME + "/Saved/Files.json"); g.brought, g.drawn, g.opened, g.put, g.gone = [], [], [], 0, []; [a.p.update(skeleton=None) for a in g.assets.values() if a.p.get("skeleton") in g.unsaved and a.p.get("skeleton")]; g.unsaved.clear(); told.clear(); I.first_open(); g.opened = [m.split("/")[-1] for m in g.opened]; return g
 def look(): return {m: sorted(map(repr, map(said, q))) for m, q in g.maps.items()}
 def afresh():
     """Everything put down again from nothing, to compare with. Leaves things as it found them."""
@@ -98,6 +102,12 @@ def afresh():
 q = opens(); every, all_drawn = q.put, len(q.drawn); ok("the first time everything is made", every > 11000 and len(q.brought) > 2000 and all_drawn > 30 and not B.WRONG and "ready" in told[-1], str((every, len(q.brought), all_drawn, B.WRONG[:2], told)))
 q = opens(); ok("opened again, nothing is", (q.brought, q.drawn, q.put, q.opened, told) == ([], [], 0, ["Surface"], []), str((q.brought[:3], q.drawn[:3], q.put, q.opened)))
 one, two = (subprocess.run([sys.executable, __file__, "print", HOME], capture_output=True, text=True, env=dict(os.environ, PYTHONHASHSEED=str(i))).stdout for i in (1, 2)); ok("it is reckoned the same whenever Unreal is started", one == two == open(HOME + "/Saved/LanternRow.built").read() + "\n", one + two)
+# bodies and moves that lost their skeletons, as every one did before version 74
+people = sorted(f for f in os.listdir(ROOT + "/Art/Models") if f.startswith(("SK_", "A_")) and f.endswith(".fbx")); held = lambda: all(g.assets["/Game/Kit/Bought/" + f[:-4]].p.get("skeleton") for f in people)
+ok("every body and move still has its skeleton the next time", len(people) > 60 and held()); before = look()
+for f in people: g.assets["/Game/Kit/Bought/" + f[:-4]].p["skeleton"] = None
+bodies.BONES = "0"; q = opens(); ok("those that lost it come in again, and no other model", sorted(q.brought) == people and q.gone[0] == "blank" and len(q.gone) == len(people) + 1 and "M_Kit" not in q.drawn and not B.WRONG and "ready" in told[-1], str((len(q.brought), q.gone[:3], q.drawn[:3], B.WRONG[:1]))); ok("whoever uses them is put down again as they were", look() == before)
+q = opens(); ok("and then they keep it", held() and not q.brought and not q.put)
 # a model that was only exported again, and one that is different
 def swap(name, d): p = f"{HOME}/Art/Meshes/{name}"; os.remove(p); open(p, "wb").write(d)
 f = "SM_Lift_Rails.fbx"; d = open(f"{ROOT}/Art/Meshes/{f}", "rb").read(); at = d.index(b"Millisecond") + 12; at2 = d.index(b"GeometryL") + 9; number = d[at2:at2 + 8]
