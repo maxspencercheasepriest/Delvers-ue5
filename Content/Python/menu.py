@@ -7,6 +7,7 @@ import os
 
 import unreal
 
+import ambience
 import belt
 import factions
 import guns as G
@@ -236,7 +237,7 @@ class Menu:
             n, _, by = which.partition(":")
             settings.now.nudge(n, int(by))
             if self.song:
-                self.song.set_volume_multiplier(max(.001, settings.now.loud))
+                ambience.turn(self.song, max(.001, settings.now.loud))
             return "stay"
         elif what == "bind":
             self.binding, self.held = which, None
@@ -355,5 +356,5 @@ class Menu:
             self.shown.pop(n, None)
             self.show(n, False)
         if self.song:
-            self.song.fade_out(1.5, 0.)
+            ambience.turn(self.song, 0., 1.5)
         self.pc.set_view_target_with_blend(self.pawn, 0.)

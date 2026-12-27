@@ -76,9 +76,19 @@ class PC:
     def set_control_rotation(r): g.look = r
     @staticmethod
     def deproject_screen_position_to_world(x, y): f, _, u = axes(g.look); return V(), f + u * (9 / 16.)
+class Playing:
+    """A sound that is playing. It dies with its map, as Unreal's do, and touching it after that raises."""
+    all = []
+    def __init__(s): s.dead = False; Playing.all.append(s)
+    def touch(s):
+        if s.dead: raise Exception("AudioComponent: Internal Error - ObjectInstance is null!")
+    def set_volume_multiplier(s, v): s.touch(); assert math.isfinite(v)
+    def fade_out(s, over, to): s.touch()
+    @staticmethod
+    def end(): [setattr(s, "dead", True) for s in Playing.all]; Playing.all.clear()
 class Gameplay:
     get_time_seconds = staticmethod(lambda w: getattr(g, "clock", 0.)); get_player_controller = staticmethod(lambda w, i: PC); get_player_camera_manager = staticmethod(lambda w, i: Cam); get_all_actors_with_tag = staticmethod(lambda w, t: [a for a in g.actors if t in a.tags]); get_all_actors_of_class = staticmethod(lambda w, c: [a for a in g.actors if c.__name__ in a.tags]); get_current_level_name = staticmethod(lambda w, b: g.level)
-    spawn_sound2d = staticmethod(lambda *a: MagicMock()); play_sound2d = staticmethod(lambda w, s, v=1., p=1.: g.sounds.append(s)); play_sound_at_location = staticmethod(lambda w, s, at, r, v, p, t, att: g.sounds.append(s))
+    spawn_sound2d = staticmethod(lambda *a: Playing()); play_sound2d = staticmethod(lambda w, s, v=1., p=1.: g.sounds.append(s)); play_sound_at_location = staticmethod(lambda w, s, at, r, v, p, t, att: g.sounds.append(s))
     @staticmethod
     def open_level(w, name): g.opened = name.split("/")[-1]
 class Key:
@@ -100,7 +110,7 @@ sys.modules["unreal"] = U
 import stairs as ST, guns as G, hud_layout as HL, hollowed as H, loop as LOOP, loot as L, trip as T, init_unreal as I, quests as Q, menu_layout as ML, belt as B, tuning as TU, loose as LO, finds as FI, haul as HA
 def level(name):
     """What build_lantern_row.py leaves in a map."""
-    g.level, g.opened, g.sounds, g.fade, g.actors = name, None, [], 0., []; held = list(G.meshes()) + ["Stuck%d" % i for i in range(6)] + ["Hud_" + c[0] for c in HL.CARDS] + ["Flash", "Lamp", "FlashLight"] + ["Haze%d" % i for i in range(6)] + ["Dust%d" % i for i in range(10)] + ["Hole%d" % i for i in range(48)] + ["Shard%d" % i for i in range(42)] + [k % i for i in range(12) for k in ("Spout%d", "Ripple%d")]
+    Playing.end(); g.level, g.opened, g.sounds, g.fade, g.actors = name, None, [], 0., []; held = list(G.meshes()) + ["Stuck%d" % i for i in range(6)] + ["Hud_" + c[0] for c in HL.CARDS] + ["Flash", "Lamp", "FlashLight"] + ["Haze%d" % i for i in range(6)] + ["Dust%d" % i for i in range(10)] + ["Hole%d" % i for i in range(48)] + ["Shard%d" % i for i in range(42)] + [k % i for i in range(12) for k in ("Spout%d", "Ripple%d")]
     g.actors = [Actor(["KitBuilt", h, "Held"]) for h in held] + [Actor(["KitBuilt", "Card%d" % i if i < ML.CARDS else k, "Menu"]) for i, k in enumerate(["x"] * ML.CARDS + ["CardGlow", "CardPointer", "Camera", "Man0", "Man1", "Man2", "Key0", "Key1", "Key2", "Rim"])]
     g.actors += [Actor(["KitBuilt", n, "Bag"]) for n in ["Hand", "Left", "Knife", "Dynamite", "Sabre", "Sledge", "Axe", "Glare", "Spark", "BlastLight"] + ["Stick%d" % i for i in range(3)] + ["Puff%d" % i for i in range(6)]]
     if name == "LanternRow": g.actors += [Actor(["KitBuilt", "Find_%s_%d" % (k, i), "Find"]) for k, many in FI.MODELS for i in range(many)]
@@ -128,6 +138,13 @@ if __name__ == "__main__":
     level("Surface"); W.asked = True; body = g.pawn; body.tags = ["KitBuilt", "Spare"]; ball = DefaultPawn(["DefaultPawn"], V(-800, -200, 90)); g.actors += [body, ball]; g.pawn = ball
     for _ in range(40): W.tick(WORLD, 1 / 30.)
     ok("if Unreal starts you as its flying camera you become a person, and its grey ball goes", g.pawn is body and ball not in g.actors and W.pawn is body, errors())
+    # stopping, and pressing Play again: every sound from before is gone
+    on = [WORLD]; U.UnrealEditorSubsystem = None; U.get_editor_subsystem = lambda k: types.SimpleNamespace(get_game_world=lambda: on[0]); I.state["opened"] = True
+    def again():
+        on[0] = None; Playing.end(); [I.tick(1 / 30.) for _ in range(30)]; on[0] = WORLD; level("Surface"); g.prints.clear(); [I.tick(1 / 30.) for _ in range(30)]
+    again(); again(); ok("Play works again after you stop", not I.state["broken"] and not any("broke" in t for t in g.prints) and W.menu, str(g.prints) + errors())
+    Playing.end(); W.menu.do("set:volume:-1"); W.menu.do("set:volume:1"); W.menu.close(); W.menu = None; [I.tick(1 / 30.) for _ in range(30)]; ok("and if a sound is lost while you play, you walk on", not I.state["broken"] and not broke() and not any("broke" in t for t in g.prints), str(g.prints) + errors())
+    I.state["broken"] = True; again(); ok("and if walking did break, the next Play is a fresh try", not I.state["broken"]); W.menu, W.asked = None, True
     level("Surface"); run(1); ok("the square works", not broke(), errors()); q = W.loop; ok("nothing hunts you up top", q and not q.under and not q.bodies)
     # somebody wants something, the gunsmith sells, the menu lets you choose
     k = W.trip.kept; tell = lambda i: put(Q.PEOPLE[i][1][0] - 1.4, Q.PEOPLE[i][1][1], 0.); tell(0); run(.3); ok("you can talk to Mrs Pell", q.line == "E   Talk to Mrs Pell"); run(.1, "E"); run(.1); ok("she asks", q.page == 0 and q.card("Talk")[0]); run(.1, "E"); run(.1); ok("and you agree", k["quests"][0] == Q.ASKED and q.page is None); run(.1, "E"); put(-8, -2, 0); run(.2); ok("walking off ends it", q.page is None)
@@ -345,4 +362,5 @@ if __name__ == "__main__":
     t.end("out"); ok("what you bring out is yours", k["guns"] == ["Revolver", "Musket"] or k["guns"] == ["Rifle", "Revolver", "Musket"] and k["kit"] == ["Musket", "Revolver"] and k["belt"][B.SLEDGE] == 1, str((k["guns"], k["kit"], k["belt"]))); W.trip.result = None; level("Surface"); run(1); ok("up top too", W.held.order == ["Musket", "Revolver"] and not broke(), errors())
     k["kit"] = ["Musket", "Revolver"]; q = down(); W.trip.end("dead"); ok("and lost with you", k["guns"] == T.ISSUE and not any(k["belt"]), str(k["guns"])); W.trip.result = None; level("Surface"); run(1); W.trip.down = True
     BIG[0] = None
+    q = down(); run(.5); Playing.end(); W.river.heard = W.air.told = None; run(.5); ok("losing the river's sound doesn't stop the river", not broke() and W.river.hum is None and W.air and W.air.hum is None, errors())
     q = down(); run(120, "W", until=lambda: broke() or g.opened); ok("two minutes of being hunted", not broke(), errors()); print(n[0], "checks,", n[1], "failed"); shutil.rmtree(HOME, ignore_errors=True); sys.exit(bool(n[1]))

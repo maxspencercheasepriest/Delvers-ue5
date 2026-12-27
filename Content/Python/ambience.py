@@ -10,6 +10,17 @@ TAKES = {"Drip": 3}                                                    # Drip_0,
 QUIET = .35                                                            # how much of it is left when you are nearly dead, or a train is coming
 
 
+
+def turn(sound, loud, over=None):
+    """Sets how loud a sound that is already playing is, or fades it to that over some seconds. False if Unreal has thrown the sound away,
+    which it does with every sound when the map changes or you stop playing: after that, touching it is an error."""
+    try:
+        sound.set_volume_multiplier(loud) if over is None else sound.fade_out(over, loud)
+        return True
+    except Exception:
+        return False
+
+
 class Air:
     def __init__(self, world, unreal, name, loud, seed=None):
         """loud: gives the Volume setting."""
@@ -30,7 +41,8 @@ class Air:
         want = max(.001, self.now * self.loud())
         if self.hum and (self.told is None or abs(want - self.told) > .004):
             self.told = want
-            self.hum.set_volume_multiplier(want)
+            if not turn(self.hum, want):
+                self.hum = None
         for n, (least, most, loud, off) in self.odd.items():
             self.next[n] -= dt
             if self.next[n] > 0.:

@@ -25,4 +25,6 @@ def go(name, sec, hush=0.):
     return hum.set_volume_multiplier.call_args, played
 v, p = go("LanternRow", 300.); ok("the cave hums and drips", abs(v[0][0] - .30) < .02 and sum(s.startswith("Drip") for s in p) > 20 and "Far_Groan" in p, str((v, p)))
 v, p = go("LanternRow", 20., 1.); ok("and goes quiet when it matters", abs(v[0][0] - .30 * A.QUIET) < .02, str(v)); v, p = go("Surface", 300.); ok("the square has its horse and crows", {"Horse", "Crows"} <= set(p), str(p)); v, p = go("Somewhere", 5.); ok("nowhere else has any", v is None and not p)
+def gone(*a): raise Exception("AudioComponent: Internal Error - ObjectInstance is null!")
+lost = types.SimpleNamespace(set_volume_multiplier=gone, fade_out=gone); ok("a sound Unreal has thrown away does no harm", not A.turn(lost, .5) and not A.turn(lost, 0., 1.5) and A.turn(MagicMock(), .5))
 print(n[0], "checks,", n[1], "failed"); sys.exit(bool(n[1]))

@@ -26,7 +26,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 70  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 71  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -208,7 +208,8 @@ class River:
         loud = s.loud(at.x, at.y)
         if self.hum and (self.heard is None or abs(loud - self.heard) > .01):
             self.heard = loud
-            self.hum.set_volume_multiplier(max(.001, .8 * loud))
+            if not ambience.turn(self.hum, max(.001, .8 * loud)):
+                self.hum = None
         want, ground, step = (0., 0.), None, None
         if s.over(at.x, at.y):
             yaw = math.radians(look.yaw)
@@ -333,7 +334,7 @@ class Walker:
                     SENT[name] = to
                     unreal.SystemLibrary.execute_console_command(world, "%s %g" % (name, to), pc)
             if self.river and self.river.hum:
-                self.river.hum.set_volume_multiplier(max(.001, settings.now.loud))
+                ambience.turn(self.river.hum, max(.001, settings.now.loud))
         except Exception:
             if first:
                 report("A setting could not be changed.", traceback.format_exc())
@@ -427,7 +428,7 @@ class Walker:
             self.tidy(world, pawn)
             self.setup(pawn, pc)
             if self.air and self.air.hum:
-                self.air.hum.set_volume_multiplier(.001)
+                ambience.turn(self.air.hum, .001)                      # after a change of map it is already gone
             self.menu, self.lit, self.beat, self.city, self.crowd, self.shallows, self.air = None, None, None, None, None, None, None
         if pawn.get_actor_location().z < -3400.:  # fell through something: back to the start. The bottom of the mine is at -2500
             pawn.set_actor_location(self.start, False, True)
@@ -649,17 +650,18 @@ def tick(dt):
         finally:
             state["busy"] = False
         return
-    if state["broken"]:
-        return
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world()
     if not world:
         walker.pawn, walker.menu = None, None
         state["away"] = state.get("away", 0) + 1
         if state["away"] > 20:  # really stopped, not just between two maps
             walker.asked = False
+            state["broken"] = False  # pressing Play again is a fresh try
             walker.trip = None  # stopping in the middle of a trip costs you nothing
         return
     state["away"] = 0
+    if state["broken"]:
+        return
     try:
         walker.tick(world, dt)
     except Exception:
