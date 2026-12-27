@@ -1,6 +1,6 @@
 """Shows the depth in brick, cobbles and rock without Unreal. It runs the very lines the graphics card gets, from Content/Python/relief.py, on a wall and a floor by lamplight.
   python3 Art/relief_preview.py out.jpg Brick Cobble            flat on the left, with depth on the right. Any two names from relief.py; CaveRock is laid on as in the mine"""
-import os, re, subprocess, sys, tempfile
+import glob, os, re, subprocess, sys, tempfile
 import cv2, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE + "/../Content/Python")
 import relief
@@ -31,7 +31,7 @@ float2 march(float2 U, float3 V, const Pic &H, float Far, float Wide, float Deep
 float3 rock(float3 P, float3 V, float3 N, float G, const Pic &H, float Far, float Wide, float Deep) { ROCK }
 int main(int c, char **v) {
     int W = atoi(v[1]), HH = atoi(v[2]); std::string dir = v[3]; Pic p[2][4]; float wide[2], deep[2]; bool mine[2];
-    for (int s = 0; s < 2; s++) { wide[s] = atof(v[4 + 3 * s]); deep[s] = atof(v[5 + 3 * s]); mine[s] = atoi(v[6 + 3 * s]); for (int k = 0; k < 4; k++) p[s][k].load((dir + "/" + std::to_string(s) + "BNRH"[k]).c_str(), 1024); }
+    for (int s = 0; s < 2; s++) { wide[s] = atof(v[4 + 3 * s]); deep[s] = atof(v[5 + 3 * s]); mine[s] = atoi(v[6 + 3 * s]); for (int k = 0; k < 4; k++) p[s][k].load((dir + "/" + std::to_string(s) + "BNRH"[k]).c_str(), 2048); }
     std::vector<float> out(3 * W * HH); float3 eye{0, 0, 165}, look = normalize(float3{1.f, .30f, -.34f}), side = normalize(float3{look.y, -look.x, 0}), up{side.y * look.z, -side.x * look.z, side.x * look.y - side.y * look.x};
     float3 lamps[2] = {{190, 40, 205}, {520, 30, 180}};
     for (int y = 0; y < HH; y++) for (int x = 0; x < W; x++) { float k = 1.55f / W; float3 d = normalize(look + side * ((x - W * .5f) * k) + up * ((HH * .5f - y) * k));
@@ -41,7 +41,7 @@ int main(int c, char **v) {
             float3 V = -d, vt{dot(V, T), dot(V, B), dot(V, N)}; float far = t * dot(d, look), w = wide[s]; float2 u{dot(P, T) / w, dot(P, B) / w};
             if (mine[s]) { float3 Q{P.x - floorf(P.x / w) * w, P.y - floorf(P.y / w) * w, P.z - floorf(P.z / w) * w}; float3 o = rock(Q, V, N, 0, p[s][3], far, w, deep[s]); Q = P + o; u = {dot(Q, T) / w, dot(Q, B) / w}; }
             else u = march(u, vt, p[s][3], far, w, deep[s]);
-            float mip = log2f(max(1.f, t * k * 1024 / w / sqrtf(max(vt.z, .1f)))); float3 a = p[s][0].at(u, mip), n = p[s][1].at(u, mip), r = p[s][2].at(u, mip); n = n * 2 - float3{1, 1, 1}; n = normalize(T * n.x + B * n.y + N * n.z); a = float3{powf(a.x, 2.2f), powf(a.y, 2.2f), powf(a.z, 2.2f)}; float ro = max(r.x, .2f); col = a * .03f;
+            float mip = log2f(max(1.f, t * k * 2048 / w / sqrtf(max(vt.z, .1f)))); float3 a = p[s][0].at(u, mip), n = p[s][1].at(u, mip), r = p[s][2].at(u, mip); n = n * 2 - float3{1, 1, 1}; n = normalize(T * n.x + B * n.y + N * n.z); a = float3{powf(a.x, 2.2f), powf(a.y, 2.2f), powf(a.z, 2.2f)}; float ro = max(r.x, .2f); col = a * .03f;
             for (auto &l : lamps) { float3 L = l - P; float q = dot(L, L); L = L / sqrtf(q); float nl = saturate(dot(n, L)); float3 h = normalize(L + V); float a2 = ro * ro * ro * ro, nh = saturate(dot(n, h)), D = a2 / (3.14f * powf(nh * nh * (a2 - 1) + 1, 2)); col = col + (a + float3{1, 1, 1} * (.04f * D * .25f)) * float3{1, .72f, .45f} * (nl * 52000 / (q + 2500)); } }
         for (int j = 0; j < 3; j++) { float f = j == 0 ? col.x : j == 1 ? col.y : col.z; f = f * (2.51f * f + .03f) / (f * (2.43f * f + .59f) + .14f); out[3 * (y * W + x) + j] = powf(saturate(f), 1 / 2.2f); } }
     fwrite(out.data(), 4, out.size(), stdout); }
@@ -58,7 +58,7 @@ def shot(names, deep):
         with open(d + "/a.cpp", "w") as f: f.write(CPP.replace("MARCH }", as_cpp(relief.code(relief.MARCH)) + " }").replace("ROCK }", as_cpp(relief.code(relief.MARCH_ROCK)) + " }"))
         subprocess.run(["c++", "-O3", "-ffast-math", "-w", "-o", d + "/a", d + "/a.cpp"], check=True); arg = []
         for s, n in enumerate(names):
-            for k in "BNRH": cv2.resize(cv2.imread(f"{HERE}/Textures/T_{n}_{k}.png"), (1024, 1024), interpolation=cv2.INTER_AREA)[..., ::-1].astype(np.float32).__truediv__(255).astype(np.float32).tofile(f"{d}/{s}{k}")
+            for k in "BNRH": cv2.resize(cv2.imread(glob.glob(f"{HERE}/Textures/{relief.picture(n, k)}.*g")[0]), (2048, 2048), interpolation=cv2.INTER_AREA)[..., ::-1].astype(np.float32).__truediv__(255).astype(np.float32).tofile(f"{d}/{s}{k}")
             arg += [str(relief.DEEP[n][0] * 100), str(relief.DEEP[n][1] * deep), str(int(n == "CaveRock"))]
         a = np.frombuffer(subprocess.run([d + "/a", str(W * SS), str(H * SS), d, *arg], capture_output=True, check=True).stdout, np.float32).reshape(H * SS, W * SS, 3)
     return cv2.resize((np.clip(a, 0, 1)[..., ::-1] * 255).astype(np.uint8), (W, H), interpolation=cv2.INTER_AREA)

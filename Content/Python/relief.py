@@ -3,13 +3,32 @@ It follows your line of sight down into the surface's height picture (T_*_H, mad
 So bricks stand out from their joints and hide them as you walk past, but no model changes shape: nothing can crack open at a corner, the ground under your
 feet and what a bullet hits stay as they were, and it costs nothing past REACH. (Unreal's own tessellation tears open along hard corners, and these models are full of them.)"""
 
-#        surface        how wide its picture is (m, as in MATS in Art/kit.py), how deep the joints go (cm), and how flat its faces are (more than 1 leaves only the joints sunk)
-DEEP = {"Brick": (4 / 3, 1.3, 1.2), "Cobble": (2., 3.2, 1.25), "Stone": (2., 1.8, 2.2), "Ashlar": (8., 2.4, 1.2), "MossStone": (8., 2.8, 1.2), "GreatStone": (12., 3.4, 1.2),
-        "Earth": (2., 2., 1.), "BrickFlesh": (2., 2.2, 1.1), "IchorRock": (2., 3., 1.), "CaveRock": (3.5, 5., 1.)}
+#        surface        how wide its small picture is (m, as in MATS in Art/kit.py), and how wide the big one Art/wide_art.py makes of it (T_*Wide_*), so that nothing comes round again for that far
+WIDE = {n: (w, 4 * w) for n, w in {"Brick": 4 / 3, "Cobble": 2., "Stone": 2., "Slate": 2., "Planks": 2., "Earth": 2., "IchorRock": 2., "BrickFlesh": 2., "BoneWeb": 2., "Corrugated": 2., "Iron": 1., "Plate": 2.}.items()}
+#        surface        how wide the picture it is drawn with is (m), how deep the joints go (cm), and how flat its faces are (more than 1 leaves only the joints sunk; the big pictures see to that themselves)
+DEEP = {"Brick": (16 / 3, 1.7, 1.), "Cobble": (8., 4., 1.), "Stone": (8., 2.4, 1.), "Slate": (8., 2.4, 1.), "Planks": (8., 1.2, 1.), "Ashlar": (8., 2.8, 1.2), "MossStone": (8., 3.2, 1.2), "GreatStone": (12., 3.8, 1.2),
+        "Earth": (8., 2.6, 1.), "BrickFlesh": (8., 2.8, 1.), "IchorRock": (8., 3.6, 1.), "CaveRock": (3.5, 6., 1.)}
+
+
+STAINED = set(DEEP) - {"IchorRock"} | {"Panel", "Corrugated", "TileWhite", "TileGreen", "TileFloor", "Enamel"}   # what gets slow stains over the whole city (nothing that moves: the stains stay where they are)
+STAIN = (.58, 1.34)                                                     # how dark and how light the stains go
+
+
+def laid(name, across=0.):
+    """How a surface's picture is laid: how much of it a metre covers, next to the small one, how far each piece moves it along (0 is not at all), and whether it is stained."""
+    small, wide = WIDE.get(name, (1., 1.))
+    return {"Zoom": small / wide, "Across": .01 / wide if name in WIDE else across, "Grime": float(name in STAINED)}
+
+
+def picture(name, k):
+    """What a surface's picture is called. k: B colour, N bumps, R roughness, H height."""
+    return f"T_{name}{'Wide' if name in WIDE else ''}_{k}"
+
+
 STRENGTH = 1.               # turns the lot up or down. 0 is off
 NEAR, REACH = 700., 1400.   # cm: all of it as far as NEAR, none past REACH
 MOST, LEAST = 20, 8         # looks along your line of sight, on a wall seen from the side and one seen square on. Fewer is faster and rougher
-DOTS = 1024                 # how many dots across the height pictures are
+DOTS = 2048                 # how many dots across the height pictures are
 
 # U: where on the picture. V: which way you are, seen from the surface. H: the heights. Far: cm away. Wide, Deep: cm
 MARCH = """float deep = Deep * STRENGTH * saturate((REACH - Far) / (REACH - NEAR)) / Wide;

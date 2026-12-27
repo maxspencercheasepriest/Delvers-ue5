@@ -10,7 +10,7 @@ T = HERE + "/Textures/T_"
 
 def heights(name, metres, flat, size=relief.DOTS):
     n = cv2.imread(f"{T}{name}_N.png").astype(np.float32)[..., ::-1] / 127.5 - 1; z = np.maximum(n[..., 2], .15); gx, gy = -n[..., 0] / z, -n[..., 1] / z
-    if len(gx) > size: gx, gy = (cv2.resize(q, (size, size), interpolation=cv2.INTER_AREA) for q in (gx, gy))
+    if len(gx) != size: gx, gy = (cv2.resize(q, (size, size), interpolation=cv2.INTER_AREA) for q in (gx, gy))
     fy, fx = np.fft.fftfreq(size)[:, None] * 2 * np.pi, np.fft.rfftfreq(size)[None] * 2 * np.pi; k = fx * fx + fy * fy; k[0, 0] = 1
     sx, sy = np.sin(fx), np.sin(fy); d = sx * sx + sy * sy; d = np.where(d < 1e-4, np.maximum(k, 1e-6), d)  # the pictures were made with a step of one dot either side
     h = np.fft.irfft2((-1j * sx * np.fft.rfft2(gx) - 1j * sy * np.fft.rfft2(gy)) / d * np.exp(-k * .9 ** 2 / 2), s=(size, size))
@@ -21,4 +21,5 @@ def heights(name, metres, flat, size=relief.DOTS):
 
 if __name__ == "__main__":
     for name, (metres, _, flat) in relief.DEEP.items():
+        if name in relief.WIDE: continue                                # wide_art.py makes those
         cv2.imwrite(f"{T}{name}_H.png", (heights(name, metres, flat) * 255 + .5).astype(np.uint8)); print(name)
