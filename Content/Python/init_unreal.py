@@ -26,7 +26,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 73  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 75  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -38,7 +38,7 @@ def key(name):
 
 FOUND, SENT = {}, {}  # how Unreal had each graphics setting before you changed it here, and what it was last told
 settings.now = settings.Settings(os.path.join(ROOT, "Saved", "Settings.json"))
-KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "U", "Enter", "Q", "X", "E", "H", "V", "J", "Tab", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "B", "G", "I", "K", "L", "N", "O", "P", "Y", "Z", "LeftAlt", "CapsLock", "MiddleMouseButton", "ThumbMouseButton", "ThumbMouseButton2")}
+KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "Escape", "P", "U", "Enter", "Q", "X", "E", "H", "V", "J", "Tab", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "B", "G", "I", "K", "L", "N", "O", "P", "Y", "Z", "LeftAlt", "CapsLock", "MiddleMouseButton", "ThumbMouseButton", "ThumbMouseButton2")}
 
 
 def fingerprint():
@@ -140,7 +140,7 @@ def first_open():
             f.write(now)
         if os.path.exists(ERRORS):
             os.remove(ERRORS)
-        tell("Delvers is ready.\n\nPress Play and the menu opens in the square: choose a Delver, then Deploy takes you straight underground. Loadout is where you pick your two guns. Or press M to close it and walk: people in the square have things they want fetched, the gunsmith's is across from the apothecary, and to go down on foot take the stone stair in the middle of the square to the lift at the bottom and stand in it. It brings you out at the bottom of the pit.\n\nSomething down there hunts by sound: creep, keep to the dark, or shoot it. Hold E to search, hold Tab to see your pack, H to bandage. V is your knife, and it kills anything that hasn't noticed you. 3 throws dynamite, 4 is the medkit, 5 the tonic, J your journal. Keys open what is locked. To get out, press E by the lift or by the barge near the Minster, then stay alive until it comes. Die and you lose what you are carrying.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop. The river by the Minster is deep and it runs: WASD swims, get to the steps before your coat pulls you under.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 and 2 for the guns you brought, X to look it over, F for your lantern, U if you get stuck, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
+        tell("Delvers is ready.\n\nPress Play and the menu opens in the square: choose a Delver, then Deploy takes you straight underground. Loadout is where you pick your two guns. Or press M to close it and walk: people in the square have things they want fetched, the gunsmith's is across from the apothecary, and to go down on foot take the stone stair in the middle of the square to the lift at the bottom and stand in it. It brings you out at the bottom of the pit.\n\nSomething down there hunts by sound: creep, keep to the dark, or shoot it. Hold E to search, hold Tab to see your pack, H to bandage. V is your knife, and it kills anything that hasn't noticed you. 3 throws dynamite, 4 is the medkit, 5 the tonic, J your journal. Keys open what is locked. To get out, press E by the lift or by the barge near the Minster, then stay alive until it comes. Die and you lose what you are carrying.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc for the menu, where you change settings or leave. Shift+F10 also stops Play. The river by the Minster is deep and it runs: WASD swims, get to the steps before your coat pulls you under.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 and 2 for the guns you brought, X to look it over, F for your lantern, U if you get stuck, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
     except Exception:
         text = report("The build stopped.", traceback.format_exc())
         tell("NOT FINISHED. The street didn't finish building. Send Claude this:\n\n" + text[-900:] + "\n\nIt is also saved in Saved/LanternRow-error.txt.")
@@ -262,6 +262,7 @@ class Walker:
         self.wrong_body, self.rode, self.wait = 0, False, False  # rode: you left the last map in the lift; wait: step out before it will take you again
         self.loop, self.trip = None, None  # the hunt, the loot and the ways out; and what you have to your name, which lasts from map to map
         self.adjusted = None                        # what the Settings screen has been obeyed on
+        self.esc = True                                                # it was down a moment ago
         self.menu, self.asked = None, False  # asked: the menu has had its turn since you pressed Play
 
     def tidy(self, world, pawn):
@@ -305,7 +306,7 @@ class Walker:
                 report("You started in the usual place, because the others couldn't be read.", traceback.format_exc())
         self.rode = self.sent = False
         self.held = self.loop = None
-        self.menu_key = True
+        self.menu_key = self.esc = True
         for tag in ("Held", "Menu"):  # your gun, the display and the menu's people are never solid
             for a in unreal.GameplayStatics.get_all_actors_with_tag(pawn, tag):
                 a.set_actor_enable_collision(False)
@@ -339,19 +340,22 @@ class Walker:
             if first:
                 report("A setting could not be changed.", traceback.format_exc())
 
-    def open_menu(self, world, pc, pawn, name):
-        """If anything about the menu fails you go straight to walking."""
+    def open_menu(self, world, pc, pawn, name, paused=False):
+        """If anything about the menu fails you go straight to walking. paused: the small one, on Esc."""
         self.asked = True
         try:
             import menu
             import trip
             self.trip = self.trip or trip.Trip(os.path.join(ROOT, "Saved", "Delver.json"))
-            m = menu.Menu(world, pc, pawn, name, self.trip)
+            m = menu.Menu(world, pc, pawn, name, self.trip, paused)
             self.menu = m if m.ok else None
             if not m.ok:
                 on_screen(world, "no menu in this map, because the build didn't finish. Send Claude Saved/LanternRow-error.txt")
-            elif self.held:
-                self.held.stow()
+            else:
+                if self.held:
+                    self.held.stow()
+                if self.river and self.river.swim.swimming:            # or you would drift on while it is up
+                    pawn.get_editor_property("character_movement").set_editor_property("velocity", unreal.Vector(0., 0., 0.))
         except Exception:
             self.menu_failed(world)
 
@@ -363,6 +367,17 @@ class Walker:
         except Exception:
             pass
         self.menu = None
+
+    def pause(self, world, pc, pawn, name):
+        """Esc: shuts whatever is open in front of you, and if nothing is, stops the game and asks what you want."""
+        lp = self.loop
+        if lp and lp.dying > 0. or self.river and self.river.swim.dead > 0.:
+            return                                                     # too late for that
+        if lp and (lp.haul or lp.page is not None):
+            lp.close()
+            lp.page = None
+            return
+        self.open_menu(world, pc, pawn, name, True)
 
     def hold(self, world, pc, pawn, name):
         """Picks up your guns. If anything about it fails you can still walk."""
@@ -488,24 +503,33 @@ class Walker:
         if (not self.asked and name in MENU_FIRST) or (m and not self.menu_key and not self.menu):
             self.menu_key = True
             self.open_menu(world, pc, pawn, name)
+        esc = settings.pausing(raw)
+        if esc and not self.esc and not self.menu:
+            self.esc = True
+            self.pause(world, pc, pawn, name)
         if self.menu:
             dx, dy = pc.get_input_mouse_delta()
             try:
                 out = self.menu.tick(dt, raw, dx, dy)
                 if out != "stay":
                     self.menu.close()
-                    self.menu, self.menu_key = None, True
+                    self.menu, self.menu_key, self.esc = None, True, True
                     if self.held:
                         self.held.draw()
                     if out == "exit":
                         unreal.SystemLibrary.quit_game(world, pc, unreal.QuitPreference.QUIT, False)
+                    elif out == "menu":
+                        self.open_menu(world, pc, pawn, name)
+                    elif out == "home":                                # as if you had never gone down: nothing of a trip is written until it is over
+                        self.trip, self.asked = None, False
+                        unreal.GameplayStatics.open_level(world, MAP)
                     elif out == "deploy" and name == "Surface":
                         self.sent = True
                         unreal.GameplayStatics.open_level(world, LIFTS["Surface"][1])
             except Exception:
                 self.menu_failed(world)
             return
-        self.menu_key = m
+        self.menu_key, self.esc = m, esc
         if name in LIFTS and not (self.loop and self.loop.under):      # below, loop.py decides when the lift comes
             (x, y, z), there = LIFTS[name]
             at = pawn.get_actor_location()

@@ -1,0 +1,42 @@
+<!-- the menu screens as the game uses them. Art/menu_art.py turns them into pictures; edit here, then run it again -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paused: Delvers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:none}
+a{color:#e2d6be;text-decoration:none}a:hover{color:#fff3d6}
+a:focus-visible,button:focus-visible{outline:2px solid #d6a24a;outline-offset:3px}
+.scene{background:none}
+.iron{background:#1a1512 url(img/iron2.jpg);background-blend-mode:multiply;border:2px solid #57402b;box-shadow:inset 0 0 0 4px #0b0908,inset 0 0 0 5px #3a2c1f,inset 0 0 60px #000c,0 14px 40px #000b}
+.cloth{background:url(img/Cloth.png) center top/100% 100% no-repeat}
+.red{background:linear-gradient(#7d1c18,#4c0f0d);box-shadow:inset 0 0 0 1px #a8392c,inset 0 0 26px #1d0403}
+.red:hover{background:linear-gradient(#96241d,#5e1411)}
+.row:hover{background:#ffffff0d}
+button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;cursor:pointer;text-align:left}
+</style>
+</helmet>
+<div class="scene" style="position: relative; width: 1600px; height: 900px; overflow: hidden; font-family: 'Crimson Text', Georgia, serif; color: #e2d6be; font-size: 20px; line-height: 1.3">
+<div data-seg="shade" style="position: absolute; inset: 0; background: rgba(8,6,5,.62)"></div>
+<div data-seg="cloth" class="cloth" style="position: absolute; left: 627px; top: 74px; width: 346px; height: 178px"></div>
+<img data-seg="cloth" src="img/Logo.png" alt="Delvers" style="position: absolute; left: 649px; top: 106px; width: 302px; filter: brightness(1.45) drop-shadow(0 3px 6px #000)">
+<div data-seg="list" class="iron" style="position: absolute; left: 600px; top: 270px; width: 400px; box-sizing: border-box; padding: 22px 18px; display: flex; flex-direction: column; font-size: 25px; letter-spacing: .07em; text-align: center">
+<sc-for list="{{ rows }}" as="r"><button type="button" data-act="{{ r.act }}" class="{{ r.look }}" style="padding: 13px 22px; text-align: center; border-bottom: 1px solid #3f3021">{{ r.name }}</button></sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":900}}'>
+class Component extends DCLogic {
+state = { above: true };
+renderVals() { const up = this.state.above;
+return { rows: [['close', 'CARRY ON'], ['go:settings', 'SETTINGS AND KEYS'], ['go:graphics', 'GRAPHICS'], up ? ['menu', 'MAIN MENU'] : ['go:leave_trip', 'LEAVE THE TRIP'], [up ? 'exit' : 'go:leave_game', 'LEAVE THE GAME']].map(([act, name], i) => ({ act, name, look: i ? 'row' : 'red' })) }; }
+}
+</script>
+</body>
+</html>
