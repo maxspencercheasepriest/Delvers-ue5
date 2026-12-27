@@ -35,7 +35,11 @@ def add(k):
                     e = min(hi, base + up)
                     if e - z > .01:
                         g = lambda h: s * (.68 + .32 * k.smooth01((h - base) / .7)) * (1 - .25 * k.smooth01((h - base - 3.) / 1.8))
-                        p.face([at(a, v, z), at(b, v, z), at(b, v, e), at(a, v, e)], mat, [g(z), g(z), g(e), g(e)], out=at((a + b) / 2, 0, (z + e) / 2), both=False); z = e
+                        def w(u, h): m = at(u, v, h); return g(h) * (1.02 + .34 * N(V((m.x * .21, m.y * .21, m.z * .27 + 3))) - .42 * max(0, N(V((m.x * .9, m.y * .9, m.z * .10 + 7))) - .08) - .16 * max(0, N(V((m.x * .7, m.y * .7, m.z * .7)))))  # damp and soot in broad patches and long streaks, so that you don't see the pattern repeat
+                        nu, nz = max(1, math.ceil((b - a) / 1.1)), max(1, math.ceil((e - z) / 1.1)); U, Z = [a + (b - a) * i / nu for i in range(nu + 1)], [z + (e - z) * i / nz for i in range(nz + 1)]; mid = at((a + b) / 2, 0, (z + e) / 2)
+                        for u0_, u1_ in zip(U, U[1:]):
+                            for h0, h1 in zip(Z, Z[1:]): p.face([at(u0_, v, h0), at(u1_, v, h0), at(u1_, v, h1), at(u0_, v, h1)], mat, [w(u0_, h0), w(u1_, h0), w(u1_, h1), w(u0_, h1)], out=mid, both=False)
+                        z = e
         for a, b, lo, hi in holes:  # the sides of the holes
             m = at((a + b) / 2, 0, (lo + hi) / 2); q = [(a, lo, a, hi), (b, lo, b, hi), (a, hi, b, hi)] + ([(a, lo, b, lo)] if lo > base + .05 else [])
             for x, y, w, h in q: f = [at(x, -t / 2, y), at(w, -t / 2, h), at(w, t / 2, h), at(x, t / 2, y)]; mid = sum(f, V((0, 0, 0))) / 4; p.face(f, "Stone", .7, out=mid + (mid - m), both=False)
@@ -226,7 +230,7 @@ def add(k):
     @piece
     def In_Mortuary(p):
         """Under the yard: 12 m by 9.6, cold, with a stair down from the surgeons' room and another up to where the hearse waited."""
-        x0, x1, y0, y1 = 8., 20., 22., 31.6; B, C = DEEP, -.3; s, e = STAIR, AREA; wall(p, "x", y0, x0, x1, B - .1, C, [(s[0], s[1], B, C - .1)], None, IN, .4, B); wall(p, "x", y1, x0, x1, B - .1, C, [(e[0], e[1], B, B + 2.4)], IN, BROWN, .4, B); wall(p, "y", x0, y0, y1, B - .1, C, [], None, IN, .4, B); wall(p, "y", x1, y0, y1, B - .1, C, [], IN, None, .4, B)
+        x0, x1, y0, y1 = 8., 20., 22., 31.6; B, C = DEEP, -.3; s, e = STAIR, AREA; wall(p, "x", y0, x0, x1, B - .1, C, [(s[0], s[1], B, C - .1)], None, IN, .4, B); wall(p, "x", y1, x0, x1, B - .1, C, [(e[0], e[1], B, B + 2.4), (9.0, 10.4, B, B + 2.2)], IN, BROWN, .4, B); wall(p, "y", x0, y0, y1, B - .1, C, [], None, IN, .4, B); wall(p, "y", x1, y0, y1, B - .1, C, [], IN, None, .4, B)
         flat(p, x0, x1, y0 - .3, y1 + .3, B, "TileFloor", .8); ceiling(p, x0, x1, y0, y1, C, False); [p.box((x, 26.8, C - .1), (.2, 9.6, .22), "Iron", bev=.006, shade=.7) for x in (11, 14, 17)]; [p.lathe((x, 26.8, B), [(.2, 0), (.2, .15), (.12, .2), (.11, 2.6), (.24, 2.95)], "Iron", 12) for x in (11, 17)]
         p.box((14, 26.8, B + .004), (.3, 7, .01), "Iron", bev=.001)
         steps(p, e[0], e[1], e[2], e[3], B, 0.); [wall(p, "y", x, e[2], e[3], B - .4, .02, [], *q, .12, B) for x, q in ((e[0] - .06, (None, BROWN)), (e[1] + .06, (BROWN, None)))]
@@ -420,7 +424,7 @@ def add(k):
         for j in range(m):
             for i in range(n):
                 q = [(i, j), ((i + 1) % n, j), ((i + 1) % n, j + 1), (i, j + 1)][:3 if j == m - 1 else 4]; c = sum((g[t][0] for t in q), V((0, 0, 0))) / len(q)
-                if abs(c.x) < 2.7 and c.y < -9 and c.z < 5: continue  # the way in from the railway
+                if abs(c.x) < 2.7 and c.y < -9 and c.z < 5 or math.dist((c.x, c.y), (38.2, 53.)) < 1.9 and c.z < 2.4 or k.ways_kit.opened("In_Cave", c): continue  # the way in from the railway, and the Robbers' Cut
                 uv = [((i + a) / n * 36, (j + b) / m * 8) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))][:len(q)]; o = c + (c - V((0, O, 10))) * 2; p.face([g[t][0] for t in q], "CaveFlesh", [g[t][1] for t in q], True, uv, out=o)
     @piece
     def Fx_InfirmaryHaze(p):

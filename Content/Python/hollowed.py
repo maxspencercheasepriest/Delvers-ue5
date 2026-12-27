@@ -3,12 +3,15 @@ Plain numbers, no Unreal, checked on the real map by Scripts/test_loop.py. Metre
 import math
 import random
 
+import guns as G
 import sound_map as SM
+import stairs
 from sound_map import far, flat
 
 DORMANT, WANDER, LISTEN, INVESTIGATE, SEARCH, STALK, RUSH, RETREAT = range(8)
 MOODS = ("Dormant", "Wander", "Listen", "Investigate", "Search", "Stalk", "Rush", "Retreat")
-HEALTH = 130.                                                          # one rifle round to the head, two to the body
+HEALTH = 130.                                                          # one shot to the head or BODY of them to the body, whatever the gun and however far off
+BODY = 2
 STRIKE, REACH, WINDUP, AGAIN = 26., 1.9, .35, 1.3                      # what a blow costs you, how near it must be, how long you have to step back, and the gap between blows
 THINK = .1
 EYES, WIDE = 1.62, .25
@@ -16,9 +19,12 @@ EYES, WIDE = 1.62, .25
 SHAPES = {"Hollowed": (.25, 1.36, WIDE, 0., EYES, 0., .14), "Boss": (.35, 1.95, .42, 0., 2.35, 0., .22),
           "Gaunt": (.25, 1.42, WIDE, .06, 1.70, .27, .14),                                      # the ordinary one: it stoops too, but less
           "Hunched": (.35, 2.0, .42, .45, 1.95, .86, .26)}                                    # the bought boss: chest out over its toes, head hanging in front
+SHAPES["Drowned"] = tuple(round(v * 1.36, 3) for v in SHAPES["Gaunt"])                   # the same two, larger: bodies.BIG says how much
+SHAPES["Keeper"] = tuple(round(v * 1.14, 3) for v in SHAPES["Hunched"])
 
 
 UNSEEN, REST = 130., 170.                                              # m from you: past the first its body is put away; past the second it waits where it is until something wakes it
+NEAR = 45.                                                             # m from you: past this they don't trouble to feel for steps
 HURRY = 2.5                                                            # m/s, when it is called by something like the train
 
 
@@ -31,7 +37,9 @@ class Prey:
     """You, as it sees you."""
     def __init__(self):
         self.at, self.yaw, self.gait, self.moving = (0., 0., 0.), 0., SM.STILL, False
-        self.lantern, self.hurt, self.gone, self.light = False, False, False, 0.    # gone: dead, or in the river where it won't follow
+        self.lantern, self.hurt, self.gone, self.light = False, False, False, 0.    # gone: dead, or in the river where they won't follow
+        self.shade = 1.                                                # how much of the usual distance you are seen from (the Snuffers' coat)
+        self.swims = False                                             # in deep water, where one of them will
 
 
 class Intent:
@@ -166,12 +174,16 @@ class Mind:
 class Hollowed:
     boss, act, shape = False, None, SHAPES["Hollowed"]
     reach, windup, again, harm = REACH, WINDUP, AGAIN, STRIKE
+    heavy, size = False, 1.
+    turn = 7.                                                          # how fast it can turn, radians a second
 
     def __init__(self, i, at, seed):
         self.i, self.at, self.yaw, self.health, self.mind = i, at, random.Random(seed).uniform(-math.pi, math.pi), HEALTH, Mind(seed, at)
+        self.full, self.felt = HEALTH, (None, 0.)                      # felt: the last trigger pull that hit its body, and what that has done
         self.heard, self.stung, self.sees, self.dead = None, False, None, 0.   # dead: seconds since it fell
         self.clock, self.wind, self.cool, self.breath = .02 * i, 0., 0., 3. + 2. * i
         self.intent, self.path, self.goal, self.asking, self.since, self.pace, self.stuck = Intent(at), [], None, False, 9., 0., 0.
+        self.feet, self.reeling = stairs.Feet(self.heavy), 0.          # reeling: how much longer it is no use for anything
 
     alive = property(lambda self: self.health > 0.)
 
@@ -202,6 +214,30 @@ class Hollowed:
     def takes(self, much):
         return much
 
+    def ear(self):
+        return self.at
+
+    def eye(self):
+        return self.at[0], self.at[1], self.at[2] + self.shape[4]
+
+    def reaches(self, prey):
+        """Could it hit you from where it stands, the way it is facing?"""
+        return True
+
+    def fall(self, hunt):
+        """It has just been killed."""
+
+    def shot(self, gun, metres, height, power=1., cart=None):
+        """What a bullet does to it. power: what it has left after any wood. cart: the same for everything fired by one pull of the trigger, which
+        together does no more to the body than one shot does."""
+        if part(self.shape, height) > 1.:
+            return self.full * power * 1.001
+        most = self.full / BODY * 1.001
+        had = self.felt[1] if cart is not None and self.felt[0] is cart else 0.
+        much = min(most - had, most * G.share(gun) * power)
+        self.felt = (cart, had + much)
+        return much
+
     def special(self, hunt, dt, prey):
         return False
 
@@ -228,7 +264,7 @@ class Hunt:
         if len(self.jobs.todo) > 24 and carry < 40.:                   # never fall behind for the sake of a footstep
             return
         for h in self.all:
-            ear = self.map.nearest(h.at) if h.alive and h is not by and far(h.at, at) < carry * 1.5 else None
+            ear = self.map.nearest(h.ear()) if h.alive and h is not by and far(h.ear(), at) < carry * 1.5 else None
             if ear is not None:
                 self.jobs.ask(self.map.hear(source, ear, carry), lambda what, h=h: self.catch(h, what))
 
@@ -250,8 +286,15 @@ class Hunt:
             return False
         h.health -= h.takes(much)
         h.stung = True
+        if not h.alive:
+            h.fall(self)
         self.said.append(("hurt" if h.alive else "die", h.at, h))
         return not h.alive
+
+    def reel(self, h, seconds):
+        """Something heavy has knocked the sense out of it: it stops, and whatever blow it was about to land doesn't."""
+        if h.alive and not h.boss:
+            h.reeling, h.wind, h.cool = max(h.reeling, seconds), 0., max(h.cool, .4)
 
     def tick(self, dt, prey, seconds=.002):
         """Returns what happened: [(what, where, which)], what being call, breath, wind, strike, hurt, die or douse."""
@@ -263,6 +306,9 @@ class Hunt:
                 continue
             if h.heard is None and not h.stung and h.mind.mood in (DORMANT, WANDER, LISTEN) and far(h.at, prey.at) > REST:
                 continue
+            if h.reeling > 0.:
+                h.reeling, h.pace = h.reeling - dt, 0.
+                continue
             h.clock -= dt
             h.cool -= dt
             h.breath -= dt
@@ -271,7 +317,7 @@ class Hunt:
                 self.think(h, prey)
             if h.wind > 0.:
                 h.wind -= dt
-                if h.wind <= 0. and not prey.gone and far(h.at, prey.at) < h.reach and h.sees is not None:
+                if h.wind <= 0. and not prey.gone and far(h.at, prey.at) < h.reach and h.sees is not None and h.reaches(prey):
                     self.said.append(("strike", h.at, h))
                     if not h.boss and h.mind.r.random() < .4:          # hits and runs
                         h.mind.go(RETREAT, 4. + 5. * h.mind.r.random())
@@ -289,13 +335,13 @@ class Hunt:
         if prey.gone:
             return None
         d = far(h.at, prey.at)
-        reach = SM.seen_from(prey.light, prey.gait, prey.lantern) * self.keen(h.at)
+        reach = SM.seen_from(prey.light, prey.gait, prey.lantern) * self.keen(h.at) * prey.shade
         if h.mind.mood not in (STALK, RUSH) and d > 2.5:               # it hasn't noticed you yet, so which way it faces matters
             to = math.atan2(prey.at[1] - h.at[1], prey.at[0] - h.at[0])
             reach *= 1. if math.cos(to - h.yaw) > -.1 else .3
         if d > reach:
             return None
-        eye = (h.at[0], h.at[1], h.at[2] + h.shape[4])
+        eye = h.eye()
         tall = 1.0 if prey.gait == SM.CROUCH else 1.5
         x, y, z = prey.at
         return d if self.world.sees(eye, (x, y, z + tall)) or self.world.sees(eye, (x, y, z + .7)) else None
@@ -368,8 +414,11 @@ class Hunt:
     def move(self, h, dt, prey):
         i = h.intent
         want = abs(i.speed) if h.wind <= 0. else 0.
+        want = min(want, h.feet.limit())
         h.pace += (want - h.pace) * min(1., dt * (9. if want > h.pace else 14.))
-        face, to = None, None
+        face, to, near = None, None, far(h.at, prey.at) < NEAR
+        if not near:
+            h.feet.forget()
         if h.sees is not None and (i.speed <= 0. and i.speed > -2. or h.mind.mood == RUSH):
             face = math.atan2(prey.at[1] - h.at[1], prey.at[0] - h.at[0])   # never takes its eyes off you
         if h.mind.mood == RUSH and h.sees is not None and h.sees < 6. and abs(prey.at[2] - h.at[2]) < .6:
@@ -378,13 +427,14 @@ class Hunt:
                 h.pace = 0.
         elif h.path:
             to = self.map.at[h.path[0]]
+        way = None
         if to and h.pace > .05:
             d, step = flat(h.at, to), h.pace * dt
             way = ((to[0] - h.at[0]) / max(d, 1e-6), (to[1] - h.at[1]) / max(d, 1e-6))
             k = min(1., step / max(d, 1e-6))
             z = h.at[2] + (to[2] - h.at[2]) * k
             x, y = h.at[0] + way[0] * min(step, d), h.at[1] + way[1] * min(step, d)
-            ground = self.world.floor(x, y, z)
+            ground = h.feet.feel(self.world.floor, (x, y, z), [to] + [self.map.at[n] for n in h.path[1:4]]) if near else self.world.floor(x, y, z)
             h.at = (x, y, z if ground is None else ground)
             if face is None:
                 face = math.atan2(way[1], way[0])
@@ -395,7 +445,11 @@ class Hunt:
                     h.path, h.goal = [], None
         if face is not None:
             turn = (face - h.yaw + math.pi) % (2 * math.pi) - math.pi
-            h.yaw += max(-dt * 7., min(dt * 7., turn))
+            h.yaw += max(-dt * h.turn, min(dt * h.turn, turn))
+        ahead = math.cos(h.yaw) * way[0] + math.sin(h.yaw) * way[1] if way else 1.
+        h.feet.tread(dt, h.pace, ahead)
+        if h.pace <= .12 and h.feet.marks:                             # stopped on a stair: both feet on the one step
+            h.at = (h.at[0], h.at[1], h.feet.height())
 
     def open(self, a, b):
         a, b = self.map.at[a], self.map.at[b]
@@ -409,6 +463,6 @@ def part(shape, height):
 
 
 def damage(gun, metres, height, shape=SHAPES["Hollowed"]):
-    """What a bullet does to one: gun is its entry in guns.py, height is how far above its feet it went in."""
+    """What a bullet does to the big one: gun is its entry in guns.py, height is how far above its feet it went in."""
     fade = max(0., min(1., (metres - gun["reach"] * .4) / (gun["reach"] * 1.2)))
     return gun["damage"] * (1. - .65 * fade) * part(shape, height)

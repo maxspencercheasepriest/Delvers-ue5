@@ -1,5 +1,5 @@
 """Imports the kit and assembles Lantern Row in /Game/Maps/LanternRow. Safe to run again: it only replaces actors
-tagged KitBuilt. Runs by itself the first time the project opens (see init_unreal.py). No C++ or Visual Studio needed.
+tagged KitBuilt, and after an update only those that are different (unchanged.py works out which). Runs by itself the first time the project opens (see init_unreal.py). No C++ or Visual Studio needed.
 To run it by hand: Tools > Execute Python Script, and pick this file."""
 import hashlib
 import json
@@ -14,15 +14,22 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bodies
 import crowd
 import cave_life as CL
+import wading as WD
 import districts
+import factions
+import finds
+import gallery
 import guns
 import hud_layout as HL
+import lifts
 import loose
 import loot
 import menu_layout as ML
 import panes
 import quests
+import relief
 import train
+import unchanged
 
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 ART, KIT = os.path.join(ROOT, "Art"), "/Game/Kit"
@@ -44,6 +51,12 @@ OLD_GLOW = {"MI_Lamp": 22, "MI_Window": 10.8}
 WRONG = []  # what failed while building, in words, with where it happened
 HAVE = os.path.join(ROOT, "Saved", "Imported.json")  # what each file in Art looked like when it was last brought in, so a rebuild only touches what changed
 IMPORTS = "1"  # change this if the way files are brought in changes
+PLACES = "1"  # change this if level() starts putting things down differently, to have both maps put down again
+BUILT = os.path.join(ROOT, "Saved", "Built.json")  # what the materials and each part of the maps were made from last time, so that only what is different is made again
+FILES = unchanged.Files(os.path.join(ROOT, "Saved", "Files.json"))
+MADE = []  # every material as it is drawn, so that one you have deleted is noticed
+NEW = set()  # models and pictures (T_) that weren't here at all before this build: whatever uses them has to be made again
+LOOSE = ("WRONG", "MADE", "NEW", "SCALE", "FILES", "SECTIONS")  # these change while it works, so they say nothing about whether a part is different
 
 
 def attempt(what, do, *a):
@@ -64,19 +77,67 @@ def have():
 
 
 def mark(path):
-    with open(path, "rb") as f:
-        return IMPORTS + hashlib.md5(f.read()).hexdigest()
+    return IMPORTS + FILES.mark(path)
+
+
+def label(path):
+    return os.path.relpath(path, ART).replace("\\", "/")
+
+
+def keep(where, what):
+    os.makedirs(os.path.dirname(where), exist_ok=True)
+    with open(where, "w") as f:
+        json.dump(what, f)
 
 
 def done(got, path):
-    got[os.path.relpath(path, ART).replace("\\", "/")] = mark(path)
-    os.makedirs(os.path.dirname(HAVE), exist_ok=True)
-    with open(HAVE, "w") as f:
-        json.dump(got, f)
+    got[label(path)] = mark(path)
+    keep(HAVE, got)
 
 
 def same(got, path, asset):
-    return got.get(os.path.relpath(path, ART).replace("\\", "/")) == mark(path) and EAL.does_asset_exist(asset)
+    return got.get(label(path)) == mark(path) and EAL.does_asset_exist(asset)
+
+
+def first(asset):
+    """Notes that something is about to come in that isn't here yet."""
+    if not EAL.does_asset_exist(asset):
+        NEW.add(asset.split("/")[-1])
+
+
+def carry_over():
+    """Models used to be compared letter by letter. Those that are the same as when they came in are written down again by what is in them, so they needn't come in again."""
+    got, some = have(), False
+    for f in art():
+        was = got.get(label(f))
+        if was and was != mark(f) and was == IMPORTS + unchanged.raw(f):
+            got[label(f)], some = mark(f), True
+    if some:
+        keep(HAVE, got)
+
+
+def built():
+    try:
+        with open(BUILT) as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def part(name, *work, key=None):
+    """Makes some of the materials, unless they would come out just as they are. work: what makes them, each (what to call it if it fails, function)."""
+    now, was = key or part_key(*work), built().get("part:" + name)
+    if was and was["key"] == now and not any(n.startswith("T_") for n in NEW) and all(EAL.does_asset_exist(a) for a in was["made"]):
+        return
+    failed, start = len(WRONG), len(MADE)
+    for what, do in work:
+        attempt(what, do)
+    if len(WRONG) == failed:                                           # otherwise it is tried again next time
+        keep(BUILT, dict(built(), **{"part:" + name: {"key": now, "made": sorted(set(MADE[start:]))}}))
+
+
+def part_key(*work):
+    return unchanged.key([do for _, do in work], LOOSE)
 
 
 SCALE = 1.  # corrected in meshes() if the FBX import came in at the wrong size
@@ -96,15 +157,16 @@ def textures():
     for f in sorted(os.listdir(os.path.join(ART, "Textures"))):
         if not f.endswith(".png"):
             continue
-        yield "Textures: " + f
         if same(got, os.path.join(ART, "Textures", f), f"{KIT}/Textures/{f[:-4]}"):
             continue
+        yield "Textures: " + f
+        first(f"{KIT}/Textures/{f[:-4]}")
         import_file(os.path.join(ART, "Textures", f), KIT + "/Textures")
         tex = EAL.load_asset(f"{KIT}/Textures/{f[:-4]}")
         if f.endswith("_N.png"):
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
             tex.set_editor_property("srgb", False)
-        elif f.endswith("_R.png"):
+        elif f.endswith(("_R.png", "_H.png")):
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
             tex.set_editor_property("srgb", False)
         EAL.save_loaded_asset(tex)
@@ -116,9 +178,10 @@ def small_things():
     got = have()
     for f in sorted(os.listdir(os.path.join(ART, "Hud"))):
         if f.endswith(".png"):
-            yield "Display: " + f
             if same(got, os.path.join(ART, "Hud", f), f"{KIT}/Hud/{f[:-4]}"):
                 continue
+            yield "Display: " + f
+            first(f"{KIT}/Hud/{f[:-4]}")
             import_file(os.path.join(ART, "Hud", f), KIT + "/Hud")
             tex = EAL.load_asset(f"{KIT}/Hud/{f[:-4]}")
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
@@ -128,9 +191,10 @@ def small_things():
             done(got, os.path.join(ART, "Hud", f))
     for f in sorted(os.listdir(os.path.join(ART, "Menu"))):
         if f.endswith(".png"):
-            yield "Menu: " + f[7:13]
             if same(got, os.path.join(ART, "Menu", f), f"{KIT}/Menu/{f[:-4]}"):
                 continue
+            yield "Menu: " + f[7:13]
+            first(f"{KIT}/Menu/{f[:-4]}")
             import_file(os.path.join(ART, "Menu", f), KIT + "/Menu")
             tex = EAL.load_asset(f"{KIT}/Menu/{f[:-4]}")
             for k, v in dict(compression_settings=unreal.TextureCompressionSettings.TC_EDITOR_ICON, mip_gen_settings=unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS, srgb=True).items():
@@ -140,27 +204,97 @@ def small_things():
     where = {f: d for d in ("Sounds", "MySounds") for f in (os.listdir(os.path.join(ART, d)) if os.path.isdir(os.path.join(ART, d)) else ()) if f.endswith(".wav")}
     for f, d in sorted(where.items()):  # your own recordings, in Art/MySounds, win over the stand-ins of the same name
         if True:
-            yield "Sounds: " + f
             if same(got, os.path.join(ART, d, f), f"{KIT}/Sounds/{f[:-4]}"):
                 continue
+            yield "Sounds: " + f
             import_file(os.path.join(ART, d, f), KIT + "/Sounds")
             got.pop(("MySounds/" if d == "Sounds" else "Sounds/") + f, None)
-            if f in ("Menu_Music.wav", "River.wav"):
+            if f in ("Menu_Music.wav", "River.wav", "Cave_Air.wav", "Square_Air.wav"):
                 tune = EAL.load_asset(f"{KIT}/Sounds/{f[:-4]}")
                 tune.set_editor_property("looping", True)
                 EAL.save_loaded_asset(tune)
             done(got, os.path.join(ART, d, f))
 
 
+def empty(m):
+    """Takes everything out of a material. Unreal 5.8 only takes away every other box each time it is asked, and water with an old way out left in it as well as its new one won't compile: it is drawn as grey squares."""
+    left = MEL.get_num_material_expressions(m)
+    while left:
+        MEL.delete_all_material_expressions(m)
+        before, left = left, MEL.get_num_material_expressions(m)
+        if left >= before:
+            raise RuntimeError(f"{m.get_name()} could not be emptied: {left} boxes are still in it")
+
+
 def new_material(name):
     path = f"{KIT}/Materials/{name}"
     m = EAL.load_asset(path) if EAL.does_asset_exist(path) else None
     if m:  # wiped and drawn again, not deleted: everything already placed is using it
-        MEL.delete_all_material_expressions(m)
+        empty(m)
     else:
         m = tools.create_asset(name, KIT + "/Materials", unreal.Material, unreal.MaterialFactoryNew())
     m.set_editor_property("used_with_nanite", True)
+    MADE.append(path)
     return m
+
+
+def sound(m):
+    """Stops here if the graphics card's side of a material doesn't compile, so that a plainer one can be used."""
+    wrong = MEL.recompile_material(m)
+    if wrong:
+        raise RuntimeError(f"{m.get_name()} did not compile: " + "; ".join(str(w) for w in list(wrong)[:4]))
+
+
+def own_code(m, code, kind, into, x=-1700, y=1400):
+    """A few lines of the graphics card's own language. into: what goes in, by name."""
+    names = []
+    for n in into:
+        q = unreal.CustomInput()
+        q.set_editor_property("input_name", n)
+        names.append(q)
+    e = MEL.create_material_expression(m, unreal.MaterialExpressionCustom, x, y)
+    for k, v in dict(inputs=names, output_type=getattr(unreal.CustomMaterialOutputType, "CMOT_FLOAT%d" % kind), code=code).items():
+        e.set_editor_property(k, v)
+    for n, q in into.items():
+        if not MEL.connect_material_expressions(q, "", e, n):
+            raise RuntimeError("could not join " + n)
+    return e
+
+
+def whole_mips(m, pictures, still):
+    """Tells pictures that are read from a moved place how sharp to be from the place before it moved (still). Otherwise a line of wrong dots runs along every edge."""
+    ways = []
+    for cls in (unreal.MaterialExpressionDDX, unreal.MaterialExpressionDDY):
+        e = MEL.create_material_expression(m, cls, -1300, -300)
+        if not MEL.connect_material_expressions(still, "", e, ""):
+            raise RuntimeError("could not join the slope of the picture")
+        ways.append(e)
+    for t in pictures:
+        t.set_editor_property("mip_value_mode", unreal.TextureMipValueMode.TMVM_DERIVATIVE)
+        pins = [str(q) for q in MEL.get_material_expression_input_names(t)]
+        for e, k in zip(ways, ("DDX", "DDY")):
+            pin = [q for q in pins if k in q.upper()]
+            if not pin or not MEL.connect_material_expressions(e, "", t, pin[0]):
+                raise RuntimeError(f"no {k} pin among {pins}")
+
+
+def sunk(m, where, param):
+    """Where on the picture you really see, once the joints are sunk in: see relief.py."""
+    E = unreal
+    see = MEL.create_material_expression(m, E.MaterialExpressionTransform, -2000, 1400)
+    see.set_editor_property("transform_source_type", E.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD)
+    see.set_editor_property("transform_type", E.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
+    MEL.connect_material_expressions(MEL.create_material_expression(m, E.MaterialExpressionCameraVectorWS, -2200, 1400), "", see, "")
+    return own_code(m, relief.code(relief.MARCH), 2, dict(U=where, V=see, H=heights(m, "Brick"), Far=MEL.create_material_expression(m, E.MaterialExpressionPixelDepth, -2000, 1550),
+                                                          Wide=param(m, E.MaterialExpressionScalarParameter, "Wide", 200., 1700), Deep=param(m, E.MaterialExpressionScalarParameter, "Deep", 0., 1800)))
+
+
+def heights(m, name):
+    """A surface's height picture, for own_code to look things up in."""
+    e = MEL.create_material_expression(m, unreal.MaterialExpressionTextureObjectParameter, -2000, 1900)
+    for k, v in dict(parameter_name="H", texture=EAL.load_asset(f"{KIT}/Textures/T_{name}_H"), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS).items():
+        e.set_editor_property(k, v)
+    return e
 
 
 def masters():
@@ -176,47 +310,60 @@ def masters():
         MEL.connect_material_expressions(a, "", e, "A")
         MEL.connect_material_expressions(b, "", e, "B")
         return e
-    m = new_material("M_Kit")
-    S = unreal.MaterialSamplerType
-    tex = {}
-    for i, (k, samp) in enumerate((("B", S.SAMPLERTYPE_COLOR), ("N", S.SAMPLERTYPE_NORMAL), ("R", S.SAMPLERTYPE_MASKS))):
-        e = MEL.create_material_expression(m, E.MaterialExpressionTextureSampleParameter2D, -900, i * 260)
-        e.set_editor_property("parameter_name", k)
-        e.set_editor_property("texture", EAL.load_asset(f"{KIT}/Textures/T_Brick_{k}"))
-        e.set_editor_property("sampler_type", samp)
-        tex[k] = e
-    # Big stone runs on from one piece to the next: the picture is shifted by where each piece stands, along its own length. Across = 1 / tile size, 0 = off.
-    def two(cls, a, b, y, x=-1500):
-        e = MEL.create_material_expression(m, cls, x, y)
-        for q, n in ((a, "A"), (b, "B")):
-            MEL.connect_material_expressions(q, "", e, n)
-        return e
-    def vector(x, y, z, at):
-        e = MEL.create_material_expression(m, E.MaterialExpressionConstant3Vector, -2300, at)
-        e.set_editor_property("constant", unreal.LinearColor(x, y, z, 0))
-        return e
-    def along(x, y, z, at):
-        e = MEL.create_material_expression(m, E.MaterialExpressionTransform, -2100, at)
-        e.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
-        e.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
-        MEL.connect_material_expressions(vector(x, y, z, at), "", e, "")
-        return e
-    stands = MEL.create_material_expression(m, E.MaterialExpressionTransformPosition, -2100, 600)
-    stands.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
-    stands.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
-    MEL.connect_material_expressions(vector(0, 0, 0, 600), "", stands, "")
-    D, A = E.MaterialExpressionDotProduct, E.MaterialExpressionAppendVector
-    shift = two(A, two(D, stands, along(1, -.37, 0, 200), 200, -1800), two(D, stands, vector(0, 0, -1, 400), 400, -1800), 300)
-    where = two(E.MaterialExpressionAdd, MEL.create_material_expression(m, E.MaterialExpressionTextureCoordinate, -1500, 0), two(E.MaterialExpressionMultiply, shift, param(m, E.MaterialExpressionScalarParameter, "Across", 0., 1100), 300, -1350), 100, -1150)
-    for e in tex.values():
-        MEL.connect_material_expressions(where, "", e, "")
-    base = mul(m, mul(m, tex["B"], MEL.create_material_expression(m, E.MaterialExpressionVertexColor, -600, -150), 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
-    MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
-    MEL.connect_material_property(tex["N"], "RGB", P.MP_NORMAL)
-    MEL.connect_material_property(tex["R"], "R", P.MP_ROUGHNESS)
-    MEL.connect_material_property(param(m, E.MaterialExpressionScalarParameter, "Metallic", 0., 800), "", P.MP_METALLIC)
-    MEL.connect_material_property(mul(m, base, param(m, E.MaterialExpressionScalarParameter, "Glow", 0., 900), 900), "", P.MP_EMISSIVE_COLOR)
-    MEL.recompile_material(m)
+    def textured(name, deep=False):
+        m = new_material(name)
+        S = unreal.MaterialSamplerType
+        tex = {}
+        for i, (k, samp) in enumerate((("B", S.SAMPLERTYPE_COLOR), ("N", S.SAMPLERTYPE_NORMAL), ("R", S.SAMPLERTYPE_MASKS))):
+            e = MEL.create_material_expression(m, E.MaterialExpressionTextureSampleParameter2D, -900, i * 260)
+            e.set_editor_property("parameter_name", k)
+            e.set_editor_property("texture", EAL.load_asset(f"{KIT}/Textures/T_Brick_{k}"))
+            e.set_editor_property("sampler_type", samp)
+            tex[k] = e
+        # Big stone runs on from one piece to the next: the picture is shifted by where each piece stands, along its own length. Across = 1 / tile size, 0 = off.
+        def two(cls, a, b, y, x=-1500):
+            e = MEL.create_material_expression(m, cls, x, y)
+            for q, n in ((a, "A"), (b, "B")):
+                MEL.connect_material_expressions(q, "", e, n)
+            return e
+        def vector(x, y, z, at):
+            e = MEL.create_material_expression(m, E.MaterialExpressionConstant3Vector, -2300, at)
+            e.set_editor_property("constant", unreal.LinearColor(x, y, z, 0))
+            return e
+        def along(x, y, z, at):
+            e = MEL.create_material_expression(m, E.MaterialExpressionTransform, -2100, at)
+            e.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
+            e.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+            MEL.connect_material_expressions(vector(x, y, z, at), "", e, "")
+            return e
+        stands = MEL.create_material_expression(m, E.MaterialExpressionTransformPosition, -2100, 600)
+        stands.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
+        stands.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+        MEL.connect_material_expressions(vector(0, 0, 0, 600), "", stands, "")
+        D, A = E.MaterialExpressionDotProduct, E.MaterialExpressionAppendVector
+        shift = two(A, two(D, stands, along(1, -.37, 0, 200), 200, -1800), two(D, stands, vector(0, 0, -1, 400), 400, -1800), 300)
+        face, slid = MEL.create_material_expression(m, E.MaterialExpressionTextureCoordinate, -1500, 0), two(E.MaterialExpressionMultiply, shift, param(m, E.MaterialExpressionScalarParameter, "Across", 0., 1100), 300, -1350)
+        where = two(E.MaterialExpressionAdd, face, slid, 100, -1150)
+        if deep:                                                       # only what is left over past whole pictures: plain small numbers, which is all own_code can take
+            left = MEL.create_material_expression(m, E.MaterialExpressionFrac, -1400, 500)
+            MEL.connect_material_expressions(slid, "", left, "")
+            where = sunk(m, two(E.MaterialExpressionAdd, face, left, 500, -1250), param)
+        for e in tex.values():
+            MEL.connect_material_expressions(where, "", e, "")
+        if deep:
+            whole_mips(m, tex.values(), face)
+        base = mul(m, mul(m, tex["B"], MEL.create_material_expression(m, E.MaterialExpressionVertexColor, -600, -150), 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
+        MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
+        MEL.connect_material_property(tex["N"], "RGB", P.MP_NORMAL)
+        MEL.connect_material_property(tex["R"], "R", P.MP_ROUGHNESS)
+        MEL.connect_material_property(param(m, E.MaterialExpressionScalarParameter, "Metallic", 0., 800), "", P.MP_METALLIC)
+        MEL.connect_material_property(mul(m, base, param(m, E.MaterialExpressionScalarParameter, "Glow", 0., 900), 900), "", P.MP_EMISSIVE_COLOR)
+        if deep:
+            sound(m)
+        MEL.recompile_material(m)
+        return m
+    m = textured("M_Kit")
+    d = attempt("The depth in brick and stone", textured, "M_KitDeep", True)  # without it they are flat, as they used to be
     f = new_material("M_KitFlat")
     c = param(f, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), 0)
     MEL.connect_material_property(c, "", P.MP_BASE_COLOR)
@@ -244,51 +391,55 @@ def masters():
     EAL.save_loaded_asset(g)
     EAL.save_loaded_asset(m)
     EAL.save_loaded_asset(f)
-    return m, f, g
-
-
-def river_material():
-    """Dark water that runs along +Y. Two copies of the same picture slide at different speeds and sizes, laid out by where they are in
-    the world, so it doesn't break where one stretch meets the next. Seen from underneath too."""
-    P, E, S = unreal.MaterialProperty, unreal, unreal.MaterialSamplerType
-    m = new_material("M_River")
-    m.set_editor_property("two_sided", True)
-    m.set_editor_property("tangent_space_normal", False)
-    def add(cls, x, y, **props):
-        e = MEL.create_material_expression(m, cls, x, y)
-        for k, v in props.items():
-            e.set_editor_property(k, v)
-        return e
-    flat = add(E.MaterialExpressionComponentMask, -1500, 0, r=True, g=True, b=False, a=False)
-    join(add(E.MaterialExpressionWorldPosition, -1700, 0), "", flat, "")
-    def layer(size, speed, y):
-        over = add(E.MaterialExpressionMultiply, -1300, y, const_b=1. / size)
-        join(flat, "", over, "A")
-        slide = add(E.MaterialExpressionPanner, -1100, y, speed_x=0., speed_y=-speed / size)
-        join(over, "", slide, "")
-        out = []
-        for i, (k, samp) in enumerate((("B", S.SAMPLERTYPE_COLOR), ("N", S.SAMPLERTYPE_NORMAL))):
-            t = add(E.MaterialExpressionTextureSample, -800, y + 250 * i, texture=EAL.load_asset(f"{KIT}/Textures/T_IchorFluid_{k}"), sampler_type=samp)
-            join(slide, "", t, "")
-            out.append(t)
-        return out
-    def two(cls, a, b, x, y):
-        e = add(cls, x, y)
-        join(a, "", e, "A")
-        join(b, "", e, "B")
-        return e
-    (b1, n1), (b2, n2) = layer(420., 110., 0), layer(170., 150., 600)
-    tint = add(E.MaterialExpressionConstant3Vector, -500, 300, constant=unreal.LinearColor(.32, .42, 1.1, 1))
-    MEL.connect_material_property(two(E.MaterialExpressionMultiply, two(E.MaterialExpressionAdd, b1, b2, -500, 0), tint, -250, 0), "", P.MP_BASE_COLOR)
-    MEL.connect_material_property(two(E.MaterialExpressionAdd, n1, n2, -500, 600), "", P.MP_NORMAL)
-    MEL.connect_material_property(add(E.MaterialExpressionConstant, -250, 200, r=.07), "", P.MP_ROUGHNESS)
-    MEL.recompile_material(m)
-    EAL.save_loaded_asset(m)
+    if d:
+        EAL.save_loaded_asset(d)
+    return m, f, g, d
 
 
 def join(a, out, b, into):
     if not MEL.connect_material_expressions(a, out, b, into):
         unreal.log_warning(f"Kit: could not join {out or 'output'} to {into or 'input'} on {b.get_class().get_name()}")
+
+
+#        water          the big waves: how wide (cm) and which way they go (cm a second); the small ones; how steep; what each cm swallows, and throws back; its colour if it can't be clear
+WATERS = {"SewerWater": ((210., 4., 2.), (95., -2., 3.), .13, (.0100, .0135, .0230), (.0085, .0070, .0036), (.016, .013, .007)),   # brown, gone by knee depth
+          "DeepWater": ((870., 16., 9.), (263., -9., 13.), .24, (.0085, .0062, .0066), (.0010, .0017, .0016), (.007, .011, .011)),  # the Docks and the pond: dark and slow
+          "RiverWater": ((610., 5., 110.), (223., -8., 150.), .30, (.0075, .0072, .0095), (.0022, .0021, .0014), (.012, .011, .008))}  # runs with the current in water.py
+# the graphics card's side of all the moving water: small waves, a ring from every footfall, and the churn round your legs. Gives back which way the surface leans, and how much froth
+WATER = """float2 lean = (A.xy + B.xy) * LEAN; float froth = 0.;
+float4 all[RINGS] = { ALL };
+for (int i = 0; i < RINGS; i++) {
+    float age = T - all[i].z; float2 d = P - all[i].xy; float far = length(d) + .5;
+    if (age > 0. && age < LIFE && far < 330.) {
+        float past = far - RUN * age, wide = 9. + 20. * age;
+        float tall = exp(-past * past / (wide * wide)) * exp(-1.3 * age) * (1. - age / LIFE) * all[i].w;
+        lean += d / far * cos(past * 6.2831853 / WAVE) * tall * 1.05;
+        froth += tall * saturate(1. - age * 2.6) * .55;
+    }
+}
+float2 d = P - L.xy; float near = dot(d, d);
+lean += float2(sin(P.x * .31 + P.y * .17 + T * 9.), cos(P.y * .35 - P.x * .13 - T * 8.)) * exp(-near / 1500.) * L.z * .30;
+froth += exp(-near / 520.) * L.z * (.45 + .35 * sin(P.x * .7 + T * 6.) * cos(P.y * .6 - T * 7.));
+return float4(normalize(float3(lean, 1.)), saturate(froth) * .7);"""
+# puffs of smoke: where each corner goes, and how thick it is. The same sums as cave_life.puff
+PUFF_MOVE = """float i = floor(U.x); if (i < 0.) return float3(0., 0., 0.);
+float2 c = (frac(U) - .5) / .8;
+float3 h = frac(i * float3(.6180, .7549, .5698) + F * float3(1., 1.7, 2.3));
+float t = frac(T / LIFE + i / MANY + F);
+float s = lerp(SIZE0, SIZE1, pow(t, .7)) * (.75 + .5 * h.y), a = 6.2832 * h.z + (h.x - .5) * TURN * t;
+float2 q = float2(c.x * cos(a) - c.y * sin(a), (c.x * sin(a) + c.y * cos(a)) * FLAT) * s;
+float3 at = float3((h.x - .5) * WIDE + sin(t * 5. + h.y * 6.3) * SWAY * t, (h.z - .5) * WIDE + cos(t * 4. + h.z * 6.3) * SWAY * t, LOW + RISE * pow(t, .85));
+return (at + ResolvedView.ViewRight * q.x + ResolvedView.ViewUp * q.y) * (1. + G);"""
+PUFF_THICK = """float i = floor(U.x); if (i < 0.) return 0.;
+float t = frac(T / LIFE + i / MANY + F), w = fmod(i, 3.), m = w < .5 ? K.r : w < 1.5 ? K.g : K.b;
+return saturate(m - .35 * t) * 1.5 * STRONG * smoothstep(0., .18, t) * pow(1. - t, 1.3);"""
+ROCK_COLOUR = """float3 w = pow(abs(N), 4.); w /= dot(w, 1.);
+float3 r = Rx * w.x + Ry * w.y + Rz * w.z, f = Fx * w.x + Fy * w.y + Fz * w.z;
+float a = smoothstep(.30, .70, G + (.08 - r.r) * 2.);
+return float4(lerp(r, f, a) * S, a);"""
+ROCK_NORMAL = """float3 w = pow(abs(N), 4.); w /= dot(w, 1.);
+float2 x = lerp(Rx.xy, Fx.xy, H), y = lerp(Ry.xy, Fy.xy, H), z = lerp(Rz.xy, Fz.xy, H);
+return normalize(N + float3(0., x) * w.x + float3(y.x, 0., y.y) * w.y + float3(z, 0.) * w.z);"""
 
 
 def cave_materials():
@@ -387,7 +538,7 @@ def cave_materials():
         def cloud(k, drift):
             where = two(m, JOIN, two(m, ADD, two(m, MUL, across, size[0] * k), two(m, MUL, clock(m), drift)), two(m, ADD, two(m, MUL, up, size[1] * k), two(m, MUL, clock(m), rise * k)))
             return part(m, picture(m, "T_FxCloud_R", S.SAMPLERTYPE_MASKS, where), "r")
-        a = one(m, E.MaterialExpressionSaturate, two(m, SUB, two(m, MUL, two(m, MUL, cloud(1., rise * .15), cloud(2.3, -rise * .22)), 4.2), .35))
+        a = one(m, E.MaterialExpressionSaturate, two(m, SUB, two(m, MUL, two(m, MUL, cloud(1., rise * .15), cloud(2.3, -rise * .22)), 2.7), .16))
         edge = lambda q: one(m, E.MaterialExpressionSaturate, two(m, MUL, two(m, MUL, q, one(m, E.MaterialExpressionOneMinus, q)), 4.))
         a = two(m, MUL, two(m, MUL, a, power(m, edge(across), 1.4)), two(m, MUL, power(m, edge(up), 1.1), strong))
         near = one(m, E.MaterialExpressionSaturate, two(m, MUL, two(m, SUB, add(m, E.MaterialExpressionPixelDepth), 60.), 1. / 320.))
@@ -397,6 +548,44 @@ def cave_materials():
         MEL.connect_material_property(colour, "", P.MP_BASE_COLOR)
         MEL.connect_material_property(two(m, MUL, colour, own), "", P.MP_EMISSIVE_COLOR)
         MEL.connect_material_property(fade, "", P.MP_OPACITY)
+        finish(m)
+
+    def thin(m, a, soft, close, far):
+        """Thins out where it meets something, and right in front of your eyes."""
+        near = one(m, E.MaterialExpressionSaturate, two(m, MUL, two(m, SUB, add(m, E.MaterialExpressionPixelDepth), close), 1. / (far - close)))
+        fade = add(m, E.MaterialExpressionDepthFade, fade_distance_default=float(soft))
+        join(two(m, MUL, a, near), "", fade, "")
+        return fade
+    def misty(name, colour, own, **more):
+        m = new_material("MI_" + name)
+        for k, v in dict(used_with_nanite=False, blend_mode=B.BLEND_TRANSLUCENT, two_sided=True, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL, **more).items():
+            m.set_editor_property(k, v)
+        c = add(m, E.MaterialExpressionConstant3Vector, constant=T(*colour, 1))
+        MEL.connect_material_property(c, "", P.MP_BASE_COLOR)
+        MEL.connect_material_property(two(m, MUL, c, own), "", P.MP_EMISSIVE_COLOR)
+        return m
+    def puffs(name, colour, own, soft, **k):
+        """Soft puffs that face you, rise, grow, thin out and start again. The model is a handful of specks; this spreads and moves them. cave_life.puff is the same sums."""
+        m = misty(name, colour, own)
+        def sums(code):
+            for a, v in k.items():
+                code = code.replace(a, str(float(v)))
+            return code
+        def told(i, name):                                             # set for each one where it is placed, so that no two move together
+            return add(m, E.MaterialExpressionScalarParameter, parameter_name=name, default_value=0., use_custom_primitive_data=True, primitive_data_index=i)
+        MEL.connect_material_property(custom(m, sums(PUFF_MOVE), 3, U=uv(m), T=clock(m), F=told(0, "Phase"), G=told(1, "Bigger")), "", P.MP_WORLD_POSITION_OFFSET)
+        place = custom(m, "return saturate((frac(U) - .1) / .8);", 2, U=uv(m))
+        a = custom(m, sums(PUFF_THICK), 1, U=uv(m), T=clock(m), F=told(0, "Phase"), K=picture(m, "T_FxPuff_R", S.SAMPLERTYPE_MASKS, place))
+        MEL.connect_material_property(thin(m, a, soft, 40., 90. if name == "FxSteam" else 420.), "", P.MP_OPACITY)
+        finish(m)
+    def one_puff():
+        """A single puff on a card: gunsmoke, dust and what dynamite leaves. held.py and kitbag.py move it. Turn: how far round it is; which of the three pictures goes with that."""
+        m = misty("Puff", (.46, .43, .39), .09)
+        number = lambda name, v: add(m, E.MaterialExpressionScalarParameter, parameter_name=name, default_value=v)
+        turn = number("Turn", 0.)
+        place = custom(m, "float2 c = U - .5; float s = sin(W), k = cos(W); return saturate(float2(c.x * k - c.y * s, c.x * s + c.y * k) + .5);", 2, U=uv(m), W=turn)
+        a = custom(m, "float w = fmod(floor(abs(W) * 3.7), 3.); return saturate((w < .5 ? K.r : w < 1.5 ? K.g : K.b) * 1.3) * A;", 1, K=picture(m, "T_FxPuff_R", S.SAMPLERTYPE_MASKS, place), W=turn, A=number("Strength", 1.))
+        MEL.connect_material_property(thin(m, a, 12., 4., 25.), "", P.MP_OPACITY)
         finish(m)
 
     def falling(name, high, every, part_of, sway, drop):
@@ -445,6 +634,105 @@ def cave_materials():
             s = two(m, MUL, one(m, E.MaterialExpressionOneMinus, s), two(m, ADD, two(m, MUL, close, 2.), 1.))
         MEL.connect_material_property(two(m, MUL, add(m, E.MaterialExpressionVertexNormalWS), two(m, MUL, s, far)), "", P.MP_WORLD_POSITION_OFFSET)
         finish(m)
+    def custom(m, code, kind, **into):
+        """A few lines of the graphics card's own language, for sums that would take a hundred boxes."""
+        names = []
+        for n in into:
+            q = unreal.CustomInput()
+            q.set_editor_property("input_name", n)
+            names.append(q)
+        e = add(m, E.MaterialExpressionCustom, inputs=names, output_type=getattr(unreal.CustomMaterialOutputType, "CMOT_FLOAT%d" % kind), code=code)
+        for n, q in into.items():
+            must(num(m, q), "", e, n)
+        return e
+    def must(a, out, b, into):
+        if not MEL.connect_material_expressions(a, out, b, into):
+            raise RuntimeError(f"could not join {out or 'output'} to {into or 'input'} on {b.get_class().get_name()}")
+
+    def moving_water(name, clear, big, small, lean, lost, thrown, flat_colour):
+        """Water with waves on it, that you can see a little way into, with rings running out from whoever is in it. wading.py says where. big, small: how wide each set of
+        waves is (cm) and which way it drifts (cm a second). clear: False for a plain one, if Unreal's own water can't be used."""
+        m = new_material("MI_" + name)
+        for k, v in dict(used_with_nanite=False, two_sided=False, tangent_space_normal=False, shading_model=unreal.MaterialShadingModel.MSM_SINGLE_LAYER_WATER if clear else unreal.MaterialShadingModel.MSM_DEFAULT_LIT).items():
+            m.set_editor_property(k, v)
+        flat, t = one(m, E.MaterialExpressionComponentMask, add(m, E.MaterialExpressionWorldPosition), r=True, g=True, b=False, a=False), clock(m)
+        def waves(size, dx, dy):
+            return picture(m, "T_Ripple_N", S.SAMPLERTYPE_NORMAL, two(m, SUB, two(m, MUL, flat, 1. / size), two(m, JOIN, two(m, MUL, t, dx / size), two(m, MUL, t, dy / size))))
+        into = dict(P=flat, T=t, A=waves(*big), B=waves(*small))
+        def four(name):
+            q = add(m, E.MaterialExpressionVectorParameter, parameter_name=name, default_value=T(0., 0., -1000., 0.))
+            j = add(m, JOIN)
+            must(q, "", j, "A")
+            must(q, "A", j, "B")
+            return j
+        into.update({"R%d" % i: four("Ring%d" % i) for i in range(WD.RINGS)}, L=four("Legs"))
+        code = WATER
+        for k, v in dict(RINGS=WD.RINGS, ALL=", ".join("R%d" % i for i in range(WD.RINGS)), RUN=WD.RUN, WAVE=WD.WAVE, LIFE=WD.LIFE, LEAN=lean).items():
+            code = code.replace(k, str(v))
+        q = custom(m, code, 4, **into)
+        foam = one(m, E.MaterialExpressionComponentMask, q, r=False, g=False, b=False, a=True)
+        MEL.connect_material_property(one(m, E.MaterialExpressionComponentMask, q, r=True, g=True, b=True, a=False), "", P.MP_NORMAL)
+        MEL.connect_material_property(two(m, ADD, two(m, MUL, foam, .45), .06), "", P.MP_ROUGHNESS)
+        froth = add(m, E.MaterialExpressionConstant3Vector, constant=T(.30, .28, .23, 1))
+        if clear:
+            MEL.connect_material_property(froth, "", P.MP_BASE_COLOR)
+            MEL.connect_material_property(foam, "", P.MP_OPACITY)
+            w = add(m, E.MaterialExpressionSingleLayerWaterMaterialOutput)
+            for n, v in (("Scattering Coefficients", thrown), ("Absorption Coefficients", lost)):  # how much light each cm throws back, and how much it swallows
+                must(add(m, E.MaterialExpressionConstant3Vector, constant=T(*v, 1)), "", w, n)
+        else:
+            MEL.connect_material_property(two(m, ADD, two(m, MUL, froth, foam), add(m, E.MaterialExpressionConstant3Vector, constant=T(*flat_colour, 1))), "", P.MP_BASE_COLOR)
+        sound(m)
+        EAL.save_loaded_asset(m)
+    def water_or_plain(name, *q):
+        try:
+            moving_water(name, True, *q)
+        except Exception:
+            unreal.log_warning("Kit: no clear water: " + traceback.format_exc())
+            moving_water(name, False, *q)
+
+    def mine_rock(deep=True):
+        """The mine's rock, laid on by where it is, so there are no joins. It turns to flesh where the model says so, first in the hollows."""
+        m = new_material("MI_MineRock")
+        m.set_editor_property("tangent_space_normal", False)
+        at, n = add(m, E.MaterialExpressionWorldPosition), add(m, E.MaterialExpressionVertexNormalWS)
+        v, still = add(m, E.MaterialExpressionVertexColor), at
+        if deep:                                                       # its hollows are sunk in: see relief.py
+            wide, far_in, _ = relief.DEEP["CaveRock"]
+            near = two(m, MUL, one(m, FRAC, two(m, MUL, at, .01 / wide)), wide * 100.)   # small numbers, or the graphics card loses count far from the middle of the map
+            at = two(m, ADD, at, own_code(m, relief.code(relief.MARCH_ROCK), 3, dict(P=near, V=add(m, E.MaterialExpressionCameraVectorWS), N=n, G=part(m, v, "g"), H=heights(m, "CaveRock"),
+                                                                                     Far=add(m, E.MaterialExpressionPixelDepth), Wide=num(m, wide * 100.), Deep=num(m, far_in))))
+        def three(name, k, kind, size):
+            """The same picture from the three sides."""
+            got = []
+            for a, b in ("gb", "rb", "rg"):
+                on = lambda p: two(m, MUL, two(m, JOIN, part(m, p, a), part(m, p, b)), 1. / size)
+                e = picture(m, f"T_{name}_{k}", kind, on(at))
+                if deep:
+                    whole_mips(m, [e], on(still))
+                e.set_editor_property("sampler_source", unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
+                got.append(e)
+            return got
+        rock, flesh = three("CaveRock", "B", S.SAMPLERTYPE_COLOR, 350.), three("CaveFlesh", "B", S.SAMPLERTYPE_COLOR, 400.)
+        rn, fn, rough = three("CaveRock", "N", S.SAMPLERTYPE_NORMAL, 350.), three("CaveFlesh", "N", S.SAMPLERTYPE_NORMAL, 400.), three("CaveRock", "R", S.SAMPLERTYPE_MASKS, 350.)
+        name = lambda k, q: dict(zip((k + "x", k + "y", k + "z"), q))
+        c = custom(m, ROCK_COLOUR, 4, N=n, S=part(m, v, "r"), G=part(m, v, "g"), **name("R", rock), **name("F", flesh))
+        some = one(m, E.MaterialExpressionComponentMask, c, r=False, g=False, b=False, a=True)
+        MEL.connect_material_property(one(m, E.MaterialExpressionComponentMask, c, r=True, g=True, b=True, a=False), "", P.MP_BASE_COLOR)
+        MEL.connect_material_property(custom(m, ROCK_NORMAL, 3, N=n, H=some, **name("R", rn), **name("F", fn)), "", P.MP_NORMAL)
+        MEL.connect_material_property(custom(m, "float3 w = pow(abs(N), 4.); w /= dot(w, 1.); return lerp(dot(w, float3(Rx.r, Ry.r, Rz.r)), .36, H);", 1, N=n, H=some, **name("R", rough)), "", P.MP_ROUGHNESS)
+        if deep:
+            sound(m)
+        finish(m)
+    def rock_or_plain():
+        try:
+            mine_rock()
+        except Exception:
+            unreal.log_warning("Kit: no depth in the mine's rock: " + traceback.format_exc())
+            mine_rock(False)
+    for n, q in WATERS.items():
+        attempt("Water: " + n, water_or_plain, n, *q)
+    attempt("The mine's rock", rock_or_plain)
     attempt("The glow inside the sacs", yolk)
     attempt("The skin of the sacs", skin)
     for n, q in CL.THROB.items():
@@ -453,6 +741,9 @@ def cave_materials():
     attempt("Glowing ooze", ooze, "OozeHot", (1.6, .42, .10), .35, .05)
     for n, q in CL.SMOKE.items():
         attempt("Smoke: " + n, smoke, n, *q)
+    for n, q in CL.PUFFS.items():
+        attempt("Smoke: " + n, lambda: puffs(n, **q))
+    attempt("Gunsmoke", one_puff)
     for n, q in CL.FALLS.items():
         attempt("Falling: " + n, falling, n, *q)
 
@@ -576,6 +867,7 @@ def screen_materials():
 
     def make(name, parent, pictures, scalars=(), menu={}):
         path = f"{KIT}/Hud/{name}"
+        MADE.append(path)
         i = EAL.load_asset(path) if EAL.does_asset_exist(path) else tools.create_asset(name, KIT + "/Hud", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(i, parent)
         for k, t in pictures.items():
@@ -589,7 +881,6 @@ def screen_materials():
         make("MI_Hud_" + n, h, {"Picture": "T_Hud_" + n, "Mask": "T_Hud_Fade" if n == "Compass" else "T_Hud_White"})
     for n, t in (("MI_Panel", "T_Menu_Glow"), ("MI_Pointer", "T_Menu_Cursor"), ("MI_Glow", "T_Menu_Glow")):
         make(n, h, {"Mask": "T_Hud_White"}, {"Faint": .10 if n == "MI_Glow" else 1.}, menu={"Picture": t})
-    make("MI_Smoke", x, {"Picture": "T_Fx_Smoke"}, {"Glow": .035})
     make("MI_Spout", x, {"Picture": "T_Fx_Spout"}, {"Glow": .10})
     make("MI_Ripple", x, {"Picture": "T_Fx_Ripple"}, {"Glow": .07})
     make("MI_Sign", x, {"Picture": "T_Hud_Mark"}, {"Glow": 1.5})
@@ -638,6 +929,10 @@ def menu(spawn, name):
         c = a.skeletal_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         ghost(c)
+        who = attempt("A bought body", bodies.body, bodies.DELVERS[i])
+        if who:
+            bodies.dress(c, who, 1.7 * i)
+            continue
         if body:
             c.set_skinned_asset_and_update(body)
         if body and still:
@@ -648,7 +943,7 @@ def menu(spawn, name):
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=candela, light_color=unreal.Color(r=colour[0], g=colour[1], b=colour[2], a=255), attenuation_radius=420., source_radius=18., cast_shadows=True).items():
             c.set_editor_property(k, v)
-    for n, order in [("Card%d" % i, 200 + i) for i in range(ML.CARDS)] + [("CardGlow", 230), ("CardPointer", 240)]:
+    for n, order in [("Card%d" % i, 200 + i) for i in range(ML.CARDS)] + [("CardGlow", 200 + ML.CARDS), ("CardPointer", 210 + ML.CARDS)]:
         a = tag(spawn(unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Menu_" + n, "Menu"), n)
         c = a.static_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
@@ -702,13 +997,13 @@ def hollowed(spawn):
     EAL.save_loaded_asset(m)
     man, _, still = mannequins()
     does = moves() if man else ("", "", "")
-    for i in range(loot.BODIES):                                                # number 6 is the big one in the church (boss.py)
-        big = 1.42 if i == 6 else 1.
-        look, size = bodies.HOLLOWED[i % len(bodies.HOLLOWED)] if i != 6 else ("Boss", 1.)
+    for i in range(loot.BODIES + 2):                                            # the last two and number 6 are the big ones (boss.py)
+        big = 1.42 if i in loot.BIG else 1.
+        look, size, form = bodies.BIG[loot.BIG.index(i)] if i in loot.BIG else (*bodies.HOLLOWED[i % len(bodies.HOLLOWED)], "Gaunt")
         who = attempt("A bought body", bodies.body, look)
         a = spawn(unreal.SkeletalMeshActor if who or man else unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Hollowed_%d" % i, "Hollowed")
-        shape = [] if not who else ["shape:Hunched"] if i == 6 else ["shape:Gaunt"]   # the real ones stoop, so their heads aren't where the stand-in's is
-        a.set_editor_property("tags", ["KitBuilt", "Hollowed%d" % i, "Hollowed"] + (bodies.tags(who) if who else [d or "none" for d in does] + ["none"] * 4) + shape)   # idle, walk, run, strike, roar, die, search: loop.py reads the names of the animations from here
+        shape = [] if not who else ["shape:" + form]   # the real ones stoop, so their heads aren't where the stand-in's is
+        a.set_editor_property("tags", ["KitBuilt", "Hollowed%d" % i, "Hollowed"] + (bodies.tags(who) if who else [d or "none" for d in does] + ["none"] * 4) + shape + (bodies.climbs(who) if who else []))   # idle, walk, run, strike, roar, die, search: loop.py reads the names of the animations from here
         a.set_editor_property("hidden", True)
         c = a.skeletal_mesh_component if who or man else a.static_mesh_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
@@ -730,11 +1025,34 @@ def hollowed(spawn):
             a.set_actor_scale3d(unreal.Vector(.42 * big, .42 * big, 1.8 * big))
 
 
+def colours(spawn, side, at):
+    """A lamp in a faction's colour over whoever speaks for them, and the cloth they wear, which is returned."""
+    linear = [(v / 255.) ** 2.2 for v in side.colour]
+    m = new_material("M_" + side.name.split()[-1])
+    m.set_editor_property("used_with_skeletal_mesh", True)
+    dye = MEL.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -400, 0)
+    dye.set_editor_property("constant", unreal.LinearColor(*[.03 + .20 * v for v in linear], 1))   # worn, not new
+    MEL.connect_material_property(dye, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rough = MEL.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 200)
+    rough.set_editor_property("r", .85)
+    MEL.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    MEL.recompile_material(m)
+    EAL.save_loaded_asset(m)
+    c = spawn(unreal.PointLight, at + unreal.Vector(0, 0, 290), None, side.name + "'s lamp", "People").point_light_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    r, g, b = side.colour
+    for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=7., light_color=unreal.Color(r=r, g=g, b=b, a=255), attenuation_radius=520., source_radius=8., cast_shadows=False).items():
+        c.set_editor_property(k, v)
+    return m
+
+
 def people(spawn):
-    """The ones in the square who want things fetched. Unreal's mannequins until they have faces of their own."""
+    """The ones in the square who want things fetched. Unreal's mannequins if their own bodies are missing."""
     man, woman, still = mannequins()
     for i, (name, (x, y, z), body) in enumerate(quests.PEOPLE):
         at = unreal.Vector(x * 100, y * 100, z * 100)
+        side = factions.ALL[factions.IDS[i - quests.FACTIONS]] if i >= quests.FACTIONS else None
+        cloth = side and attempt("The colours of " + side.name, colours, spawn, side, at)
         s = spawn(unreal.StaticMeshActor, at + unreal.Vector(0, 0, 225), None, name + "'s mark", "People")   # red, over their head while they have something to say
         s.set_editor_property("tags", ["KitBuilt", "Sign%d" % i, "Signs"])
         c = s.static_mesh_component
@@ -744,7 +1062,7 @@ def people(spawn):
         c.set_editor_property("cast_shadow", False)
         c.set_material(0, EAL.load_asset(f"{KIT}/Hud/MI_Sign"))
         s.set_actor_scale3d(unreal.Vector(SCALE, .34 * SCALE, .34 * SCALE))
-        who = attempt("A bought body", bodies.body, bodies.LADIES.get(name, ""))
+        who = attempt("A bought body", bodies.body, bodies.FOLK.get(name, ""))
         solid(spawn, at, name)
         if not man and not who:                                        # no mannequins in this copy of Unreal: a post is better than nobody
             a = spawn(unreal.StaticMeshActor, at + unreal.Vector(0, 0, 88), None, name, "People")
@@ -765,9 +1083,47 @@ def people(spawn):
             bodies.dress(c, who, 1.3 * i)
             continue
         c.set_skinned_asset_and_update(woman if body else man)
+        for k in range(c.get_num_materials()) if cloth else ():
+            c.set_material(k, cloth)
         if still:
             c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
             c.override_animation_data(still, True, True, .8 * i, .92 + .04 * i)
+
+
+def mystic(spawn):
+    """Zerrin, who teaches perks (perks.py), under a violet lamp of their own. A stand-in until there is an SK_Mystic in Art/Models."""
+    man, woman, still = mannequins()
+    at = unreal.Vector(*(q * 100 for q in quests.MYSTIC))
+    s = spawn(unreal.StaticMeshActor, at + unreal.Vector(0, 0, 225), None, "Zerrin's mark", "People")   # red, over their head while somebody has points to spend
+    s.set_editor_property("tags", ["KitBuilt", "MysticSign", "Mystic"])
+    c = s.static_mesh_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Hud_Card"))
+    ghost(c)
+    c.set_editor_property("cast_shadow", False)
+    c.set_material(0, EAL.load_asset(f"{KIT}/Hud/MI_Sign"))
+    s.set_actor_scale3d(unreal.Vector(SCALE, .34 * SCALE, .34 * SCALE))
+    solid(spawn, at, "Zerrin")
+    c = spawn(unreal.PointLight, at + unreal.Vector(-70, -60, 230), None, "Zerrin's lamp", "People").point_light_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=9., light_color=unreal.Color(r=120, g=110, b=255, a=255), attenuation_radius=460., source_radius=12., cast_shadows=False).items():
+        c.set_editor_property(k, v)
+    who = attempt("A bought body", bodies.body, "Mystic") or attempt("A bought body", bodies.body, "Lady0b")
+    if not who and not woman:
+        return
+    a = spawn(unreal.SkeletalMeshActor, at, unreal.Rotator(roll=0, pitch=0, yaw=90.), "Zerrin", "People")   # facing the middle of the square
+    a.set_editor_property("tags", ["KitBuilt", "Zerrin", "Mystic", "Keepers"])
+    c = a.skeletal_mesh_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    ghost(c)
+    attempt("Standing still out of sight", crowd.thrifty, c, unreal)
+    if who:
+        bodies.dress(c, who, 4.1)
+        return
+    c.set_skinned_asset_and_update(woman)
+    if still:
+        c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+        c.override_animation_data(still, True, True, 2.3, .85)
 
 
 def solid(spawn, at, name):
@@ -799,6 +1155,60 @@ def women(spawn):
         bodies.dress(c, who, 1.7 * i)
         attempt("Standing still out of sight", crowd.thrifty, c, unreal)
         solid(spawn, at, name)
+
+
+def targets(spawn):
+    """The figures in the shooting gallery. gallery.py knocks them down and stands them up."""
+    for i, (far, y, _) in enumerate(gallery.FIGURES):
+        a = spawn(unreal.StaticMeshActor, unreal.Vector((gallery.LINE - far) * 100, y * 100, gallery.FLOOR * 100), unreal.Rotator(roll=0., pitch=0., yaw=-90.), "Target %d m" % far, "Gallery")
+        a.set_editor_property("tags", ["KitBuilt", "Target%d" % i, "Targets"])
+        c = a.static_mesh_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Range_Figure"))
+        ghost(c)
+        a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
+
+
+def rifled():
+    """How Unreal's people run with a rifle up: ({left, right, fwd, die: path}, whether those hold a gun). Epic has renamed these between versions, so they are looked for by the words in them."""
+    home = "/Game/Characters/Mannequins"
+    have = {a.split(".")[-1]: a for a in EAL.list_assets(home, True, False)} if EAL.does_directory_exist(home) else {}
+    def pick(*words, no=()):
+        able = [n for n in have if all(any(w in n for w in q.split("|")) for q in words) and not any(w in n for w in ("Start", "Stop", "Pivot", "Montage", "BS_", "AO_", "ABP_", "Additive", "Crouch", "Pistol") + no)]
+        return next((have[n] for n in sorted(able, key=lambda n: ("Jog" not in n, not n.startswith("MF_"), len(n), n)) if isinstance(EAL.load_asset(have[n]), unreal.AnimSequence)), None)
+    got = {"left": pick("Rifle", "Jog|Run|Walk", "Left", no=("Fwd", "Bwd", "Right")), "right": pick("Rifle", "Jog|Run|Walk", "Right", no=("Fwd", "Bwd", "Left")), "fwd": pick("Rifle", "Jog|Run|Walk", "Fwd", no=("Left", "Right")), "die": pick("Death", "Back|Front") or pick("Death")}
+    armed = bool(got["left"] and got["right"] or got["fwd"])
+    if not armed:
+        got["fwd"] = moves()[2] or None
+    return {k: v for k, v in got.items() if v}, armed
+
+
+def runner(spawn):
+    """The Delver at the back of the shooting gallery, gun up. gallery.py runs him from side to side."""
+    man, _, _ = mannequins()
+    if not man:
+        raise RuntimeError("There is no Unreal mannequin for him.")
+    does, armed = rifled()
+    at = unreal.Vector((gallery.LINE - gallery.BACK) * 100, gallery.MIDDLE * 100, gallery.FLOOR * 100)
+    a = spawn(unreal.SkeletalMeshActor, at, unreal.Rotator(roll=0., pitch=0., yaw=-90.), "Delver target", "Gallery")
+    a.set_editor_property("tags", ["KitBuilt", "Delver", "RangeDelver"] + ["%s=%s" % q for q in does.items()] + (["armed"] if armed else []))
+    c = a.skeletal_mesh_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    ghost(c)
+    crowd.thrifty(c, unreal)
+    c.set_skinned_asset_and_update(man)
+    first = does.get("left") or does.get("fwd")
+    if first:
+        c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+        c.override_animation_data(EAL.load_asset(first), True, True, 0., 1.)
+    unreal.log("Kit: the Delver in the gallery moves by " + (", ".join(does.values()) or "nothing"))
+    a = spawn(unreal.StaticMeshActor, at, None, "Delver target's rifle", "Gallery")
+    a.set_editor_property("tags", ["KitBuilt", "DelverGun", "RangeDelverGun"])
+    c = a.static_mesh_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Gun_Rifle"))
+    ghost(c)
+    a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
 
 
 def shown(spawn):
@@ -873,6 +1283,7 @@ def railway(spawn):
     for i, (mesh, _, _, size) in enumerate(train.SMOKE):
         if not any(w.startswith("Smoke: ") for w in WRONG):
             c = model("Smoke%d" % i, mesh, size)
+            attempt("The train's steam", own_puffs, c, i * .37, size)
             ghost(c)
             c.set_editor_property("cast_shadow", False)
     for name, _, _, candela, (r, g, b), reach, shadows in train.LAMPS:
@@ -882,9 +1293,27 @@ def railway(spawn):
             c.set_editor_property(k, v)
 
 
+def cages(spawn):
+    """The lifts' cages, put away out of sight until somebody rings. lifts.py moves them."""
+    for name, (mesh, _, _, _, candela, (r, g, b)) in lifts.CARS.items():
+        for cls, what in ((unreal.StaticMeshActor, "Car"), (unreal.PointLight, "Lamp")):
+            a = spawn(cls, unreal.Vector(0, 0, -3000), None, "Lift %s %s" % (name, what.lower()), "Lifts")
+            a.set_editor_property("tags", ["KitBuilt", "Lift_%s_%s" % (name, what), "Lift"])
+            a.set_editor_property("hidden", True)
+            c = a.static_mesh_component if what == "Car" else a.point_light_component
+            c.set_mobility(unreal.ComponentMobility.MOVABLE)
+            if what == "Car":
+                c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{mesh}"))
+                a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
+                continue
+            for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=candela, light_color=unreal.Color(r=r, g=g, b=b, a=255), attenuation_radius=1400., source_radius=5., cast_shadows=True).items():
+                c.set_editor_property(k, v)
+
+
 def hearing():
     """How a sound out in the world fades with distance and comes from the right side."""
     path = f"{KIT}/Sounds/ATT_Near"
+    MADE.append(path)
     a = EAL.load_asset(path) if EAL.does_asset_exist(path) else tools.create_asset("ATT_Near", KIT + "/Sounds", unreal.SoundAttenuation, unreal.SoundAttenuationFactory())
     s = a.get_editor_property("attenuation")
     s.set_editor_property("falloff_distance", 3200.)
@@ -909,7 +1338,7 @@ def held(spawn):
         c.set_editor_property("cast_shadow", shadow)
         a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
         if material:
-            c.set_material(0, EAL.load_asset(f"{KIT}/Hud/{material}"))
+            c.set_material(0, EAL.load_asset(f"{KIT}/{'Materials' if material == 'MI_Puff' else 'Hud'}/{material}"))
             c.set_editor_property("translucency_sort_priority", order)
         return a
     for n, mesh in guns.meshes().items():
@@ -918,7 +1347,9 @@ def held(spawn):
         attempt("A spear", model, "Stuck%d" % i, "Harpoon_Spear")
     for c in HL.CARDS:
         attempt("The display's " + c[0], model, "Hud_" + c[0], "Hud_Card", "MI_Hud_" + c[1], 100 + c[5], False)
-    model("Smoke", "Hud_Card", "MI_Smoke", 1, False)
+    puff = lambda n: model(n, "Hud_Card", "MI_Puff", 1, False)
+    for i in range(6):
+        attempt("Gunsmoke", puff, "Haze%d" % i)
     model("Flash", "Hud_Card", "MI_Flash", 2, False).set_actor_scale3d(unreal.Vector(SCALE, .42 * SCALE, .42 * SCALE))
     def lamp(name, candela, colour, reach, shadows):
         c = tag(spawn(unreal.PointLight, away, None, "Held_" + name, "Held"), name).point_light_component
@@ -928,7 +1359,7 @@ def held(spawn):
     for q in (("Lamp", 7., (255, 168, 92), 1700., True), ("FlashLight", 220., (255, 176, 104), 2600., False)):
         attempt("The light " + q[0], lamp, *q)
     for i in range(10):
-        model("Dust%d" % i, "Hud_Card", "MI_Smoke", 1, False)
+        puff("Dust%d" % i)
     for i in range(12):
         attempt("A splash", model, "Spout%d" % i, "Hud_Card", "MI_Spout", 2, False)
         attempt("A ripple", model, "Ripple%d" % i, "Hud_Card", "MI_Ripple", 1, False)
@@ -943,6 +1374,20 @@ def held(spawn):
         d.set_mobility(unreal.ComponentMobility.MOVABLE)
     for i in range(48):
         attempt("A bullet hole", hole, i)
+
+
+def lying(spawn):
+    """The weapons you can come across, parked out of sight until finds.py puts one or two of them somewhere."""
+    for name, many in finds.MODELS:
+        for i in range(many):
+            a = spawn(unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Find_%s_%d" % (name, i), "Finds")
+            a.set_editor_property("tags", ["KitBuilt", "Find_%s_%d" % (name, i), "Find"])
+            a.set_editor_property("hidden", True)
+            c = a.static_mesh_component
+            c.set_mobility(unreal.ComponentMobility.MOVABLE)
+            c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Find_{name}"))
+            ghost(c)
+            a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
 
 
 def bag(spawn):
@@ -961,9 +1406,9 @@ def bag(spawn):
         a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
         if material:
             c.set_editor_property("cast_shadow", False)
-            c.set_material(0, EAL.load_asset(f"{KIT}/Hud/{material}"))
+            c.set_material(0, EAL.load_asset(f"{KIT}/{'Materials' if material == 'MI_Puff' else 'Hud'}/{material}"))
             c.set_editor_property("translucency_sort_priority", order)
-    for q in [("Hand", "Hand_Pistol"), ("Knife", "Knife"), ("Dynamite", "Dynamite"), ("Glare", "Hud_Card", "MI_Flash", 3)] + [("Stick%d" % i, "Dynamite") for i in range(3)] + [("Puff%d" % i, "Hud_Card", "MI_Smoke", 1) for i in range(6)]:
+    for q in [("Hand", "Hand_Pistol"), ("Knife", "Knife"), ("Dynamite", "Dynamite"), ("Left", "Hand_L"), ("Sabre", "Sabre"), ("Sledge", "Sledge"), ("Axe", "Axe"), ("Glare", "Hud_Card", "MI_Flash", 3)] + [("Stick%d" % i, "Dynamite") for i in range(3)] + [("Puff%d" % i, "Hud_Card", "MI_Puff", 1) for i in range(6)]:
         attempt("The " + q[0].lower(), model, *q)
     for name, candela, reach, shadows in (("Spark", 3., 500., False), ("BlastLight", 9000., 4500., True)):
         c = tag(spawn(unreal.PointLight, away, None, "Bag_" + name, "Bag"), name).point_light_component
@@ -972,9 +1417,10 @@ def bag(spawn):
             c.set_editor_property(k, v)
 
 
-def instances(m, f, g):
+def instances(m, f, g, d=None):
     def make(name, parent, scalars, tint=None):
         path = f"{KIT}/Materials/{name}"
+        MADE.append(path)
         if EAL.does_asset_exist(path):
             i = EAL.load_asset(path)  # yours to tweak: never overwritten, unless it still has a brightness we shipped and have since corrected
             old = OLD_GLOW.get(name)
@@ -992,12 +1438,29 @@ def instances(m, f, g):
         i = make("MI_" + n, m, {"Metallic": metal, "Glow": glow, "Across": ACROSS.get(n, 0.)})
         for k in "BNR":
             MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Textures/T_{BORROWS.get(n, n)}_{k}"))
+        if n in relief.DEEP:
+            wide, deep, _ = relief.DEEP[n]
+            if i.get_editor_property("parent") != (d or m):
+                MEL.set_material_instance_parent(i, d or m)
+            if d:  # these two always come from relief.py
+                MEL.set_material_instance_texture_parameter_value(i, "H", EAL.load_asset(f"{KIT}/Textures/T_{n}_H"))
+                MEL.set_material_instance_scalar_parameter_value(i, "Wide", wide * 100.)
+                MEL.set_material_instance_scalar_parameter_value(i, "Deep", deep)
+            MEL.update_material_instance(i)
         EAL.save_loaded_asset(i)
     for n, (tint, rough, metal, glow) in FLAT.items():
         EAL.save_loaded_asset(make("MI_" + n, f, {"Roughness": rough, "Metallic": metal, "Glow": glow}, tint))
 
     EAL.save_loaded_asset(make("MI_Pane", g, {}))
     EAL.save_loaded_asset(make("MI_Shard", g, {"Dirt": 14., "Roughness": .08}))  # pieces on the floor: thicker, or you would never see them
+
+
+def kit_materials():
+    instances(*masters())
+
+
+#        everything drawn before the models come in: (which lot, (what to call it if it fails, what makes it))
+MATERIALS = [("kit", ("The kit's materials", kit_materials)), ("cave", ("The cave's materials", cave_materials)), ("glass", ("Broken glass", broken_materials)), ("screen", ("The display's materials", screen_materials))]
 
 
 def models():
@@ -1015,9 +1478,10 @@ def meshes():
     for k, v in dict(combine_meshes=True, build_nanite=True, auto_generate_collision=False, vertex_color_import_option=unreal.VertexColorImportOption.REPLACE).items():
         d.set_editor_property(k, v)
     for folder, f in models():
-        yield "Models: " + f[3:-4]
         if same(got, os.path.join(ART, folder, f), f"{KIT}/Meshes/{f[:-4]}"):
             continue
+        yield "Models: " + f[3:-4]
+        first(f"{KIT}/Meshes/{f[:-4]}")
         import_file(os.path.join(ART, folder, f), KIT + "/Meshes", o)
         mesh = EAL.load_asset(f"{KIT}/Meshes/{f[:-4]}")
         if not mesh:
@@ -1029,7 +1493,7 @@ def meshes():
             mi = EAL.load_asset(f"{KIT}/Materials/MI_{slot[2:]}") if slot.startswith("M_") else None
             if slot[2:] in CL.THROB and not f.startswith("SM_Litter_") and EAL.does_asset_exist(f"{KIT}/Materials/MI_Live{slot[2:]}"):
                 mi = EAL.load_asset(f"{KIT}/Materials/MI_Live{slot[2:]}")  # it throbs. The plain one stands in if that couldn't be made
-            see_through |= slot in ("M_Pane", "M_Hud", "M_SacSkin") or slot.startswith("M_Fx")
+            see_through |= slot in ("M_Pane", "M_Hud", "M_SacSkin", "M_SewerWater", "M_DeepWater", "M_RiverWater") or slot.startswith("M_Fx")
             if slot == "M_Hud":  # each card gets its own picture when it is placed
                 mesh.set_material(i, EAL.load_asset(f"{KIT}/Materials/M_Hud"))
             elif mi:
@@ -1077,6 +1541,12 @@ def own_collision(c):
         c.set_editor_property("use_default_collision", False)
 
 
+def own_puffs(c, phase, size):
+    """Tells one lot of smoke where in its round it starts, and how much bigger than usual it is."""
+    c.set_default_custom_primitive_data_float(0, phase)
+    c.set_default_custom_primitive_data_float(1, size - 1.)
+
+
 def ghost(c):
     """Nothing bumps into it."""
     c.set_collision_profile_name("NoCollision")
@@ -1099,106 +1569,99 @@ def spare(spawn):
     a.set_editor_property("tags", ["KitBuilt", "Spare"])
 
 
-def level(layout, MAP, start, facing, daylight):
-    les, actors = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    les.load_level(MAP) if EAL.does_asset_exist(MAP) else les.new_level(MAP)
-    for a in actors.get_all_level_actors():
-        if a.actor_has_tag("KitBuilt"):
-            actors.destroy_actor(a)
-    # You first. Whatever goes wrong further down, there is still somebody to walk about as.
-    def settle():
-        world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
-        world.get_world_settings().set_editor_property("default_game_mode", unreal.load_class(None, "/Script/Delvers.DelversGameMode") or walk_mode())  # the C++ player, or the Python one if it is missing
-    attempt("The player in " + layout, settle)
-    def spawn(cls, at, rot=None, label="", folder="Kit"):
-        a = actors.spawn_actor_from_class(cls, at, rot or unreal.Rotator())
-        a.set_editor_property("tags", ["KitBuilt"])
-        a.set_actor_label(label)
-        a.set_folder_path(folder)
-        return a
-    spawn(unreal.PlayerStart, unreal.Vector(*start), unreal.Rotator(roll=0., pitch=0., yaw=float(facing)), "Start", "Gameplay")
-    attempt("The spare player in " + layout, spare, spawn)
+def put_down(spawn, layout, line):
+    """One line of a map: a model, a lamp or an edge."""
     plane = EAL.load_asset("/Engine/BasicShapes/Plane")
-    for line in open(os.path.join(ART, layout + ".tsv")):
-        q = line.rstrip("\n").split("\t")
-        at = unreal.Vector(float(q[2]), float(q[3]), float(q[4]))
-        if q[0] == "block":  # solid but never drawn: keeps you inside the map
-            a = spawn(unreal.StaticMeshActor, at, None, "Edge", "Edges")
-            c = a.static_mesh_component
-            c.set_static_mesh(EAL.load_asset("/Engine/BasicShapes/Cube"))
-            c.set_editor_property("visible", False)
-            c.set_editor_property("cast_shadow", False)
-            own_collision(c)  # it stops you, but shots fly on to whatever you can see behind it
-            c.set_collision_response_to_channel(unreal.CollisionChannel.ECC_VISIBILITY, unreal.CollisionResponseType.ECR_IGNORE)
-            a.set_actor_scale3d(unreal.Vector(float(q[5]), float(q[6]), float(q[7])))
-        elif q[0] == "mesh":
-            a = spawn(unreal.StaticMeshActor, at, unreal.Rotator(yaw=float(q[5])), q[1], "Kit/" + q[1].split("_")[0])
-            c = a.static_mesh_component
-            if q[1] == "Water":
-                c.set_static_mesh(plane)
-                c.set_material(0, EAL.load_asset(f"{KIT}/Materials/MI_Water"))
-                ghost(c)
-                a.set_actor_scale3d(unreal.Vector(80, 18, 1))
-            elif q[1] == "Cobble_Back":
-                c.set_static_mesh(plane)
-                c.set_material(0, EAL.load_asset(f"{KIT}/Materials/MI_Cobble"))
-                a.set_actor_scale3d(unreal.Vector(8, 5, 1))
-            else:
-                c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{q[1]}"))
-                if q[1] == "Canal_Ichor":  # water.py decides what happens in it
-                    ghost(c)
-                    river = EAL.load_asset(f"{KIT}/Materials/M_River") if EAL.does_asset_exist(f"{KIT}/Materials/M_River") else None
-                    if river:
-                        c.set_material(0, river)
-                if q[1] == "Sky_Dome":
-                    ghost(c)
-                    c.set_editor_property("cast_shadow", False)
-                if q[1].startswith("Fx_"):  # smoke, ash and drips
-                    if any(w.startswith(("Smoke: ", "Falling: ")) for w in WRONG):  # plain grey sheets would be worse than none
-                        actors.destroy_actor(a)
-                        continue
-                    ghost(c)
-                    c.set_editor_property("cast_shadow", False)
-                if q[1].startswith("Litter_"):  # small things underfoot: nothing to trip on, and not worth drawing from far off
-                    ghost(c)
-                    c.set_editor_property("cast_shadow", False)
-                    attempt("How far off litter is drawn", c.set_cull_distance, 6500.)
-                if q[1].startswith(("Ooze_", "Te_Washing", "Ga_Pond", "Ga_Lily", "Do_Water")):
-                    ghost(c)
-                    c.set_editor_property("cast_shadow", False)
-                if q[1].startswith(("Growth_", "St_Growth", "Te_Growth", "In_Growth", "Ga_Growth", "Do_Growth", "Go_Growth", "Th_Growth", "Heart_", "Cave_Trunks")):  # these throb: only up close, and without their shadows being drawn again every frame
-                    for k, v in (("world_position_offset_disable_distance", CL.THROB_FAR), ("shadow_cache_invalidation_behavior", getattr(getattr(unreal, "ShadowCacheInvalidationBehavior", None), "STATIC", None))):
-                        try:
-                            c.set_editor_property(k, v)
-                        except Exception as e:
-                            unreal.log_warning(f"Kit: {k} could not be set: {e}")
-                if q[1].startswith(("Cave_", "St_Cave", "Ex_Cave", "Te_Cave", "In_Cave", "Ga_Cave", "Do_Cave", "Go_Cave", "Th_Cave")):  # far too big to be worth a shadow; bullets still hit it
-                    c.set_editor_property("cast_shadow", False)
-                if q[1].startswith(UNDERFOOT):
-                    own_collision(c)
-                    c.set_collision_response_to_channel(unreal.CollisionChannel.ECC_PAWN, unreal.CollisionResponseType.ECR_IGNORE)
-                a.set_actor_scale3d(unreal.Vector(*[float(q[6]) * SCALE] * 3))
+    q = line.rstrip("\n").split("\t")
+    at = unreal.Vector(float(q[2]), float(q[3]), float(q[4]))
+    if q[0] == "block":  # solid but never drawn: keeps you inside the map
+        a = spawn(unreal.StaticMeshActor, at, None, "Edge", "Edges")
+        c = a.static_mesh_component
+        c.set_static_mesh(EAL.load_asset("/Engine/BasicShapes/Cube"))
+        c.set_editor_property("visible", False)
+        c.set_editor_property("cast_shadow", False)
+        own_collision(c)  # it stops you, but shots fly on to whatever you can see behind it
+        c.set_collision_response_to_channel(unreal.CollisionChannel.ECC_VISIBILITY, unreal.CollisionResponseType.ECR_IGNORE)
+        a.set_actor_scale3d(unreal.Vector(float(q[5]), float(q[6]), float(q[7])))
+    elif q[0] == "mesh":
+        a = spawn(unreal.StaticMeshActor, at, unreal.Rotator(yaw=float(q[5])), q[1], "Kit/" + q[1].split("_")[0])
+        c = a.static_mesh_component
+        if q[1] == "Water":
+            c.set_static_mesh(plane)
+            c.set_material(0, EAL.load_asset(f"{KIT}/Materials/MI_Water"))
+            ghost(c)
+            a.set_actor_scale3d(unreal.Vector(80, 18, 1))
+        elif q[1] == "Cobble_Back":
+            c.set_static_mesh(plane)
+            c.set_material(0, EAL.load_asset(f"{KIT}/Materials/MI_Cobble"))
+            a.set_actor_scale3d(unreal.Vector(8, 5, 1))
         else:
-            a = spawn(unreal.PointLight, at, None, "Light_" + q[1], "Lighting")
-            c, w = a.point_light_component, float(q[8])
-            c.set_mobility(unreal.ComponentMobility.MOVABLE)
-            c.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
-            c.set_editor_property("intensity", w * .29)
-            c.set_editor_property("light_color", unreal.Color(r=srgb(q[5]), g=srgb(q[6]), b=srgb(q[7]), a=255))
-            c.set_editor_property("source_radius", float(q[9]))
-            c.set_editor_property("attenuation_radius", 100 * max(6, min(90, (w * (12 if layout == "lantern_row" or q[1] == "Ambient" else REACH)) ** .5)))
-            c.set_editor_property("cast_shadows", q[1] not in ("Ambient", "Cave") and w >= 60)
-            if q[1] not in ("Ambient", "Cave") and w < 1000:  # far-off lamps fade out, to keep the frame rate up
-                c.set_editor_property("max_draw_distance", 7000. if w >= 60 else 4000.)
-                c.set_editor_property("max_distance_fade_range", 1200.)
-            if q[1] == "Cave":  # cave_life.py makes these swell and die with the sacs beside them
-                a.set_editor_property("tags", ["KitBuilt", "CaveLight"])
-            if q[1] in ("Ambient", "Cave"):  # stands in for bounced light, so it must not light the fog or leave highlights
-                c.set_editor_property("intensity", w * .29 * .45 * (1. if layout == "lantern_row" else FILL))
-                c.set_editor_property("volumetric_scattering_intensity", 0.)
-                c.set_editor_property("source_radius", 600.)
-        if layout == "lantern_row" and q[0] in ("mesh", "light") and q[1] not in ("Ooze_City", "Fx_Drips"):  # districts.py draws only the parts of the city you are near (those two are spread over all of it)
-            a.set_editor_property("tags", [str(t) for t in a.get_editor_property("tags")] + ["District:" + districts.of(at.x / 100., at.y / 100., at.z / 100.)])
+            c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_{q[1]}"))
+            if q[1] == "Canal_Ichor":  # water.py decides what happens in it
+                ghost(c)
+            if q[1] == "Sky_Dome":
+                ghost(c)
+                c.set_editor_property("cast_shadow", False)
+            if q[1].startswith("Fx_"):  # smoke, ash and drips
+                if any(w.startswith(("Smoke: ", "Falling: ")) for w in WRONG):  # plain grey sheets would be worse than none
+                    unreal.get_editor_subsystem(unreal.EditorActorSubsystem).destroy_actor(a)
+                    return None
+                if q[1] in ("Fx_Plume", "Fx_Steam", "Fx_Mist"):
+                    attempt("Smoke that doesn't all move together", own_puffs, c, (at.x * .00137 + at.y * .00171) % 1., float(q[6]))
+                ghost(c)
+                c.set_editor_property("cast_shadow", False)
+            if q[1].startswith("Litter_"):  # small things underfoot: nothing to trip on, and not worth drawing from far off
+                ghost(c)
+                c.set_editor_property("cast_shadow", False)
+                attempt("How far off litter is drawn", c.set_cull_distance, 6500.)
+            if q[1] in ("Sewer_Water", "Sewer_Pool", "Canal_Ichor", "Do_Water", "Ga_Pond", "Wy_Water"):  # wading.py moves it
+                a.set_editor_property("tags", ["KitBuilt", "MovingWater"])
+            if q[1].startswith(("Ooze_", "Te_Washing", "Ga_Pond", "Ga_Lily", "Do_Water", "Sewer_Water", "Sewer_Pool", "Wy_Water")):
+                ghost(c)
+                c.set_editor_property("cast_shadow", False)
+            if q[1].startswith(("Growth_", "St_Growth", "Te_Growth", "In_Growth", "Ga_Growth", "Do_Growth", "Go_Growth", "Th_Growth", "Heart_", "Cave_Trunks")):  # these throb: only up close, and without their shadows being drawn again every frame
+                for k, v in (("world_position_offset_disable_distance", CL.THROB_FAR), ("shadow_cache_invalidation_behavior", getattr(getattr(unreal, "ShadowCacheInvalidationBehavior", None), "STATIC", None))):
+                    try:
+                        c.set_editor_property(k, v)
+                    except Exception as e:
+                        unreal.log_warning(f"Kit: {k} could not be set: {e}")
+            if q[1].startswith(("Cave_", "St_Cave", "Ex_Cave", "Te_Cave", "In_Cave", "Ga_Cave", "Do_Cave", "Go_Cave", "Th_Cave")):  # far too big to be worth a shadow; bullets still hit it
+                c.set_editor_property("cast_shadow", False)
+            if q[1].startswith(UNDERFOOT):
+                own_collision(c)
+                c.set_collision_response_to_channel(unreal.CollisionChannel.ECC_PAWN, unreal.CollisionResponseType.ECR_IGNORE)
+            a.set_actor_scale3d(unreal.Vector(*[float(q[6]) * SCALE] * 3))
+    else:
+        a = spawn(unreal.PointLight, at, None, "Light_" + q[1], "Lighting")
+        c, w = a.point_light_component, float(q[8])
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
+        c.set_editor_property("intensity", w * .29)
+        c.set_editor_property("light_color", unreal.Color(r=srgb(q[5]), g=srgb(q[6]), b=srgb(q[7]), a=255))
+        c.set_editor_property("source_radius", float(q[9]))
+        c.set_editor_property("attenuation_radius", 100 * max(6, min(90, (w * (12 if layout == "lantern_row" or q[1] == "Ambient" else REACH)) ** .5)))
+        c.set_editor_property("cast_shadows", q[1] not in ("Ambient", "Cave") and w >= 60)
+        if q[1] not in ("Ambient", "Cave") and w < 1000:  # far-off lamps fade out, to keep the frame rate up
+            c.set_editor_property("max_draw_distance", 7000. if w >= 60 else 4000.)
+            c.set_editor_property("max_distance_fade_range", 1200.)
+        if q[1] == "Range":  # the shooting gallery's lamps stay inside its walls, and gallery.py puts them out while nobody is near
+            c.set_editor_property("attenuation_radius", 950.)
+            a.set_editor_property("tags", ["KitBuilt", "RangeLamp", "Lamps"])
+        if q[1] == "Cave":  # cave_life.py makes these swell and die with the sacs beside them
+            a.set_editor_property("tags", ["KitBuilt", "CaveLight"])
+        if q[1] in ("Growth", "Ambient", "Cave"):  # a glow with no lamp to be seen: without this, water and wet stone show it as a pale disc
+            c.set_editor_property("specular_scale", .10 if q[1] == "Growth" else 0.)
+        if q[1] in ("Ambient", "Cave"):  # stands in for bounced light, so it must not light the fog or leave highlights
+            c.set_editor_property("intensity", w * .29 * .45 * (1. if layout == "lantern_row" else FILL))
+            c.set_editor_property("volumetric_scattering_intensity", 0.)
+            c.set_editor_property("source_radius", 600.)
+    if layout == "lantern_row" and q[0] in ("mesh", "light") and q[1] not in ("Ooze_City", "Fx_Drips"):  # districts.py draws only the parts of the city you are near (those two are spread over all of it)
+        a.set_editor_property("tags", [str(t) for t in a.get_editor_property("tags")] + ["District:" + districts.of(at.x / 100., at.y / 100., at.z / 100.)])
+    return a
+
+
+def air(spawn, daylight):
+    """The fog, the daylight and the picture's grade."""
     fog = spawn(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), None, "Fog", "Lighting").component
     # Unreal's fog glows pale blue by default. Ours has no light of its own: it only shows where a lamp catches it.
     for k, v in dict(fog_density=.02 if daylight else .032, fog_height_falloff=.12, fog_inscattering_luminance=unreal.LinearColor(.0012, .0015, .0022, 1), directional_inscattering_luminance=unreal.LinearColor(0, 0, 0, 1),
@@ -1219,7 +1682,7 @@ def level(layout, MAP, start, facing, daylight):
         for k, v in dict(cast_shadows=False, intensity=.12, light_color=unreal.Color(r=190, g=210, b=235, a=255), light_source_angle=25.).items():
             sun.set_editor_property(k, v)
     if daylight:
-        attempt("The daylight in " + layout, dusk)
+        attempt("The daylight", dusk)
     pp = spawn(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), None, "Grade", "Lighting")
     pp.set_editor_property("unbound", True)
     s = pp.get_editor_property("settings")
@@ -1227,47 +1690,146 @@ def level(layout, MAP, start, facing, daylight):
         s.set_editor_property("override_" + k, True)
         s.set_editor_property(k, v)
     pp.set_editor_property("settings", s)
-    attempt("The guns and display in " + layout, held, spawn)
-    attempt("What is on your belt in " + layout, bag, spawn)
-    if layout == "lantern_row":
-        attempt("What hunts you", hollowed, spawn)
-        attempt("The things people want", asked, spawn)
-        attempt("The things that move about", about, spawn)
-        attempt("The train", railway, spawn)
+
+
+def you(spawn, start, facing):
+    """You first. Whatever goes wrong further down, there is still somebody to walk about as."""
+    spawn(unreal.PlayerStart, unreal.Vector(*start), unreal.Rotator(roll=0., pitch=0., yaw=float(facing)), "Start", "Gameplay")
+    spare(spawn)
+
+
+#        what is in both maps, and in each, besides what its .tsv lays down: (what to call it if it fails, what puts it there)
+SECTIONS = {"both": [("The guns and display", held), ("What is on your belt", bag)],
+            "lantern_row": [("What hunts you", hollowed), ("The things people want", asked), ("The things that move about", about), ("The weapons lying about", lying), ("The train", railway), ("The lifts", cages)],
+            "surface": [("The people in the square", people), ("The women in the shops and the square", women), ("The mystic", mystic), ("The outfitter's windows", shown), ("The targets in the gallery", targets), ("The Delver in the gallery", runner)]}
+
+
+def sections(layout, MAP, start, facing, daylight):
+    """[(name, what puts it there, what else it is given, its key)] for everything in a map that isn't a line of its .tsv."""
+    q = [("The player", you, (start, facing)), ("The air", air, (daylight,))] + [(n, f, ()) for n, f in SECTIONS["both"] + SECTIONS[layout]] + [("The menu", menu, (MAP.split("/")[-1],))]
+    around = (sorted(bodies.files()), FILES.mark(os.path.join(ROOT, "Content", "Data", "train.tsv")))   # which bodies there are; where the train runs
+    return [(n, f, more, unchanged.key([f], LOOSE, (PLACES, more, around))) for n, f, more in q]
+
+
+def lines(layout):
+    with open(os.path.join(ART, layout + ".tsv")) as f:
+        return [l.rstrip("\n") for l in f if l.strip()]
+
+
+def level(layout, MAP, start, facing, daylight, afresh=True):
+    """Puts a map together. Unless it is wanted afresh, whatever would come out as it already is, is left standing. Built.json has the names of the actors each part put down."""
+    les, actors = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    there = EAL.does_asset_exist(MAP)
+    was = built().get("map:" + layout) if there and not afresh else None
+    if was and was["size"] != SCALE:
+        was = None
+    was = was or {"lines": [], "laid": "", "parts": {}, "size": SCALE}
+    want, laid, rows, new = sections(layout, MAP, start, facing, daylight), unchanged.key([put_down], LOOSE, PLACES), lines(layout), any(not n.startswith("T_") for n in NEW)
+    able = {}                                                          # what is standing already, by the line that put it there
+    if was["laid"] == laid:
+        for row, name in was["lines"]:
+            q = row.split("\t")
+            if name and not (q[0] == "mesh" and "SM_" + q[1] in NEW):
+                able.setdefault(row, []).append(name)
+    parts = {n: was["parts"][n] for n, _, _, k in want if not new and n in was["parts"] and was["parts"][n]["key"] == k}
+    if len(parts) == len(want) == len(was["parts"]) and [r for r, name in was["lines"] if name] == rows == [r for r in rows if r in able]:
+        return False                                                   # nothing in this map is different, so it isn't even opened
+    if there:
+        if not les.load_level(MAP):
+            raise RuntimeError("The map could not be opened.")
     else:
-        attempt("The people in the square", people, spawn)
-        attempt("The women in the shops and the square", women, spawn)
-        attempt("The outfitter's windows", shown, spawn)
-    attempt("The menu in " + layout, menu, spawn, MAP.split("/")[-1])
+        les.new_level(MAP)
+    here = {str(a.get_name()): a for a in actors.get_all_level_actors() if a.actor_has_tag("KitBuilt")}
+    parts = {n: p for n, p in parts.items() if all(a in here for a in p["actors"])}   # unless you have taken some of it away
+    kept = []
+    for row in rows:
+        name = able[row].pop() if able.get(row) else None
+        kept.append((row, name if name in here else None))
+    stay = {name for _, name in kept if name} | {a for p in parts.values() for a in p["actors"]}
+    for name, a in here.items():
+        if name not in stay:
+            actors.destroy_actor(a)
+    def settle():
+        world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+        world.get_world_settings().set_editor_property("default_game_mode", walk_mode())
+    attempt("The player in " + layout, settle)
+    fresh = []
+    def spawn(cls, at, rot=None, label="", folder="Kit"):
+        a = actors.spawn_actor_from_class(cls, at, rot or unreal.Rotator())
+        a.set_editor_property("tags", ["KitBuilt"])
+        a.set_actor_label(label)
+        a.set_folder_path(folder)
+        fresh.append(a)
+        return a
+    def add(n, f, more, k):
+        del fresh[:]
+        failed = len(WRONG)
+        attempt(n + " in " + layout, f, spawn, *more)
+        if len(WRONG) == failed and not any(w.startswith("Smoke: ") for w in WRONG):   # otherwise it is tried again next time
+            parts[n] = {"key": k, "actors": list(fresh)}
+    for q in want[:1]:
+        if q[0] not in parts:
+            add(*q)
+    down = [(row, name or put_down(spawn, layout, row)) for row, name in kept]
+    for q in want[1:]:
+        if q[0] not in parts:
+            add(*q)
+    called = lambda a: a if a is None or isinstance(a, str) else str(a.get_name())
+    now = {"laid": laid, "size": SCALE, "lines": [(row, called(a)) for row, a in down], "parts": {n: {"key": p["key"], "actors": [called(a) for a in p["actors"]]} for n, p in parts.items()}}
+    keep(BUILT, {k: v for k, v in built().items() if k != "map:" + layout})   # if it can't be saved, it is put together afresh next time
     if not les.save_current_level():
         raise RuntimeError("The level could not be saved.")
+    keep(BUILT, dict(built(), **{"map:" + layout: now}))
+    unreal.log("Kit: %s: %d things stayed as they were, %d were put down" % (layout, len(stay), sum(name is None for _, name in kept) + sum(len(p["actors"]) for n, p in parts.items() if p["actors"] and not isinstance(p["actors"][0], str))))
+    return True
 
 
-def build():
-    del WRONG[:]
+def art():
+    """Every file that is brought in."""
+    for d, ends in (("Textures", ".png"), ("Hud", ".png"), ("Menu", ".png"), ("Sounds", ".wav"), ("MySounds", ".wav"), ("Meshes", ".fbx"), ("Weapons", ".fbx"), ("Held", ".fbx"), ("Models", (".png", ".fbx"))):
+        if os.path.isdir(os.path.join(ART, d)):
+            for f in sorted(os.listdir(os.path.join(ART, d))):
+                if f.endswith(ends):
+                    yield os.path.join(ART, d, f)
+
+
+def fingerprint():
+    """Changes when anything would come out differently: init_unreal.py builds only then."""
+    q = [(label(f), mark(f)) for f in art()] + [(m[0], sorted(lines(m[0])), [(n, k) for n, _, _, k in sections(*m)]) for m in MAPS]
+    q += [part_key(*work) for _, *work in MATERIALS] + [part_key(("", hearing)), bodies.key(), unchanged.key([put_down], LOOSE, PLACES)]
+    FILES.save()
+    return hashlib.md5(repr(q).encode()).hexdigest()
+
+
+def build(afresh=True):
+    """afresh: draws every material and puts down both maps again, whether or not they are different. Files that haven't changed are never brought in twice."""
+    del WRONG[:], MADE[:]
+    NEW.clear()
+    if afresh and os.path.exists(BUILT):
+        os.remove(BUILT)
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     unreal.SystemLibrary.execute_console_command(world, "Interchange.FeatureFlags.Import.FBX 0")
-    total = sum(len([f for f in os.listdir(os.path.join(ART, d)) if f.endswith(e)]) for d, e in (("Textures", ".png"), ("Hud", ".png"), ("Menu", ".png"), ("Sounds", ".wav"))) + len(models()) + 1 + len(bodies.files()) + len(MAPS)
-    with unreal.ScopedSlowTask(total, "Building Delvers. This is only slow the first time.") as task:
+    carry_over()
+    got = have()
+    total = sum(got.get(label(f)) != mark(f) for f in art()) + len(MATERIALS) + 2 + len(MAPS)
+    with unreal.ScopedSlowTask(total, "Building Delvers. Only what has changed is brought in.") as task:
         task.make_dialog(False)
         for step in textures():
             task.enter_progress_frame(1, step)
         for step in small_things():
             task.enter_progress_frame(1, step)
-        task.enter_progress_frame(1, "Materials")
-        instances(*masters())
-        attempt("The river", river_material)
-        attempt("How far sounds carry", hearing)
-        attempt("The cave's materials", cave_materials)
-        attempt("Broken glass", broken_materials)
-        attempt("The display's materials", screen_materials)
+        part("hearing", ("How far sounds carry", hearing))
+        for name, *work in MATERIALS:
+            task.enter_progress_frame(1, "Materials: " + name)
+            part(name, *work)
         for step in meshes():
             task.enter_progress_frame(1, step)
         for step in bodies.bring_in(sys.modules[__name__]):
             task.enter_progress_frame(1, step)
         for m in MAPS:
             task.enter_progress_frame(1, "Placing " + m[0].replace("_", " "))
-            level(*m)
+            level(*m, afresh)
+    FILES.save()
     unreal.log("Kit: built " + ", ".join(m[1] for m in MAPS))
 
 

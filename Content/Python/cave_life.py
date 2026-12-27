@@ -14,8 +14,24 @@ def swell(x, t):
 AMBER = (1., .36, .075)
 YOLK, SKIN, MILK = .85, .50, .60                                       # the sacs: how bright inside, how much of that the skin catches, and how much milkier the skin is at its edge than its middle
 
-#        smoke     how strong, how fast it rises (pictures a second), colour, how much light of its own, size of the picture across and up, thins out over (cm)
-SMOKE = {"FxPlume": (.62, .055, (.34, .30, .28), .010, (.5, .45), 120.), "FxSteam": (.42, .16, (.60, .58, .55), .012, (.6, .5), 60.), "FxMist": (.30, .006, (.38, .30, .27), .010, (.6, .4), 90.), "FxCeiling": (.80, .0012, (.10, .050, .042), .020, (3.2, 1.9), 900.)}
+#        smoke     the haze under the roof: how strong, how fast it moves (pictures a second), colour, how much light of its own, size of the picture across and up, thins out over (cm)
+SMOKE = {"FxCeiling": (.80, .0012, (.10, .050, .042), .020, (3.2, 1.9), 900.)}
+#        puffs     everything that rises or drifts: soft puffs that turn to face you, grow, thin out and start again. All in cm and seconds
+PUFFS = {"FxPlume": dict(MANY=13, LIFE=19., LOW=-300., RISE=1750., WIDE=170., SIZE0=190., SIZE1=720., FLAT=1., SWAY=120., TURN=1.6, STRONG=.34, colour=(.34, .30, .28), own=.010, soft=160.),
+         "FxSteam": dict(MANY=10, LIFE=3.4, LOW=-10., RISE=330., WIDE=16., SIZE0=22., SIZE1=165., FLAT=1., SWAY=26., TURN=2.4, STRONG=.42, colour=(.60, .58, .55), own=.010, soft=50.),
+         "FxMist": dict(MANY=8, LIFE=26., LOW=25., RISE=55., WIDE=880., SIZE0=330., SIZE1=560., FLAT=.42, SWAY=110., TURN=.5, STRONG=.20, colour=(.38, .30, .27), own=.008, soft=130.)}
+
+
+def puff(kind, i, t, phase=0.):
+    """Puff number i of a kind at time t: (where its middle is, how wide it is, how far it has turned, how old it is from 0 to 1, how thick). build_lantern_row.PUFF_MOVE is the same sums."""
+    k = PUFFS[kind]
+    f = lambda v: v - math.floor(v)
+    h, g, u = f(i * .6180 + phase), f(i * .7549 + phase * 1.7), f(i * .5698 + phase * 2.3)
+    t = f(t / k["LIFE"] + i / k["MANY"] + phase)
+    s = (k["SIZE0"] + (k["SIZE1"] - k["SIZE0"]) * t ** .7) * (.75 + .5 * g)
+    at = ((h - .5) * k["WIDE"] + math.sin(t * 5. + g * 6.3) * k["SWAY"] * t, (u - .5) * k["WIDE"] + math.cos(t * 4. + u * 6.3) * k["SWAY"] * t, k["LOW"] + k["RISE"] * t ** .85)
+    a = min(1., t / .18)
+    return at, s, 6.2832 * u + (h - .5) * k["TURN"] * t, t, k["STRONG"] * a * a * (3. - 2. * a) * (1. - t) ** 1.3
 #        falls     from how high (cm), seconds each time round, how much of that it is falling, sway (cm), speeds up like a real drop
 FALLS = {"FxAsh": (900., 26., 1., 45., False), "FxEmber": (-700., 11., 1., 60., False), "FxDrip4": (340., 2.8, .30, 0., True), "FxDrip40": (4300., 9., .33, 0., True)}
 

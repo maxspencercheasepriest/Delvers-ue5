@@ -44,17 +44,17 @@ for name in DRIFTS:  # props, with a lamp left burning on about one in three
     for x, y, z, a, slope in along(name, 4.4, 5.5 if name in ("way in", "back way") else 1.):
         if any(math.hypot(x - m[0], y - m[1]) < 2.6 for m in MOUTHS) or name in ("down", "crawl") and k % 2: k += 1; continue
         put("Mine_Prop" if R.random() < .78 else "Mine_PropBroken", x, y, z, a + 90); k += 1
-        if k % 3 == 1: put("Ichor_Ceiling", x, y, z + 2.52, a); light(x, y, z + 1.6, WARM, 120, .08, "Inside")
+        if k % 3 == 1: put("Mine_Lamp", x, y, z + 2.58, a); light(x, y, z + 1.72, WARM, 120, .08, "Inside")
 for x in (-92, -96): put("Rail_Track", x, -2.1, -8)
 put("Rail_Track", -110, -2.2, -8); put("Rail_Track", -114, -2.2, -8); put("Rail_Track", -106, -2.2, -8); put("Minecart", -110.4, -2.2, -7.89); put("Minecart", -114.6, -2.2, -7.89)
 def things(*q):
     for n, x, y, z, a, s in q: put(n, x, y, z, a, s)
 def lamp(x, y, z, w=60): put("Ichor_Portable", x, y, z); light(x, y - .14, z + .5, WARM, w, .06, "Inside")
-things(("Workbench", -112.5, 3.6, -8, 0, 1), ("Crate", -108.4, 1.8, -8, 20, 1.1), ("Crate", -108.9, -6.0, -8, 50, .9), ("Barrel", -117.0, -4.6, -8, 0, 1), ("Barrel", -117.2, -3.6, -8, 60, 1), ("Coal_Bin", -115.6, 1.8, -8, 35, 1), ("Tools_Dropped", -110.8, .6, -7.98, 40, 1)); lamp(-107.6, 1.0, -8); put("Ichor_Ceiling", -112, .4, -2.9); light(-112, .4, -3.85, WARM, 300, .12, "Lamp"); put("Ichor_Tank", -114.2, 3.2, -8)
+things(("Workbench", -112.5, 3.6, -8, 0, 1), ("Crate", -108.4, 1.8, -8, 20, 1.1), ("Crate", -108.9, -6.0, -8, 50, .9), ("Barrel", -117.0, -4.6, -8, 0, 1), ("Barrel", -117.2, -3.6, -8, 60, 1), ("Coal_Bin", -115.6, 1.8, -8, 35, 1), ("Tools_Dropped", -110.8, .6, -7.98, 40, 1)); lamp(-107.6, 1.0, -8); put("Mine_Lamp", -112, .4, -2.17); light(-112, .4, -3.05, WARM, 300, .12, "Lamp"); put("Ichor_Tank", -114.2, 3.2, -8)
 things(("Crate", -110.6, 45.6, -12, 10, 1.1), ("Crate", -111.4, 44.2, -12, 60, .8), ("Coal_Bin", -103.4, 36.6, -12, -20, 1), ("Minecart", -106.6, 41.4, -12.07, 24, 1), ("Minecart", -101.6, 47.0, -12.07, 80, 1), ("Barrel", -109.2, 47.2, -12, 0, 1), ("Tools_Dropped", -105, 44, -11.98, 100, 1), ("Suitcase_Open", -110.8, 40.2, -11.98, 200, 1)); lamp(-110.4, 42.4, -12); light(-103, 45, -8.4, RED, 170, .6, "Growth"); light(-108, 40, -7.4, WARM, 150, .5)
 things(("Bed_Iron", -75.6, 46.2, -10.04, 30, 1), ("Bed_Iron", -73.6, 48.4, -10, 10, 1), ("Table", -69.6, 47.0, -10, 15, 1), ("Suitcase_Open", -72.4, 46.6, -9.98, 80, 1), ("Crate", -67.6, 44.8, -10, 5, 1), ("Wardrobe", -77.0, 42.4, -10, 100, 1), ("Chair_Fallen", -70.6, 45.4, -10, 60, 1)); lamp(-69.6, 47.0, -9.21, 90); light(-72, 44, -6.6, WARM, 140, .4)
 things(("Crate", -120.6, -32.0, -16, 30, 1), ("Barrel", -121.6, -33.6, -16, 0, 1), ("Suitcase_Open", -127.4, -30.6, -15.98, 40, 1)); light(-124, -30, -13.2, RED, 210, .7, "Growth")
-things(("Crate", -57.4, -42.8, -15, 12, 1.1), ("Crate", -58.7, -43.8, -15, 40, .8), ("Coal_Bin", -63.4, -39.0, -15, 80, 1), ("Barrel", -61.6, -42.4, -15.03, 0, 1)); lamp(-58.8, -41.6, -15); light(-60, -40, -11.6, WARM, 130, .4)
+things(("Crate", -57.4, -42.8, -15, 12, 1.1), ("Crate", -58.7, -43.8, -15, 40, .8), ("Coal_Bin", -63.4, -39.0, -15, 80, 1), ("Barrel", -61.6, -42.4, -15.08, 0, 1)); lamp(-58.8, -41.6, -15); light(-60, -40, -11.6, WARM, 130, .4)
 # the bottom of it all: something the size of a house, still beating
 put("Heart_Great", -98, -50, -25)
 for i in range(6): a = i * math.pi / 3 + .4; light(-98 + math.cos(a) * 7.4, -50 + math.sin(a) * 7.4, -22.4 + 2.6 * (i % 2), (1, .30, .12) if i % 2 else (1, .47, .17), (90, 260)[i % 2], .8, "Growth")
@@ -66,11 +66,11 @@ Z = -8.
 def run(x0, y0, dx, dy, n, piece="Sewer_Main", wet=True):
     for i in range(n):
         x, y, a = x0 + dx * (4 * i + 2), y0 + dy * (4 * i + 2), 0 if dx else 90; put(piece, x, y, Z, a); k = i
-        if piece == "Sewer_Main" and wet: put("Sewer_Water", x, y, Z - .22, a)
+        if piece == "Sewer_Main" and wet: put("Sewer_Water", x, y, Z - .12, a)
 def vaults(xs, ys, name="Sewer", wet=(), **walls):
     """A room of 6 m vaults. walls: {side: {bay: "Main" or "Pipe"}}, everything else is closed."""
     for i, x in enumerate(xs):
-        for j, y in enumerate(ys): put(name + ("_VaultWet" if (i, j) in wet else "_Vault"), x, y, Z); (put("Sewer_Pool", x, y, Z - .20) if (i, j) in wet else None)
+        for j, y in enumerate(ys): put(name + ("_VaultWet" if (i, j) in wet else "_Vault"), x, y, Z); (put("Sewer_Pool", x, y, Z - .12) if (i, j) in wet else None)
     for side, at, bays, yaw in (("s", ys[0] - 3, xs, 180), ("n", ys[-1] + 3, xs, 0), ("w", xs[0] - 3, ys, 90), ("e", xs[-1] + 3, ys, -90)):
         for i, q in enumerate(bays): kind = walls.get(side, {}).get(i, "Blind"); put(f"{name}_Wall{kind}", *((q, at) if side in "sn" else (at, q)), Z, yaw)
 def bulb(x, y, z, w, c=WARM):

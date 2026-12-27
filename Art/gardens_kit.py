@@ -115,7 +115,7 @@ def add(k):
             a, b = 2 * pi * i / n + pi / 4, 2 * pi * (i + 1) / n + pi / 4; c = [(x + R * cos(t), y + R * sin(t)) for t in (a, b)]; e = [edge(t) for t in (a, b)]
             p.face([(*c[0], 0), (*e[0], 0), (*e[1], 0), (*c[1], 0)], "Cobble", .75, out=(*c[0], -9), both=False); i0 = [(x + (R - .4) * cos(t), y + (R - .4) * sin(t)) for t in (a, b)]
             p.beam((*[(u + v) / 2 for u, v in zip(c[0], i0[0])], .2), (*[(u + v) / 2 for u, v in zip(c[1], i0[1])], .2), .5, "Stone", .5, bev=.03, shade=.8); p.face([(*i0[0], .3), (*i0[1], .3), (*i0[1], -.5), (*i0[0], -.5)], "Stone", .4, both=True); p.face([(x, y, -.45), (*i0[0], -.45), (*i0[1], -.45)], "Stone", .3, out=(x, y, -9), both=False)
-        h = [HOLE, AREA]; flat(p, -56, 56, EDGE, 52, UP, "Cobble", .7); flat(p, -56, 56, 52, 98, UP, "Earth", .55, holes=h)
+        h = [HOLE, AREA, (24., 29.2, 74.35, 76.65)]; flat(p, -56, 56, EDGE, 52, UP, "Cobble", .7); flat(p, -56, 56, 52, 98, UP, "Earth", .55, holes=h)
         cuts = sorted(STEPS); u = -56
         for a, b in cuts + [(56, 56)]:
             m = max(1, round((a - u) / 4))
@@ -140,11 +140,13 @@ def add(k):
         for j in range(m + 1):
             for i in range(n):
                 a, h = 2 * pi * i / n, (j / m) * pi / 2; q = V((A * cos(a) * cos(h), B * sin(a) * cos(h), -1.5 + T * sin(h) ** .85)); f = k.cave_noise(*(q + V((30, 170, 0))), 26.); s = k.smooth01(1 - abs(N(V((q.x / 5 + 31, q.y / 5, q.z / 40 + 2)))) * 2.6) * (1 - k.smooth01((j / m - .9) / .1)); w = q * (1 - .10 * f - .035 * s); g[i, j] = (V((w.x, w.y + O, w.z)), .15 + .9 * f * (.35 + .65 * s))
+        close = k.pierce(p, k.exits_kit.over("Ga_Cave"), 2.75, 8.)  # where the lift goes up
         for j in range(m):
             for i in range(n):
                 q = [(i, j), ((i + 1) % n, j), ((i + 1) % n, j + 1), (i, j + 1)][:3 if j == m - 1 else 4]; c = sum((g[t][0] for t in q), V((0, 0, 0))) / len(q)
-                if abs(c.x) < 2.7 and c.y < 6 and c.z < 5: continue  # the way in from the railway
+                if abs(c.x) < 2.7 and c.y < 6 and c.z < 5 or math.dist((c.x, c.y), (-51.8, 33.9)) < 2.1 and c.z < 2.9 or k.ways_kit.opened("Ga_Cave", c): continue  # the way in from the railway, and the Cleft
                 uv = [((i + a) / n * 36, (j + b) / m * 8) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))][:len(q)]; o = c + (c - V((0, O, 10))) * 2; p.face([g[t][0] for t in q], "CaveFlesh", [g[t][1] for t in q], True, uv, out=o)
+        close()
     @piece
     def Fx_GardenHaze(p):
         """Smoke under the roof of the cave. Same origin as the ground."""
@@ -260,7 +262,7 @@ def add(k):
     @piece
     def Ga_Pond(p):
         """What fills it. Lies at z = 0."""
-        n = 40; R = POND[2] - .35; [p.face([(0, 0, 0), (R * cos(2 * pi * i / n), R * sin(2 * pi * i / n), 0), (R * cos(2 * pi * (i + 1) / n), R * sin(2 * pi * (i + 1) / n), 0)], "IchorFluid", .9, out=(0, 0, -9), both=False) for i in range(n)]
+        n = 40; R = POND[2] - .35; [p.face([(0, 0, 0), (R * cos(2 * pi * i / n), R * sin(2 * pi * i / n), 0), (R * cos(2 * pi * (i + 1) / n), R * sin(2 * pi * (i + 1) / n), 0)], "DeepWater", .9, out=(0, 0, -9), both=False) for i in range(n)]
     @piece
     def Ga_Balustrade(p):
         """4 m along X of stone balusters, a metre high."""

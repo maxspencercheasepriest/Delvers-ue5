@@ -5,6 +5,7 @@ import math
 import unreal
 
 import belt as B
+import factions
 import water
 
 S, V, R, ML = unreal.GameplayStatics, unreal.Vector, unreal.Rotator, unreal.MathLibrary
@@ -15,6 +16,7 @@ class Bag:
     def __init__(self, loop):
         self.loop, self.held, self.trip = loop, loop.held, loop.trip
         self.parts = {str(a.get_editor_property("tags")[1]): a for a in S.get_all_actors_with_tag(loop.world, "Bag")}
+        self.blade = B.KNIFE
         self.shown, self.doing, self.t, self.wait, self.did, self.sticks, self.boom, self.ink = {}, None, 0., 0., False, [], None, {}
         cam, snap, keep = self.held.cam, unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.KEEP_WORLD
         for n, a in self.parts.items():
@@ -22,7 +24,9 @@ class Bag:
             a.set_actor_hidden_in_game(True)
             if n == "Hand":
                 a.attach_to_actor(cam, "None", snap, snap, keep, False)
-            elif n in ("Knife", "Dynamite"):
+            elif n == "Left":
+                a.attach_to_actor(cam, "None", snap, snap, keep, False)
+            elif n in B.GRIP:
                 a.attach_to_actor(self.parts["Hand"], "None", snap, snap, keep, False)
                 self.put(n, B.GRIP[n], 1. / self.held.sizes)
             elif n.startswith("Puff"):
@@ -49,12 +53,17 @@ class Bag:
         self.wait = max(0., self.wait - dt)
         free = not self.doing and not l.swimming and not l.open and l.page is None and not l.binding and self.wait <= 0.
         if knife and free:
-            if l.wind.left < B.STAB_WIND:
+            b = B.blade(self.trip.belt if l.under else self.trip.kept["belt"])
+            if b.name not in self.parts:                               # its model isn't in the level yet
+                b = B.KNIFE
+            tires = 0. if "knife" in self.trip.perks else b.wind
+            if l.wind.left < tires:
                 l.say("You are too tired")
             else:
-                l.wind.left -= B.STAB_WIND
-                l.wind.idle = 0.
-                self.begin("Knife")
+                l.wind.left -= tires
+                l.wind.idle = 0. if tires else l.wind.idle
+                self.blade = b
+                self.begin(b.name)
         elif sticks and free:
             if not l.under:
                 l.say("Not up here")
@@ -62,6 +71,7 @@ class Bag:
                 l.say("You have no dynamite")
             elif len(self.sticks) < THROWN:
                 self.trip.belt[B.DYNAMITE] -= 1
+                self.trip.tally.fired += 1                             # (no quieter than a gun)
                 self.begin("Dynamite")
                 l.play("Fuse", .6)
         elif tonic and free:
@@ -84,30 +94,41 @@ class Bag:
         self.doing, self.t, self.did = what, 0., False
         self.show("Hand", True)
         self.show(what, True)
-        if what == "Knife":
-            self.loop.play("Stab", .6)
+        self.show("Left", what in B.HAFT)
+        if what == self.blade.name:
+            self.loop.play(self.blade.sound, .6, self.blade.pitch)
 
     def hand(self, dt, yaw):
         l, name = self.loop, self.doing
         self.t += dt
         self.put("Hand", B.moved(name, self.t))
+        if "tips" in B.MOVES[name]:
+            self.put(name, B.gripped(name, self.t), 1. / self.held.sizes)
+        if name in B.HAFT and "Left" in self.parts:
+            self.put("Left", B.other(name, self.t))
         if not self.did and self.t >= B.MOVES[name]["hits"]:
             self.did = True
-            if name == "Knife":
+            if name == self.blade.name:
                 if l.hunt:
-                    l.hunt.noise(l.feet(), 3.)
-                    got = B.stab(l.hunt.all, l.feet(), math.radians(yaw))
+                    got = B.stab(l.hunt.all, l.feet(), math.radians(yaw), self.blade, factions.KNIFE if "knife" in self.trip.perks else 1.)
+                    l.hunt.noise(l.feet(), self.blade.loud if got else 3.)
                     if got:
-                        if l.hunt.hurt(*got):
+                        dead = l.hunt.hurt(*got)
+                        self.held.struck(dead)
+                        if dead:
+                            l.did(lambda t: setattr(t, "stabbed", t.stabbed + 1))
                             l.felled(got[0])
-                        l.play("Hit_Soft", .9)
+                        elif self.blade.daze:
+                            l.hunt.reel(got[0], self.blade.daze)
+                        l.play("Hit_Soft", .9, .5 + .5 * self.blade.pitch)
             else:
                 self.show(name, False)
                 self.throw()
         if self.t >= B.MOVES[name]["time"]:
             self.show("Hand", False)
             self.show(name, False)
-            self.doing, self.wait = None, .25
+            self.show("Left", False)
+            self.doing, self.wait = None, self.blade.again if name == self.blade.name else .25
 
     def throw(self):
         at, f, s, u = self.held.camera()
@@ -158,7 +179,9 @@ class Bag:
             for h in l.hunt.all:
                 much = B.blast(at, middle(h.at), l.sees(up, middle(h.at))) if h.alive else 0.
                 if much:
-                    if l.hunt.hurt(h, much):
+                    dead = l.hunt.hurt(h, much)
+                    self.held.struck(dead)
+                    if dead:
                         l.felled(h)
         yours = B.YOURS * B.blast(at, middle(me), l.sees(up, middle(me)))
         if yours > 1.:

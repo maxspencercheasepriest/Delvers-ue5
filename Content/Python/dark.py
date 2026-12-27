@@ -41,6 +41,8 @@ class Dark:
         lit = l.hunt.map.lit[k]
         if tap:
             self.put(k, not lit)
+            if lit:
+                l.did(lambda t: t.lamps.add(k))
             l.play("Search_1", .4, 1.4 if lit else 1.1)
             l.hunt.noise(l.feet(), 3.)
             return True
@@ -96,7 +98,7 @@ class Dark:
     # ---- being seen, and hearing
     def look(self, prey):
         """0 hidden, 1 half hidden, 2 plain to see."""
-        d = SM.seen_from(prey.light, prey.gait, prey.lantern)
+        d = SM.seen_from(prey.light, prey.gait, prey.lantern) * prey.shade
         self.eye = 0 if d < HIDDEN else 1 if d < HALF else 2
 
     def steps(self, dt):
@@ -126,4 +128,12 @@ class Dark:
         if what.dull:                                                  # through a wall or a floor: a thud, and not certainly which storey
             l.play_at("Thud_%d" % l.r.randrange(2), what.seems, (.9 if big else .55) * (.35 + .65 * what.level), (.75 if big else 1.) * l.r.uniform(.94, 1.06))
         else:
-            l.play_at("Pad_%d" % l.r.randrange(3), at if what.doubt < 1. else what.seems, (1.2 if big else .7) * (.35 + .65 * what.level), (.6 if big else 1.) * l.r.uniform(.94, 1.06))
+            where, loud = at if what.doubt < 1. else what.seems, (1.2 if big else .7) * (.35 + .65 * what.level)
+            l.play_at("Pad_%d" % l.r.randrange(3), where, loud, (.6 if big else 1.) * l.r.uniform(.94, 1.06))
+            if big and h.kind == "Turnkey":                            # his keys
+                l.play_at("Turnkey_Keys" if l.sounds.get("Turnkey_Keys") else "Chain", where, loud * .5, l.r.uniform(.9, 1.1))
+            on = l.held.standing_on(at)
+            if on != "Stone":                                          # and what it is walking on: boards, iron, something soft
+                n = l.held.footstep(on, l.r.randrange(4))
+                l.sounds.setdefault(n, l.held.sounds[n][0])
+                l.play_at(n, where, loud * .8, (.62 if big else .86) * l.r.uniform(.94, 1.06))

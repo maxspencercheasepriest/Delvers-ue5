@@ -1,0 +1,45 @@
+<!-- the menu screens as the game uses them. Art/menu_art.py turns them into pictures; edit here, then run it again -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pieces: Delvers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:none}
+a{color:#e2d6be;text-decoration:none}a:hover{color:#fff3d6}
+a:focus-visible,button:focus-visible{outline:2px solid #d6a24a;outline-offset:3px}
+.scene{background:none}
+.iron{background:#1a1512 url(img/iron2.jpg);background-blend-mode:multiply;border:2px solid #57402b;box-shadow:inset 0 0 0 4px #0b0908,inset 0 0 0 5px #3a2c1f,inset 0 0 60px #000c,0 14px 40px #000b}
+.cloth{background:url(img/Cloth.png) center top/100% 100% no-repeat}
+.red{background:linear-gradient(#7d1c18,#4c0f0d);box-shadow:inset 0 0 0 1px #a8392c,inset 0 0 26px #1d0403}
+.red:hover{background:linear-gradient(#96241d,#5e1411)}
+.row:hover{background:#ffffff0d}
+button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;cursor:pointer;text-align:left}
+</style>
+</helmet>
+<div class="scene" style="position: relative; width: 1600px; height: 900px; overflow: hidden; font-family: 'Crimson Text', Georgia, serif; color: #e2d6be; font-size: 20px; line-height: 1.3">
+
+<sc-for list="{{ rows }}" as="r"><div data-seg="{{ r.seg }}" style="position: absolute; left: 100px; top: 100px; width: 372px; height: 66px; box-sizing: border-box; display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: center; padding: 5px 8px 5px 5px; border: 1px solid {{ r.line }}; background: {{ r.fill }}">
+<span style="display: block; width: 52px; height: 54px; overflow: hidden; background: {{ r.back }}; border: 1px solid #57402b"><img src="{{ r.img }}" alt="" style="display: block; width: {{ r.w }}; margin: {{ r.m }}; max-width: none; filter: {{ r.look }}"></span>
+<span><span style="display: block; font-size: 23px; height: 30px">{{ r.name }}</span><span style="display: flex; justify-content: space-between; padding-right: 32px; font-size: 17px; color: {{ r.ink }}"><span>{{ r.note }}</span><span>{{ r.level }}</span></span></span>
+</div></sc-for>
+<sc-for list="{{ names }}" as="n"><div data-seg="{{ n.seg }}" style="{{ n.box }}">{{ n.name }}</div></sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":900}}'>
+class Component extends DCLogic {
+state = { rows: [], small: [], big: [], cost: {} };
+renderVals() {
+const T = { baker: ['The Baker', 'img/baker.webp', '122px', '-2px 0 0 -42px'], marine: ['The Marine', 'img/marine.webp', '140px', '0 0 0 -40px'], explorer: ['The Explorer', 'img/explorer.webp', '147px', '-3px 0 0 -52px'], scrapper: ['', 'img/explorer.webp', '147px', '-3px 0 0 -52px'], new: ['Take on a Scrapper', 'img/explorer.webp', '147px', '-3px 0 0 -52px'] };
+return { rows: this.state.rows.map(([id, is, on], i) => { const t = T[id], own = is === 'main' || is === 'yours', dark = id === 'scrapper' || id === 'new'; return { seg: 'r' + i, name: t[0], img: t[1], w: t[2], m: t[3], look: dark ? 'brightness(0)' : own ? 'brightness(1.2)' : 'brightness(1.15) saturate(.55)', back: id === 'new' ? '#3a2c1f' : dark ? '#6b5136' : '#1a120c',
+note: id === 'scrapper' ? 'Scrapper' : id === 'new' ? 'Free, up to five at a time' : is === 'main' ? 'Your main Delver' : own ? 'Resting' : this.state.cost[id] + 's', level: own || id === 'scrapper' ? 'Level' : '', line: on ? '#d6a24a' : is === 'main' ? '#7d5c33' : '#3f3021', fill: on ? 'rgba(125,28,24,.45)' : 'rgba(0,0,0,.35)', ink: is === 'main' ? '#dca850' : '#c9baa0' }; }),
+names: [...this.state.small.map((name, i) => ({ name, seg: 's' + i, box: 'position: absolute; left: 100px; top: 100px; font-size: 23px; white-space: nowrap' })), ...this.state.big.map((name, i) => ({ name, seg: 'b' + i, box: 'position: absolute; left: 100px; top: 100px; font-size: 40px; letter-spacing: .04em; white-space: nowrap' })), ...this.state.big.map((name, i) => ({ name: name.toUpperCase(), seg: 'c' + i, box: 'position: absolute; left: 100px; top: 100px; width: 420px; text-align: center; font-size: 40px; letter-spacing: .06em; white-space: nowrap; text-shadow: 0 2px 8px #000' }))] }; }
+}
+</script>
+</body>
+</html>

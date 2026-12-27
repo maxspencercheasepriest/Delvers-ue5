@@ -19,7 +19,7 @@ def tlight(k, v, du, z, c, w, r=.1, kind="Lamp"): x, y, _ = on_line(k, v, du); L
 for k in range(N): tput("St_TunnelDoor" if k == DOOR else "St_Tunnel", k)
 tput("Rubble", N - 1, 3.0, 1.6, s=1.3, yaw=30); tput("Growth_Root", N - 1, 3.6, 3.0, yaw=0, s=1.1); tlight(N - 1, 2.6, 1.4, 1.7, RED, 70, .5, "Growth")  # (the line goes on from here to the Terraces: terraces.py)
 for k, on in ((0, 1), (2, 0), (4, 1), (6, 1), (7, 1)): tput("IchorLamp_Wall" if on else "IchorLamp_WallDead", k, 3.72, 2., BED + 2.3); (tlight(k, 2.95, 2., 2.4, WARM, 240) if on else None)
-tput("St_CarriageDead", 3, 2.15, 1.0); tlight(3, 2.3, 1, 2.4, RED, 26, .3, "Growth"); tput("Crate", 5, -2.6, 0, yaw=12); tput("Crate", 5, -2.6, 1.3, yaw=40, s=.8); tput("Suitcase_Open", 6, -.1, 1, yaw=70); tput("Growth_Root", 1, 3.6, 0, s=.8)
+tput("St_CarriageDead", 3, 1.86, 1.0); tlight(3, 2.3, 1, 2.4, RED, 26, .3, "Growth"); tput("Crate", 5, -2.6, 0, yaw=12); tput("Crate", 5, -2.6, 1.3, yaw=40, s=.8); tput("Suitcase_Open", 6, -.1, 1, yaw=70); tput("Growth_Root", 1, 3.6, 0, s=.8)
 for k in (1, 3, 5, 7, 9): tput("Fx_Mist", k, 0, 0, BED, k * 47 % 180, .75)
 
 # ---------------------------------------------------------------- the district's own axes
@@ -45,7 +45,9 @@ for i in range(6):
 CYC = (("Shopfront_Boarded", "Wall_SashDark", "Wall_ArchWindow"), ("Door_Recessed", "Wall_ArchDark", "Wall_SashSmashed"), ("Door_Boarded", "Wall_SashBoarded", "Wall_SashDark"), ("Shopfront_Dark", "Wall_ArchWindow", "Wall_SashLit"), ("Shopdoor_Boarded", "Wall_SashSmashed", "Wall_ArchDark"), ("Wall_ArchBoarded", "Wall_Overgrown", "Wall_SashDark"))
 def terrace(at, yaw, k):
     """A column of dark house front, three storeys and a roof."""
-    for f, n in enumerate(CYC[k % 6]): put(n, *at, 4 * f, yaw); (put("Blackout", *at, 4 * f, yaw) if not n.startswith(("Ground", "Wall_Overgrown")) else None)
+    for f, n in enumerate(CYC[k % 6]):
+        if f == 0 and at == (A0 + 10, W): put("Wy_SmokeDoor", *at, 0, yaw); lamp("IchorLamp_Wall", at[0] + 1.5, W - .06, 2.6, 0, 1, 240); continue  # the Smoke Gallery (ways.py) starts here
+        put(n, *at, 4 * f, yaw); (put("Blackout", *at, 4 * f, yaw) if not n.startswith(("Ground", "Wall_Overgrown")) else None)
     put("StringCourse", *at, 4, yaw); put("Cornice", *at, 12, yaw); put("Roof_Dormer" if k % 3 == 1 else "Roof_Mansard", *at, 12.6, yaw)
 for j in range(8): terrace((A0, -14 + 4 * j), 90, j * 5 + 1)
 for i in range(6): terrace((A0 + 2 + 4 * i, W), 0, i * 5 + 2); terrace((A0 + 2 + 4 * i, -W), 180, i * 5 + 4)
@@ -116,7 +118,7 @@ put("Growth_Root", A1 + 30.6, B1 + .2, 0, 180); light(A1 + 30.6, B1 + 1.6, 1.6, 
 F0 = A1 + 48; M = F0 + 12
 for i in range(6):
     for j in range(6): put("Ex_Floor", F0 + 2 + 4 * i, -10 + 4 * j)
-    c = F0 + 2 + 4 * i; put("Hall_WallWindow" if i in (1, 4) else "Hall_Wall", F0 + 24, -10 + 4 * i, 0, -90); put("Ex_HallDoor" if i == 4 else "Hall_WallWindow" if i in (0, 2) else "Hall_Wall", c, -12, 0, 180)
+    c = F0 + 2 + 4 * i; put("Wy_PostDoor" if i == 3 else "Hall_WallWindow" if i in (1, 4) else "Hall_Wall", F0 + 24, -10 + 4 * i, 0, -90); put("Ex_HallDoor" if i == 4 else "Hall_WallWindow" if i in (0, 2) else "Hall_Wall", c, -12, 0, 180)
     if i not in (2, 3): put("Hall_Wall", c, 12, 0, 0)
 put("Ex_Arch", F0, 0, 0, 90); put("Hall_Wall", F0, 10, 0, 90); put("Hall_Wall", F0, -10, 0, 90); put("Ex_Portico", M, 12); put("Ex_Dome", M, 0, 9)
 put("Ex_Rostrum", M, 0, 0, 0); put("Ex_Prices", F0 + 23.5, 0, 3.4, -90)
@@ -136,7 +138,7 @@ for i in range(4):
     if i != 2: put("Counter_Grille", c, K + 8.4)
 for b in (4, 8, 12): put("Hall_Truss", M, K + b, 9)
 put("Ex_VaultWall", M, V0 - 1); put("Ex_VaultDoor", M - 2.5, V0 - 2.7, 0, 66); put("Ex_Strong", M, V0); put("Chandelier", M, K + 4.4, 8.7); light(M, K + 4.4, 4.7, WARM, 420, .8, "Inside")
-for a, b, y in ((-2, 7.68, 0), (2, 7.68, 0), (-3.68, 2.4, 90), (-3.68, 6.0, 90), (3.68, 6.0, -90)): put("Ex_Boxes", M + a, V0 + b - (.3 if y == 0 else 0), 0, y)
+for a, b, y in ((-2, 7.68, 0), (3.68, 2.2, -90), (-3.68, 2.4, 90), (-3.68, 6.0, 90), (3.68, 6.0, -90)): put("Ex_Boxes", M + a, V0 + b - (.3 if y == 0 else 0), 0, y)
 put("Ex_Bullion", M + 1.4, V0 + 4.4, 0, 20); put("Table", M - 1.0, V0 + 4.6, 0, 80); put("Suitcase_Open", M + .6, V0 + 2.2, .02, 40); put("Ichor_Portable", M - 1.0, V0 + 4.6, .8); light(M - 1.0, V0 + 4.6, 1.5, WARM, 90, .1, "Inside"); light(M + 2.4, V0 + 1.6, 2.6, RED, 24, .3, "Growth")
 lamp("IchorLamp_Wall", M - 7.5, K + 12, 3.4, 90, 1, 180); lamp("IchorLamp_Wall", M + 7.5, K + 12, 3.4, -90, 1, 160)
 for n, a, b, y, s in (("Bench", -5.6, 3.4, 90, 1), ("Bench", 5.6, 3.4, -90, 1), ("Ex_Desk", -5.4, 11.6, 0, 1), ("Ex_Desk", 5.2, 12.0, 8, 1), ("Chair_Fallen", -4.8, 13.2, 40, 1), ("Wardrobe", 7.0, 14.0, -90, 1), ("Papers", 1.8, 6.6, 20, 1), ("Papers", -2, 11, 80, 1), ("Suitcase_Open", 3.0, 10.4, 120, 1), ("Table", -6.6, 14.4, 0, 1)): put(n, M + a, K + b, .02 if n in ("Papers", "Suitcase_Open") else 0, y, s)

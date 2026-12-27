@@ -35,11 +35,13 @@ def add(k):
         for j in range(m + 1):
             for i in range(n):
                 a, h = 2 * pi * i / n, (j / m) * pi / 2; q = V((A * cos(a) * cos(h), C * sin(a) * cos(h), -1.5 + T * sin(h) ** .85)); f = k.cave_noise(*(q + V((410, 30, 0))), 24.); s = k.smooth01(1 - abs(N(V((q.x / 5 + 13, q.y / 5, q.z / 40 + 9)))) * 2.6) * (1 - k.smooth01((j / m - .9) / .1)); w = q * (1 - .10 * f - .035 * s); g[i, j] = (V((w.x, w.y + O, w.z)), .15 + .9 * f * (.35 + .65 * s))
+        close = k.pierce(p, k.exits_kit.over("Th_Cave"), 2.55, 8.)  # where the lift goes up
         for j in range(m):
             for i in range(n):
                 q = [(i, j), ((i + 1) % n, j), ((i + 1) % n, j + 1), (i, j + 1)][:3 if j == m - 1 else 4]; c = sum((g[t][0] for t in q), V((0, 0, 0))) / len(q)
-                if abs(c.x) < 2.7 and c.y < 6 and c.z < 5: continue  # the way in from the railway
+                if abs(c.x) < 2.7 and c.y < 6 and c.z < 5 or k.ways_kit.opened("Th_Cave", c): continue  # the way in from the railway, and the Post Tube
                 uv = [((i + a) / n * 32, (j + b) / m * 8) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))][:len(q)]; o = c + (c - V((0, O, 10))) * 2; p.face([g[t][0] for t in q], "CaveFlesh", [g[t][1] for t in q], True, uv, out=o)
+        close()
     @piece
     def Fx_TheatreHaze(p): [p._add([(-42, -2, z), (42, -2, z), (42, 80, z), (-42, 80, z)], "FxCeiling", 1, False, [(0, 0), (.5, 0), (.5, .5), (0, .5)]) for z in (22, 28)]
 
@@ -102,20 +104,20 @@ def add(k):
         r = p.rnd; T = 14.4; a, b = STAGE + .25, BACK - .2; hole = [DOWN]; P = R
         wall(p, "x", STAGE, -W - .2, W + .2, DEEP, T, [(-7, 7, 0, 8.2), (-11.6, -10.2, 0, 2.3), (-5.6, -4.4, DEEP, DEEP + 2.1)], P, B, .5, DROP)
         for q in (-1, 1): wall(p, "y", q * W, a, END - .2, 0, T if q else T, [], *((B, B)), .4, 0)
-        flat(p, -W + .1, W - .1, STAGE - .3, b + .4, 0, "Planks", .7, holes=hole, step=2.); flat(p, -W + .1, W - .1, STAGE + .2, b, -.18, "Planks", .4, False, holes=hole); flat(p, -W, W, a, b + .2, T - .2, "Planks", .35, False)
-        wall(p, "x", BACK, -W - .2, W + .2, 0, T, [(-10.8, -9.4, 0, 2.4), (7.6, 10.2, 0, 3.4)], B, B, .4, 0); roof(p, -W, W, STAGE, BACK, T, 2.6, 2.)
+        flat(p, -W + .1, W - .1, STAGE - .3, b + .4, 0, "Planks", .7, holes=hole, step=2.); flat(p, -W + .1, W - .1, STAGE + .2, b, -.18, "Planks", .4, False, holes=hole); X, Y = k.exits_kit.over("Th_Cave"); flat(p, -W, W, a, b + .2, T - .2, "Planks", .35, False, holes=[(X - 1.6, X + 1.6, Y - 1.6, Y + 1.6)])
+        wall(p, "x", BACK, -W - .2, W + .2, 0, T, [(-10.8, -9.4, 0, 2.4), (7.6, 10.2, 0, 3.4)], B, B, .4, 0); close = k.pierce(p, k.exits_kit.over("Th_Cave"), 1.6, T - 1, True); roof(p, -W, W, STAGE, BACK, T, 2.6, 2.); close()  # with a hatch for the star's trap
         # the arch
         for q in (-1, 1): p.box((q * 7.3, STAGE - .34, 4.1), (.6, .3, 8.2), "Gilt", bev=.06, shade=.7); p.lathe((q * 7.3, STAGE - .5, 0), [(.4, 0), (.4, .4), (.26, .6), (.24, 7.2), (.4, 7.6), (.44, 8.2)], "Gilt", 16, .7)
         p.box((0, STAGE - .34, 8.5), (15.6, .34, .7), "Gilt", bev=.06, shade=.7); p.lathe((0, STAGE - .5, 8.3), [(0, 0), (.7, .1), (.95, .6), (.7, 1.2), (0, 1.4)], "Gilt", 18); [bulb(p, -6.8 + i * .5, STAGE - .3, .16, .06) for i in range(28) if r.random() < .8]; p.box((0, STAGE - .46, .1), (14, .06, .26), "Iron", bev=.01)
         # under the stage
-        w = 7.2; [wall(p, "y", q * w, a, b, DEEP, -.1, [], *((None, B) if q < 0 else (B, None)), .3, DEEP) for q in (-1, 1)]; wall(p, "x", b + .1, -w, w, DEEP, -.1, [], B, None, .3, DEEP); flat(p, -w, w, STAGE - .3, b, DEEP, "Earth", .5)
+        w = 7.2; [wall(p, "y", q * w, a, b, DEEP, -.1, [(48.25, 49.75, DEEP, DEEP + 2.05)] if q > 0 else [], *((None, B) if q < 0 else (B, None)), .3, DEEP) for q in (-1, 1)]; wall(p, "x", b + .1, -w, w, DEEP, -.1, [], B, None, .3, DEEP); flat(p, -w, w, STAGE - .3, b, DEEP, "Earth", .5)
         [p.beam((x, y, DEEP), (x, y, -.16), .2, "Planks") for x in (-4.2, 0, 4.2) for y in (47.4, 50.6, 54)]; [p.beam((-w, y, -.32), (w if y > 57 or y < 51.4 else DOWN[0] - .1, y, -.32), .16, "Planks", .26) for y in (47.4, 50.6, 54)]
         x0, x1, y0, y1 = DOWN; steps(p, x0, x1, y0, y1, DEEP, 0, "Planks"); rail(p, [(x0, y1, 0), (x0, y0, 0), (x1, y0, 0), (x1, y1, 0)]); p.box((-1.4, 49, DEEP + .5), (1.5, 1.5, 1.0), "Planks", bev=.02, shade=.6); [p.beam((-1.4 + u, 49 + v, DEEP), (-1.4 + u, 49 + v, -.2), .1, "Iron") for u in (-.8, .8) for v in (-.8, .8)]
         # the galleries over it
         n = 32; s0, s1 = 46.6, 55.2; [p.box((11.35, s0 + (s1 - s0) * (i + .5) / n, FLY * (i + 1) / n - .03), (1.2, (s1 - s0) / n + .05, .06), "Planks", bev=.006, shade=.65) for i in range(n)]; [p.beam((x, s0, 0), (x, s1, FLY - .1), .06, "Planks", .24, bev=.004) for x in (10.76, 11.9)]; rail(p, [(10.74, s0, .1), (10.74, s1, FLY)])
         for x0, x1, y0, y1 in ((9.0, 10.72, 45.2, 57.9), (10.72, 11.98, s1, 57.9), (-11.98, -10.3, 45.2, 57.9), (-10.3, 9.0, 56.5, 57.9)): flat(p, x0, x1, y0, y1, FLY, "Planks", .6); flat(p, x0, x1, y0, y1, FLY - .1, "Planks", .4, False)
         rail(p, [(9.0, 45.2, FLY), (9.0, 56.5, FLY), (-10.3, 56.5, FLY), (-10.3, 45.2, FLY), (-11.98, 45.2, FLY)]); rail(p, [(9.0, 45.2, FLY), (10.72, 45.2, FLY), (10.72, s1 - .1, FLY)])
-        for y in (46.4, 48.6, 51.2, 53.4, 55.4): p.tube([(-10.2, y, 12.8), (10.2, y, 12.8)], .06, "Planks", 7); [p.tube([(x, y, 12.8), (x, y, 14.2)], .012, "Iron", 5) for x in (-8, 0, 8)]; [p.tube([(-10.36, y + .1 * i, FLY + .9), (-10.2, y + .1 * i, 12.8)], .012, "Cloth", 5) for i in range(3)]
+        for y in (45.9, 49.2, 51.2, 53.4, 55.4): p.tube([(-10.2, y, 12.8), (10.2, y, 12.8)], .06, "Planks", 7); [p.tube([(x, y, 12.8), (x, y, 14.2)], .012, "Iron", 5) for x in (-8, 0, 8)]; [p.tube([(-10.36, y + .1 * i, FLY + .9), (-10.2, y + .1 * i, 12.8)], .012, "Cloth", 5) for i in range(3)]
         # the dressing rooms
         c0, c1 = BACK + .2, 60.2; wall(p, "x", c1, -W + .2, W - .2, 0, 3.4, [(x - .55, x + .55, 0, 2.2) for x in (-9, -3.2, 2.8)] + [(7.6, 10.2, 0, 2.6)], W_, W_, .2, 0); [wall(p, "y", x, c1 + .1, END - .4, 0, 3.4, [], W_, W_, .2, 0) for x in (-6, 0, 6)]; wall(p, "x", END - .2, -W - .2, W + .2, 0, 4.2, [(8.2, 9.8, 0, 2.5), (-9.6, -8.4, 1.3, 2.5), (-3.6, -2.4, 1.3, 2.5), (2.4, 3.6, 1.3, 2.5)], W_, B, .4, 0); [window(p, "x", END - .2, (x - .6, x + .6, 1.3, 2.5), "pane" if x < 0 else "boarded", .4, (2, 3)) for x in (-9, -3, 3)]
         flat(p, -W + .1, W - .1, BACK - .2, END - .1, .02, "Planks", .55); flat(p, -W + .1, W - .1, c0, END - .4, 3.4, "Planks", .5, False); roof(p, -W, W, BACK + .4, END, 4.2, 1.6, 1.5)

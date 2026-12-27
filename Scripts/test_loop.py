@@ -1,8 +1,8 @@
 """Plays the game without Unreal: the Hollowed on the real map, being shot, loot, the pack, the ways out and the money.
   python3 Scripts/test_loop.py          (about half a minute)"""
-import math, os, random, sys, tempfile
+import math, os, random, sys, tempfile, types
 from concurrent.futures import ProcessPoolExecutor
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, "Content", "Python"))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0] = [os.path.join(ROOT, "Content", "Python"), os.path.join(ROOT, "Art")]
 import boss as BO, guns as G, hollowed as H, loot as L, sound_map as SM, trip as T, tuning as TU
 n = [0, 0]
 def ok(name, good, note=""): n[0] += 1; n[1] += not good; print(("ok    " if good else "FAIL  ") + name, note)
@@ -55,10 +55,22 @@ if __name__ == "__main__":
     # being shot
     h = H.Hollowed(0, (10., 0., 0.), 1); b = h.met((0, 0, 1.), (20, 0, 1.)); ok("a bullet meets the body", b and abs(b[0] - 9.75) < .01 and b[1][0] < -.99); ok("and the head", abs(h.met((0, 0, 1.62), (20, 0, 1.62))[0] - 9.86) < .01)
     ok("past the ear is a miss", h.met((0, .3, 1.62), (20, .3, 1.62)) is None and h.met((0, 0, 1.9), (20, 0, 1.9)) is None); ok("nothing beyond where the bullet got to", h.met((0, 0, 1.), (9, 0, 1.)) is None)
-    load_ = lambda g: g["holds"] if g.get("together") else g["pellets"]; need = {k: (math.ceil(H.HEALTH / (load_(g) * H.damage(g, 5., 1.1))), math.ceil(H.HEALTH / (load_(g) * H.damage(g, 5., 1.6)))) for k, g in G.GUNS.items()}; print("      shots to drop one at 5 m, (body, head):", need)
-    ok("every gun can kill one with what it holds and one more load", all(a <= 2 * G.GUNS[k]["holds"] and b <= a for k, (a, b) in need.items()))
+    load_ = lambda g: g["holds"] if g.get("together") else g["pellets"]
+    def pulls(g, height, metres=5., power=1., land=1., who=None):
+        """How many pulls of the trigger it takes, with this share of the pellets landing."""
+        h = who or H.Hollowed(0, (0., 0., 0.), 1); n = 0
+        while h.alive and n < 99:
+            n += 1; cart = object()
+            for _ in range(math.ceil(load_(g) * land)): h.health -= h.takes(h.shot(g, metres, height, power, cart))
+        return n
+    for name in ("Hollowed", "Gaunt"):
+        def one(): h = H.Hollowed(0, (0., 0., 0.), 1); h.shape = H.SHAPES[name]; return h
+        ok("every gun: one to the head, two to the body, near and far, " + name, all((pulls(g, 1.65, m, who=one()), pulls(g, 1.1, m, who=one()), pulls(g, .5, m, who=one())) == (1, 2, 2) for g in G.GUNS.values() for m in (2., 40., 150.)))
+    ok("half the pellets are enough", all(pulls(G.GUNS[k], 1.1, land=.5) == 2 for k in ("Shotgun", "Volley"))); ok("a few aren't", pulls(G.GUNS["Shotgun"], 1.1, land=.2) > 2 and pulls(G.GUNS["Volley"], 1.1, land=.14) > 2); ok("one pellet in the head is", pulls(G.GUNS["Shotgun"], 1.65, land=.1) == 1)
+    ok("after wood it takes more", all(pulls(g, 1.65, power=.6) == 2 and pulls(g, 1.1, power=.6) > 2 for k, g in G.GUNS.items() if load_(g) == 1)); ok("two different shots both count", pulls(G.GUNS["Shotgun"], 1.1) == 2)
+    p_ = {k: g["player"] for k, g in G.GUNS.items()}; ok("against players from 35 to 90", min(p_.values()) == 35 and max(p_.values()) == 90 and len(set(p_.values())) == len(p_), str(p_))
     slow = {k: g["clips"]["load"]["time"] for k, g in G.GUNS.items()}; print("      seconds to load:", {k: round(v, 1) for k, v in sorted(slow.items(), key=lambda q: q[1])}); quick = sorted(slow, key=slow.get)[:2]
-    ok("the harmonica and the constable's revolver load quickest and hit softest", sorted(quick) == ["Harmonica", "Revolver"] and max(G.GUNS[k]["damage"] for k in quick) < min(g["damage"] for k, g in G.GUNS.items() if k not in quick and g["pellets"] == 1)); blast = {k: load_(g) * g["damage"] for k, g in G.GUNS.items()}; ok("the volley gun is slowest to load and hits hardest", max(slow, key=slow.get) == max(blast, key=blast.get) == "Volley")
+    ok("the harmonica and the constable's revolver load quickest and hit softest", sorted(quick) == ["Harmonica", "Revolver"] and max(p_[k] for k in quick) < min(v for k, v in p_.items() if k not in quick)); ok("the volley gun is slowest to load and hits hardest", max(slow, key=slow.get) == max(p_, key=p_.get) == "Volley")
     ok("its barrels go in one at a time", [c[1] for c in G.GUNS["Volley"]["clips"]["load"]["cues"]].count("one") == 7)
     ok("animations stay in order", all(a[0] <= b[0] for g in G.GUNS.values() for c in g["clips"].values() for q in [c.get("gun", []), c["cues"], *c["parts"].values()] for a, b in zip(q, q[1:])))
     w = T.Wind(); k = 0
@@ -129,5 +141,25 @@ if __name__ == "__main__":
         for k in range(1000):
             q = w.tick(.1, w.at); said += [(round(k * .1), q)] if q else []
             if q == "out": break
-        ok(w.name + " comes, and takes you", [q for _, q in said] == ["here", "out"] and abs(said[0][0] - (35 if w.name == "carriage" else 25)) < 2, str(said)); w = [x for x in T.ways() if x.name == w.name][0]; w.call(); said = [w.tick(.1, (0, 0, 0)) for _ in range(700)]; ok(w.name + " leaves without you, and can be called again", [q for q in said if q] == ["here", "gone"] and w.call())
+        ok(w.name + " comes, and takes you", [q for _, q in said] == ["here", "out"] and abs(said[0][0] - w.COMES) < 2, str(said)) if not isinstance(w, T.Lift) else ok(w.name + " comes, counts five and carries you up", [q for _, q in said] == ["here", "leaving", "out"] and all(abs(x[0] - y) < 2 for x, y in zip(said, (w.COMES, w.COMES + 5, w.COMES + 5 + w.RIDE))), str(said)); w = [x for x in T.ways() if x.name == w.name][0]; w.call(); said = [w.tick(.1, (0, 0, 0)) for _ in range(1000)]; ok(w.name + " leaves without you, and can be called again", [q for q in said if q] == ["here", "gone"] and w.call())
+    # looting: what goes where, and two people at the same crate
+    import haul as HA, haul_screen as HS, loop_layout as LL, belt as B
+    I = L.NAMES.index; who = lambda room=12.: types.SimpleNamespace(pack=L.Pack(room), bandages=0, belt=[0] * len(B.THINGS)); box = L.Spot("crate", (0, 0, 0), 0, 1., 1., [I("Sack of flour"), L.BANDAGE, B.FIRST + B.KEY, I("Gold sovereign")]); a, b = who(), who()
+    ok("a bandage goes in your pocket and a key on your belt", HA.take(box, a, L.BANDAGE) == HA.take(box, a, B.FIRST + B.KEY) == HA.TOOK and a.bandages == 1 and a.belt[B.KEY] == 1 and not a.pack.items)
+    floor = L.Spot(L.LEFT, (0, 0, 0), 0, 1., 1., []); one, two = HS.Screen(box, a, floor), HS.Screen(box, b, floor); ok("two people see the same things", one.rows[0] == two.rows[0] and len(one.rows[0]) == 2); HA.take(box, a, I("Gold sovereign")); ok("the first to take it has it, and the other is told", HA.take(box, b, I("Gold sovereign")) == HA.GONE and not b.pack.items); two.tick(.03, (0, 0)); ok("and sees it go", len(two.rows[0]) == 1)
+    ok("your belt can be put in the box too", HA.put(box, a, B.FIRST + B.KEY, HA.POCKET) == HA.TOOK and a.belt[B.KEY] == 0 and HA.put(box, a, B.FIRST + B.KEY, HA.POCKET) == HA.GONE)
+    r_ = random.Random(3); everything = lambda *q: sorted(sum((list(c.pack.items) + [L.BANDAGE] * c.bandages + [B.FIRST + k for k, n_ in enumerate(c.belt) for _ in range(n_)] for c in q), list(box.inside) + floor.inside)); box.inside += [r_.randrange(B.FIRST) for _ in range(40)]; had, fits = everything(a, b), True
+    for _ in range(6000):
+        w = r_.choice((one, two)); w.x, w.y = r_.choice(LL.HAUL_X + (-.7, .7)) + r_.uniform(-.18, .18), r_.choice((LL.haul_y(r_.randrange(LL.HAUL)), LL.tool_at(r_.randrange(8))[1], -.42)); w.tick(.2, (0, 0), r_.random() < .6, number=r_.choice((None,) * 9 + (0,)), everything=r_.random() < .02); fits = fits and w.trip.pack.used <= w.trip.pack.room + .001 and w.trip.bandages <= T.CARRY and all(n_ <= m_ for n_, m_ in zip(w.trip.belt, B.MOST))
+        [w.card(c[0]) for c in LL.CARDS if c[0].startswith("Haul") and not c[0].startswith("HaulCap")]
+    ok("nothing is lost, copied or squeezed in, however you click and drag", everything(a, b) == had and fits); ok("a long list can be reached to the end", (lambda w: ([(setattr(w, "x", LL.HAUL_X[0]), setattr(w, "y", LL.haul_y(LL.HAUL - 1)), w.tick(.2, (0, 0))) for _ in range(60)], w.first[0] == max(0, len(w.rows[0]) - LL.HAUL))[1])(HS.Screen(L.Spot("crate", (0, 0, 0), 0, 1., 1., list(range(B.FIRST))), who())))
+    def pull(w, frm, to): (w.x, w.y) = frm; w.tick(.03, (0, 0), True); (w.x, w.y) = to; w.tick(.03, (0, 0), True); lifted = w.card("HaulDrag")[0]; did = w.tick(.03, (0, 0), False); return did, lifted
+    row = lambda k, i=0: (LL.HAUL_X[k], LL.haul_y(i)); tile = lambda n_: LL.tool_at([t_[1] for t_ in LL.TOOLS].index(n_)); off = (.1, -.44)
+    c = who(); box = L.Spot("crate", (0, 0, 0), 0, 1., 1., [I("Relic"), I("Tin of beef"), B.FIRST + B.TONIC]); floor = L.Spot(L.LEFT, (0, 0, 0), 0, 1., 1., []); w = HS.Screen(box, c, floor)
+    ok("drag a thing into your pack and its picture comes with the pointer", pull(w, row(0), row(1, 5)) == ("took", True) and c.pack.items == [I("Relic")]); ok("and back again", pull(w, row(1), row(0, 5)) == ("put", True) and not c.pack.items and I("Relic") in box.inside)
+    ok("let go where you took hold of it and nothing moves", pull(w, row(0), row(0, 4))[0] is None and len(box.inside) == 3); ok("drag it off the edge and it is on the ground, though it was never yours", pull(w, row(0), off) == ("dropped", True) and floor.inside == [I("Relic")] and I("Relic") not in box.inside)
+    w.x, w.y = row(0, w.rows[0].index((B.FIRST + B.TONIC, 1, None))); w.tick(.03, (0, 0), True); w.tick(.03, (0, 0), False); ok("a click still moves a thing across, and a tonic goes on your belt", c.belt[B.TONIC] == 1 and w.tools[6][2] == 1)
+    ok("drag it off your belt into your pack", pull(w, tile("Tonics"), row(1, 3))[0] == "put" and c.belt[B.TONIC] == 0 and c.pack.items == [B.FIRST + B.TONIC]); ok("and back", pull(w, row(1), tile("Keys"))[0] == "put" and c.belt[B.TONIC] == 1 and not c.pack.items); ok("your knife stays with you", pull(w, tile("Blade"), off) == (None, False) and w.says == "Keep")
+    w = HS.Screen(floor, c, floor); c.pack.items = [I("Tin of beef")]; w.tick(.03, (0, 0)); ok("with only your pack open the ground is on the left, and a number drops a thing", w.only and w.rows[0] == [(I("Relic"), 1, None)] and w.tick(.03, (0, 0), number=0) == "dropped" and sorted(floor.inside) == sorted([I("Relic"), I("Tin of beef")])); c.pack.room = .2; ok("no room for it is said, not done", pull(w, row(0), row(1))[0] == "full" and len(floor.inside) == 2 and w.says == "Room")
+    import item_art as IA; bare = [t_ for t_ in LL.ICONS if not os.path.exists(IA.path(t_)) and not any(getattr(q_, "deed", None) and q_.thing == t_ for q_ in LL.quests.QUESTS)]; ok("there is a picture of everything you can carry", not bare, str(bare))
     print(n[0], "checks,", n[1], "failed"); sys.exit(bool(n[1]))

@@ -30,7 +30,19 @@ RING = {"Terraces": ("The Terraces", 4, .30, tuple(l[0] for l in LOOT if l[4] & 
         "Docks": ("The Docks", 4, .40, ("Tin of beef", "Bottle of brandy", "Tin of tea", "Sack of flour", "Bag of salt", "Bottle of laudanum", "Coil of good rope", "Lantern glass", "Box of cartridges", "Pocket watch", "Gold sovereign", "Bundle of letters",
                   "Surveyor's map", "Dead delver's tag", "Sealed strongbox"), ("safes", "crows", "keys")),
         "Gaol": ("The Gaol", 5, .32, ("Tin of beef", "Clean bandage", "Bottle of brandy", "Pocket watch", "Wedding ring", "Gold sovereign", "Mourning brooch", "Family photograph", "Bundle of letters", "Coil of good rope", "Box of cartridges", "Dead delver's tag", "Red-veined ichor", "Cutting of the growth"), ("safes", "keys")),
-        "Theatre": ("The Theatre", 5, .30, ("Bottle of brandy", "Silver spoon", "Pocket watch", "Wedding ring", "Mourning brooch", "String of pearls", "Family photograph", "Bundle of letters", "Child's toy", "Tin of tea", "Lantern glass", "Coil of good rope", "Gold sovereign", "Red-veined ichor"), ("safes", "crows", "keys"))}
+        "Theatre": ("The Theatre", 5, .30, ("Bottle of brandy", "Silver spoon", "Pocket watch", "Wedding ring", "Mourning brooch", "String of pearls", "Family photograph", "Bundle of letters", "Child's toy", "Tin of tea", "Lantern glass", "Coil of good rope", "Gold sovereign", "Red-veined ichor"), ("safes", "crows", "keys")),
+        "Dead Road": ("The Dead Road", 2, .45, ("Wedding ring", "Pocket watch", "Dead delver's tag", "Family photograph", "Clean bandage", "Bottle of laudanum", "Coil of good rope", "Lantern glass", "Flask of ichor"), ("keys",)),   # the ways between, not on the railway
+        "Gullet": ("The Gullet", 3, .60, ICHOR + ("Dead delver's tag", "Pocket watch", "Gold sovereign", "Bundle of letters", "Surveyor's map", "Coil of good rope"), ()),
+        "Mourners Way": ("The Mourners' Way", 1, .50, ("Mourning brooch", "Wedding ring", "Family photograph", "Bundle of letters", "Parish register", "Altar candlestick", "Dead delver's tag"), ()),
+        "Robbers Cut": ("The Robbers' Cut", 2, .45, ("Coil of good rope", "Lantern glass", "Box of cartridges", "Bottle of brandy", "Pocket watch", "Gold sovereign", "Tin of beef", "Dead delver's tag"), ()),   # no gold: whoever dug it never got any out
+        "Cleft": ("The Cleft", 2, .60, ICHOR + ("Coil of good rope", "Lantern glass", "Surveyor's map", "Dead delver's tag"), ()),
+        "Scenery Canal": ("The Scenery Canal", 1, .50, ("Bottle of brandy", "Mourning brooch", "Bundle of letters", "Coil of good rope", "Lantern glass", "Child's toy"), ()),
+        "The Main": ("The Main", 1, .45, ("Flask of ichor", "Pressure gauge", "Coil of good rope", "Lantern glass", "Box of cartridges", "Dead delver's tag"), ()),
+        "Smoke Gallery": ("The Smoke Gallery", 1, .45, ("Lantern glass", "Coil of good rope", "Pressure gauge", "Tin of beef", "Dead delver's tag"), ()),   # over the railway
+        "Navvies Crossing": ("The Navvies' Crossing", 1, .50, ("Tin of beef", "Bottle of brandy", "Coil of good rope", "Lantern glass", "Surveyor's map", "Pocket watch", "Dead delver's tag"), ()),
+        "Convicts Walk": ("The Convicts' Walk", 1, .50, ("Bundle of letters", "Family photograph", "Wedding ring", "Clean bandage", "Tin of beef", "Dead delver's tag"), ()),
+        "Post Tube": ("The Post Tube", 3, .50, ("Bundle of letters", "Family photograph", "Pocket watch", "Wedding ring", "Gold sovereign", "Tin of tea", "Lantern glass", "Flask of ichor"), ("keys",)),   # the two long ones, which miss districts out
+        "Dead Line": ("The Dead Line", 4, .50, ICHOR + ("Coil of good rope", "Lantern glass", "Surveyor's map", "Pressure gauge", "Box of cartridges", "Tin of beef", "Dead delver's tag"), ("keys",))}
 PART = {name: 1 << (12 + i) for i, name in enumerate(RING)}            # the ones before the ring are above
 CHANCE = {PART[n]: q[2] for n, q in RING.items()}
 LOOT = [l[:4] + (l[4] | sum(PART[n] for n, q in RING.items() if l[0] in q[3]),) for l in LOOT]
@@ -38,7 +50,8 @@ ringed = lambda what: sum(PART[n] for n, q in RING.items() if what in q[4])   # 
 ALL_ROUND = sum(PART.values())
 OPEN_AIR = PART["Gardens"]                                             # nothing to hide behind: they see farther there
 FIRST_BODY = 14                                                        # which of the Hollowed is the first of the ring's
-BODIES = FIRST_BODY + sum(q[1] for q in RING.values())                 # how many there are in all, with the Verger
+BODIES = FIRST_BODY + sum(q[1] for q in RING.values())                 # how many there are in all, with the Verger, which is number 6
+BIG = 6, BODIES, BODIES + 1                                            # the big ones (boss.py), only one of which is there on any trip
 NAMES = [l[0] for l in LOOT]
 WORTH, ROOM, RATTLE, WHERE = ([l[k] for l in LOOT] for k in (1, 2, 3, 4))
 BANDAGE = NAMES.index("Clean bandage")
@@ -61,16 +74,17 @@ SEARCH = {"Wardrobe": ("wardrobe", 2.4, 7., 3, None), "Suitcase_Open": ("suitcas
           "Minecart": ("minecart", 2.4, 9., 2, None), "Tomb": ("tomb", 4., 14., 2, None), "Altar": ("altar", 2.6, 4., 3, None), "Bar": ("bar", 2.4, 6., 3, PUB), "Counter": ("counter", 2., 5., 3, SHOPS), "Machine_Lathe": ("lathe", 2., 7., 2, None),
           "Boiler": ("boiler", 3., 12., 2, WORKS), "Tank_Large": ("tank", 3., 12., 2, None), "Ichor_Tank": ("ichor tank", 2.4, 8., 2, None), "Sewer_Pump": ("pump", 2.6, 11., 2, None),
           "St_Trolley": ("luggage trolley", 2.4, 7., 3, None), "St_Luggage_A": ("luggage", 2.2, 6., 2, None), "St_Luggage_B": ("luggage", 2.2, 6., 2, None), "St_Luggage_C": ("luggage", 2.2, 6., 2, None),
-          "In_Locker": ("bedside locker", 1.4, 4., 1, None), "In_Cabinet": ("medicine shelves", 2.2, 7., 3, None), "In_Trolley": ("instrument trolley", 1.8, 8., 2, None),
+          "In_Body": ("body", 1.8, 4., 1, None), "In_Locker": ("bedside locker", 1.4, 4., 1, None), "In_Cabinet": ("medicine shelves", 2.2, 7., 3, None), "In_Trolley": ("instrument trolley", 1.8, 8., 2, None),
           "In_Specimens": ("specimen jars", 2.6, 9., 2, None), "In_Drawers": ("mortuary drawer", 3., 12., 2, None),
           "Ga_Case": ("plant case", 2.8, 9., 3, None), "Ga_Cupboard": ("tool cupboard", 2., 8., 2, None), "Ga_Bench": ("potting bench", 1.6, 5., 2, None),
-          "Do_Chest": ("sea chest", 2., 6., 3, None), "Do_Locker": ("customs locker", 2.6, 11., 2, None), "Do_Sacks": ("sacks", 1.6, 4., 1, None), "Do_Bales": ("bales", 2.4, 5., 1, None), "In_Desk": ("desk", 1.6, 4., 2, None),
+          "Do_Chest": ("sea chest", 2., 6., 3, None), "Do_Locker": ("customs locker", 2.6, 11., 2, None), "Wy_PostCar": ("post car", 2.4, 8., 2, None), "Wy_Sacks": ("mail sacks", 1.6, 4., 2, None), "Wy_Pigeonholes": ("pigeonholes", 1.8, 4., 2, None), "Do_Sacks": ("sacks", 1.6, 4., 1, None), "Do_Bales": ("bales", 2.4, 5., 1, None), "In_Desk": ("desk", 1.6, 4., 2, None),
           "Go_Bunk": ("bunk", 1.4, 3., 1, None), "Go_Press": ("property shelves", 2.4, 6., 3, None),
           "Th_Basket": ("costume basket", 1.8, 4., 2, None), "Th_Dresser": ("dressing table", 1.6, 4., 3, None), "Th_Clothes": ("rail of costumes", 1.4, 3., 1, None), "Th_Office": ("box office", 2.6, 9., 3, None), "Th_Piano": ("piano", 2., 13., 1, None),
           "Ex_Desk": ("broker's desk", 2., 5., 2, None), "Ex_Boxes": ("deposit box", 3.2, 12., 3, None), "Ex_Bullion": ("gold rack", 4., 16., 2, None)}
 ALWAYS = {"gold rack": NAMES.index("Bar of gold")}                     # what is never empty, and what is in it
 #         what holds only some of what there is around it
 ONLY = {kind: [NAMES.index(n) for n in names] for kind, names in {"sea chest": ("Coil of good rope", "Pocket watch", "Gold sovereign", "Bottle of brandy", "Bundle of letters", "Surveyor's map"), "customs locker": ("Bottle of brandy", "Tin of tea", "Bottle of laudanum", "Sealed strongbox", "Uncut diamond"),
+        "post car": ("Bundle of letters", "Pocket watch", "Gold sovereign", "Tin of tea", "Bottle of brandy", "Bearer bonds"), "mail sacks": ("Bundle of letters", "Family photograph", "Wedding ring", "Child's toy"), "pigeonholes": ("Bundle of letters", "Family photograph", "Surveyor's map"),
         "sacks": ("Sack of flour", "Bag of salt"), "costume basket": ("Mourning brooch", "Bundle of letters", "Bottle of brandy", "Child's toy"), "dressing table": ("Mourning brooch", "Wedding ring", "String of pearls", "Family photograph", "Bundle of letters", "Bottle of brandy"), "rail of costumes": ("Pocket watch", "Mourning brooch"),
         "box office": ("Gold sovereign", "Bundle of letters", "Pocket watch"), "piano": ("Bottle of brandy", "Bundle of letters"), "bunk": ("Family photograph", "Bundle of letters", "Tin of beef", "Clean bandage", "Wedding ring"), "property shelves": ("Pocket watch", "Wedding ring", "Gold sovereign", "Mourning brooch", "Bottle of brandy", "Dead delver's tag"), "bales": ("Tin of tea", "Coil of good rope"), "desk": ("Bundle of letters", "Surveyor's map", "Pocket watch", "Gold sovereign"), "medicine shelves": ("Bottle of laudanum", "Clean bandage", "Surgeon's case"), "instrument trolley": ("Clean bandage", "Surgeon's case"),
         "specimen jars": ICHOR, "plant case": ICHOR,

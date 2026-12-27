@@ -4,23 +4,31 @@ build_lantern_row.py calls this. What the files are called says what they are:
   T_Boss_B/N/R/G.png  its colour, relief, roughness (red) with metal (green), and glow. Any but B can be left out
   T_HollowedPale_B    the same body in other colours: LOOKS says whose, and what it lacks it borrows
   SM_Show_Coat.fbx    a thing that doesn't move
-A body's moves are Idle, Walk, Run, Strike, Roar, Die and Search, and any can be left out."""
+A body's moves are Idle, Walk, Run, Strike, Roar, Die and Search, and any can be left out. Up0 to DownFast2 are for stairs (stairs.py): all twelve or none.
+The Delvers, the men in the square and the mystic are Microsoft Rocketbox people (MIT, see ROCKETBOX-LICENSE.md there) dressed for the part."""
 import os
 import re
 
 import unreal
 
+import stairs
+import unchanged
+
 EAL, MEL = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 MINE, HOME = os.path.join(ROOT, "Art", "Models"), "/Game/Kit/Bought"
 MOVES = ("Idle", "Walk", "Run", "Strike", "Roar", "Die", "Search")
-LOOKS = {"HollowedPale": "Hollowed", "HollowedRaw": "Hollowed", "Lady0b": "Lady0", "Lady1b": "Lady1", "Lady3b": "Lady3"}
-LADIES = {"Mrs Pell": "Lady2", "Miss Thorne": "Lady4"}                 # which of the women is which
+CLIMB = tuple(stairs.NAMES)                                            # A_*_Up0.fbx and so on: up and down stairs, slow and fast, for three depths of step
+LOOKS = {"HollowedPale": "Hollowed", "HollowedRaw": "Hollowed", "Lady0b": "Lady0", "Lady1b": "Lady1", "Lady3b": "Lady3", "Lighterman": "Hollowed", "Turnkey": "Boss"}   # (the last two have bodies of their own as well, and only borrow the moves)
+FOLK = {"Mrs Pell": "Lady2", "Miss Thorne": "Lady4", "Corrigan": "Corrigan", "Father Abel": "Abel", "Sergeant Voss": "Voss"}   # who in the square has which body
+DELVERS = ("Baker", "Marine", "Explorer")                              # the menu's three, in the order of menu_layout.WHO
 #          who, where (metres), which way she faces
 KEEPERS = [("the gunsmith", "Lady1", (3.45, -13.2, .14), 0.), ("the apothecary", "Lady0", (.55, 17.25, .14), 180.), ("the outfitter", "Lady3", (24.9, -27.35, .14), 0.)]
 TALKING = [("Lady0b", 100.), ("Lady1b", 220.), ("Lady3b", 340.)]       # the ones who stand and talk in the square: which, and whereabouts in the ring
 RING, ACROSS = (-5.6, 4.7, 0.), .72                                    # the middle of it, and how far each stands from there, in metres
 HOLLOWED = [("Hollowed", 1.), ("HollowedPale", 1.05), ("HollowedRaw", .97), ("Hollowed", .95), ("HollowedPale", .98), ("HollowedRaw", 1.03)]   # no two of the six alike: skin and size
+#          the big ones, in the order of loot.BIG: skin, size and which of hollowed.py's SHAPES it is
+BIG = [("Boss", 1., "Hunched"), ("Lighterman", 1.36, "Drowned"), ("Turnkey", 1.14, "Keeper")]
 #          in the outfitter's windows: what, and where (metres)
 SHOWN = [("Show_Outfit", (17.2, -22.72, .14)), ("Show_Coat", (18.85, -22.72, .14)), ("Show_Pack", (25., -22.86, .14)), ("Show_Mask", (26.9, -22.72, .14))]
 LAMPS = [(17.95, -22.42, 2.72), (25.9, -22.42, 2.72)]
@@ -40,10 +48,11 @@ def body(look):
     name = LOOKS.get(look, look)
     if "SK_%s.fbx" % name not in files():
         return None
-    mesh = asset("SK_" + name)
+    mesh = asset("SK_" + look) if "SK_%s.fbx" % look in files() else None
+    mesh = mesh or asset("SK_" + name)
     if not mesh:
         return None
-    return mesh, asset("MI_" + look) or asset("MI_" + name), {m: "%s/A_%s_%s" % (HOME, name, m) for m in MOVES if "A_%s_%s.fbx" % (name, m) in files() and EAL.does_asset_exist("%s/A_%s_%s" % (HOME, name, m))}
+    return mesh, asset("MI_" + look) or asset("MI_" + name), {m: "%s/A_%s_%s" % (HOME, name, m) for m in MOVES + CLIMB if "A_%s_%s.fbx" % (name, m) in files() and EAL.does_asset_exist("%s/A_%s_%s" % (HOME, name, m))}
 
 
 def dress(c, who, start=0., rate=1.):
@@ -61,6 +70,11 @@ def dress(c, who, start=0., rate=1.):
 def tags(who):
     """What loop.py wants to know about a body, in its order."""
     return [who[2].get(m, "none") for m in MOVES]
+
+
+def climbs(who):
+    """The same for stairs: all of them, or nothing."""
+    return ["climb:" + who[2][m] for m in CLIMB] if all(m in who[2] for m in CLIMB) else []
 
 
 # ---- bringing them in
@@ -111,6 +125,25 @@ def master(new_material):
     return m
 
 
+def key():
+    """Changes when the bought things' materials would come out differently."""
+    return unchanged.key([master, material], and_=files(".png"))
+
+
+def material(name, parent, kit):
+    full = "%s/MI_%s" % (HOME, name)
+    kit.MADE.append(full)
+    i = EAL.load_asset(full) if EAL.does_asset_exist(full) else kit.tools.create_asset("MI_" + name, HOME, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    MEL.set_material_instance_parent(i, parent)
+    has = {k: next((n for n in (name, LOOKS.get(name)) if n and "T_%s_%s.png" % (n, k) in files()), None) for k in "BNRG"}
+    for k, n in has.items():
+        if n:
+            MEL.set_material_instance_texture_parameter_value(i, k, asset("T_%s_%s" % (n, k)))
+    MEL.set_material_instance_scalar_parameter_value(i, "Glow", 5. if has["G"] else 0.)
+    MEL.set_material_instance_scalar_parameter_value(i, "Metal", 1. if has["R"] else 0.)
+    EAL.save_loaded_asset(i)
+
+
 def bring_in(kit):
     """kit is build_lantern_row itself. Yields what it is doing. Anything that fails is reported and the stand-in is used instead."""
     if not files():
@@ -118,8 +151,6 @@ def bring_in(kit):
     got = kit.have()
     path = lambda f: os.path.join(MINE, f)
     yield "Your models"
-    kit.attempt("The bought models' material", master, kit.new_material)
-    parent = EAL.load_asset("/Game/Kit/Materials/M_Bought")
     def picture(f):
         kit.import_file(path(f), HOME)
         tex = asset(f[:-4])
@@ -130,32 +161,27 @@ def bring_in(kit):
         EAL.save_loaded_asset(tex)
         kit.done(got, path(f))
     for f in files(".png"):
-        yield "Your pictures: " + f[2:-4]
         if not kit.same(got, path(f), "%s/%s" % (HOME, f[:-4])):
+            yield "Your pictures: " + f[2:-4]
+            kit.first("%s/%s" % (HOME, f[:-4]))
             kit.attempt("The picture " + f, picture, f)
-    def material(name):
-        full = "%s/MI_%s" % (HOME, name)
-        i = EAL.load_asset(full) if EAL.does_asset_exist(full) else kit.tools.create_asset("MI_" + name, HOME, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-        MEL.set_material_instance_parent(i, parent)
-        has = {k: next((n for n in (name, LOOKS.get(name)) if n and "T_%s_%s.png" % (n, k) in files()), None) for k in "BNRG"}
-        for k, n in has.items():
-            if n:
-                MEL.set_material_instance_texture_parameter_value(i, k, asset("T_%s_%s" % (n, k)))
-        MEL.set_material_instance_scalar_parameter_value(i, "Glow", 5. if has["G"] else 0.)
-        MEL.set_material_instance_scalar_parameter_value(i, "Metal", 1. if has["R"] else 0.)
-        EAL.save_loaded_asset(i)
-    for f in files("_B.png"):
-        kit.attempt("The material for " + f[2:-6], material, f[2:-6])
+    def materials():
+        master(kit.new_material)
+        parent = EAL.load_asset("/Game/Kit/Materials/M_Bought")
+        for f in files("_B.png"):
+            kit.attempt("The material for " + f[2:-6], material, f[2:-6], parent, kit)
+    kit.part("bought", ("The bought models' materials", materials), key=key())
     def mesh(f):
-        was = asset(f[:-4])
+        was = asset(f[:-4]) or asset("SK_" + LOOKS.get(f[3:-4], ""))         # one that borrows its moves has to have the same skeleton
         kit.import_file(path(f), HOME, options(was.get_editor_property("skeleton") if was else None))
         if not asset(f[:-4]):
             raise RuntimeError(f + " did not import")
         kit.done(got, path(f))
     for f in files(".fbx"):
         if f.startswith("SK_"):
-            yield "Your bodies: " + f[3:-4]
             if not kit.same(got, path(f), "%s/%s" % (HOME, f[:-4])):
+                yield "Your bodies: " + f[3:-4]
+                kit.first("%s/%s" % (HOME, f[:-4]))
                 kit.attempt("The body " + f, mesh, f)
     def move(f, who):
         kit.import_file(path(f), HOME, options(asset("SK_" + who).get_editor_property("skeleton"), True))
@@ -163,10 +189,11 @@ def bring_in(kit):
             raise RuntimeError(f + " did not come in as an animation")
         kit.done(got, path(f))
     for f in files(".fbx"):
-        q = re.match(r"A_(\w+)_[A-Za-z]+\.fbx$", f)
+        q = re.match(r"A_(\w+)_[A-Za-z0-9]+\.fbx$", f)
         if q and asset("SK_" + q.group(1)):
-            yield "Your moves: " + f[2:-4]
             if not kit.same(got, path(f), "%s/%s" % (HOME, f[:-4])):
+                yield "Your moves: " + f[2:-4]
+                kit.first("%s/%s" % (HOME, f[:-4]))
                 kit.attempt("The move " + f, move, f, q.group(1))
     o = unreal.FbxImportUI()
     for k, v in dict(automated_import_should_detect_type=False, import_mesh=True, import_as_skeletal=False, import_materials=False, import_textures=False, import_animations=False, mesh_type_to_import=unreal.FBXImportType.FBXIT_STATIC_MESH).items():
@@ -186,6 +213,7 @@ def bring_in(kit):
         kit.done(got, path(f))
     for f in files(".fbx"):
         if f.startswith("SM_"):
-            yield "Your things: " + f[3:-4]
             if not kit.same(got, path(f), "%s/%s" % (HOME, f[:-4])):
+                yield "Your things: " + f[3:-4]
+                kit.first("%s/%s" % (HOME, f[:-4]))
                 kit.attempt("The model " + f, thing, f)

@@ -4,8 +4,10 @@ import json
 import os
 
 import belt
+import factions
 import loot
 import quests
+import words as said
 
 ITEMS = ["%s|%s" % (name, "%ds" % worth if worth else "wanted") for name, worth in zip(loot.NAMES, loot.WORTH)]  # name on the left, worth on the right
 PROMPTS = ["E   Search the " + k for k in loot.KINDS + [loot.LEFT]] + [
@@ -21,26 +23,45 @@ PROMPTS = ["E   Search the " + k for k in loot.KINDS + [loot.LEFT]] + [
     "E   Put out the lamp", "E   Light the lamp", "E   Ask what they have heard"] \
     + ["E   Look at what they left", "E   Draw off some ichor", "That's all it will give you. Find another", "That's enough ichor. Get it out"] \
     + [t[1] for q in quests.QUESTS for t in q.trail] + ["E   Unlock the " + k for k in belt.LOCKED] + ["E   Talk to " + p[0] for p in quests.PEOPLE] + ["E   Take it: " + q.thing.lower().replace("nell", "Nell").replace("voss", "Voss").replace("francis", "Francis").replace("hale", "Hale") for q in quests.QUESTS]
+AGAIN = "E   Look in it again"
 RUMOURS = ["The Verger was only ever a big quiet man. He still keeps the candles.", "Put the lamps out behind you. They like to see where you've been.", "My cousin brought up a relic. Bought a house. Won't sleep in it.",
            "Never run in the Minster. Anywhere else, run.", "Hear one overhead? Stand still. It can't tell which floor you're on.", "They won't go in the river. Neither should you.",
            "Somebody rings that barge bell most nights. Nobody gets off it.", "Best things are behind locks. Buy a key before you go, not after.", "Make it charge a pillar, the last one told me. He was the last one."]
-PROMPTS += RUMOURS
-CALLS = {"lift": "E   Ring for the lift", "barge": "E   Signal the barge", "carriage": "E   Throw the signal for the carriage"}   # the first of four lines for each
+PROMPTS += RUMOURS + [AGAIN]
+MORE = ["Bargemen won't tie up at the Docks now. Ask where the last three went.", "Water moving at the Docks, and no wind? Get back from the edge.",
+        "The Turnkey never quit his post. He just stopped being let off it.", "Hear keys at the Gaol? Get behind him. He's iron in front."]
+CALLS = {"lift": "E   Ring for the lift", "barge": "E   Signal the barge", "carriage": "E   Throw the signal for the carriage",
+         "room": "E   Ring for the ascending room", "hoist": "E   Ring for the hoist", "trap": "E   Ring up to the flies"}   # the first of four lines for each
 PROMPTS += [CALLS["carriage"], "The carriage is coming. The whole line can hear it", "The carriage is here. Get in", "The carriage went without you",
             "E   Unlock the grate", "E   Force the grate. A key would be quieter", "Forcing the grate", "The grate is open", "E   Climb out", "Climbing"]
 TRAIN = ["E   Throw the lever to call the train", "The train is coming. Everything on the line can hear it", "The train is in. Get aboard before it leaves", "The train went without you",
          "It's about to leave. Get aboard", "You're aboard. Hold out until it leaves"]
 PROMPTS += TRAIN
-OPENERS = ("Search homes and crates, then get out alive",)               # gives way to the first thing you can do
+GOING = ["Going up in %d" % i for i in (5, 4, 3, 2, 1)]                 # in any of the lifts, once you are in it. GOING[-n] is n seconds
+PROMPTS += [CALLS["room"], "It's coming down. The whole park can hear it", "The room is down. Get in", "It went up without you. Ring again",
+            CALLS["hoist"], "They're taking up the rope. The whole gaol can hear it", "The hoist is ready. Get in the cage", "They gave up on you. Ring again",
+            CALLS["trap"], "Somebody up there is hauling. The whole house can hear it", "The ropes are tight. Stand on the star", "They've let go of the ropes. Ring again"]
+PROMPTS += [b[0] for b in said.BIG.values()] + [t for k, b in said.BIG.items() if k != "Verger" for t in (*b[1:], "E   Search the " + k)]   # the big ones
+PROMPTS += MORE + GOING
+SEER = "E   Talk to Zerrin, who teaches perks"
+TAUGHT = "Zerrin has something to teach you, by the striped tent"
+GREETINGS = ("People here have work for you. Follow the red mark", TAUGHT)     # give way to whatever is in front of you
+PROMPTS += [SEER, TAUGHT, "E   Pick the lock", "Picking the lock", "Not yet"]
+DEED = "That's the job done. Now get out alive"
+PROMPTS += [DEED]
+PROMPTS += said.FINDS
+RUMOURS = RUMOURS + MORE
+OPENERS = ("Search homes and crates, then get out alive", *[b[0] for b in said.BIG.values()])               # gives way to the first thing you can do
 TALK = [p for p in PROMPTS if p.startswith("E   Talk to")]
 TAKE = [p for p in PROMPTS if p.startswith("E   Take it")]
 WELCOME = "People here have work for you. Follow the red mark"
-TITLES = ["Your pack", "You got out alive", "You died down there", "You drowned", "Crowther & Vale"] + [p[0] for p in quests.PEOPLE] + ["The apothecary", "The outfitter", "Journal", "The Verger"]
+TITLES = ["Your pack", "You got out alive", "You died down there", "You drowned", "Crowther & Vale"] + [p[0] for p in quests.PEOPLE] + ["The apothecary", "The outfitter", "Journal"] + ["The " + k for k in said.BIG]
 SUBS = ["Press a number to leave one behind", "The rest is in your stash. Sell it from the menu, M", "Everything you were carrying is still down there", "Worth about", "Paid you", "Lost", "E   Carry on", "Gunsmiths. Press a number to buy", "E   Say you'll look for it", "E   Hand it over", "E   Leave", "Press a number to buy", "J   Put it away", "What you have been asked for"]
 WANTS = loot.WANTS
 row = lambda i, n: (0., i / float(n), 1., 1. / n)                      # the slice of a picture that shows line i of n
 ROWS, FOUND = 9, 3
 _y = lambda i: .205 - i * .043
+ware_y = lambda i: .208 - i * .051                                     # in the shops, where the pictures are larger
 
 #        name            picture     anchor    offset          size          draw order: as hud_layout.CARDS
 CARDS = [("Hurt",        "Hurt",     (0, 0),   (0., 0.),       (2.42, 1.02), -5),
@@ -54,7 +75,7 @@ CARDS = [("Hurt",        "Hurt",     (0, 0),   (0., 0.),       (2.42, 1.02), -5)
          ("BandagesN",   "Digits",   (-1, -1), (.774, .076),   (.021, .034), 2),
          ("Purse",       "Purse",    (1, 1),   (-.112, -.112), (.180, .052), 0)] \
     + [("Purse%d" % i,   "Digits",   (1, 1),   (-.062 - i * .019, -.112), (.021, .034), 2) for i in range(4)] \
-    + [("Found%d" % i,   "Items",    (1, 0),   (-.225, -.060 - i * .040), (.400, .036), 3) for i in range(FOUND)] \
+    + [("Found%d" % i,   "Items",    (1, 0),   (-.225, -.060 - i * .050), (.400, .048), 3) for i in range(FOUND)] \
     + [("Panel",         "Panel",    (0, 0),   (0., .020),     (.900, .760), 10),
        ("Title",         "Titles",   (0, 0),   (0., .335),     (.700, .062), 12),
        ("Sub",           "Subs",     (0, 0),   (0., .283),     (.640, .036), 12),
@@ -64,15 +85,16 @@ CARDS = [("Hurt",        "Hurt",     (0, 0),   (0., 0.),       (2.42, 1.02), -5)
        ("Foot",          "Subs",     (0, 0),   (0., -.315),    (.640, .036), 12)] \
     + [("Sum%d" % i,     "Digits",   (0, 0),   (.085 - i * .022, -.250), (.024, .039), 13) for i in range(4)] \
     + [("Key%d" % i,     "Digits",   (0, 0),   (-.405, _y(i)), (.017, .0275), 13) for i in range(ROWS)] \
-    + [("Row%d" % i,     "Items",    (0, 0),   (-.190, _y(i)), (.400, .036), 12) for i in range(ROWS)] \
+    + [("Row%d" % i,     "Items",    (0, 0),   (-.190, _y(i)), (.350, .042), 12) for i in range(ROWS)] \
     + [("Count%d" % i,   "Digits",   (0, 0),   (.030, _y(i)),  (.018, .029), 13) for i in range(ROWS)] \
     + [("Want%d" % i,    "Wants",    (0, 0),   (.240, .150 - i * .062), (.360, .036), 12) for i in range(4)]
 CARDS += [("Exit%d" % i,   "Diamond",  (0, 1),   (0., -.084),    (.024, .024), 1) for i in (3,)]
 CARDS += [("Mark",       "Mark",     (0, 1),   (0., -.084),    (.026, .026), 2),    # the nearest thing you were asked for, or somebody with something to say
           ("Plain",      "Plain",    (0, 0),   (0., .020),     (.900, .760), 10),   # somebody talking, or a shop
           ("Talk",       "Talk_0",   (0, 0),   (0., .020),     (.780, .420), 12)] \
-    + [("Ware%d" % i,    "Wares",    (0, 0),   (.020, _y(i)),  (.780, .036), 12) for i in range(ROWS)]
+    + [("Ware%d" % i,    "Wares",    (0, 0),   (.020, ware_y(i)),  (.780, .048), 12) for i in range(ROWS)]
 CARDS += [("Eye",        "Eye",      (-1, -1), (.098, .205),  (.110, .048), 1),    # how easily you can be seen
+          ("Colours",    "Colours",  (-1, -1), (.186, .205),  (.040, .048), 1),    # whose you are wearing
           ("BossName",   "Titles",   (0, 1),   (0., -.128),    (.520, .046), 2),    # while the big one is after you
           ("BossBack",   "BarBack",  (0, 1),   (0., -.160),    (.486, .014), 1),
           ("BossBar",    "Blood",    (0, 1),   (0., -.160),    (.480, .009), 2)]
@@ -85,7 +107,7 @@ CARDS += [(n, n, (-1, -1), (.842 + .092 * i, .098), (.084, .092), 0) for i, n in
 GOODS = [("Bandage", "Stops the worst of it", 8), ("Medkit", "Good as new, if you can sit still for it", belt.PRICE[belt.MEDKIT]), ("Tonic", "Run for half a minute and never tire", belt.PRICE[belt.TONIC]),
          ("Bigger pack", "Room for 16", 40), ("Biggest pack", "Room for 20", 110), ("Pack", "They have nothing bigger than yours", None), ("Dynamite", "Light it, throw it, get away from it", belt.PRICE[belt.DYNAMITE]), ("Key", "Opens one lock. Best things are behind locks", belt.PRICE[belt.KEY])]
 #       the journal: three lines for each quest (looking, got it on you, got it home), two for each noticeboard request, and one for nothing
-NOTES = [n for q in quests.QUESTS for n in ((q.thing, q.place), (q.thing, "In your pack. Get it out"), (q.thing, "Take it to " + quests.PEOPLE[q.who][0]))] \
+NOTES = [n for q in quests.QUESTS for n in ((q.thing, q.place), (q.thing, "In your pack. Get it out" if not q.deed else "Good so far. Get out now" if q.deed[0] in (factions.SILENT, factions.FAST) else "Done. Get out alive"), (q.thing, ("Tell " if q.deed else "Take it to ") + quests.PEOPLE[q.who][0]))] \
     + [n for w, p in zip(WANTS, ("Homes", "The canal, the pit, The Works", "Homes, pubs, shops", "The Works, the pit")) for n in ((w, p), (w, "In your pack. Get out with it"))] \
     + [(q.thing, t[2]) for q in quests.QUESTS for t in q.trail] \
     + [("Nothing yet", "People in the square have work for you")]
@@ -108,6 +130,49 @@ def words(picture, i, wide):
     return x and ((x, c[1], 1. - x, c[3]), (1. - x) * wide, x / 2. * wide, (x - .5) * wide)
 
 
+#       what you opened, or the ground at your feet, what is in your pack, and what you brought with you (haul_screen.py): 0 is the left list, 1 the pack, 2 what you brought
+HAUL, HAUL_STEP, HAUL_X = 9, .050, (-.425, 0., .425)
+HAUL_WIDE, HAUL_EDGE = .207, (.650, -.360, .400)                       # half a list; how far the panel goes to either side, down and up. Let go of a thing past that and it is on the ground
+haul_y = lambda i: .222 - i * HAUL_STEP
+PACK, GROUND, KIT = "your pack", "on the ground", "with you"
+HEADS = loot.KINDS + [loot.LEFT] + list(said.BIG) + [PACK, GROUND, KIT]
+HAUL_SAYS = {"Click": "Drag a thing across, or click it. Drag it off the edge to drop it", "Full": "There's no room for the rest", "Swap": "No room for that. Put something back and it comes across", "Gone": "Somebody has had that",
+             "Ground": "Drag a thing off the edge to drop it, or press its number", "Up": "What you're taking down. Change it under Loadout and Stash in the menu", "Room": "There's no room for that", "Drop": "Let go to drop it here", "Keep": "That stays with you"}
+HAUL_DOES = [("E", "Take all that fits"), ("Tab", "Close")]
+#       what hangs on you, four to a line: (what the picture is called, what it says under it). The first is the knife, or whatever you found to swing instead of it
+TOOLS = [("Knife", "Blade"), ("Lantern", "Lantern"), ("Journal", "Journal"), ("Clean bandage", "Bandages"), ("Dynamite", "Dynamite"), ("Medkit", "Medkit"), ("Tonic", "Tonics"), ("Key", "Keys")]
+TOOL_SIZE = .086
+tool_at = lambda i: (HAUL_X[2] - .150 + .100 * (i % 4), .036 - .118 * (i // 4))
+gun_y = lambda i: .214 - .078 * i
+ICONS = list(dict.fromkeys(loot.NAMES + [t[0] for t in TOOLS]))        # one picture with all of them, ICON_WIDE to a line
+ICON_WIDE = 10
+ICON_HIGH = -(-len(ICONS) // ICON_WIDE)
+
+
+def icon(name):
+    """The slice of the Icons picture that shows this thing."""
+    i = ICONS.index(name)
+    return (i % ICON_WIDE) / float(ICON_WIDE), (i // ICON_WIDE) / float(ICON_HIGH), 1. / ICON_WIDE, 1. / ICON_HIGH
+
+
+CARDS += [("Haul", "Haul", (0, 0), (0., .020), (1.300, .760), 15)] \
+    + [("HaulHead" + s, "Heads", (0, 0), (x, .322), (.400, .054), 17) for s, x in zip("LRK", HAUL_X)] \
+    + [("HaulLit", "Lit", (0, 0), (0., 0.), (.410, .049), 16), ("HaulWant", "Sought", (0, 0), (0., 0.), (.410, .049), 16)] \
+    + [("HaulRow%s%d" % (s, i), "Items", (0, 0), (x + .024, haul_y(i)), (.400, .048), 17) for s, x in zip("LR", HAUL_X) for i in range(HAUL)] \
+    + [("HaulCount%s%d" % (s, i), "Digits", (0, 0), (x + .190, haul_y(i)), (.018, .029), 18) for s, x in zip("LR", HAUL_X) for i in range(HAUL)] \
+    + [("HaulKey%s%d" % (s, i), "Digits", (0, 0), (x - .192, haul_y(i)), (.015, .024), 18) for s, x in zip("LR", HAUL_X) for i in range(HAUL)] \
+    + [("HaulRoomBack", "BarBack", (0, 0), (HAUL_X[1], -.212), (.406, .016), 17), ("HaulMore", "Bone", (0, 0), (HAUL_X[1], -.212), (.400, .010), 18), ("HaulOver", "Blood", (0, 0), (HAUL_X[1], -.212), (.400, .010), 18),
+       ("HaulRoom", "Gold", (0, 0), (HAUL_X[1], -.212), (.400, .010), 19), ("HaulSays", "HaulSays", (0, 0), (-.210, -.272), (.800, .038), 17)] \
+    + [("HaulCap%d" % i, "KeyNames", (0, 0), (x - .060 - .008, -.318), (.120, .036), 17) for i, x in enumerate((-.430, -.090))] \
+    + [("HaulDoes%d" % i, "HaulDoes", (0, 0), (x + .110, -.318), (.220, .036), 17) for i, x in enumerate((-.430, -.090))] \
+    + [("HaulGun%d" % i, "Gun_Rifle", (0, 0), (HAUL_X[2] - .098, gun_y(i)), (.200, .0625), 17) for i in range(2)] \
+    + [("HaulName%d" % i, "Arms", (0, 0), (HAUL_X[2] + .108, gun_y(i) + .016), (.190, .030), 17) for i in range(2)] \
+    + [("HaulShot%d" % i, "Shots", (0, 0), (HAUL_X[2] + .108, gun_y(i) - .016), (.190, .030), 17) for i in range(2)] \
+    + [("HaulIn%s%d" % (s, i), "Digits", (0, 0), (HAUL_X[2] + .108 + x, gun_y(i) - .016), (.014, .0225), 18) for i in range(2) for s, x in (("TensA", -.084), ("OnesA", -.072), ("TensB", .008), ("OnesB", .020))] \
+    + [("HaulTool%d" % i, "Icons", (0, 0), tool_at(i), (.066, .066), 17) for i in range(len(TOOLS))] + [("HaulMany%d" % i, "Digits", (0, 0), (tool_at(i)[0] + .031, tool_at(i)[1] - .028), (.018, .029), 18) for i in range(len(TOOLS))] \
+    + [("HaulAsk%d" % i, "Wants", (0, 0), (HAUL_X[2] - .020, -.202 - i * .034), (.360, .036), 17) for i in range(4)] \
+    + [("HaulWorth", "Subs", (0, 0), (-.030, -.238), (.640, .036), 17)] + [("HaulSum%d" % i, "Digits", (0, 0), (.084 - .015 * i, -.238), (.016, .026), 18) for i in range(4)] \
+    + [("HaulDrag", "Icons", (0, 0), (0., 0.), (.090, .090), 20), ("HaulPointer", "Pointer", (0, 0), (.013, -.017), (.034, .034), 21)]
 NAMES = {c[0] for c in CARDS}
 
 

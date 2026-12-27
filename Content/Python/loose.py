@@ -76,7 +76,7 @@ class Loose:
         l, r = self.loop, self.loop.r
         homes = yield from loot.parts(m)
         yield
-        taken = [w.at for w in l.ways] + list(l.goods.values()) + [boss.LAIR, l.feet()]
+        taken = [w.at for w in l.ways] + list(l.goods.values()) + [b.lair for b in boss.ALL] + [l.feet()]
         room = lambda p, far: all(math.dist(p, q) > far for q in taken)
         def look(where, tries, far=3.):
             """Flat bits of floor with nothing else near, one after another."""

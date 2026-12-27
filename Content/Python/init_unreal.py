@@ -1,14 +1,17 @@
 """Unreal runs this whenever the project opens. It builds Lantern Row if it isn't there yet, and lets you walk it:
 while you are playing in the editor it turns the keyboard and mouse into movement. This stands in for the C++ player,
 so it only works in the editor, not in a packaged game."""
-import hashlib
 import math
 import os
+import random
 import traceback
 
 import unreal
 
+import ambience
+import arrivals
 import cave_life
+import wading
 import crowd
 import districts
 import guns as G
@@ -23,7 +26,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 38  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 73  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -39,19 +42,9 @@ KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "
 
 
 def fingerprint():
-    h = hashlib.md5()
-    for f in (os.path.join(ROOT, "Art", "lantern_row.tsv"), os.path.join(ROOT, "Art", "surface.tsv"), os.path.join(ROOT, "Content", "Python", "build_lantern_row.py"), os.path.join(ROOT, "Content", "Python", "hud_layout.py"), os.path.join(ROOT, "Content", "Python", "menu_layout.py"), os.path.join(ROOT, "Content", "Python", "guns.py"), os.path.join(ROOT, "Content", "Python", "loop_layout.py"), os.path.join(ROOT, "Content", "Python", "quests.py"), os.path.join(ROOT, "Content", "Python", "belt.py"), os.path.join(ROOT, "Content", "Python", "districts.py"), os.path.join(ROOT, "Content", "Python", "train.py"), os.path.join(ROOT, "Content", "Data", "train.tsv"), os.path.join(ROOT, "Content", "Python", "loose.py"), os.path.join(ROOT, "Content", "Python", "loot.py"), os.path.join(ROOT, "Content", "Python", "cave_life.py"), os.path.join(ROOT, "Content", "Python", "bodies.py")):
-        with open(f, "rb") as g:
-            h.update(g.read())
-    for d in ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds", "Menu", "MySounds", "Models"):
-        if not os.path.isdir(os.path.join(ROOT, "Art", d)):
-            continue
-        for f in sorted(os.listdir(os.path.join(ROOT, "Art", d))):
-            if not os.path.isfile(os.path.join(ROOT, "Art", d, f)):
-                continue
-            with open(os.path.join(ROOT, "Art", d, f), "rb") as g:  # contents, not size: a flipped face doesn't change the size
-                h.update(f.encode() + hashlib.md5(g.read()).digest())
-    return h.hexdigest()
+    """What this version would build, in a few letters. build_lantern_row.py works it out."""
+    import build_lantern_row
+    return build_lantern_row.fingerprint()
 
 
 def tell(text):
@@ -63,7 +56,7 @@ def report(*what):
     text = "\n\n".join(what)
     os.makedirs(os.path.dirname(ERRORS), exist_ok=True)
     with open(ERRORS, "a") as f:
-        f.write("Unreal " + unreal.SystemLibrary.get_engine_version() + "\n" + text + "\n\n")
+        f.write("Delvers version %d, Unreal " % VERSION + unreal.SystemLibrary.get_engine_version() + "\n" + text + "\n\n")
     unreal.log_error(text)
     return text
 
@@ -124,8 +117,7 @@ def first_open():
     exists, now = all(unreal.EditorAssetLibrary.does_asset_exist(m) for m in (MAP, "/Game/Maps/LanternRow")), fingerprint()
     old = open(STAMP).read() if os.path.exists(STAMP) else ""
     build = not exists
-    if exists and old != now:
-        tell("The map has been updated, so it will rebuild now. Only what changed is brought in again.\n\nAnything you have added yourself is left alone.")
+    if exists and old != now:                                          # no message box here: it used to sit waiting for OK before it began
         build = True
     if not build:
         if exists:
@@ -133,20 +125,22 @@ def first_open():
         return
     try:
         import build_lantern_row
-        build_lantern_row.build()
+        build_lantern_row.build(afresh=not old)   # delete Saved/LanternRow.built to have everything put down again
         os.makedirs(os.path.dirname(STAMP), exist_ok=True)
         wrong = build_lantern_row.WRONG
-        if wrong:  # no stamp, so it tries again next time
+        if wrong:  # stamped unfinished, so it tries what failed again next time, and only that
             text = report("The build finished, but these parts failed.", *wrong)
             tell("You can press Play and walk round, but part of the game is missing:\n\n" + "\n".join("- " + w.split("\n")[0] for w in wrong) + "\n\nSend Claude this file from the project folder:\nSaved/LanternRow-error.txt\n\n" + text[-600:])
             unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(MAP)
+            with open(STAMP, "w") as f:
+                f.write("unfinished")
             return
         unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(MAP)
         with open(STAMP, "w") as f:
             f.write(now)
         if os.path.exists(ERRORS):
             os.remove(ERRORS)
-        tell("The C++ version of Delvers is ready.\n\nPress Play, and click in the view once if the pointer doesn't move. The top left should say DELVERS C++ version, and your team.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, F for your lantern, Esc to stop.\n\nThat is all there is so far: no guns, Hollowed, loot, menu or lift, and you can walk along the bottom of the river. The full game is still in your other folder.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
+        tell("Delvers is ready.\n\nPress Play and the menu opens in the square: choose a Delver, then Deploy takes you straight underground. Loadout is where you pick your two guns. Or press M to close it and walk: people in the square have things they want fetched, the gunsmith's is across from the apothecary, and to go down on foot take the stone stair in the middle of the square to the lift at the bottom and stand in it. It brings you out at the bottom of the pit.\n\nSomething down there hunts by sound: creep, keep to the dark, or shoot it. Hold E to search, hold Tab to see your pack, H to bandage. V is your knife, and it kills anything that hasn't noticed you. 3 throws dynamite, 4 is the medkit, 5 the tonic, J your journal. Keys open what is locked. To get out, press E by the lift or by the barge near the Minster, then stay alive until it comes. Die and you lose what you are carrying.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc to stop. The river by the Minster is deep and it runs: WASD swims, get to the steps before your coat pulls you under.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 and 2 for the guns you brought, X to look it over, F for your lantern, U if you get stuck, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
     except Exception:
         text = report("The build stopped.", traceback.format_exc())
         tell("NOT FINISHED. The street didn't finish building. Send Claude this:\n\n" + text[-900:] + "\n\nIt is also saved in Saved/LanternRow-error.txt.")
@@ -214,7 +208,8 @@ class River:
         loud = s.loud(at.x, at.y)
         if self.hum and (self.heard is None or abs(loud - self.heard) > .01):
             self.heard = loud
-            self.hum.set_volume_multiplier(max(.001, .8 * loud))
+            if not ambience.turn(self.hum, max(.001, .8 * loud)):
+                self.hum = None
         want, ground, step = (0., 0.), None, None
         if s.over(at.x, at.y):
             yaw = math.radians(look.yaw)
@@ -260,7 +255,10 @@ class Walker:
         self.crowd = None                                              # who casts a shadow
         self.lit = None                                                # the lights that swell with the ichor
         self.beat = None                                               # the great heart, heard through the tunnels
+        self.air = None                                                # what the place sounds like
+        self.shallows = None                                           # all the water, and who is in it
         self.pawn, self.jumping, self.crouching, self.held = None, False, False, None
+        self.sent, self.begun = False, None                            # sent: you pressed Deploy; begun: where that put you last time
         self.wrong_body, self.rode, self.wait = 0, False, False  # rode: you left the last map in the lift; wait: step out before it will take you again
         self.loop, self.trip = None, None  # the hunt, the loot and the ways out; and what you have to your name, which lasts from map to map
         self.adjusted = None                        # what the Settings screen has been obeyed on
@@ -297,7 +295,15 @@ class Walker:
             pawn.set_actor_location(unreal.Vector(x, y, CAGE[name] + 96.), False, True)
             pc.set_control_rotation(unreal.Rotator(roll=0., pitch=0., yaw=180.))
             self.wait = True
-        self.rode = False
+        elif self.sent and name == "LanternRow":                       # Deploy puts you at one of several places
+            try:
+                self.begun, (x, y, z), yaw = arrivals.choose(random, self.begun)
+                pawn.set_actor_location(unreal.Vector(x * 100., y * 100., z * 100. + 96.), False, True)
+                pc.set_control_rotation(unreal.Rotator(roll=0., pitch=0., yaw=yaw))
+                self.start = pawn.get_actor_location()
+            except Exception:
+                report("You started in the usual place, because the others couldn't be read.", traceback.format_exc())
+        self.rode = self.sent = False
         self.held = self.loop = None
         self.menu_key = True
         for tag in ("Held", "Menu"):  # your gun, the display and the menu's people are never solid
@@ -328,7 +334,7 @@ class Walker:
                     SENT[name] = to
                     unreal.SystemLibrary.execute_console_command(world, "%s %g" % (name, to), pc)
             if self.river and self.river.hum:
-                self.river.hum.set_volume_multiplier(max(.001, settings.now.loud))
+                ambience.turn(self.river.hum, max(.001, settings.now.loud))
         except Exception:
             if first:
                 report("A setting could not be changed.", traceback.format_exc())
@@ -391,7 +397,7 @@ class Walker:
         self.loop = False
         why = report("The hunt and the loot stopped working.", traceback.format_exc())
         if self.held:
-            self.held.extra, self.held.hits, self.held.targets, self.held.sorting, self.held.health = None, None, (), False, 100
+            self.held.extra, self.held.hits, self.held.targets, self.held.sorting, self.held.looting, self.held.health = None, None, (), False, False, 100
         on_screen(world, "the hunt broke, but you can still walk, and the lift takes you straight up. Send Claude Saved/LanternRow-error.txt (" + why.strip().split("\n")[-1][:140] + ")")
 
     def go_up(self, world, how):
@@ -404,36 +410,9 @@ class Walker:
         why = report("The guns and the display stopped working.", traceback.format_exc())
         on_screen(world, "the guns broke, but you can still walk. Send Claude Saved/LanternRow-error.txt (" + why.strip().split("\n")[-1][:140] + ")")
 
-    def beside(self, world, pc, pawn, dt):
-        """What Python still does while the C++ player is in charge: only what you see, never what happens. Each of these goes once it is in C++ too."""
-        if pawn != self.pawn:
-            self.pawn, self.menu, self.held, self.loop, self.river = pawn, None, None, None, None
-            for tag in ("Held", "Menu"):                               # hidden, but still solid until told otherwise
-                for a in unreal.GameplayStatics.get_all_actors_with_tag(pawn, tag):
-                    a.set_actor_enable_collision(False)
-            self.parts = {}
-            for name, make in (("lights", lambda: cave_life.Lights(world, unreal)), ("districts", lambda: districts.Switch(world, unreal)), ("shadows", lambda: crowd.Crowd(world, unreal))):
-                try:
-                    self.parts[name] = make()
-                except Exception:
-                    report("Beside the C++ player, this could not start: " + name, traceback.format_exc())
-        self.adjust(world, pc)
-        at = pawn.get_actor_location()
-        x, y, z = at.x / 100., at.y / 100., at.z / 100. - .9
-        for name, go in (("lights", lambda p: p.tick()), ("districts", lambda p: p.tick(x, y, z)), ("shadows", lambda p: p.tick(dt, (x, y, z)))):
-            if self.parts.get(name):
-                try:
-                    go(self.parts[name])
-                except Exception:
-                    self.parts[name] = None
-                    report("Beside the C++ player, this stopped: " + name, traceback.format_exc())
-
     def tick(self, world, dt):
         pc = unreal.GameplayStatics.get_player_controller(world, 0)
         pawn = pc.get_controlled_pawn() if pc else None
-        if pawn and str(pawn.get_class().get_name()) == "DelverCharacter":   # the C++ player walks, looks and jumps without any help from here
-            self.beside(world, pc, pawn, dt)
-            return
         if not isinstance(pawn, unreal.Character):
             self.wrong_body += 1
             if pawn and self.wrong_body == 30:  # half a second in and still not a person: the map's player was never set
@@ -448,7 +427,9 @@ class Walker:
         if pawn != self.pawn:
             self.tidy(world, pawn)
             self.setup(pawn, pc)
-            self.menu, self.lit, self.beat, self.city, self.crowd = None, None, None, None, None
+            if self.air and self.air.hum:
+                ambience.turn(self.air.hum, .001)                      # after a change of map it is already gone
+            self.menu, self.lit, self.beat, self.city, self.crowd, self.shallows, self.air = None, None, None, None, None, None, None
         if pawn.get_actor_location().z < -3400.:  # fell through something: back to the start. The bottom of the mine is at -2500
             pawn.set_actor_location(self.start, False, True)
         try:  # the ichor swells and dies
@@ -471,6 +452,16 @@ class Walker:
         except Exception:
             self.beat = False
             report("The heartbeat stopped.", traceback.format_exc())
+        try:  # the air of the place, and small sounds a little way off
+            if self.air is None:
+                self.air = ambience.Air(world, unreal, str(unreal.GameplayStatics.get_current_level_name(world, True)), lambda: settings.now.loud)
+            if self.air:
+                lp = self.loop
+                way = lp.line_out if lp and lp.under else None
+                self.air.tick(dt, pawn.get_actor_location(), max(.8 if lp and lp.under and lp.trip.health < 40. else 0., .6 if way and way.state in ("coming", "leaving") else 0.))
+        except Exception:
+            self.air = False
+            report("The air went quiet.", traceback.format_exc())
         try:  # only the districts you are near are drawn
             if self.city is None:
                 self.city = districts.Switch(world, unreal)
@@ -509,6 +500,7 @@ class Walker:
                     if out == "exit":
                         unreal.SystemLibrary.quit_game(world, pc, unreal.QuitPreference.QUIT, False)
                     elif out == "deploy" and name == "Surface":
+                        self.sent = True
                         unreal.GameplayStatics.open_level(world, LIFTS["Surface"][1])
             except Exception:
                 self.menu_failed(world)
@@ -540,6 +532,9 @@ class Walker:
             try:
                 self.loop.swimming = bool(self.river) and self.river.swim.swimming
                 self.loop.tired = self.river.swim.tired / 25. if self.river else 0.
+                self.loop.mouse = (dx, dy)
+                if self.river:
+                    self.river.swim.strong = 2. if self.loop.trip.can("swim") else 1.
                 out = self.loop.tick(dt, down, look.yaw, down("LeftShift") and ahead > 0 and not crouch, crouch)
                 if out == "still":                                     # you are dying
                     self.held.screen(pc)
@@ -547,8 +542,16 @@ class Walker:
                 if out:
                     self.go_up(world, out)
                     return
+                if self.loop.wants:                                    # somebody you spoke to does their business in the menu
+                    screen, self.loop.wants = self.loop.wants, None
+                    self.open_menu(world, pc, pawn, name)
+                    if self.menu:
+                        self.menu.show_first(screen)
+                    return
             except Exception:
                 self.lost(world)
+        if self.loop and self.loop.haul:                               # the mouse is moving its pointer
+            dx = dy = 0.
         aiming = bool(self.held) and self.held.aim > .5
         sprint = down("LeftShift") and ahead > 0 and not crouch and not (self.held and (aiming or self.held.load is not None))
         if self.loop:
@@ -585,6 +588,7 @@ class Walker:
                 self.go_up(world, "drowned")
                 return
             self.loop.trip.health = max(.001, self.river.swim.health)  # (the river says for itself when you have drowned)
+        self.wade(world, pawn, name)
         if wet:
             self.trail, self.u = Trail(), u
             if self.crouching:
@@ -603,7 +607,7 @@ class Walker:
         if crouch != self.crouching:
             pawn.crouch() if crouch else pawn.un_crouch()
             self.crouching = crouch
-        pawn.get_editor_property("character_movement").set_editor_property("max_walk_speed", SPRINT if sprint else WALK * (.55 if aiming else 1.))
+        pawn.get_editor_property("character_movement").set_editor_property("max_walk_speed", SPRINT * (self.loop.fast if self.loop else 1.) if sprint else WALK * (.55 if aiming else 1.))
         jump = down("SpaceBar")
         if jump != self.jumping:
             if not jump:
@@ -611,6 +615,24 @@ class Walker:
             elif not self.loop or pawn.get_editor_property("character_movement").is_falling() or self.loop.wind.jump():
                 pawn.jump()
             self.jumping = jump
+
+
+    def wade(self, world, pawn, name):
+        """Water moves round whoever is in it. If it fails the water just lies there."""
+        if self.shallows is False or name != "LanternRow" or not self.held:
+            return
+        try:
+            if self.shallows is None:
+                held = self.held
+                self.shallows = wading.Surface(world, unreal, os.path.join(ROOT, "Art", "lantern_row.tsv"), name, held.play, lambda at, big: held.splash_at(at, (0., 0., 1.), big))
+            at = pawn.get_actor_location()
+            who = {"you": (at.x, at.y, at.z - pawn.capsule_component.get_scaled_capsule_half_height())}
+            for h in self.loop.hunt.all if self.loop and self.loop.hunt else ():
+                who[h.i] = tuple(100. * v for v in h.at)
+            self.held.wading = self.shallows.tick(who, "you") and not self.held.wet
+        except Exception:
+            self.shallows, self.held.wading = False, False
+            report("The water stopped moving.", traceback.format_exc())
 
 
 walker, state = Walker(), {"opened": False, "busy": False, "broken": False}
@@ -628,17 +650,21 @@ def tick(dt):
         finally:
             state["busy"] = False
         return
-    if state["broken"]:
-        return
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world()
     if not world:
         walker.pawn, walker.menu = None, None
         state["away"] = state.get("away", 0) + 1
         if state["away"] > 20:  # really stopped, not just between two maps
             walker.asked = False
+            state["broken"] = state["told"] = False  # pressing Play again is a fresh try
             walker.trip = None  # stopping in the middle of a trip costs you nothing
         return
     state["away"] = 0
+    if not state.get("told"):  # before anything that could go wrong, and before the menu
+        state["told"] = True
+        unreal.SystemLibrary.print_string(world, "Delvers version %d" % VERSION, True, False, unreal.LinearColor(.8, .75, .65, 1.), 15.)
+    if state["broken"]:
+        return
     try:
         walker.tick(world, dt)
     except Exception:

@@ -7,9 +7,12 @@ import os
 
 import unreal
 
+import ambience
 import belt
+import factions
 import guns as G
 import menu_layout as ML
+import perks as P
 import tuning as settings
 from trip import HIRE
 
@@ -37,15 +40,20 @@ class Menu:
         try:
             with open(SAVE) as f:
                 old = json.load(f)
-            if old["own"] in ML.WHO and old["who"] in ML.WHO + ("scrapper",) and len(old["taken"]) == 4:
-                self.kept = old
+            if old["own"] in ML.WHO and len(old["taken"]) == 4:
+                self.kept = dict(old, who=str(old["who"]))
         except Exception:
             pass                                                       # nothing kept yet, or not readable: start again
-        self.screen, self.look, self.sel = "main" if self.kept["own"] else "choose", self.kept["who"], 0
+        self.sel = 0
         if self.kept["own"]:
             trip.kept["delvers"].setdefault(self.kept["own"], [0, 0])
-        if self.kept["who"] in ML.WHO and self.kept["who"] not in self.own():
-            self.kept["who"] = self.kept["own"] or "baker"             # (a new save: whoever you hired in the old one has gone)
+        if self.kept.get("main") not in self.own():                    # your one main Delver: whoever that was last, or your first
+            self.kept["main"] = self.kept["who"] if self.kept["who"] in self.own() else self.kept["own"] or "baker"
+        if self.kept["who"] != self.kept["main"] and not (self.kept["who"].startswith("scrapper") and trip.person(self.kept["who"])):
+            self.kept["who"] = self.kept["main"]                       # that Scrapper died, or was in an older save
+        self.screen, self.look = "main" if self.kept["own"] else "choose", self.kept["who"]
+        if self.kept["own"]:
+            self.keep()
         self.page, self.binding, self.held = 0, None, None             # of the stash; the action waiting for a new key; keys that were down when it began to wait
         self.x, self.y, self.over, self.key_on, self.was, self.shown, self.clock, self.step = 0., 0., -1, False, True, {}, 0., [0.] * 3
         self.above = name == "Surface"                                 # what you carry is settled before you go down
@@ -65,6 +73,7 @@ class Menu:
         if tune:
             self.song = S.spawn_sound2d(world, tune, .7 * max(.001, settings.now.loud))
         self.click, self.coins = unreal.load_asset("/Game/Kit/Sounds/Dry"), unreal.load_asset("/Game/Kit/Sounds/Coins")
+        self.chime = unreal.load_asset("/Game/Kit/Sounds/Take")
 
     def show(self, name, on):
         if self.shown.get(name) != on and name in self.parts:
@@ -88,18 +97,32 @@ class Menu:
             shown = ML.stash(self.screens, mine, self.trip.stashed(), self.page, self.above)
         elif self.screen == "traders":
             shown = ML.traders(self.screens, mine, self.above)
+        elif self.screen == "factions":
+            shown = ML.faction(self.screens, mine, self.above)
         elif self.screen == "settings":
             shown = ML.setting(self.screens, settings.now, self.binding)
         elif self.screen == "graphics":
             shown = ML.graphics(self.screens, settings.now)
         elif self.screen == "loadout":
             shown = ML.loadout(self.screens, G.ORDER, mine["guns"], mine["kit"], self.above)
+        elif self.screen == "delvers":
+            shown = ML.delvers(self.screens, self.trip, self.look, k["main"], self.above)   # (nobody changes places half way through a trip)
+        elif self.screen == "perks":
+            shown = ML.lessons(self.screens, self.trip, self.look, self.above)
         else:
-            who = self.look if self.screen in ("choose", "delvers") else k["who"]
-            shown = self.screens[ML.state(self.screen, who, self.own(), k["taken"], self.sel, mine["money"] >= HIRE.get(who, 0))]
-            if self.screen == "delvers" and not self.above:            # nobody changes places half way through a trip
-                shown = {"cards": shown["cards"], "spots": [s for s in shown["spots"] if s[0].partition(":")[0] not in ("send", "hire")]}
-        return ML.yours(self.screens, self.screen, shown, G.ORDER, mine, self.look if self.screen == "delvers" else k["who"])
+            shown = self.screens[ML.state(self.screen, self.look if self.screen == "choose" else k["who"], k["taken"], self.sel)]
+        shown = ML.yours(self.screens, self.screen, shown, G.ORDER, mine, k["who"])
+        if self.screen == "main":
+            q, cards = self.trip.person(k["who"]), shown["cards"]
+            cards += ML.figure(self.screens, P.level(q["xp"])[0], 530., 832.) + ML.figure(self.screens, P.points(q), 785., 832.)
+            if k["who"] not in ML.WHO:
+                cards.append(ML.big(self.screens, k["who"], 432., 752., True))
+        return shown
+
+    def show_first(self, screen):
+        """Opened by somebody in the square, on their business."""
+        self.do("go:" + screen)
+        self.dirty = True
 
     def own(self):
         """The Delvers that are yours: your first, and any you have hired."""
@@ -151,11 +174,13 @@ class Menu:
         what, _, which = act.partition(":")
         k = self.kept
         if what == "go":
-            self.screen, self.look, self.page = which, k["who"], 0
+            if {which, self.screen} != {"perks", "delvers"} or self.look != "new" and not self.trip.person(self.look):
+                self.look = k["who"]                                   # (between those two you go on looking at the same one)
+            self.screen, self.page = which, 0
         elif what == "pick":
             self.look = which
         elif what == "choose":
-            k["own"] = k["who"] = self.look
+            k["own"] = k["who"] = k["main"] = self.look
             self.trip.kept["delvers"].setdefault(self.look, [0, 0])
             self.screen = "main"
         elif what == "hire":
@@ -165,7 +190,25 @@ class Menu:
         elif what == "send":
             if not self.above:
                 return "stay"
+            if self.look in ML.WHO:
+                k["main"] = self.look
             k["who"], self.screen = self.look, "main"
+        elif what == "main":
+            if not self.above or self.look not in self.own():
+                return "stay"
+            k["main"] = k["who"] = self.look
+        elif what == "recruit":
+            who = self.above and self.trip.take_on()
+            self.look = who or self.look
+            return "stay"
+        elif what == "sack":
+            if self.above and self.trip.let_go(self.look):
+                self.look = k["main"]
+                k["who"] = k["who"] if self.trip.person(k["who"]) else k["main"]
+        elif what == "perk":
+            if self.above and self.trip.learn(self.look, which) and self.chime:
+                S.play_sound2d(self.world, self.chime, .5 * settings.now.loud, 1.4)
+            return "stay"
         elif what == "note":
             self.sel = int(which)
         elif what == "take":
@@ -178,6 +221,15 @@ class Menu:
             if self.above:
                 self.trade(what, which)
             return "stay"
+        elif what == "wear":
+            if self.above:
+                self.trip.wear(which)
+            return "stay"
+        elif what == "give":
+            side, _, k = which.partition(":")
+            if self.above and self.trip.give(side, factions.ALL[side].wants[int(k)][0]) and self.coins:
+                S.play_sound2d(self.world, self.coins, .4 * settings.now.loud, 1.3)
+            return "stay"
         elif what == "page":
             self.page = int(which)
             return "stay"
@@ -185,7 +237,7 @@ class Menu:
             n, _, by = which.partition(":")
             settings.now.nudge(n, int(by))
             if self.song:
-                self.song.set_volume_multiplier(max(.001, settings.now.loud))
+                ambience.turn(self.song, max(.001, settings.now.loud))
             return "stay"
         elif what == "bind":
             self.binding, self.held = which, None
@@ -288,7 +340,7 @@ class Menu:
             # the mannequin faces its own +Y, so it is turned a quarter less to face the camera; each stands a little differently
             self.parts["Man%d" % i].set_actor_location_and_rotation(V(x, y, 0.), R(roll=0., pitch=0., yaw=yaw + 180. - 90. + (-16., 0., 14.)[i]), False, True)
             self.show("Man%d" % i, True)
-            lit = w != "scrapper" and (self.screen != "choose" or near)
+            lit = w in ML.WHO and (self.screen != "choose" or near)
             self.parts["Key%d" % i].set_actor_location(V(*ML.key(self.name, side, self.step[i])), False, True)
             self.show("Key%d" % i, lit)
             if len(spots) == 1 or near:
@@ -304,5 +356,5 @@ class Menu:
             self.shown.pop(n, None)
             self.show(n, False)
         if self.song:
-            self.song.fade_out(1.5, 0.)
+            ambience.turn(self.song, 0., 1.5)
         self.pc.set_view_target_with_blend(self.pawn, 0.)

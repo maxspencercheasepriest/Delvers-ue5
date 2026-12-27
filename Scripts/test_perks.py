@@ -1,0 +1,26 @@
+"""Levels, perks, Scrappers, and being ready with what you last used: the rules, without Unreal.  python3 Scripts/test_perks.py"""
+import os, random, sys, tempfile
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, "Content", "Python"))
+import belt as B, factions as F, loot as L, perks as P, trip as T, water
+n = [0, 0]
+def ok(name, good, note=""): n[0] += 1; n[1] += not good; print(("ok    " if good else "FAIL  ") + name, note)
+def new(): return T.Trip(os.path.join(tempfile.mkdtemp(), "Saved", "Delver.json"))
+def go(t, who, how, kills=3, big=0, searched=9, items=()):
+    t.begin([False] * 4, who); t.count = [kills, big, searched]; t.pack.items = list(items); t.end(how); t.result = None
+ok("levels start at 1 and stop at 50", P.level(0)[0] == 1 and P.level(10 ** 7) == (50, 1., 0)); xp = 0
+for i in range(1, 50): xp += P.step(i); ok("level %d" % (i + 1), P.level(xp)[0] == i + 1 and P.level(xp - 1)[0] == i) if P.level(xp)[0] != i + 1 or P.level(xp - 1)[0] != i else None
+usual = sum(P.earned(4, 0, 12, True, 240, 1)); print("      an ordinary trip:", usual, "  trips to level 50:", round(xp / usual, 1), "  your own:", round(sum(P.step(i, True) for i in range(1, 50)) / usual)); ok("level 50 takes a while, but not for ever", 12 < xp / usual < 40); ok("nobody can learn everything", sum(P.COST.values()) > 50)
+t = new(); relic = L.NAMES.index("Relic"); go(t, "baker", "out", items=[relic]); q = t.person("baker"); ok("getting out teaches you", q["xp"] == 90 + 45 + 80 + 100 == t.kept["yours"] and t.kept["came"] == [90, 45, 80, 100], str((q, t.kept["came"]))); ok("it is kept", T.Trip(t.path).kept == t.kept)
+ok("one point for each level", P.points(q) == P.level(q["xp"])[0]); ok("what is too dear", t.offer("baker", "binder") == ("teach" if P.points(q) >= 4 else "dear")); ok("what your own level hasn't opened", t.offer("baker", "notyet") == "locked" and not t.learn("baker", "notyet")); ok("learning one", t.learn("baker", "hands") and t.offer("baker", "hands") == "fresh" and P.points(q) == P.level(q["xp"])[0] - 3)
+ok("and taking it back", t.learn("baker", "hands") and not q["perks"]); t.learn("baker", "hands"); ok("it only works down there", not t.can("hands")); t.begin([False] * 4, "baker"); ok("where it does", t.can("hands") and not t.can("wind")); t.end("out"); ok("once they have been down it stays", t.offer("baker", "hands") == "has" and not t.learn("baker", "hands"))
+yours = t.kept["yours"]; go(t, "baker", "dead", items=[relic]); ok("dying forgets it all", t.person("baker") == P.fresh()); ok("but you still learn from what was done, not from what was carried", t.kept["yours"] == yours + 135, str(t.kept["yours"] - yours)); go(t, "marine", "drowned"); ok("drowning is dying", t.person("marine") == P.fresh())
+# the factions'
+s = list(F.ALL)[0]; keys = [u[0] for u in F.ALL[s].unlocks]; t.kept["grown"]["baker"]["xp"] = 5000; ok("a faction's perks need its trust", all(t.offer("baker", k) == "locked" for k in keys)); t.kept["standing"][s] = F.NEEDS[0]; ok("and open one at a time", [t.offer("baker", k) for k in keys] == ["teach", "locked", "locked"])
+t.learn("baker", keys[0]); t.kept["colours"] = ""; t.begin([False] * 4, "baker"); ok("they need its colours", keys[0] not in t.perks); t.kept["colours"] = s; ok("to work", keys[0] in t.perks and keys[1] not in t.perks); t.end("out"); ok("somebody who hasn't learnt it can't do it", (t.begin([False] * 4, "marine"), keys[0] in t.perks, t.end("out"))[1] is False)
+# Scrappers
+t = new(); r = random.Random(1); all_ = [t.take_on(r) for _ in range(7)]; ok("five Scrappers at most", all_[5:] == [None, None] and len(set(all_[:5])) == 5); q = t.person(all_[0]); ok("each knows something, for nothing", all(len(o["perks"]) == 1 and P.points(o) == 1 for o in t.kept["scrappers"])); go(t, all_[0], "out"); ok("they learn too", q["xp"] == 235 and q["been"] == [1, 1], str(q)); go(t, all_[0], "dead"); ok("a dead one is gone, and only that one", [o["id"] for o in t.kept["scrappers"]] == [int(a[8:]) for a in all_[1:5]]); ok("they are kept", T.Trip(t.path).kept == t.kept); ok("you can let one go", t.let_go(all_[1]) and len(t.kept["scrappers"]) == 3 and not t.let_go("baker"))
+# ready with what you last used
+t = new(); t.kept["money"] = 999; t.buy_gun("Shotgun"); t.pick("Shotgun"); ok("two guns", t.kept["kit"] == ["Revolver", "Shotgun"]); t.kept["stash"] = {"Medkit": 2, "Clean bandage": 1, "Relic": 1}; go(t, "baker", "dead"); k = t.kept
+ok("dying loses the bought gun, and you still have two", k["kit"] == ["Revolver", "Rifle"] and "Shotgun" not in k["guns"]); ok("your belt fills up again from the stash, as far as it goes", k["belt"] == [0, 1, 0, 0, 0, 0, 0] and k["bandages"] == 1 and k["stash"] == {"Medkit": 1, "Relic": 1}, str((k["belt"], k["bandages"], k["stash"]))); t.buy_gun("Shotgun"); ok("buy it again and it is back in your hands", k["kit"] == ["Revolver", "Shotgun"]); t.put_away(B.MEDKIT); go(t, "baker", "out"); ok("what you put away stays away", k["belt"][B.MEDKIT] == 0 and k["stash"]["Medkit"] == 2, str(k["worn"]))
+w = water.Swimmer("LanternRow"); ok("everybody swims alike until they learn", w.strong == 1.)
+print("%d of %d" % (n[0] - n[1], n[0])); sys.exit(n[1] > 0)

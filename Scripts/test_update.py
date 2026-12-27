@@ -1,0 +1,125 @@
+"""Opens one version after another against a stand-in for Unreal: only what is different may be made again, and what you end up with has to be the same as if it had all been made afresh.
+It can't say how long Unreal takes.  python3 Scripts/test_update.py"""
+import json, os, shutil, subprocess, sys, tempfile, types
+from unittest.mock import MagicMock
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, ROOT + "/Content/Python"); ONLY = "print" in sys.argv
+HOME = sys.argv[2] if ONLY else tempfile.mkdtemp(); bad = [0]
+def ok(name, good, note=""): bad[0] += not good; print(("ok    " if good else "FAIL  ") + name, "" if good else note)
+for d in () if ONLY else ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds", "Menu", "MySounds", "Models"):   # your copy: the real files, by links, so that one can be swapped
+    os.makedirs(f"{HOME}/Art/{d}"); [os.symlink(f"{ROOT}/Art/{d}/{f}", f"{HOME}/Art/{d}/{f}") for f in os.listdir(f"{ROOT}/Art/{d}") if os.path.isfile(f"{ROOT}/Art/{d}/{f}")]
+for f in () if ONLY else ("lantern_row.tsv", "surface.tsv"): shutil.copy(f"{ROOT}/Art/{f}", f"{HOME}/Art/{f}")
+if not ONLY: os.symlink(ROOT + "/Content", HOME + "/Content")
+g = types.SimpleNamespace(assets={}, maps={}, open=None, brought=[], drawn=[], opened=[], put=0, count=0, refuse=None)
+class Names(type):
+    def __getattr__(s, k):
+        if k.startswith("__"): raise AttributeError(k)
+        return k
+class Bag:
+    """Anything with a name in Unreal: remembers what it was told."""
+    def __init__(s, name="", **k): s.name, s.p, s.did = name, dict(k), []
+    def get_name(s): return s.name
+    def set_editor_property(s, k, v): s.p[k] = v
+    def get_editor_property(s, k):
+        if k in ("static_materials",): return []
+        if k == "parent": return s.p.get(k)
+        return s.p.setdefault(k, Bag(k))
+    def __getattr__(s, k):
+        if k.startswith("__") or k in ("p", "did", "name"): raise AttributeError(k)
+        if k.endswith("component") or k in ("decal", "component"): return s.p.setdefault(k, Bag(k))
+        if k == "get_bounds": return lambda: types.SimpleNamespace(box_extent=V(195., 0, 0), origin=V(0, 1., 0))
+        if k == "get_num_materials": return lambda: 1
+        return lambda *a, **q: s.did.append((k, a, q)) or s.name
+class V:
+    def __init__(s, x=0., y=0., z=0., *q, **k): s.x, s.y, s.z, s.k = float(x), float(y), float(z), (q, sorted(k.items()))
+    def __add__(s, o): return V(s.x + o.x, s.y + o.y, s.z + o.z)
+    def __repr__(s): return f"V{s.x, s.y, s.z, s.k}"
+class Actor(Bag):
+    def __init__(s, cls, at, rot): g.count += 1; super().__init__("%s_%d" % (cls, g.count)); s.cls, s.at, s.rot = cls, at, rot
+    def actor_has_tag(s, t): return t in s.p.get("tags", [])
+def said(v, deep=0):
+    """An actor in words, without its number: how two maps are compared."""
+    if isinstance(v, Actor): return (v.cls, repr(v.at), said(v.rot), said(v.p), said(v.did))
+    if isinstance(v, Bag): return (v.name, said(v.p), said(v.did))
+    if isinstance(v, dict): return tuple(sorted((str(k), said(q)) for k, q in v.items()))
+    if isinstance(v, (list, tuple)): return tuple(said(q) for q in v)
+    return repr(v) if isinstance(v, (V, int, float, str, bool, type(None))) else type(v).__name__
+class Eal:
+    does_asset_exist = staticmethod(lambda p: p in g.assets or p in g.maps or p.startswith("/Engine/")); load_asset = staticmethod(lambda p: g.assets.get(p) or (Bag(p) if p.startswith("/Engine/") else None)); save_loaded_asset = staticmethod(lambda a: True)
+    does_directory_exist = staticmethod(lambda p: False); load_blueprint_class = staticmethod(lambda p: "walk"); list_assets = staticmethod(lambda *a: [])
+class Mel:
+    def __getattr__(s, k):
+        if k == "recompile_material": return lambda m: g.drawn.append(m.name) or (["no"] if g.refuse == m.name else [])
+        if k == "create_material_expression": return lambda m, *a: Bag("box")
+        if k == "get_num_material_expressions": return lambda m: 0
+        if k == "get_material_expression_input_names": return lambda e: ["DDX", "DDY"]
+        if k == "get_material_instance_scalar_parameter_value": return lambda *a: 0.
+        return lambda *a, **q: True
+class AnimSequence(Bag): pass
+class Tools:
+    def import_asset_tasks(s, q):
+        for t in q:
+            f = os.path.basename(t.p["filename"]); g.brought.append(f); name = f[:-4]; path = t.p["destination_path"] + "/" + name
+            g.assets[path] = g.assets.get(path) or (AnimSequence if f.startswith("A_") else Bag)(name)
+    def create_asset(s, name, folder, *q): a = g.assets[folder + "/" + name] = Bag(name); return a
+class Levels:
+    def load_level(s, m): g.opened.append(m); g.open, g.now = m, list(g.maps[m]); return True
+    def new_level(s, m): g.opened.append(m); g.open, g.now = m, []; return True
+    def save_current_level(s): g.maps[g.open] = g.now; return True
+class Actors:
+    def get_all_level_actors(s): return list(g.now)
+    def destroy_actor(s, a): g.now.remove(a)
+    def spawn_actor_from_class(s, cls, at, rot): a = Actor(cls if isinstance(cls, str) else cls.__name__, at, said(rot)); g.now.append(a); g.put += 1; return a
+class U(types.ModuleType):
+    def __getattr__(s, k):
+        if k.startswith("__"): raise AttributeError(k)
+        if k in ("Vector", "Rotator", "LinearColor", "Color"): return V
+        if k.endswith(("Actor", "Volume", "Light", "Fog", "Start")) or k.startswith("MaterialExpression") or k == "Character": return k
+        if k in ("CustomInput", "AssetImportTask", "FbxImportUI", "Material", "SoundAttenuation", "Key"): return lambda: Bag(k)
+        if k.endswith("Factory") or k.endswith("FactoryNew"): return lambda: Bag(k)
+        return Names(k, (), {})
+u = U("unreal"); mel = Mel(); u.EditorAssetLibrary, u.MaterialEditingLibrary, u.AnimSequence, u.StaticMeshComponent = Eal, mel, AnimSequence, Bag
+u.Paths = types.SimpleNamespace(project_dir=lambda: HOME, convert_relative_path_to_full=lambda p: p, engine_dir=lambda: HOME + "/nowhere/Engine", project_content_dir=lambda: HOME)
+u.AssetToolsHelpers = types.SimpleNamespace(get_asset_tools=lambda t=Tools(): t); u.LevelEditorSubsystem, u.EditorActorSubsystem, u.UnrealEditorSubsystem = "les", "actors", "editor"
+u.get_editor_subsystem = lambda k, q={"les": Levels(), "actors": Actors(), "editor": MagicMock()}: q[k]
+u.SystemLibrary = MagicMock(get_engine_version=lambda: "stand-in"); u.ScopedSlowTask = MagicMock(); u.BlueprintEditorLibrary = MagicMock(); u.get_default_object = lambda c: Bag("walk"); u.log = u.log_warning = u.log_error = lambda t: None
+u.EditorDialog = types.SimpleNamespace(show_message=lambda *a: told.append(a[1])); told = []
+u.is_editor = lambda: False
+sys.modules["unreal"] = u
+import build_lantern_row as B, bodies, cave_life as CL, init_unreal as I, lifts, unchanged as X
+if ONLY: print(B.fingerprint()); sys.exit()
+def tsv(name, change): f = f"{HOME}/Art/{name}.tsv"; q = open(f).read().split("\n"); change(q); open(f, "w").write("\n".join(q))
+def opens():
+    """Opens the project, as Unreal does: what was brought in, drawn, opened and put down."""
+    B.FILES = X.Files(HOME + "/Saved/Files.json"); g.brought, g.drawn, g.opened, g.put = [], [], [], 0; told.clear(); I.first_open(); g.opened = [m.split("/")[-1] for m in g.opened]; return g
+def look(): return {m: sorted(map(repr, map(said, q))) for m, q in g.maps.items()}
+def afresh():
+    """Everything put down again from nothing, to compare with. Leaves things as it found them."""
+    q = (g.assets, g.maps); shutil.copytree(HOME + "/Saved", HOME + "/Kept"); g.assets, g.maps = dict(g.assets), {}; os.remove(HOME + "/Saved/Built.json"); os.remove(HOME + "/Saved/LanternRow.built"); opens(); got = look(); g.assets, g.maps = q; shutil.rmtree(HOME + "/Saved"); os.rename(HOME + "/Kept", HOME + "/Saved"); return got
+q = opens(); every, all_drawn = q.put, len(q.drawn); ok("the first time everything is made", every > 11000 and len(q.brought) > 2000 and all_drawn > 30 and not B.WRONG and "ready" in told[-1], str((every, len(q.brought), all_drawn, B.WRONG[:2], told)))
+q = opens(); ok("opened again, nothing is", (q.brought, q.drawn, q.put, q.opened, told) == ([], [], 0, ["Surface"], []), str((q.brought[:3], q.drawn[:3], q.put, q.opened)))
+one, two = (subprocess.run([sys.executable, __file__, "print", HOME], capture_output=True, text=True, env=dict(os.environ, PYTHONHASHSEED=str(i))).stdout for i in (1, 2)); ok("it is reckoned the same whenever Unreal is started", one == two == open(HOME + "/Saved/LanternRow.built").read() + "\n", one + two)
+# a model that was only exported again, and one that is different
+def swap(name, d): p = f"{HOME}/Art/Meshes/{name}"; os.remove(p); open(p, "wb").write(d)
+f = "SM_Lift_Rails.fbx"; d = open(f"{ROOT}/Art/Meshes/{f}", "rb").read(); at = d.index(b"Millisecond") + 12; at2 = d.index(b"GeometryL") + 9; number = d[at2:at2 + 8]
+again = d[:at] + b"\x01\x02" + d[at + 2:]; again = again.replace(number, b"\x11\x22\x33\x44\0\0\0\0"); ok("(the two exports do differ)", again != d and again.count(b"\x11\x22\x33\x44") >= 2)
+swap(f, again); q = opens(); ok("a model that was only exported again isn't brought in", not q.brought and not q.put, str(q.brought))
+i = d.index(b"Vertices") + 200; swap(f, d[:i] + bytes([d[i] ^ 1]) + d[i + 1:]); q = opens(); ok("one that is different is, and nothing else", q.brought == [f] and not q.drawn and not q.put, str((q.brought, q.drawn[:3], q.put)))
+# a copy from before this: marks letter by letter, no list of what is standing
+p = HOME + "/Saved/Imported.json"; h = json.load(open(p)); h = {k: B.IMPORTS + X.raw(f"{HOME}/Art/{k}") for k in h}; json.dump(h, open(p, "w")); os.remove(HOME + "/Saved/Built.json"); os.remove(HOME + "/Saved/Files.json"); open(HOME + "/Saved/LanternRow.built", "w").write("old")
+q = opens(); ok("coming from an older version, no file is brought in twice", not q.brought and q.put == every, str((len(q.brought), q.put)))
+# the map
+def change(q): del q[100]; q[200] = q[200].replace("\t", "\t", 1); w = next(i for i, l in enumerate(q) if l.startswith("mesh\tBarrel") or i > 300 and l.startswith("mesh")); c = q[w].split("\t"); c[2] = str(float(c[2]) + 50.); q[w] = "\t".join(c); q.append(q[w]) if q[-1] else q.insert(-1, q[w])
+tsv("lantern_row", change); q = opens(); ok("three changes to the map put down two things, and leave the square alone", q.put == 2 and q.opened == ["LanternRow", "Surface"] and not set(q.drawn) & {"M_Kit", "MI_MineRock"}, str((q.put, q.opened))); ok("and it is just as it would have been", look() == afresh())
+was = dict(lifts.CARS); k = next(iter(was)); c = list(was[k]); c[4] = c[4] + 1.; lifts.CARS[k] = tuple(c); q = opens(); ok("a lift's lamp puts down only the lifts", q.put == 2 * len(was) and q.opened == ["LanternRow", "Surface"], str((q.put, q.opened))); ok("and it is just as it would have been", look() == afresh())
+keep = bodies.RING; bodies.RING = (keep[0] + 1., *keep[1:]); q = opens(); ok("moving the women in the square leaves the underground alone", 0 < q.put < 60 and q.opened[0] == "Surface" and "LanternRow" not in q.opened, str((q.put, q.opened))); ok("and it is just as it would have been", look() == afresh())
+# materials
+n = next(iter(CL.SMOKE)); s = CL.SMOKE[n]; CL.SMOKE[n] = (s[0] * 1.1, *s[1:]); q = opens(); ok("thicker smoke draws only the cave's materials", 0 < len(q.drawn) < all_drawn and "M_Kit" not in q.drawn and "MI_" + n in q.drawn and not q.put, str((q.drawn, q.put)))
+B.TEXTURED["Brick"] = (.1, 0); q = opens(); ok("and a change to brick only the kit's", "M_Kit" in q.drawn and "MI_" + n not in q.drawn, str(q.drawn))
+del g.assets["/Game/Kit/Materials/M_KitGlass"]; B.TEXTURED["Brick"] = (.2, 0); q = opens(); ok("a material you deleted comes back", "/Game/Kit/Materials/M_KitGlass" in g.assets)
+g.refuse = "M_KitDeep"; B.TEXTURED["Brick"] = (.3, 0); q = opens(); ok("if one can't be made you are told, and the rest is left alone", "part of the game is missing" in told[0] and not q.put, str(told)); g.refuse = None; q = opens(); ok("and it is tried again next time", "M_KitDeep" in q.drawn and not q.put and "ready" in told[0], str((q.drawn, told)))
+# something you did yourself
+mine = Actor("StaticMeshActor", V(), None); g.maps["/Game/Maps/LanternRow"].append(mine); gone = next(a for a in g.maps["/Game/Maps/LanternRow"] if a.cls == "PointLight"); g.maps["/Game/Maps/LanternRow"].remove(gone)
+lifts.CARS[k] = was[k]; q = opens(); ok("what you added stays, and what you took away comes back", mine in g.maps["/Game/Maps/LanternRow"] and q.put == 2 * len(was) + 1, str(q.put)); g.maps["/Game/Maps/LanternRow"].remove(mine); ok("and it is just as it would have been", look() == afresh())
+os.remove(HOME + "/Saved/LanternRow.built"); q = opens(); ok("without Saved/LanternRow.built it is all put down again", abs(q.put - every) < 5 and len(q.drawn) >= all_drawn and not q.brought, str((q.put, every)))
+reads = {n for m in B.MAPS for n, f, *_ in B.sections(*m) if "open(" in "\n".join(X.parts([f], B.LOOSE))}; ok("no part of a map reads a file that isn't reckoned with", reads <= {"The train"}, str(reads))   # (train.tsv is in sections())
+shutil.rmtree(HOME); sys.exit(bad[0] > 0)

@@ -23,7 +23,7 @@ def add(k):
         x0, x1, y0, y1 = -2.3, .3, -2.4, 2.4
         for a, b, c, d in ((-4, x0, -4, 4), (x1, 4, -4, 4), (x0, x1, -4, y0), (x0, x1, y1, 4)): p.face([(a, c, 0), (b, c, 0), (b, d, 0), (a, d, 0)], "Cobble", .85, both=False)
         for x in (x0 - .16, x1 + .16): p.box((x, 0, -.04), (.32, 5.1, 1.92), "Stone", bev=.03); p.box((x, 0, .98), (.44, 5.2, .14), "Stone", bev=.03); [p.box((x, y, .6), (.46, .46, 1.36), "Stone", bev=.04) for y in (-2.45, 2.45)]
-        p.box((-1, y0 - .16, -.04), (2.9, .32, 1.92), "Stone", bev=.03); p.box((-1, y0 - .16, .98), (3.0, .44, .14), "Stone", bev=.03); p.box((-1, y1 + .14, -.05), (2.6, .34, .16), "Stone", bev=.03)
+        p.box((-1, y0 - .16, .26), (2.9, .32, 1.32), "Stone", bev=.03); p.box((-1, y0 - .16, .98), (3.0, .44, .14), "Stone", bev=.03); p.box((-1, y1 + .14, -.05), (2.6, .34, .16), "Stone", bev=.03)
         for x in (x0 - .16, x1 + .16): p.beam((x, y1 + .05, 1.2), (x, y1 + .05, 3.5), .12, "Iron")
         p.beam((x0 - .3, y1 + .05, 3.5), (x1 + .3, y1 + .05, 3.5), .12, "Iron", .16); k.turned(p, lambda: k.board(p, 2.9, (("CIRCLE LINE", .34),), "Slate"), 180, (-1, y1 + .16, 3.14))
     def great(p, words):
@@ -170,7 +170,7 @@ def add(k):
     @piece
     def Ex_Strong(p):
         """Inside the vault: 8 m square and 3.4 m high, lined with riveted plate. Origin in the middle of the side you come in by; it runs back along +Y."""
-        for a, b, c, d, o in (((-4, 0, 0), (4, 0, 0), (4, 8, 0), (-4, 8, 0), (0, 4, -9)), ((-4, 0, 3.4), (4, 0, 3.4), (4, 8, 3.4), (-4, 8, 3.4), (0, 4, 99)), ((-4, 0, 0), (-4, 8, 0), (-4, 8, 3.4), (-4, 0, 3.4), (-99, 4, 1)), ((4, 0, 0), (4, 8, 0), (4, 8, 3.4), (4, 0, 3.4), (99, 4, 1)), ((-4, 8, 0), (4, 8, 0), (4, 8, 3.4), (-4, 8, 3.4), (0, 99, 1))): p.face([a, b, c, d], "Plate", .75, out=o)
+        for a, b, c, d, o in (((-4, 0, 0), (4, 0, 0), (4, 8, 0), (-4, 8, 0), (0, 4, -9)), ((-4, 0, 3.4), (4, 0, 3.4), (4, 8, 3.4), (-4, 8, 3.4), (0, 4, 99)), ((-4, 0, 0), (-4, 8, 0), (-4, 8, 3.4), (-4, 0, 3.4), (-99, 4, 1)), ((4, 0, 0), (4, 8, 0), (4, 8, 3.4), (4, 0, 3.4), (99, 4, 1)), ((-4, 8, 0), (.2, 8, 0), (.2, 8, 3.4), (-4, 8, 3.4), (0, 99, 1)), ((1.8, 8, 0), (4, 8, 0), (4, 8, 3.4), (1.8, 8, 3.4), (0, 99, 1)), ((.2, 8, 2.15), (1.8, 8, 2.15), (1.8, 8, 3.4), (.2, 8, 3.4), (0, 99, 1))): p.face([a, b, c, d], "Plate", .75, out=o)
         for q in (-1, 1): p.box((q * 3.9, 4, 3.25), (.2, 8, .3), "Iron", bev=.02)
         for y in (.1, 2.7, 5.3, 7.9): p.box((0, y, 3.28), (8, .18, .24), "Iron", bev=.02)
     @piece
@@ -198,15 +198,26 @@ def add(k):
     @piece
     def Ex_Cave(p):
         """The living cave round the Exchange, and the bare ground under it. Origin at street level under the middle of the roof. X runs away from the railway."""
-        n, m, A, B, H = 150, 40, 73., 54., 46.; g = {}
+        n, m, A, B, H = 150, 40, 73., 54., 46.; g = {}; where = k.ways_kit.stands("exchange", "Ex_Cave")
         for j in range(m + 1):
             for i in range(n):
                 a, h = 2 * pi * i / n, (j / m) * pi / 2; q = V((A * cos(a) * cos(h), B * sin(a) * cos(h), -1 + H * sin(h) ** .85)); f = k.cave_noise(*q, 27.); s = 1 - abs(N(V((q.x / 5, q.y / 5, q.z / 40 + 9)))) * 2.6; s = k.smooth01(s) * (1 - k.smooth01((j / m - .9) / .1)); g[i, j] = (q * (1 - .10 * f - .035 * s), .15 + .9 * f * (.35 + .65 * s))
         for j in range(m):
             for i in range(n):
-                q = [(i, j), ((i + 1) % n, j), ((i + 1) % n, j + 1), (i, j + 1)][:3 if j == m - 1 else 4]; uv = [((i + a) / n * 36, (j + b) / m * 8) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))][:len(q)]; p.face([g[t][0] for t in q], "CaveFlesh", [g[t][1] for t in q], True, uv, out=sum((g[t][0] for t in q), V()) / len(q) * 3)
-        x0, x1 = 4 - 62, 21 - 62  # (the stair from the railway comes up here)
-        for a, b, c, d in ((-A, x0, -B, B), (x1, A, -B, B), (x0, x1, -B, -8), (x0, x1, 0, B)): p.face([(a, c, -.35), (b, c, -.35), (b, d, -.35), (a, d, -.35)], "Earth", .5, both=False)
+                q = [(i, j), ((i + 1) % n, j), ((i + 1) % n, j + 1), (i, j + 1)][:3 if j == m - 1 else 4]
+                if any(k.ways_kit.within(w, where @ (sum((g[t][0] for t in q), V((0, 0, 0))) / len(q)), 1.4) for w in ("Smoke", "Post")): continue  # the Smoke Gallery and the Post Tube go out through it
+                uv = [((i + a) / n * 36, (j + b) / m * 8) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))][:len(q)]; p.face([g[t][0] for t in q], "CaveFlesh", [g[t][1] for t in q], True, uv, out=sum((g[t][0] for t in q), V()) / len(q) * 3)
+        x0, x1 = 4 - 62, 21 - 62  # (the stair from the railway comes up here, and the Robbers' Cut goes down through it further on)
+        way = lambda x, y: (where @ V((x, y, -.35)))
+        def sheet(a, b, c, d, size=0):  # in one piece, but left open where the Smoke Gallery and the Post Tube go down through it outside the cave
+            q = [way(x, y) for x, y in ((a, c), (b, c), (b, d), (a, d))]; lo, hi = [min(v[j] for v in q) for j in (0, 1)], [max(v[j] for v in q) for j in (0, 1)]
+            if any(lo[0] < x1 and hi[0] > x0 and lo[1] < y1 and hi[1] > y0 for x0, x1, y0, y1 in ((382, 416, -118, -106), (284, 302, -204, -185))):
+                if max(b - a, d - c) > .4:
+                    (x, y) = ((a + b) / 2, (c + d) / 2); [sheet(*r) for r in (((a, x, c, d), (x, b, c, d)) if b - a > d - c else ((a, b, c, y), (a, b, y, d)))]; return
+                v = way((a + b) / 2, (c + d) / 2)
+                if v.x > 382 and k.ways_kit.within("Smoke", v, .5) or v.y < -185 and k.ways_kit.within("Post", v, .5): return
+            p.face([(a, c, -.35), (b, c, -.35), (b, d, -.35), (a, d, -.35)], "Earth", .5, both=False)
+        for a, b, c, d in ((-A, x0, -B, B), (x1, 32.2, -B, B), (35.8, A, -B, B), (32.2, 35.8, -B, 36.5), (32.2, 35.8, 41.4, B), (x0, x1, -B, -8), (x0, x1, 0, B)): sheet(a, b, c, d)
     @piece
     def Fx_ExchangeHaze(p):
         """Smoke lying over the glass. Same origin as Ex_Cave."""
