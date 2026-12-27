@@ -83,9 +83,9 @@ def add(k):
         S, Q = NEST
         for s in (-S + .5, S - .5): [p.beam(V((*lie(m + s, q * DECK), H - .1 - deep)), V((*lie(m + s, q * Q), H - .2)), .08, post, bev=.006) for q in (-1, 1)]
         def board(s0, s1, q0, q1, z0, z1): c, e = lie((s0 + s1) / 2, (q0 + q1) / 2), lie(s1 - s0, q1 - q0); p.box((*c, H + (z0 + z1) / 2), (abs(e[0]), abs(e[1]), z1 - z0), "Planks", bev=.008, wob=.004)
-        for q in (-1, 1):  # boards to the chest with a slit to shoot through on one knee; the ends are half open, to walk in
+        for q in (-1, 1):  # boards to the chest with a slit to shoot through when you crouch, which puts your eye at .72 m; the ends are half open, to walk in
             y = q * (Q - .06)
-            for z0, z1 in ((.03, .30), (.31, .58), (.59, .78), (.92, 1.10)): board(m - S, m + S, y - .03, y + .03, z0, z1)
+            for z0, z1 in ((.03, .22), (.23, .42), (.72, .90), (.91, 1.10)): board(m - S, m + S, y - .03, y + .03, z0, z1)
             for e in (-1, 1):
                 for z0, z1 in ((.03, .36), (.37, .72), (.73, 1.10)): board(m + e * (S - .06) - .03, m + e * (S - .06) + .03, *sorted((q * .74, q * (Q - .09))), z0, z1)
             for s in (-S + .07, S - .07): c = lie(m + s, y); p.box((*c, H + 1.22), (.11, .11, 2.44), "Planks", bev=.01, shade=.7)
