@@ -6,6 +6,7 @@ import os
 import random
 
 import belt
+import bounty
 import factions
 import guns
 import lifts
@@ -27,7 +28,7 @@ HIRE = {"baker": 300, "marine": 400, "explorer": 400}                  # shillin
 SCRAP_ROUNDS = 8                                                       # what a Scrapper has for the worn rifle that comes with them
 for _side in factions.ALL.values():
     perks.also([u[0] for u in _side.unlocks])                          # what each faction has the mystic teach
-START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "belt": belt.START, "stash": {}, "clues": {}, "delvers": {}, "grown": {}, "scrappers": [], "yours": 0, "last": ISSUE[:CARRIED], "worn": [], "came": [], "quests": [0] * len(quests.QUESTS), "standing": {}, "colours": ""}
+START = {"money": 0, "renown": 0, "room": 12., "bandages": 2, "trips": 0, "out": 0, "lost": 0, "guns": ISSUE, "kit": ISSUE[:CARRIED], "belt": belt.START, "stash": {}, "clues": {}, "delvers": {}, "grown": {}, "scrappers": [], "yours": 0, "last": ISSUE[:CARRIED], "worn": [], "came": [], "quests": [0] * len(quests.QUESTS), "standing": {}, "colours": "", "wanted": ""}   # wanted: which of the big ones there is a price on
 
 
 def read(path):
@@ -65,11 +66,13 @@ def read(path):
         for n, v in (old.get("standing") or {}).items():
             if n in factions.ALL:
                 kept["standing"][n] = max(0, min(factions.MOST, int(v)))
+        kept["wanted"] = old.get("wanted") if old.get("wanted") in bounty.KINDS else ""
         kept["colours"] = old.get("colours") if old.get("colours") in factions.ALL else ""
         for i, v in enumerate((old.get("quests") or [])[:len(quests.QUESTS)]):
             kept["quests"][i] = v if v in (0, 1, 2, 3) else 0
     except Exception:
         pass                                                           # nothing kept yet, or not readable: start again
+    kept["wanted"] = kept["wanted"] or bounty.after(random)            # nobody has gone down yet, or the save is older than the bounties
     return kept
 
 
@@ -424,9 +427,11 @@ class Trip:
             been = k["delvers"].setdefault(self.who, [0, 0])
             been[0], been[1] = been[0] + 1, been[1] + (how == "out")
         if how == "out":
-            things = [i for i in self.pack.items if not quests.FIRST <= i < belt.FIRST]
+            got = bounty.proofs(self.pack.items)                       # paid on the spot, not put in the stash
+            things = [i for i in self.pack.items if not quests.FIRST <= i < belt.FIRST and i not in got]
             wanted = {r[0] for r, on in zip(loot.REQUESTS, self.taken) if on}
             paid, renown, met, left = loot.settle(things + [loot.NAMES.index(n) for n, v in k["stash"].items() if loot.NAMES.index(n) in wanted for _ in range(v)], self.taken)
+            paid, renown = paid + sum(loot.WORTH[i] for i in got), renown + bounty.THANKS * len(got)
             for i in wanted:                                           # (what was in the stash already is counted again below)
                 k["stash"].pop(loot.NAMES[i], None)
             for i in left:
@@ -448,7 +453,7 @@ class Trip:
             k["guns"] = [n for n in guns.ORDER if n in k["guns"] or n in self.carrying]   # what you found is yours
         else:                                                          # everything you carried stays down there, the pack itself too
             paid = 0
-            met = []
+            met = got = []
             k["lost"] += 1
             if not self.scrap:
                 k["guns"] = [n for n in k["guns"] if n in ISSUE or n not in k["kit"]]
@@ -456,7 +461,8 @@ class Trip:
                 k["room"], k["bandages"], k["belt"] = START["room"], 0, [0] * len(belt.THINGS)
         if not self.scrap:
             self.refill()
-        self.result = {"how": how, "paid": paid, "met": met, "rows": self.pack.rows(), "items": list(self.pack.items), "taken": self.taken}
+        self.result = {"how": how, "paid": paid, "met": met, "rows": self.pack.rows(), "items": list(self.pack.items), "taken": self.taken, "bounty": len(got)}
+        k["wanted"] = bounty.after(random)
         write(self.path, k)
         return self.result
 
