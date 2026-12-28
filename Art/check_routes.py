@@ -2,7 +2,7 @@
   python3 Art/check_routes.py [plan.npz]"""
 import sys, collections
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
-import kit; LR = kit.district(kit.opt("--map", "lantern_row"))
+import kit, perches; LR = kit.district(kit.opt("--map", "lantern_row"))
 from mathutils import Matrix, Vector as V
 from mathutils.bvhtree import BVHTree
 import math
@@ -45,7 +45,7 @@ def reached(seen, p): return any(abs(k[0] * G - p[0]) < .8 and abs(k[1] * G - p[
 if __name__ == "__main__":
     seen = walk((*LR.START[:3],) if SURFACE else (0, 1, .1)); bad = [n for n, p in PLACES.items() if not reached(seen, p)]
     for n in PLACES: print(("  reached  " if n not in bad else "  BLOCKED  ") + n)
-    out = [(round(k[0] * G, 1), round(k[1] * G, 1), round(v[0], 1)) for k, v in seen.items() if any(abs(k[0] * G - c[0]) < s[0] / 2 and abs(k[1] * G - c[1]) < s[1] / 2 and abs(v[0] - c[2]) < s[2] / 2 for c, s in LR.BLOCK) or (not LR.inside(k[0] * G, k[1] * G, v[0]) if SURFACE else not (-9 < k[0] * G < 47.2 and -13.6 < k[1] * G < 13 or -90.4 < k[0] * G <= -9 and -17.4 < k[1] * G < 13.4 or LR.UC.inside(k[0] * G, k[1] * G, v[0]) or LR.TM.inside(k[0] * G, k[1] * G, v[0]) or LR.EX.inside(k[0] * G, k[1] * G, v[0]) or LR.TE.inside(k[0] * G, k[1] * G, v[0]) or LR.IN.inside(k[0] * G, k[1] * G, v[0]) or LR.GA.inside(k[0] * G, k[1] * G, v[0]) or LR.DO.inside(k[0] * G, k[1] * G, v[0]) or LR.GO.inside(k[0] * G, k[1] * G, v[0]) or LR.TH.inside(k[0] * G, k[1] * G, v[0]) or LR.WY.inside(k[0] * G, k[1] * G, v[0]) or LR.LG.inside(k[0] * G, k[1] * G, v[0])))]
+    out = [(round(k[0] * G, 1), round(k[1] * G, 1), round(v[0], 1)) for k, v in seen.items() if any(abs(k[0] * G - c[0]) < s[0] / 2 and abs(k[1] * G - c[1]) < s[1] / 2 and abs(v[0] - c[2]) < s[2] / 2 for c, s in LR.BLOCK) or (not LR.inside(k[0] * G, k[1] * G, v[0]) if SURFACE else not (-9 < k[0] * G < 47.2 and -13.6 < k[1] * G < 13 or -90.4 < k[0] * G <= -9 and -17.4 < k[1] * G < 13.4 or LR.UC.inside(k[0] * G, k[1] * G, v[0]) or LR.TM.inside(k[0] * G, k[1] * G, v[0]) or LR.EX.inside(k[0] * G, k[1] * G, v[0]) or LR.TE.inside(k[0] * G, k[1] * G, v[0]) or LR.IN.inside(k[0] * G, k[1] * G, v[0]) or LR.GA.inside(k[0] * G, k[1] * G, v[0]) or LR.DO.inside(k[0] * G, k[1] * G, v[0]) or LR.GO.inside(k[0] * G, k[1] * G, v[0]) or LR.TH.inside(k[0] * G, k[1] * G, v[0]) or LR.WY.inside(k[0] * G, k[1] * G, v[0]) or LR.LG.inside(k[0] * G, k[1] * G, v[0]) or perches.inside(k[0] * G, k[1] * G, v[0])))]
     print(len(seen), "standing spots;", len(out), "outside the map", out[:6]); bad += ["ESCAPE"] if out else []
     print("could not get to:", bad) if bad else None
     if len(sys.argv) > 1 and sys.argv[1].endswith("npz"): import numpy as np; np.savez(sys.argv[1], p=np.array([(k[0] * G, k[1] * G, v[0]) for k, v in seen.items()]))
