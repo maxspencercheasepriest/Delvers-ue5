@@ -126,6 +126,35 @@ def gutter(how, t, seed):
     return soft
 
 
+# ---- the Theatre's bare bulbs. Each is only a bit of glowing glass, so the graphics card works out how it burns, and nothing here runs while you play
+#        how many of them never waver, and how many are dead. Of the rest, a third are nearly gone and two thirds have a loose contact
+BULB_STEADY, BULB_DEAD = .66, .13
+BULB_KINDS = {"Steady": (1., 1.), "Loose": (1., 0.), "Failing": (0., 1.), "Dead": (0., 0.)}
+
+
+def bulb(x, y, z):
+    """What is painted on a bulb: two numbers for how it burns (all or nothing, so that no import can muddle them), and one that sets it apart from the rest."""
+    q = chance(x, y, z, 32)
+    how = "Steady" if q < BULB_STEADY else "Dead" if q > 1. - BULB_DEAD else "Failing" if q > 1. - BULB_DEAD - (1. - BULB_DEAD - BULB_STEADY) / 3. else "Loose"
+    return (*BULB_KINDS[how], chance(x, y, z, 33))
+
+
+# S: what bulb() says. T: seconds. Gives back how brightly it burns, in red, green and blue: a wire that is short of current is redder as well as dimmer.
+# Everything here is slow enough never to strobe
+BULB_BURN = """float n = floor(S.z * 255. + .5), on = 0.;
+if (S.x > .5 && S.y > .5) on = .95 + .05 * sin(T * .7 + n);
+else if (S.x > .5 || S.y > .5) {
+float x = T * (S.x > .5 ? 1.9 : .33) + n * 7.31, i = floor(x), f = x - i, h[2];
+for (int k = 0; k < 2; k++) {
+float2 p = frac(float2((i + k) * .1031, n * .113 + .37));
+p = p + dot(p, p.yx + 33.33);
+h[k] = frac((p.x + p.y) * p.x); }
+float v = lerp(h[0], h[1], f * f * (3. - 2. * f));
+if (S.x > .5) on = 1. - .7 * smoothstep(.5, .85, v);
+else on = .07 + .93 * smoothstep(.50, .62, v) * (.8 + .2 * sin(T * 8. + n) * sin(T * 3.1 + n * 2.)); }
+return on * float3(1., lerp(.5, 1., on), lerp(.2, 1., on));"""
+
+
 # ---- cool light thrown back by water: no shadows, no glare, and gone from sight at 45 m
 #        x, y, just over the water
 SHIMMER = [(60., 22., .4), (60., 6., .4), (60., -10., .4), (60., -26., .4), (-50., 10., -6.9), (-30., 10., -6.9), (-5., 16., -6.9), (4., 1., -6.9),

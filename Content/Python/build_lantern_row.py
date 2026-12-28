@@ -1983,12 +1983,45 @@ def swaying_gilt():
     EAL.save_loaded_asset(m)
 
 
+def bulbs():
+    """The bare bulbs of the Theatre. What is painted on each one says how it burns: see bulb() in lamps.py."""
+    E, P = unreal, unreal.MaterialProperty
+    look = "Lamp_Gold" if lamps.ON else "Lamp"
+    def lit(flickers):
+        m = new_material("MI_Bulb")
+        def add(cls, x, y, **props):
+            e = MEL.create_material_expression(m, cls, x, y)
+            for k, v in props.items():
+                e.set_editor_property(k, v)
+            return e
+        def give(e, to):
+            if not MEL.connect_material_property(e, "", to):
+                raise RuntimeError("could not join the bulbs' " + str(to))
+        tint, _, _, glow = FLAT[look]
+        shine = add(E.MaterialExpressionConstant3Vector, -900, 0, constant=unreal.LinearColor(*(v * glow for v in tint), 1))
+        if flickers:
+            paint = add(E.MaterialExpressionVertexColor, -900, 200)
+            burn = own_code(m, lamps.BULB_BURN, 3, dict(S=paint, T=add(E.MaterialExpressionTime, -900, 400)), -600, 200)
+            both = add(E.MaterialExpressionMultiply, -300, 100)
+            for e, into in ((shine, "A"), (burn, "B")):
+                if not MEL.connect_material_expressions(e, "", both, into):
+                    raise RuntimeError("could not join how the bulbs burn")
+            shine = both
+        give(shine, P.MP_EMISSIVE_COLOR)
+        give(add(E.MaterialExpressionConstant3Vector, -600, -200, constant=unreal.LinearColor(.05, .04, .03, 1)), P.MP_BASE_COLOR)   # smoked glass, which is all you see of a dead one
+        give(add(E.MaterialExpressionConstant, -600, 500, r=.15), P.MP_ROUGHNESS)
+        sound(m)
+        EAL.save_loaded_asset(m)
+        return m
+    attempt("Bulbs that flicker", lit, True) or lit(False)             # without it they all burn
+
+
 def kit_materials():
     instances(*masters())
 
 
 #        everything drawn before the models come in: (which lot, (what to call it if it fails, what makes it))
-MATERIALS = [("kit", ("The kit's materials", kit_materials), ("Gilt that sways", swaying_gilt)), ("cave", ("The cave's materials", cave_materials)), ("blight", ("The corruption's materials", blight_materials)), ("glass", ("Broken glass", broken_materials)), ("impacts", ("What bullets do to things", impact_materials)), ("screen", ("The display's materials", screen_materials))]
+MATERIALS = [("kit", ("The kit's materials", kit_materials), ("Gilt that sways", swaying_gilt)), ("bulbs", ("The Theatre's bulbs", bulbs)), ("cave", ("The cave's materials", cave_materials)), ("blight", ("The corruption's materials", blight_materials)), ("glass", ("Broken glass", broken_materials)), ("impacts", ("What bullets do to things", impact_materials)), ("screen", ("The display's materials", screen_materials))]
 
 
 def models():

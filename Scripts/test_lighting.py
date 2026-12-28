@@ -2,6 +2,7 @@
 import collections
 import math
 import os
+import shutil
 import sys
 import types
 
@@ -51,7 +52,38 @@ for how in ("Gentle", "Failing", "Flame", "Ripple"):
     ok(how + " light stays in bounds and never strobes", 0. < min(v) and max(v) <= 1. and big / 2 < 3. and (how == "Failing" or min(v) > .65), "%.2f to %.2f, %.2f big flashes a second" % (min(v), max(v), big / 2))
 
 import ballistics
-ok("a bullet takes every colour of lamp for glass", {ballistics.kind("MI_Lamp_" + n) for n in LA.LOOKS} | {ballistics.kind("MI_Lamp")} == {"glass"})
+ok("a bullet takes every colour of lamp for glass", {ballistics.kind("MI_Lamp_" + n) for n in LA.LOOKS} | {ballistics.kind("MI_Lamp"), ballistics.kind("MI_Bulb")} == {"glass"})
+
+# the Theatre's bulbs
+kinds = {v: k for k, v in LA.BULB_KINDS.items()}
+bulbs = [LA.bulb(-8.3 + i * .55, j * 1.7, 7.9) for i in range(31) for j in range(40)]
+many = collections.Counter(kinds[q[:2]] for q in bulbs)
+ok("most bulbs burn steadily, some have a loose contact, a few are failing and a few are dead", many["Steady"] > .6 * len(bulbs) and many["Loose"] > many["Failing"] > .03 * len(bulbs) and .08 < many["Dead"] / len(bulbs) < .18, str(dict(many)))
+if shutil.which("clang++"):
+    sys.path.insert(0, os.path.join(HOME, "Scripts"))
+    import numpy as np
+    import stir_sums
+    S, T = stir_sums.Sums(), np.arange(0., 600., .02, np.float32)[:, None]
+    lows = {}
+    for how, paint in LA.BULB_KINDS.items():
+        v = np.stack([S("BULB_BURN", S=(*paint, k / 9.), T=T) for k in range(10)])
+        red = v[..., 0]
+        fastest = 0.
+        for q in red:                                                  # pairs of opposite changes of a tenth or more, in the busiest second: that is what counts as a flash
+            last, way, turns = q[0], 0, []
+            for t, a in zip(T[:, 0], q):
+                if abs(a - last) >= .1 and (a > last) != (way > 0) or way == 0 and abs(a - last) >= .1:
+                    way = 1 if a > last else -1
+                    turns.append(t)
+                    last = a
+                elif (a - last) * way > 0:
+                    last = a
+            fastest = max([fastest] + [sum(t <= u < t + 1. for u in turns) / 2. for t in turns])
+        lows[how] = red.min(), red.max(), red.mean()
+        ok(how + " bulbs stay in bounds and never strobe", 0. <= v.min() and v.max() <= 1.001 and fastest < 3., "%.2f to %.2f, %.2f on average, %.1f flashes in the busiest second" % (*lows[how], fastest))
+    ok("dead ones are dark, steady ones steady, and failing ones nearly go out and come back", lows["Dead"][1] == 0. and lows["Steady"][0] > .88 and lows["Loose"][0] < .4 and lows["Failing"][0] < .1 and lows["Failing"][1] > .8)
+    a, b = (S("BULB_BURN", S=(1., 0., k), T=T)[:, 0] for k in (.3, .304))
+    ok("no two flicker together", abs(np.corrcoef(a, b)[0, 1]) < .3, "%.2f" % np.corrcoef(a, b)[0, 1])
 
 # mist and the light off the water
 most = 0

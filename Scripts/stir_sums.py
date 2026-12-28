@@ -1,12 +1,13 @@
-"""Runs the graphics card's own sums from Content/Python/stir.py on an ordinary computer: clang reads float3 and .xy just as Unreal's compiler does, so nothing is written twice.
+"""Runs the graphics card's own sums from Content/Python/stir.py and lamps.py on an ordinary computer: clang reads float3 and .xy just as Unreal's compiler does, so nothing is written twice.
   import stir_sums; S = stir_sums.Sums(); S("DROP_MOVE", U=(3.1, .9), T=2., F=.5, HIGH=400.)
 Any input can also be a numpy array of rows, for many corners at once."""
 import ctypes, hashlib, os, subprocess, sys, tempfile
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Content", "Python"))
-import stir
+import lamps, stir
 TAKES = {"SWAY_MOVE": (3, "L3 T HOW TOP LONG FAR"), "MOTE_MOVE": (3, "U2 T C3"), "SPORE_MOVE": (3, "U2 T F"), "MOTH_MOVE": (3, "U2 T F"), "MOTH_SHAPE": (1, "U2"), "DROP_MOVE": (3, "U2 T F HIGH"),
-         "RING_LEAN": (3, "P2 T F"), "RAIN_LEAN": (3, "P2 T"), "JET_MOVE": (3, "U2 T F D3"), "JET_THICK": (1, "U2 T F K3")}
+         "RING_LEAN": (3, "P2 T F"), "RAIN_LEAN": (3, "P2 T"), "JET_MOVE": (3, "U2 T F D3"), "JET_THICK": (1, "U2 T F K3"),
+         "BULB_BURN": (3, "S3 T")}                                    # (this one is in lamps.py)
 HEAD = """#include <math.h>
 typedef float float2 __attribute__((ext_vector_type(2))); typedef float float3 __attribute__((ext_vector_type(3)));
 #define EACH(name, sum) static inline float name(float a) { return sum; } static inline float2 name(float2 v) { return {name(v.x), name(v.y)}; } static inline float3 name(float3 v) { return {name(v.x), name(v.y), name(v.z)}; }
@@ -38,7 +39,7 @@ def c(name):
         n = int(q[-1]) if q[-1] in "23" else 1
         get.append("%s %s = %s;" % (kind[n], q.rstrip("23"), "in_[%d]" % i if n == 1 else "{%s}" % ", ".join("in_[%d]" % (i + j) for j in range(n))))
         i += n
-    code = stir.sums(name).replace("float3(", "make3(").replace("float2(", "make2(")
+    code = (getattr(lamps, name) if hasattr(lamps, name) else stir.sums(name)).replace("float3(", "make3(").replace("float2(", "make2(")
     put = "*o = r;" if back == 1 else " ".join("o[%d] = r.%s;" % (j, "xyz"[j]) for j in range(back))
     return "static %s %s_(const float *in_) { %s\n%s }\nextern \"C\" void %s(const float *q, float *o, int n) { for (int i = 0; i < n; i++, q += %d, o += %d) { auto r = %s_(q); %s } }\n" % (kind[back], name, " ".join(get), code, name, i, back, name, put)
 
