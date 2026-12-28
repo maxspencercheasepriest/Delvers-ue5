@@ -129,7 +129,7 @@ def gutter(how, t, seed):
 # ---- cool light thrown back by water: no shadows, no glare, and gone from sight at 45 m
 #        x, y, just over the water
 SHIMMER = [(60., 22., .4), (60., 6., .4), (60., -10., .4), (60., -26., .4), (-50., 10., -6.9), (-30., 10., -6.9), (-5., 16., -6.9), (4., 1., -6.9),
-           (424., 404., -7.8), (420., 383., -7.8), (433., 363., -7.8), (513., 311., -7.2), (393., 295., -12.8), (392., 459., -12.8)]
+           (424., 404., -7.8), (420., 383., -7.8), (433., 363., -7.8), (514.5, 310., -7.2), (393., 295., -12.8), (392., 459., -12.8)]
 WATERY, WATER_CD, WATER_FAR = (.30, .80, 1.), 13., 11.                 # its colour, how strong (candelas), and how far it goes, m
 
 # ---- mist that lies somewhere, instead of the same haze everywhere

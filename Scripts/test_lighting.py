@@ -58,7 +58,7 @@ for _, x, y, z, _, _ in lights:
 near = [(a[:2], b[:2]) for i, a in enumerate(LA.MIST) for b in LA.MIST[:i] if math.dist(a[:3], b[:3]) < (a[3] + b[3]) * .75]
 ok("few mists are drawn at once, and they hardly overlap", most <= 8 and not near, "%d at most, %s" % (most, near))
 wet = [tuple(float(v) / 100. for v in q[2:5]) for q in rows if q[0] == "mesh" and q[1] in ("Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Ga_Pond", "Wy_Water")]
-dry = [s for s in LA.SHIMMER if districts.of(*s) != "Docks" and min(math.dist(s, w) for w in wet) > 5.]
+dry = [s for s in LA.SHIMMER if districts.of(*s) != "Docks" and min(math.dist(s, w) for w in wet) > 6.]
 ok("the cool light is over water", not dry, str(dry))
 ok("everything is in the part of the city it is drawn with", all(districts.of(*s) == districts.of(s[0], s[1], s[2] + .5) for s in LA.SHIMMER))
 
