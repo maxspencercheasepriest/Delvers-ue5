@@ -10,6 +10,7 @@ import stir
 TAKES = {"FILLED": (1, "P3 T"), "GROWTH_MOVE": (3, "P3 N3 T MORE ALIVE"), "ORGAN_MOVE": (3, "P3 A3 T ALIVE"),
          "SWAY_MOVE": (3, "L3 T HOW TOP LONG FAR"), "MOTE_MOVE": (3, "U2 T C3"), "SPORE_MOVE": (3, "U2 T F"), "MOTH_MOVE": (3, "U2 T F"), "MOTH_SHAPE": (1, "U2"), "DROP_MOVE": (3, "U2 T F HIGH"),
          "RING_LEAN": (3, "P2 T F"), "RAIN_LEAN": (3, "P2 T"), "JET_MOVE": (3, "U2 T F D3"), "JET_THICK": (1, "U2 T F K3"),
+         "VENT_MOVE": (3, "U2 T F"), "VENT_THICK": (1, "U2 T F K3"), "FALL_MOVE": (3, "U2 T F HIGH"), "POOL_LEAN": (3, "P2 T F"),
          "BULB_BURN": (3, "S3 T")}                                    # (this one is in lamps.py)
 HEAD = """#include <math.h>
 typedef float float2 __attribute__((ext_vector_type(2))); typedef float float3 __attribute__((ext_vector_type(3)));
