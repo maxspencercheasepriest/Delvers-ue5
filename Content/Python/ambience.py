@@ -2,6 +2,7 @@
 One long loop for each level, and now and then something small a little way off. The Hollowed don't hear any of it."""
 import math
 import random
+import stir
 
 #        level: (the loop, how loud, {something heard now and then: (least seconds between, most, how loud, metres off)})
 PLACES = {"LanternRow": ("Cave_Air", .30, {"Drip": (3., 11., .45, 7.), "Far_Groan": (70., 190., .30, 12.)}),
@@ -33,6 +34,7 @@ class Air:
         tune = load(loop) if loop else None
         self.hum = self.S.spawn_sound2d(world, tune, .001) if tune else None
         self.now, self.told = 0., None
+        self.jets, self.steam = [a.audio_component for a in self.S.get_all_actors_with_tag(world, "Hiss")], None   # the split pipes, which hiss where they are
 
     def tick(self, dt, at, hush=0.):
         """at: where you are, in Unreal's cm. hush: 0 to 1, for when something else matters more."""
@@ -43,6 +45,10 @@ class Air:
             self.told = want
             if not turn(self.hum, want):
                 self.hum = None
+        hiss = max(.001, stir.HISS[0] * keep * self.loud())
+        if self.steam is None or abs(hiss - self.steam) > .004:
+            self.steam = hiss
+            self.jets = [j for j in self.jets if turn(j, hiss)]
         for n, (least, most, loud, off) in self.odd.items():
             self.next[n] -= dt
             if self.next[n] > 0.:

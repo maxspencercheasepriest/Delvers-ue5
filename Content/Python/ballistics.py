@@ -29,7 +29,8 @@ def unit(a):
 
 def kind(material):
     """The kit's material name (MI_Planks) to what it is."""
-    return KIND.get(str(material).split("MI_")[-1].split(".")[0], "stone")
+    name = str(material).split("MI_")[-1].split(".")[0]
+    return KIND.get("Lamp" if name.startswith("Lamp_") else name, "stone")   # (a lamp's glass comes in several colours)
 
 
 def flight(distance, gun=RIFLE):

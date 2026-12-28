@@ -175,4 +175,4 @@ for n in ("Cave_Shell", "Cave_Floor", "Cave_Ribs", "Cave_Veins", "Cave_Trunks", 
 put("Cave_Shaft", -82, -8)
 for u, h in kit.CAVE_SACS[::2]: q = kit.cave_skin(u, h)[0]; m = (kit.V((26, 2, 26)) - q).normalized() * 24; light(*(q + m), (1, .27, .11), 34000, 5, "Cave")
 P += [(p[0] + "_Skins", *p[1:]) for p in P if p[0] in kit.SACS]
-kit.vary(P); closed.windows(P, kit.K); P += closed.houses(P); kit.litter_kit.lay(P, "lantern_row")
+kit.vary(P); closed.windows(P, kit.K); P += closed.houses(P); kit.litter_kit.lay(P, "lantern_row"); P += kit.damage_kit.scars("lantern_row")  # brick that has come away: Art/damage_kit.py

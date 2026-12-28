@@ -40,6 +40,7 @@ class Dark:
             return False
         lit = l.hunt.map.lit[k]
         if tap:
+            l.held.touch(l.hunt.map.lamps[k][0])
             self.put(k, not lit)
             if lit:
                 l.did(lambda t: t.lamps.add(k))

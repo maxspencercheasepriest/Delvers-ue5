@@ -161,6 +161,7 @@ class Finds:
 
     def take(self, f):
         l, t, left, old = self.loop, self.loop.trip, None, None        # left: what you put down for it, and what was in that
+        l.held.touch(f.at)
         if f.gun:
             if f.what in t.carrying:                                   # you have one: what is in it will do
                 mine = l.held.guns[f.what]

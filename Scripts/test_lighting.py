@@ -50,6 +50,9 @@ for how in ("Gentle", "Failing", "Flame", "Ripple"):
     big = sum(abs(v[a] - v[b]) > .2 for a, b in zip(turns, turns[1:])) / 120.                          # swings a second, each half a flash
     ok(how + " light stays in bounds and never strobes", 0. < min(v) and max(v) <= 1. and big / 2 < 3. and (how == "Failing" or min(v) > .65), "%.2f to %.2f, %.2f big flashes a second" % (min(v), max(v), big / 2))
 
+import ballistics
+ok("a bullet takes every colour of lamp for glass", {ballistics.kind("MI_Lamp_" + n) for n in LA.LOOKS} | {ballistics.kind("MI_Lamp")} == {"glass"})
+
 # mist and the light off the water
 most = 0
 for _, x, y, z, _, _ in lights:
