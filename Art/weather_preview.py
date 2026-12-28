@@ -5,11 +5,11 @@ The part that draws is C++, made with clang++. It shows what the sums do, not ex
 import math, os, re, subprocess, sys, tempfile
 import cv2, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + "/../Content/Python"]
-import read_fbx as R, relief, sheen, weather as W, weather_map as M
+import cave_life as CL, read_fbx as R, relief, sheen, weather as W, weather_map as M
 f32 = np.float32
 ACROSS = {"GreatStone": 1 / 1200., "Ashlar": 1 / 800., "MossStone": 1 / 800.}
 METAL = {"Plate": .6, "Corrugated": .6, "Iron": .35, "Gilt": 1}
-FLAT = {"Lamp": ((1, .36, .085), .5, 6), "Gilt": ((.50, .33, .12), .38, 0), "Water": ((.006, .007, .007), .035, 0), "Paper": ((.20, .165, .11), .85, 0), "Dark": ((.004, .004, .005), .9, 0), "SewerWater": ((.02, .016, .009), .05, 0), "DeepWater": ((.010, .015, .015), .05, 0), "OozeDark": ((.012, .008, .010), .08, 0), "OozeHot": ((.55, .07, .008), .08, .3)}
+FLAT = {"Lamp": ((1, .36, .085), .5, 6), "Gilt": ((.50, .33, .12), .38, 0), "Water": ((.006, .007, .007), .035, 0), "Paper": ((.20, .165, .11), .85, 0), "Dark": ((.004, .004, .005), .9, 0), "SewerWater": ((.02, .016, .009), .05, 0), "DeepWater": ((.010, .015, .015), .05, 0), "OozeDark": ((.012, .008, .010), .08, 0), "OozeHot": ((.55, .07, .008), .08, .3), "Far": ((0, 0, 0), 1, -CL.FAR["bright"] * CL.FAR["all"])}
 BORROWS = {"CaveVein": "Growth", "HeartFlesh": "Growth", "Gut": "CaveFlesh", "SacCore": "CaveSac", "MineRock": "CaveRock"}
 SKIP = ("Fx_", "Sky_Dome")
 CPP = r"""
@@ -75,9 +75,10 @@ int main(int c, char **v) { std::string d = v[1]; int WW = atoi(v[2]), HH = atoi
   auto pos = rd<float>(d + "/pos"); VV = rd<Vert>(d + "/vert"); mat = rd<int>(d + "/mat"); inst = rd<int>(d + "/inst"); I = rd<Inst>(d + "/insts"); MM = rd<Mat>(d + "/mats"); LL = rd<Lamp>(d + "/lamps"); int n = pos.size() / 9; T.resize(n); for (int i = 0; i < n; i++) { float *p = &pos[9 * i]; T[i] = {mk3(p[0], p[1], p[2]), mk3(p[3] - p[0], p[4] - p[1], p[5] - p[2]), mk3(p[6] - p[0], p[7] - p[1], p[8] - p[2]), i}; } B.reserve(n); build(0, n);
   std::vector<std::thread> th; for (int w = 0; w < 4; w++) th.emplace_back([&, w] { for (int i = w; i < npic; i += 4) for (int k = 0; k < 4; k++) pics[i][k].load(d + "/p" + std::to_string(i) + "BNRH"[k], 2048, 3); }); for (auto &t : th) t.join(); th.clear(); weather.load(d + "/weather", 2048, 4); ground.load(d + "/ground", 8192, 4); grime.load(d + "/grime", 1024, 1);
   float3 look = normalize(to - eye0), side = normalize(cross(look, mk3(0, 0, 1))), up = cross(side, look); std::vector<float> out(3 * (size_t)WW * HH); std::atomic<int> row{0};
-  auto work = [&] { for (int y; (y = row++) < HH;) for (int x = 0; x < WW; x++) { float k = wide / WW; float3 D = normalize(look + side * ((x + .5f - WW * .5f) * k) + up * ((HH * .5f - y - .5f) * k)); std::function<f3(f3, f3, int)> shade = [&](f3 eye, f3 D, int turn) -> f3 { float t = 200; int id = -1; float u, V; float3 col = mk3(0, 0, 0); 
+  auto work = [&] { for (int y; (y = row++) < HH;) for (int x = 0; x < WW; x++) { float k = wide / WW; float3 D = normalize(look + side * ((x + .5f - WW * .5f) * k) + up * ((HH * .5f - y - .5f) * k)); std::function<f3(f3, f3, int)> shade = [&](f3 eye, f3 D, int turn) -> f3 { float t = 600; int id = -1; float u, V; float3 col = mk3(0, 0, 0); 
     if (hit(eye, D, t, id, u, V, false, true)) { const Mat &m = MM[mat[id]]; const Inst &J = I[inst[id]]; const Vert *q = &VV[3 * id]; float w0 = 1 - u - V; float3 N = mk3(0, 0, 0), vc = mk3(0, 0, 0); float2 uv = mk2(0, 0); for (int i = 0; i < 3; i++) { float b = i == 0 ? w0 : i == 1 ? u : V; N += mk3(q[i].n[0], q[i].n[1], q[i].n[2]) * b; vc += mk3(q[i].c[0], q[i].c[1], q[i].c[2]) * b; uv += mk2(q[i].uv[0], q[i].uv[1]) * b; } N = normalize(N); float3 P = eye + D * t, Vw = -D, face = N; float far = t * dot(D, look) * 100;
       float3 base = mk3(m.col[0], m.col[1], m.col[2]); float ro = m.rough; float3 n = N; float gl = .5f, me = m.metal;
+      if (m.glow < 0) { float f = 1 - expf(-t * haze); return lerp(mk3(powf(vc.x, 2.2f), powf(vc.y, 2.2f), powf(vc.z, 2.2f)) * -m.glow, mk3(.010, .008, .007), f * .4f); } // the far city is painted, not lit
       if (m.tex >= 0) { // the way the picture runs across the triangle
         const float *p = &pos[9 * id]; float3 e1 = mk3(p[3] - p[0], p[4] - p[1], p[5] - p[2]), e2 = mk3(p[6] - p[0], p[7] - p[1], p[8] - p[2]); float du1 = q[1].uv[0] - q[0].uv[0], dv1 = q[1].uv[1] - q[0].uv[1], du2 = q[2].uv[0] - q[0].uv[0], dv2 = q[2].uv[1] - q[0].uv[1], r = du1 * dv2 - du2 * dv1; float3 tu = fabsf(r) > 1e-12f ? (e1 * dv2 - e2 * dv1) / r : cross(N, mk3(0, 0, 1)), tv = fabsf(r) > 1e-12f ? (e2 * du1 - e1 * du2) / r : mk3(0, 0, 1); float scale = max(length(tu), .01f); tu = normalize(tu - N * dot(tu, N)); tv = normalize(tv - N * dot(tv, N));
         float3 X = mk3(J.c, J.s, 0), Y = mk3(-J.s, J.c, 0), O = mk3(J.at[0], J.at[1], J.at[2]); float a = q[0].c[3]; float2 sh = a > .75f ? mk2(dot(O, X) + .37f * dot(O, Y), O.z) : a > .25f ? mk2(dot(O, Y) - .37f * dot(O, X), O.z) : mk2(dot(O, X), dot(O, Y)); uv = uv * m.zoom + sh * m.across; uv.y = 1 - uv.y; // pictures count from the top
