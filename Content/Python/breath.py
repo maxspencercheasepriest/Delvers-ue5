@@ -1,5 +1,5 @@
 """How the growths breathe, swallow and flush, how the hanging organs beat, and how far light sinks into flesh. Plain numbers and the graphics card's own sums; build_lantern_row.py
-draws the materials with them, Scripts/test_breath.py runs them. The great heart keeps its own beat: cave_life.py."""
+draws the materials with them, Scripts/test_blight.py runs them. The great heart keeps its own beat: cave_life.py."""
 import math
 
 import sheen

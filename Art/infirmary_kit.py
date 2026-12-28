@@ -390,7 +390,7 @@ def add(k):
         r = p.rnd
         for _ in range(n):
             x, y, a = r.gauss(0, .75), r.gauss(0, .75), r.uniform(0, 360); q = r.choice(kinds); z = r.uniform(.004, .014)
-            if q == "chart": w = r.uniform(.14, .2); c, s = cos(a), sin(a); p.face([(x + u * w * c - v * w * 1.4 * s, y + u * w * s + v * w * 1.4 * c, z + .01 * (u * v > 0)) for u, v in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5))], "Paper", r.uniform(1.2, 2.2), out=(x, y, -9), both=False)
+            if q == "chart": k.loose(p, x, y, r, "ward", z=z * .5)
             if q == "bandage": pts = [(x, y, .01)]; [pts.append((pts[-1][0] + .09 * cos(a + i * .5 * sin(a)), pts[-1][1] + .09 * sin(a + i * .5 * sin(a)), .01)) for i in range(r.randint(4, 9))]; [p.beam(u, v, .05, "Canvas", .006, shade=.9) for u, v in zip(pts, pts[1:])]
             if q == "bottle": w = r.uniform(.025, .04); p.tube([(x, y, w), (x + .14 * cos(a), y + .14 * sin(a), w), (x + .19 * cos(a), y + .19 * sin(a), w)], [w, w, .012], r.choice(("Glass", "TileGreen", "Vial")), 9)
             if q == "tile": w = r.uniform(.04, .12); p.box((x, y, .012), (w, w * .6, .014), "TileWhite", (r.uniform(-8, 8), r.uniform(-8, 8), a), .002)

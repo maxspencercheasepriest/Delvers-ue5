@@ -147,6 +147,7 @@ Fit_Lowgate_12_m2_m1
 Fit_Lowgate_4_1_m1
 Fit_Lowgate_5_0_m1
 Fit_Lowgate_5_1_m1
+Fit_Lowgate_6_0_m1
 Fit_Lowgate_7_m2_m1
 Fit_Lowgate_8_m2_0
 Fit_Lowgate_9_m2_m1
