@@ -250,7 +250,7 @@ def add(k):
         r = p.rnd
         for _ in range(many):
             x, y, a, t = r.uniform(-1.6, 1.6), r.uniform(-1.6, 1.6), r.uniform(0, 180), r.random()
-            if t < .5: p.box((x, y, .008), (.17, .11, .003) if t < .3 else (.24, .32, .003), "Paper", (0, 0, a), 0, shade=r.uniform(.45, .9))
+            if t < .5: k.loose(p, x, y, r, "theatre")
             elif t < .7: p.box((x, y, .02), (r.uniform(.12, .4), r.uniform(.05, .12), .03), "Cloth", (0, 0, a), .01, shade=r.uniform(.5, .9))
             elif t < .85: p.lathe((x, y, 0), [(.035, 0), (.035, .11), (.013, .16), (.013, .2), (0, .2)], "Glass", 8)
             else: p.box((x, y, .02), (r.uniform(.1, .3), .05, .03), "Planks", (0, 0, a), .004, shade=.7)
