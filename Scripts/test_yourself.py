@@ -23,7 +23,7 @@ class Self(StaticMeshActor):
     def get_component_by_class(s, c): return s.bones
     def set_actor_relative_location(s, v, a, b): super().set_actor_relative_location(v, a, b); s.put = v
 for k, v in dict(Quat=Quat, Transform=Transform, BoneSpaces=BoneSpaces, PoseableMeshComponent=PoseableMeshComponent).items():
-    if not hasattr(U, k): setattr(U, k, v)
+    setattr(sys.modules["bridge_stand_in"].wrap.below if "bridge_stand_in" in sys.modules else U, k, v)   # (or what is under the .exe's go-between)
 was = level
 def level(name):
     was(name); g.actors += [Self(n) for n in ["Reach"] + [k + str(i) for i in range(3) for k in ("Body", "Shade")]]
