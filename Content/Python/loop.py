@@ -471,6 +471,7 @@ class Loop:
     def gear(self):
         """What the colours you wear do for you. You can change them in the menu while you are in the square."""
         has = self.trip.perks
+        self.held.who = list(T.HIRE).index(self.trip.who) if self.trip.who in T.HIRE else 0   # (a Scrapper looks like the first of them)
         self.wind.RUNS = T.Wind.RUNS * (FA.LUNGS if "lungs" in has else 1.)
         self.fast = FA.FEET if "feet" in has else 1.
         self.held.drill = FA.DRILL if "drill" in has else 1.
@@ -752,6 +753,7 @@ class Loop:
             by = w.by(me)
             if w.state == "idle" and by and not self.swimming:
                 if tap and w.call():
+                    self.held.touch((w.at[0], w.at[1], w.at[2] + 1.2))
                     self.rung = 0.
                     tap = False
                     self.say(lines[1], 5.)
@@ -1038,6 +1040,7 @@ class Loop:
         if self.search < 0.:                                           # just finished with it: let go of E first
             return
         before = self.search
+        self.held.touch((s.at[0], s.at[1], s.at[2] + .55), True)
         self.search += dt * (P.HANDS if self.trip.can("hands") else 1.)
         self.bar = min(1., self.search / s.seconds)
         if int(before / .9) != int(self.search / .9) or not before:    # you can be heard doing it
@@ -1129,6 +1132,7 @@ class Loop:
             return
         if self.search < 0.:
             return
+        self.held.touch((s.at[0], s.at[1], s.at[2] + .7), True)
         before, takes = self.search, B.LOCK_TIME if key else P.PICK_TIME
         self.search += dt
         self.bar = min(1., self.search / takes)
@@ -1174,6 +1178,7 @@ class Loop:
         elif self.jobs.clue(i):
             self.jobs.read(i)
         elif self.trip.pack.add(Q.FIRST + i):
+            self.held.touch((self.goods[i][0], self.goods[i][1], self.goods[i][2] + .2))
             del self.goods[i]
             if i in self.props and not Q.QUESTS[i].trail:              # (a body stays where it is)
                 self.props[i].set_actor_hidden_in_game(True)

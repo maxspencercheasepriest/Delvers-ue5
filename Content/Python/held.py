@@ -4,6 +4,7 @@ everything that will ever be needed (bullet marks, smoke) is already there and g
 import math
 import os
 import random
+import traceback
 
 import unreal
 
@@ -14,8 +15,11 @@ import hud_layout as HL
 import loop_layout
 import panes
 import perks as P
+import stride
 import tuning as settings
 import water
+import weight
+import yourself
 
 S, V, R = unreal.GameplayStatics, unreal.Vector, unreal.Rotator
 MINE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Art", "MySounds")
@@ -55,12 +59,13 @@ class Held:
         self.name, self.want, self.last, self.up = "Rifle", "Rifle", "Revolver", 1.  # in your hands, being fetched, the one before; up: 1 raised, 0 put away
         self.order = list(G.ORDER)                                     # what you brought with you, in the order of the number keys
         self.steady = False                                            # a perk (perks.py)
-        self.aim = self.run = self.wall = self.kick = self.trigger = self.bob = self.sway_x = self.sway_y = 0.
+        self.aim = self.run = self.wall = self.kick = self.trigger = 0.
         self.clip, self.t, self.cue, self.flash, self.smoke, self.stride, self.step, self.hole = None, 0., 0, 0., 9., 0., 0, 0
         self.push = self.back = 0.                                     # how far the last shot is still throwing your view up, and how far it has to come back
         self.at, self.spears, self.stuck = {}, {}, 0
         self.was = {}
         self.air, self.late, self.puffs, self.dust, self.readout = B.Air(), [], [], 0, False
+        self.paces, self.falling, self.going, self.weight, self.placed = 0, False, 0., weight.Weight(), (0.,) * 6   # paces: footfalls so far; placed: where the gun is, from your eye
         self.panes = panes.Panes(self)
         self.fov, self.view, self.shown, self.drawn = 0., None, {}, {}
         snap, keep = unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.KEEP_WORLD
@@ -78,6 +83,10 @@ class Held:
                     self.sounds[n].append(unreal.load_asset("/Game/Kit/Sounds/" + n + "_" + x))
         self.on_rifle = [n for n in self.parts if n != "Rifle_Body" and not n.startswith(("Hud_", "Hole", "Dust", "Stuck", "Spout", "Ripple", "Shard", "Haze")) and n != "Lamp"]
         self.put("Lamp", HL.LAMP + (0., 0., 0.))
+        try:
+            self.you = yourself.You(self)
+        except Exception:
+            self.unmade()
         self.draw()
         self.ink, self.pictures, self.thick, self.standing = {}, {}, 1., {}
         for c in HL.CARDS:
@@ -125,7 +134,7 @@ class Held:
         q = G.pose(self.gun, {"aim": self.aim, "run": self.run, "wall": self.wall}, self.clip, self.t, self.trigger, self.loaded, turned, self.up, self.tall())
         for n in self.guns_parts():
             at = q["parts"].get(n) if self.up > 0. and not self.through() else None
-            self.show(n, at is not None)
+            self.show(n, at is not None and not (n == "Hand_L" and self.you and self.you.off))
             if at is not None and n != "Rifle_Body" and self.at.get(n) != at:
                 self.at[n] = at
                 self.put(n, at)
@@ -183,8 +192,30 @@ class Held:
             self.want = self.last
         return self.want != self.name
 
+    def unmade(self):
+        """Something about your own body went wrong. You still have your hands."""
+        why, self.you = traceback.format_exc(), None
+        unreal.log_error("Your own body could not be shown: " + why)
+        try:
+            for a in S.get_all_actors_with_tag(self.world, "Self"):
+                a.set_actor_hidden_in_game(True)
+            with open(os.path.join(os.path.dirname(os.path.dirname(MINE)), "Saved", "LanternRow-error.txt"), "a") as f:
+                f.write("\nYour own body could not be shown, so you only have hands.\n" + why)
+        except Exception:
+            pass
+
+    def touch(self, at, work=False):
+        """Your left hand goes out to a place (metres). work: for as long as this keeps being called."""
+        if self.you and self.up > .5 and self.aim < .3 and self.load is None and self.clip is not G.LOOK:
+            self.you.touch(at, work)
+
     def stow(self):
         """Puts everything out of sight while the menu is up. Marks on the walls stay."""
+        if self.you:
+            try:
+                self.you.stow()
+            except Exception:
+                self.unmade()
         for n in self.parts:
             if not n.startswith(("Hole", "Shard")):
                 self.show(n, False)
@@ -313,7 +344,17 @@ class Held:
         self.mark_[0] += dt
         self.shots(dt)
         self.steps(dt, crouch)
-        self.rifle(dt, look_x, look_y, moving)
+        if self.you:
+            try:                                                       # is your left hand wanted elsewhere?
+                self.you.reach(dt, ready and self.load is None and self.aim < .3 and self.clip is not G.LOOK)
+            except Exception:
+                self.unmade()
+        self.rifle(dt, moving)
+        if self.you:
+            try:
+                self.you.tick(dt)
+            except Exception:
+                self.unmade()
         self.screen(pc)
         up = self.push * min(1., dt * 20.)
         self.push, self.back = self.push - up, self.back + up * .6
@@ -563,6 +604,7 @@ class Held:
         g = self.gun
         shots = self.loaded if g.get("together") else g["pellets"]     # the volley gun fires every barrel that is loaded
         self.loaded, self.turned, self.kick = 0 if g.get("together") else self.loaded - 1, self.turned + 1, 1.
+        self.weight.fired(self.name, random)
         self.push += g["climb"] * (P.KICK if self.steady else 1.) * (1. - .25 * HL.smooth(self.aim))
         self.play(g["shot"], 1., .02)
         self.play_clip(g["clips"]["fire"])
@@ -593,15 +635,16 @@ class Held:
             self.spears[b] = i
 
     def steps(self, dt, crouch):
+        """Counts your steps. The sound of each, the feet of the body you look down at (stride.py) and the sway of the gun (weight.py) all go by this."""
         v = self.pawn.get_velocity()
-        speed = math.hypot(v.x, v.y)
-        if self.pawn.get_editor_property("character_movement").is_falling():
+        self.going = speed = math.hypot(v.x, v.y)
+        self.falling = bool(self.pawn.get_editor_property("character_movement").is_falling())
+        if self.falling:
             self.stride = 100.
             return
         self.stride += speed * dt
-        self.bob += speed * dt
-        if speed > 20. and self.stride > (190. if speed > 420. else 150. if speed > 200. else 105.):
-            self.stride, self.step = 0., (self.step + random.choice((1, 2, 3))) % 4
+        if speed > 20. and self.stride > stride.STEP[stride.gait(speed)]:
+            self.stride, self.step, self.paces = 0., (self.step + random.choice((1, 2, 3))) % 4, self.paces + 1
             self.play(self.footstep("Water" if self.wading else self.standing_on(self.feet()), self.step), .12 if crouch else .8 if speed > 420. else .4, .08)
 
     def feet(self):
@@ -621,19 +664,20 @@ class Held:
         n = ground.step(kind, take)
         return n if any(self.sounds.get(n) or ()) else ground.step("Stone", take)
 
-    def rifle(self, dt, look_x, look_y, moving):
+    def rifle(self, dt, moving):
         q = self.hands()
-        g = self.gun
+        g, k = self.gun, self.kick * self.kick
         back, lift, nose = g["kick"]
-        calm = 1. - .85 * HL.smooth(self.aim)
-        t = self.bob / 150. * math.pi
-        follow = min(1., dt * 9.)
-        self.sway_x += (max(-4., min(4., -look_x * .5)) - self.sway_x) * follow
-        self.sway_y += (max(-3., min(3., -look_y * .5)) - self.sway_y) * follow
-        self.clock = getattr(self, "clock", 0.) + dt
-        breath, wide, k = math.sin(self.clock * 1.5) * .18, 1. + self.run, self.kick * self.kick
-        x, y, z, p, w, r = q["gun"]
-        self.put("Rifle_Body", (x - back * k, y + math.sin(t) * .7 * wide * calm + self.sway_x * .3 * calm, z + (abs(math.cos(t)) * .7 - .35) * wide * calm + breath * calm + lift * k, p + nose * k + self.sway_y * calm, w + self.sway_x * calm, r + self.sway_x * .6 * calm))
+        look, v = self.cam.get_camera_rotation(), self.pawn.get_velocity()
+        a, kind = math.radians(look.yaw), stride.gait(self.going)
+        ahead, right = v.x * math.cos(a) + v.y * math.sin(a), v.y * math.cos(a) - v.x * math.sin(a)
+        self.weight.tick(dt, self.name, look.yaw, (look.pitch + 180.) % 360. - 180., (ahead / 100., right / 100., v.z / 100.), kind,
+                         min(1., self.stride / stride.STEP[kind]), self.paces, 0. if self.falling else min(1., self.going / 120.), self.run)
+        hip = g["stance"]["hip"]
+        x, y, z, p, w, r = self.weight.held(q["gun"], self.aim, hip[1] / math.tan(math.radians(-hip[4])), HL.droop(HL.zoomed(self.tall(), q["fov"])))
+        free = HL.smooth(self.you.out) if self.you else 0.               # in one hand it sinks
+        self.placed = (x - back * k - 2. * free, y + 1.5 * free, z + lift * k - 5. * free, p + nose * k - 7. * free, w - 5. * free, r + 9. * free)
+        self.put("Rifle_Body", self.placed)
         self.flash -= dt
         if self.flash <= 0.:
             self.show("Flash", False)
@@ -742,4 +786,5 @@ class Held:
                 for k, v in zip(("Left", "Top", "Wide", "High"), cell):
                     self.ink[n].set_scalar_parameter_value(k, float(v))
 
+    you, who = None, None                                              # your own body (yourself.py), and which of the menu's three you are: loop.py says
     exit, extra, hits, targets, bangs, sorting, looting, full, landed, broke = None, None, None, (), [], False, False, False, None, None   # extra and hits belong to loop.py: what its cards show, and who to tell when a bullet goes into something

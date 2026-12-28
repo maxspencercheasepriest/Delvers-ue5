@@ -99,6 +99,10 @@ def hand_p():
     cx = lambda z: .004 + z * .30; f = []; A, W2 = .0165 + .0085, .0145 + .0085
     for z, k in ((-.004, 1.0), (-.0255, 1.0), (-.0460, .93)): f.append([(cx(z) + A * k * math.cos(math.radians(t)), W2 * k * math.sin(math.radians(t)), z + .002 * (i > 4)) for i, t in enumerate((-138, -105, -72, -38, -5, 28, 62, 92))])
     return bare("Hand_Pistol", [[(-.012, -.0270, .016), (.012, -.0265, .0175), (.033, -.0225, .0175), (.048, -.0110, .0165), (.0500, .0010, .0160)]] + f, [(-.030, -.020, .006), (-.031, .004, .021), (-.013, .0245, .0225), (.010, .0245, .0215)], (-.072, -.022, -.030), (-.29, -.085, -.17), r=.0088, sheet="Hand_R", core=lambda o: V((o.x - cx(o.z), o.y, 0)), edge=(.52, .55))
+def hand_reach():
+    """The left hand going out to something: wrist at 0, fingers forward and a little curled, palm down, the arm straight back towards your shoulder."""
+    f = [[(.090 - .006 * abs(j - 1), y, .010), (.128 - .007 * abs(j - 1), y * 1.12, .006), (.150 - .007 * abs(j - 1), y * 1.16, -.008), (.164 - .008 * abs(j - 1), y * 1.16, -.026)] for j, y in enumerate((-.030, -.009, .012, .031))]
+    return bare("Hand_L", f, [(.030, -.032, -.004), (.062, -.052, -.012), (.088, -.056, -.022), (.106, -.052, -.034)], (0., 0., 0.), (-.62, .0, -.03))
 def case():
     p = P("Case_577"); p.sheet = .0002; p.lathe((0, 0, 0), [(.0096, 0), (.0096, .0016), (.0083, .002), (.0083, .034), (.0077, .037), (.0076, .044), (.0070, .044), (.0072, .010)], "Brass", 18); return p.mesh()
 def card():
@@ -106,7 +110,7 @@ def card():
     m = bpy.data.meshes.new("Hud_Card"); m.from_pydata([(0, .5, -.5), (0, -.5, -.5), (0, -.5, .5), (0, .5, .5)], [], [(0, 1, 2, 3)]); u = m.uv_layers.new(name="UVMap").data
     for l, c in zip(u, ((0, 0), (1, 0), (1, 1), (0, 1))): l.uv = c
     m.materials.append(bpy.data.materials.get("M_Hud") or bpy.data.materials.new("M_Hud")); return m
-PARTS = {"Hand_Pistol": hand_p, "Hand_L": hand_l, "Hand_R": hand_r, "Case_577": case, "Hud_Card": card}
+PARTS = {"Hand_Pistol": hand_p, "Hand_L": hand_l, "Hand_R": hand_r, "Hand_Reach": hand_reach, "Case_577": case, "Hud_Card": card}
 
 def export():
     sc = kit.scene()
