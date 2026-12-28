@@ -5,7 +5,7 @@ import numpy as np
 import kit
 from kit import V, bpy, opt
 sys.path[:0] = [kit.HERE + "/../Content/Python", kit.HERE + "/../Scripts"]
-import stir, stir_sums
+import breath, cave_life, stir, stir_sums
 S = stir_sums.Sums()
 
 
@@ -79,6 +79,39 @@ def hanging(o, name, F):
     return when
 
 
+def alive(o, name, at):
+    """A growth, breathing: the same sums as throb() and blight_materials() in build_lantern_row.py, but for the great heart's beat and the light in the veins, which stay as they are."""
+    me = o.data = o.data.copy(); n = len(me.vertices); M = np.array(o.matrix_world); rest = np.array([v.co[:] for v in me.vertices]); turn = M[:3, :3] / np.linalg.norm(M[:3, 0]); flip = np.array((1, -1, 1)); own = np.linalg.norm(M[:3, 0])
+    P = (rest @ M[:3, :3].T + M[:3, 3]) * flip * 100; N = np.array([v.normal[:] for v in me.vertices]) @ turn.T * flip
+    of, much = np.full(n, "", object), np.zeros(n); mats = [m.name[2:].split(".")[0] for m in me.materials]; col = me.color_attributes.get("Col")
+    for f in me.polygons:
+        for l in f.loop_indices: v = me.loops[l].vertex_index; of[v] = mats[f.material_index]; much[v] = col.data[l].color[3] if col else 0
+    growth, vein, soft, hung = of == "Growth", of == "BadVein", np.isin(of, ("BlightFlesh", "BlightSkin")), "Organ" in name; A = np.array(at) * flip * 100
+    def when(t, cam):
+        q = np.zeros((n, 3))
+        for w, more in ((growth, 1.), (vein, breath.VEIN)):
+            if w.any(): q[w] = S("GROWTH_MOVE", P=P[w], N=N[w], T=t, MORE=more, ALIVE=1.)
+        if soft.any():
+            p = P[soft]; k = (p @ (1, .6, 1.3)) / cave_life.CLENCH[2]; drawn = (.5 + .5 * np.sin(2 * np.pi * (t / cave_life.CLENCH[1] - k) + 1.7 * np.sin(k * 1.9 + t * .13))) ** cave_life.CLENCH[3]
+            q[soft] = N[soft] * (((cave_life.REST_AT - drawn) * cave_life.CLENCH[0] + S("FILLED", P=p, T=t)[:, 0] * breath.WALL) * much[soft])[:, None]
+        if hung: q += S("ORGAN_MOVE", P=P, A=A, T=t, ALIVE=1.)
+        me.vertices.foreach_set("co", (rest + (q * flip * .01 / own) @ turn).astype(np.float32).ravel()); me.update()
+    return when
+
+
+def inside(l, x, y):
+    """The lamp in an organ: what cave_life.through lets out of it, as bright as breath.beat says."""
+    l.use_nodes = True; t = l.node_tree; e = next(n for n in t.nodes if n.type == "EMISSION"); full = l.energy; at = t.nodes.new("ShaderNodeValue").outputs[0]
+    def m(o, *a): q = t.nodes.new("ShaderNodeMath"); q.operation = o; [t.links.new(v, q.inputs[i]) if hasattr(v, "node") else setattr(q.inputs[i], "default_value", v) for i, v in enumerate(a)]; return q.outputs[0]
+    g, s = t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeSeparateXYZ"); t.links.new(g.outputs["Incoming"], s.inputs[0]); X = (s.outputs[0], m("MULTIPLY", s.outputs[1], -1.), s.outputs[2])
+    def dot(*k): r = m("MULTIPLY", at, k[3]); [r := m("ADD", r, m("MULTIPLY", v, c)) for v, c in zip(X, k)]; return r
+    def step(v, a, c): q = t.nodes.new("ShaderNodeMapRange"); q.interpolation_type = "SMOOTHSTEP"; q.inputs[1].default_value, q.inputs[2].default_value = a, c; t.links.new(v, q.inputs[0]); return q.outputs[0]
+    n = m("DIVIDE", m("ADD", m("ADD", m("SINE", dot(5., 2., 3., .22)), m("SINE", dot(-3., 5.5, 2., -.17))), m("SINE", dot(2., -4., 6., .13))), 3.); v = m("ABSOLUTE", m("SINE", m("ADD", dot(9., 0., 7., 0.), m("MULTIPLY", m("SINE", dot(0., 4., 0., .11)), 3.))))
+    t.links.new(m("MULTIPLY", m("ADD", m("MULTIPLY", step(n, -.42, .20), .9), .1), m("ADD", m("MULTIPLY", step(v, 0., .22), .45), .55)), e.inputs["Strength"])
+    def when(T, cam): at.default_value = T; l.energy = full * (breath.DIM + (1 - breath.DIM) * breath.beat(x * 100, -y * 100, T))
+    return when
+
+
 if __name__ == "__main__":
     out, three = sys.argv[1], lambda k: tuple(float(v) for v in opt(k, "0,0,0").split(",")); at, to, near = three("--at"), three("--to"), opt("--near", 40.); os.makedirs(out, exist_ok=True)
     rows = [l.rstrip("\n") for l in open(kit.HERE + "/lantern_row.tsv") if l.strip()]; sc = kit.scene(); w = opt("--w", 960); kit.setup(sc, w, w * 9 // 16, opt("--spp", 24)); sc.render.use_persistent_data = opt("--n", 1) > 1; kit._preview.append(1); kit._eye[:] = (at, to); kit.HAZE = (.0085, .0052, .0045)
@@ -90,13 +123,18 @@ if __name__ == "__main__":
             ready(q[1]); o = kit.place(q[1], x, y, z, -float(q[5]), float(q[6]), sc.collection)
             if stir.swayed(q[1]): moves.append(hanging(o, q[1], stir.chance(float(q[2]), float(q[3]), float(q[4]))))
         elif q[0] == "light" and far < near: lights.append((x, y, z, tuple(map(float, q[5:8])), float(q[8]), float(q[9]) / 100, q[1]))
+    bpy.context.view_layer.update()
+    for o in [o for o in sc.collection.objects if o.type == "MESH" and {m.name[2:].split(".")[0] for m in o.data.materials if m} & {"Growth", "BadVein", "BlightFlesh", "BlightSkin"}]:
+        n = o.data.name
+        if n.startswith("Blight_"): o.visible_shadow = False
+        if ("Growth" in n or n.startswith("Blight_")) and (o.location - V(at)).length < 30: moves.append(alive(o, n, o.location[:]))
     for n, x, y, z, yaw, (F, high) in stir.spots(rows, stir.read(kit.HERE + "/stir.tsv")) + [("Fx_Motes", 0., 0., 0., 0., (0., 0.))]:
         if n != "Fx_Motes" and (V((x / 100, -y / 100, z / 100)) - mid).length > near: continue
         ready(n)
         if n.startswith("Leak_"): o = kit.place(n, x / 100, -y / 100, z / 100, -yaw, 1, sc.collection); moves += [puddle(o, F)] if n == "Leak_Puddle" else []
         else: moves.append(flying(n, x, y, z, yaw, F, high, sc))
     for n, c, g, r in (("FxMote", (.42, .38, .32), .0, .9), ("FxSpore", (1, .42, .10), stir.SPORES["GLOW"], .8), ("FxLeak", (.30, .33, .33), .012, .05)): simple(n, c, g, r)
-    for x, y, z, c, pw, r, kind in lights: d = bpy.data.lights.new("l", "POINT"); d.color = c; d.energy = pw * 1.5; d.shadow_soft_size = r; o = bpy.data.objects.new("l", d); o.location = (x, y, z); sc.collection.objects.link(o)
+    for x, y, z, c, pw, r, kind in lights: d = bpy.data.lights.new("l", "POINT"); d.color = c; d.energy = pw * 1.5; d.shadow_soft_size = r; o = bpy.data.objects.new("l", d); o.location = (x, y, z); sc.collection.objects.link(o); moves += [inside(d, x, y)] if kind == "Organ" else []
     cam = kit.camera(sc, at, to, opt("--lens", 22)); M = cam.matrix_world; right, up = M.col[0][:3], M.col[1][:3]; S.look((right[0], -right[1], right[2]), (up[0], -up[1], up[2])); exr = f"{out}/f.exr"; print("things that move:", len(moves))
     for i in range(opt("--from", 0), opt("--n", 1), opt("--step", 1)):
         t = opt("--t", 20.) + i / opt("--fps", 12.); [f(t, at) for f in moves]; bpy.context.view_layer.update(); sc.render.filepath = exr; bpy.ops.render.render(write_still=True); kit.grade(exr, f"{out}/{i:04d}.jpg", cam, [l for l in lights if (V(l[:3]) - V(at)).length > 5], exposure=opt("--ev", 2.0))

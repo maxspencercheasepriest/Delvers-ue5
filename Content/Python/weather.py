@@ -97,10 +97,11 @@ c = lerp(c, float3(.26, .25, .22) * (.4 + 1.6 * lum + .5 * M.g), .45 * saturate(
 c *= lerp(1., .56, saturate(E.y * 1.35));
 c = lerp(c, float3(.009, .010, .008), deep * .65);
 return lerp(c, lum * float3(.26, .08, .17) + float3(.007, .0015, .005), E.w * .88);"""
+# Film: whether water lies on it and shines, or soaks in and only darkens it (sheen.py)
 ROUGH = """if (A.x < .5) return R;
 float r = lerp(R, .93, max(C.x, C.y));
 r = lerp(r, max(r, .88), max(E.x * .7, E.z));
-r = lerp(r, .36, saturate(E.y * 1.35) * .75 * (1. - E.z * .6));
+r = lerp(r, lerp(r * .93, .17, Film), saturate(E.y * 1.6) * .85 * (1. - E.z * .6));
 r = lerp(r, .30, E.w * .7);
 return lerp(r, .045, saturate((E.y + J * .22 - .70) * 4.5) * step(.3, U));"""
 # U: how far it faces up
