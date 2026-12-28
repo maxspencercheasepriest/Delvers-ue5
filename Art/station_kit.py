@@ -402,16 +402,16 @@ def add(k):
     def St_Litter_A(p):
         """What a crowd drops: tickets, handbills torn from the walls, a glove, a hat somebody stood on. 3 m across."""
         r = p.rnd
-        for _ in range(46): leaf(p, r.gauss(0, .75), r.gauss(0, .6), .032, .060, "Paper")
+        for _ in range(24): k.loose(p, r.gauss(0, .75), r.gauss(0, .6), r, "station", cell=r.choice(("ticket_0", "ticket_0", "ticket_2", "ticket_5")))
         for _ in range(9): leaf(p, r.gauss(0, .8), r.gauss(0, .7), r.uniform(.2, .34), r.uniform(.2, .4), "Posters", r.randrange(8))
-        for _ in range(7): leaf(p, r.gauss(0, .8), r.gauss(0, .7), .21, .30, "Paper")
+        for _ in range(7): k.loose(p, r.gauss(0, .8), r.gauss(0, .7), r, "station")
         p.lathe((.5, -.35, 0), [(.01, .002), (.17, .002), (.18, .012), (.10, .02), (.105, .06), (.09, .085), (0, .08)], "Dark", 18); p.tube([(-.6, .3, .015), (-.52, .33, .022), (-.43, .33, .018)], [.03, .042, .036], "Walnut", 8); [p.tube([(-.43, .33 + d, .016), (-.34, .33 + d * 2.0, .012)], .010, "Walnut", 6) for d in (-.026, -.009, .009, .026)]; grit(p, 26, 1.4)
     @piece
     def St_Litter_B(p):
         """Newspapers, bottles, a shoe, a broken umbrella. 3 m across."""
         r = p.rnd
         for x, y in ((-.5, .2), (.6, .4), (.1, -.6)):
-            for _ in range(5): leaf(p, x + r.gauss(0, .16), y + r.gauss(0, .16), .40, .56, "Paper")
+            for _ in range(5): k.loose(p, x + r.gauss(0, .16), y + r.gauss(0, .16), r, "station", cell=r.choice(("news_0", "news_1", "news_2", "column")))
         for _ in range(5): bottle(p, r.gauss(0, .8), r.gauss(0, .6), r.uniform(.8, 1.1))
         for i in range(8): a = i * pi / 4 + r.gauss(0, .12); p.tube([(.75, -.4, .03), (.75 + cos(a) * .2, -.4 + sin(a) * .2, .07), (.75 + cos(a) * .42, -.4 + sin(a) * .42, .012)], .004, "Iron", 5)
         p.tube([(.75, -.4, .03), (.2, -.15, .02)], .009, "Planks", 6); p.box((-.75, -.35, .035), (.25, .08, .05), "Dark", (0, 0, 35), .02); shards(p, 14, 1.4, .06); grit(p, 30, 1.5)
@@ -436,7 +436,7 @@ def add(k):
     def Ex_Litter_A(p):
         """Share certificates and ledgers, thrown down the day the prices stopped. 3 m across."""
         r = p.rnd
-        for _ in range(38): leaf(p, r.gauss(0, .8), r.gauss(0, .65), .30, .21, "Paper")
+        for _ in range(22): k.loose(p, r.gauss(0, .8), r.gauss(0, .65), r, "exchange")
         for x, y, a in ((-.5, -.3, 20), (.55, .25, -50), (.1, .7, 80)): p.box((x, y, .02), (.32, .24, .035), "Walnut", (0, 0, a), .006, shade=.7); p.box((x, y, .022), (.30, .245, .026), "Paper", (0, 0, a), .002)
         moved(p, lambda: (p.box((-.13, 0, .022), (.25, .34, .03), "Paper", (0, 7, 0), .004), p.box((.13, 0, .022), (.25, .34, .03), "Paper", (0, -7, 0), .004), p.box((0, 0, .005), (.54, .36, .008), "Walnut", bev=.002)), (.75, -.6, 0), 35); grit(p, 14, 1.4)
     @piece
@@ -444,7 +444,7 @@ def add(k):
         """A top hat, a cane, pens, coppers nobody stopped for, torn bills. 3 m across."""
         r = p.rnd
         for _ in range(20): x, y = r.gauss(0, .7), r.gauss(0, .6); p.tube([(x, y, .002), (x, y, .006)], .015, "OldBrass", 9)
-        for _ in range(14): leaf(p, r.gauss(0, .8), r.gauss(0, .7), .19, .09, "Paper")
+        for _ in range(14): k.loose(p, r.gauss(0, .8), r.gauss(0, .7), r, "exchange")
         for _ in range(5): leaf(p, r.gauss(0, .8), r.gauss(0, .7), .3, .36, "Posters", r.randrange(8))
         p.lathe((-.55, .25, 0), [(.01, .002), (.16, .002), (.165, .014), (.10, .018), (.095, .10), (.105, .13), (0, .132)], "Dark", 20); p.tube([(.1, -.5, .014), (.95, -.2, .014)], .012, "Dark", 7); p.tube([(.95, -.2, .014), (.99, -.185, .014)], .02, "OldBrass", 9); bottle(p, -.3, -.6); shards(p, 10, 1.3, .06); grit(p, 18, 1.4)
     def bag(p, c, d, kind, a, tip=0.):

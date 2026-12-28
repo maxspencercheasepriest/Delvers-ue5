@@ -364,7 +364,7 @@ def add(k):
             x, y, a, t = r.uniform(-w, w), r.uniform(-d, d), r.uniform(0, 180), r.random()
             if t < .3: q = [V((x, y, .012))]; [q.append(q[-1] + V((r.uniform(-.25, .25), r.uniform(-.25, .25), 0))) for _ in range(4)]; p.tube(q, .012, "Cloth", 5, .7)
             elif t < .55: p.box((x, y, .02), (r.uniform(.2, .8), .09, .025), "Planks", (0, r.uniform(-2, 2), a), .004, shade=r.uniform(.5, .8))
-            elif t < .75: p.box((x, y, .008), (.22, .15, .003), "Paper", (0, 0, a), 0, shade=r.uniform(.5, .9))
+            elif t < .75: k.loose(p, x, y, r, "docks")
             elif t < .9: p.tube([(x + .07 * cos(i * pi / 5), y + .07 * sin(i * pi / 5), .015) for i in range(8)], .011, "Iron", 5)
             else: p.lathe((x, y, 0), [(.04, 0), (.04, .12), (.015, .17), (.015, .22), (0, .22)], "Glass", 8)
     @piece

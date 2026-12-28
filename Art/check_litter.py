@@ -6,16 +6,9 @@ import bpy, kit, lantern_row as LR
 from mathutils import Matrix, Vector as V
 import litter_kit as LK
 kit.scene(); DOWN = V((0, 0, -1)); total, bad = 0, []
-from mathutils.bvhtree import BVHTree
-def ground():
-    vs, fs = [], []
-    for n, x, y, z, a, s in LR.P:
-        if n not in kit.K or n.startswith(LK.AIR) or n.startswith(LK.WET): continue
-        me = kit.get(n); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(a), 4, "Z") @ Matrix.Scale(s, 4); b = len(vs); vs += [M @ v.co for v in me.vertices]; fs += [tuple(b + i for i in f.vertices) for f in me.polygons]
-    return BVHTree.FromPolygons(vs, fs)
-T = ground()
 for n, x, y, z, *_ in LR.P:
     if not n.startswith(want): continue
+    T = kit.solid_near("lantern_row", LK.squares[n][1], 5., LK.AIR)[0]
     if FBX:
         was = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f"{kit.HERE}/Meshes/SM_{n}.fbx"); o = next(q for q in bpy.data.objects if q not in was); me = o.data; W = o.matrix_world.copy()
     else: me, W = kit.get(n), Matrix()

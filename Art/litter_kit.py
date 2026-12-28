@@ -7,6 +7,7 @@ The floor is cut into squares, one model each, so that a new district gets its o
 import math, os, random, sys
 from mathutils import Matrix, Vector as V
 from mathutils.noise import noise as N
+import remains_kit
 pi, sin, cos = math.pi, math.sin, math.cos
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIDE = 32.                                                                  # metres across one square
@@ -33,7 +34,11 @@ MIX = {"street": (2.3, dict(brick=8, slate=6, stone=5, splinter=5, paper=11, tin
        "station": (.7, dict(paper=11, plaster=4, coal=5, splinter=4, dirt=7, slate=3, straw=3, tin=2, bottle=3, rag=2, stone=3))}
 #        thing: how far from its middle the floor must be flat, how tall it stands, how many lie together
 SIZE = {"brick": (.13, .074, 5), "slate": (.16, .04, 4), "stone": (.07, .074, 7), "splinter": (.36, .05, 3), "paper": (.15, .02, 4), "tin": (.06, .09, 1), "bottle": (.12, .08, 2), "rag": (.26, .08, 1), "dirt": (.42, .06, 1), "straw": (.17, .02, 9),
-        "growth": (.5, .10, 1), "coal": (.06, .07, 8), "plaster": (.12, .04, 7), "scrap": (.16, .05, 4), "rock": (.12, .16, 6), "bone": (.28, .07, 2)}
+        "growth": (.5, .10, 1), "coal": (.06, .07, 8), "plaster": (.12, .04, 7), "scrap": (.16, .05, 4), "rock": (.12, .16, 6), "bone": (.28, .07, 2),
+        "cap": (.13, .05, 1), "shoe": (.12, .12, 2), "crock": (.10, .05, 1), "toy": (.10, .06, 1), "stub": (.03, .05, 2), "spoon": (.08, .01, 2), "pipe": (.08, .03, 1), "beads": (.06, .01, 1)}   # these are made in remains_kit.py
+DROPPED = {"street": dict(cap=1.2, shoe=1.2, crock=1, pipe=1, toy=.4, beads=.3), "square": dict(cap=.8, pipe=.8, shoe=.4), "house": dict(crock=3, spoon=2, toy=1.4, shoe=1.4, stub=1.5, beads=.5), "ward": dict(spoon=1.4, stub=1, shoe=1, crock=1.2, beads=.4), "park": dict(toy=.8, cap=.8, pipe=.5), "church": dict(stub=4, beads=1.2, shoe=.4), "works": dict(cap=1.6, pipe=1.4, spoon=.6), "mine": dict(stub=2, pipe=1, cap=.7), "sewer": dict(crock=1.5, shoe=1, spoon=1), "station": dict(cap=1.2, shoe=.7, pipe=1, toy=.6, stub=.5), "glass": dict(crock=1.5, pipe=.5)}   # what people let fall in each kind of place
+
+OWN = {"Theatre": "theatre", "Exchange": "exchange", "Gaol": "gaol", "Docks": "docks"}   # districts with paper of their own (scraps_kit.LEFT)
 squares = {}                                                                # name: (layout, places to stand)
 
 
@@ -66,7 +71,7 @@ def add(k):
         for i in range(n):
             for j in range(n): c = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)); [p.face([q(*c[e]) for e in f], mat, shade, True, [t(*c[e]) for e in f]) for f in ((0, 1, 2), (0, 2, 3))]
 
-    def thing(p, n, M, r):
+    def thing(p, n, M, r, place="street"):
         s = r.uniform(.55, .95)
         if n == "brick": h = r.choice((1, 1, .55, .4)); lump(p, M, .22 * h, .105, .07, "Brick", r, s, .12)
         elif n == "slate": lump(p, M @ Matrix.Rotation(r.uniform(-.06, .06), 4, "X"), r.uniform(.12, .3), r.uniform(.1, .2), .014, "Slate", r, s + .2, .4)
@@ -74,7 +79,8 @@ def add(k):
         elif n == "coal": a = r.uniform(.025, .085); lump(p, M, a, a * .8, a * .7, "IchorRock", r, .4, .4)
         elif n == "plaster": a = r.uniform(.04, .2); lump(p, M, a, a * r.uniform(.5, .9), .018, "Stone", r, 1.25, .5)
         elif n == "splinter": lump(p, M, r.uniform(.2, .7), r.uniform(.02, .11), r.uniform(.012, .03), "Planks", r, s, .3)
-        elif n == "paper": big = r.random() < .4; sheet(p, M, *((.40, .29) if big else (.21, .15)), "Paper", r, s, .016 if big else .010)
+        elif n == "paper": k.scraps(p, M, r, place, 1)
+        elif n in remains_kit.SMALL: k.small(p, n, M, r)
         elif n == "tin": h = r.uniform(.028, .042); rod(p, M, h * r.uniform(1.6, 2.8), [h, h * r.uniform(.75, 1), h], "Plate", s, 7)
         elif n == "bottle": rod(p, M, .23, [.030, .036, .036, .036, .030, .014, .012, .016], "Stone", r.uniform(1.0, 1.5), 7)
         elif n == "rag": sheet(p, M, r.uniform(.25, .5), r.uniform(.2, .38), r.choice(("Cloth", "Canvas")), r, s * .8, .035, 3, (.25, .2))
@@ -94,20 +100,6 @@ def add(k):
             t = (pts[min(i + 1, len(pts) - 1)] - pts[max(0, i - 1)]).normalized(); u = t.cross(V((0, 0, 1))).normalized(); g.append([q + u * cos(pi * j / n) * w * 1.3 + V((0, 0, sin(pi * j / n) * w * 1.1 - .006)) for j in range(n + 1)])
         return [([a[j], b[j], b[j + 1], a[j + 1]], (x + y) / 2 - V((0, 0, .02))) for (a, b), (x, y) in zip(zip(g, g[1:]), zip(pts, pts[1:])) for j in range(n)]
 
-    ground = {}
-    def floor(layout):
-        """Everything solid in a layout, which piece each face belongs to, and the water."""
-        if layout not in ground:
-            from mathutils.bvhtree import BVHTree
-            LR = k.district(layout); vs, fs, own, wv, wf = [], [], [], [], []
-            for n, x, y, z, a, s in LR.P:
-                wet = n.startswith(WET)
-                if n not in k.K or n.startswith(AIR) and not wet: continue
-                me = k.get(n); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(a), 4, "Z") @ Matrix.Scale(s, 4); w, f = (wv, wf) if wet else (vs, fs); b = len(w); w += [M @ v.co for v in me.vertices]; f += [tuple(b + i for i in q.vertices) for q in me.polygons]
-                if not wet: own += [n] * len(me.polygons)
-            ground[layout] = BVHTree.FromPolygons(vs, fs), own, BVHTree.FromPolygons(wv, wf) if wf else None
-        return ground[layout]
-
     SOFT = ("paper", "rag", "dirt", "growth", "straw")
     def bed(p, was, T, at0, foot, up, t, r):
         """Fits a thing to the floor under every one of its corners. False if it can't lie there."""
@@ -121,28 +113,29 @@ def add(k):
             return True
         under = [g for h, g in zip(high, gap) if h < .013] or gap
         if max(under) - min(under) > .035: return False
-        down = max(under) + max(high) * r.uniform(.12, .45)  # none of its underside is in the air, and it is trodden in a little
+        down = max(under) + (.002 if t in remains_kit.SMALL else max(high) * r.uniform(.12, .45))  # none of its underside is in the air, and it is trodden in a little
         for i in range(was[0], len(p.v)): p.v[i].z -= down
         return True
 
     def fill(name):
         layout, spots, (cx, cy, cz) = squares[name]; DOWN, UP = V((0, 0, -1)), V((0, 0, 1))
         def make(p):
-            T, own, wet = floor(layout); r = random.Random(name); at0 = V((cx, cy, cz))
+            T, own, _, wet = k.solid_near(layout, spots, 5., AIR); r = random.Random(name); at0 = V((cx, cy, cz))
             for s in spots:
                 s = V(s); r = random.Random("%s %.2f %.2f %.2f" % (name, *s)); hit, nm, f, _ = T.ray_cast(s + V((0, 0, .5)), DOWN, 1.2)
                 if hit is None: continue
                 n = own[f]; kind = next((v for a, v in LITTER.items() if n.startswith(a)), "square" if layout == "surface" else "street")
                 if kind == "bare": continue
                 much, mix = MIX[kind]; drift = max(.12, .8 + 1.7 * N(V((s.x / 5.5, s.y / 5.5, s.z / 3 + 7))))  # it gathers in some places and leaves others clean
+                blown = N(V((s.x / 8.5 + 31, s.y / 8.5, s.z / 3))); mix = dict(mix, **DROPPED.get(kind, {}), paper=mix.get("paper", 0) * (0 if blown < .02 else min(2.4, blown * 6)))  # paper blows into drifts, with clean floor between them
                 walls = [(h[0], h[1]) for h in (T.ray_cast(s + V((0, 0, .35)), V((cos(a), sin(a), 0)), 1.9) for a in (i * pi / 4 for i in range(8))) if h[0]]
                 want = much * drift * (2.1 if walls else 1.1); want = int(want) + (r.random() < want % 1)
                 for _ in range(want):
                     t = r.choices(list(mix), list(mix.values()))[0]; flat, tall, many = SIZE[t]
                     if walls and r.random() < .8: h, hn = r.choice(walls); c = h + (s - h) * min(.7, abs(r.gauss(.12, .2)) + .06); c = V((c.x + r.uniform(-.3, .3), c.y + r.uniform(-.3, .3), s.z))
-                    elif tall > .075: continue
+                    elif tall > .075 or t == "paper" and r.random() < .55: continue
                     else: c = s + V((r.uniform(-.6, .6), r.uniform(-.6, .6), 0))
-                    for _ in range(r.randint(1, many)):
+                    for _ in range(r.randint(1, many) if t != "paper" else r.choice((1, 1, 2, 2, 3, 6)) if walls else 1):
                         a = r.uniform(0, 2 * pi); d = abs(r.gauss(0, .28)) if many > 1 else 0; q = c + V((cos(a) * d, sin(a) * d, .45)); hits = [T.ray_cast(q + V((x * flat, y * flat, 0)), DOWN, .9) for x, y in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))]
                         if any(h[0] is None for h in hits): continue
                         z = [h[0].z for h in hits]; up = hits[0][1] if hits[0][1].z > 0 else -hits[0][1]
@@ -151,9 +144,10 @@ def add(k):
                         if off > (.03 if t in ("dirt", "growth", "rag") else .018): continue  # a step, an edge or a kerb
                         if wet and wet.ray_cast(hits[0][0] + V((0, 0, .02)), UP, 4)[0]: continue  # under water
                         if own[hits[0][2]].startswith(("Growth", "Rubble", "Crate", "Barrel", "Table", "Counter", "Bed", "Bench", "Pew", "Chair", "Tomb", "Shelf", "Altar")): continue
-                        was = len(p.v), len(p.f); thing(p, t, Matrix.Translation(hits[0][0] - at0) @ tilt.to_4x4() @ Matrix.Rotation(r.uniform(0, 2 * pi), 4, "Z"), r)
+                        was = len(p.v), len(p.f); thing(p, t, Matrix.Translation(hits[0][0] - at0) @ tilt.to_4x4() @ Matrix.Rotation(r.uniform(0, 2 * pi), 4, "Z"), r, OWN.get(name.split("_")[1], kind) if kind in ("street", "house", "station") else kind)
                         if not bed(p, was, T, at0, hits[0][0], up, t, r):
                             for q_, k_ in ((p.v, 0), (p.f, 1), (p.m, 1), (p.c, 1), (p.sm, 1), (p.uv, 1)): del q_[was[k_]:]
+                            for q_ in (p.held, p.lean): [q_.pop(i) for i in [i for i in q_ if i >= was[1]]]
             if not p.v: p.face([(0, 0, -.5), (.01, 0, -.5), (0, .01, -.5)], "Earth")
         make.__doc__ = "What lies about in one square of the map."
         return make
