@@ -28,6 +28,7 @@ class Bag:
         if k.endswith("component") or k in ("decal", "component"): return s.p.setdefault(k, Bag(k))
         if k == "get_bounds": return lambda: types.SimpleNamespace(box_extent=V(195., 0, 0), origin=V(0, 1., 0))
         if k == "get_num_materials": return lambda: 1
+        if k == "get_material": return lambda i: Bag("MI_Lamp")
         if k == "set_default_custom_primitive_data_vector4": return lambda i, v: s.p.__setitem__("own %d" % i, repr(v))   # told again, it only knows the last
         return lambda *a, **q: s.did.append((k, a, q)) or s.name
 class V:

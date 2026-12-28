@@ -79,7 +79,7 @@ class Dark:
                 if mesh and mesh.get_name().startswith("SM_Ichor"):
                     for i in range(c.get_num_materials()):
                         was = c.get_material(i)
-                        if was and was.get_name() == "MI_Lamp":
+                        if was and str(was.get_name()).startswith("MI_Lamp"):
                             glass.append((c, i, was))
                             c.set_material(i, dark)
         self.off[k] = (light, glass)
