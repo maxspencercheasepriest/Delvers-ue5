@@ -485,6 +485,7 @@ def door(p, state):
     p.wall(4, 4, (0, 1.5, 0, 2.5, True), reveal="Stone", depth=1.15); p.arch(0, .75, 2.5, .3, .08, .4, 13)
     for i, (d, z) in enumerate(((1.1, .09), (.8, .27))): p.box((0, .6 + i * .18, z), (1.5, d, .18), "Stone", bev=.03, wob=.01)
     leaf(p, (-.735, 1.1, .365), 1.47, 2.075, 82 if state == "open" else 0)
+    [p.box((x, 1.155, 1.42), (.075, .055, 2.12), "Panel", bev=.006, shade=.8) for x in (-.715, .715)]; p.box((0, 1.155, 2.455), (1.5, .055, .075), "Panel", bev=.006, shade=.8); p.box((0, 1.10, .366), (1.49, .19, .035), "Stone", bev=.012, shade=.8); p.box((0, 1.10, .387), (1.42, .05, .010), "OldBrass", bev=.003, shade=.7)   # the frame it shuts against, and a threshold
     if state == "boarded": planks(p, 1.75, .55, 2.6, -.02)
     p.box((0, 1.06, 2.5), (1.5, .14, .1), "Planks"); p.window(0, 1.44, 2.55, 2.56, True, back=1.12, cols=2, lit=False, sill=False); 
     p.box((-1.15, -.03, 1.9), (.34, .05, .24), "Gilt", bev=.01); [p.box((q * 1.02, .06, 1.15), (.3, .3, 2.3), "Stone", bev=.03) for q in (-1, 1)]; [p.box((q * 1.02, .03, 2.4), (.42, .4, .2), "Stone", bev=.03) for q in (-1, 1)]
@@ -535,7 +536,14 @@ def leaf(p, at, w, h, turn=0., side=1, glazed=False):
         for x0, x1 in cols:
             slab(p, M, (x0, x1), (a, c), (-.009, .009), BOARDS, .9)
             for q in ((x0, x0 + .022, a, c), (x1 - .022, x1, a, c), (x0, x1, a, a + .022), (x0, x1, c - .022, c)): slab(p, M, q[:2], q[2:], (-.019, .019), UPRIGHT if q[3] - q[2] > .1 else RAIL, 1.15)
-    for z in (.2, h - .25): p.tube([M @ V((.004, t + .004, z - .05)), M @ V((.004, t + .004, z + .05))], .011, "Iron", 8)
+    for z in (.2, h * .5, h - .25):                                         # butt hinges: a knuckle with a pin through it, and a plate let into the post
+        p.tube([M @ V((.004, t + .004, z - .05)), M @ V((.004, t + .004, z + .05))], .011, "Iron", 8); slab(p, M, (.012, .058), (z - .05, z + .05), (t - .002, t + .004), RAIL, .8, "Iron"); [p.tube([M @ V((x, t + .003, z + u)), M @ V((x, t + .007, z + u))], .006, "Iron", 6) for x in (.026, .046) for u in (-.032, .032)]
+        [p.tube([M @ V((.004, t + .004, z + u)), M @ V((.004, t + .004, z + u * 1.24))], [.013, .005], "OldBrass", 8) for u in (-.05, .05)]
+    for q in (-1, 1):                                                       # a lock plate behind each knob, worn plates where hands and boots go, and on a front door a knocker and a slot for letters
+        f = lambda x0, x1, z0, z1, d=.003, m_="OldBrass", s_=.9: slab(p, M, (x0, x1), (z0, z1), sorted((q * (t - .001), q * (t + d))), RAIL, s_, m_)
+        f(w - e * .5 - .026, w - e * .5 + .026, .86, 1.09); f(e * .5, w - e * .5, .03, .19, .0025, s_=.7)
+        if w > .95 and q < 0:
+            f(m - .13, m + .13, 1.0 - .035, 1.0 + .035, .008); f(m - .095, m + .095, 1.0 - .014, 1.0 + .014, .010, "Dark", .2); f(m - .035, m + .035, 1.50, 1.60, .012); g = [M @ V((m + .052 * sin(a * pi / 7), -t - .026, 1.52 - .055 * (1 - cos(a * pi / 7)) + .02)) for a in range(-7, 8)]; p.tube(g, .010, "OldBrass", 7)
     for q in (-1, 1):
         c = lambda y, z=0.: M @ V((w - e * .5, q * y, 1.0 + z)); p.tube([c(t - .001), c(t + .006)], .030, "OldBrass", 14); p.tube([c(t), c(t + .045)], .009, "OldBrass", 8); p.tube([c(t + .040), c(t + .052), c(t + .068), c(t + .076)], [.012, .026, .026, .010], "OldBrass", 14)
         p.tube([c(t - .001, -.10), c(t + .003, -.10)], .011, "Iron", 8)

@@ -2248,7 +2248,7 @@ def ghost(c):
 
 
 # small things underfoot: bullets still hit them, but you walk through them instead of catching your feet
-UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Open", "Chair_Fallen", "Ichor_Portable", "Rail_Track", "Rail_Wide", "Gun_", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast", "Break_")
+UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Open", "Chair_Fallen", "Ichor_Portable", "Rail_Track", "Rail_Wide", "Gun_", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast", "Break_", "Fit_")
 
 
 # The square is wide open, so its lamps overlap: at the reach they have underground, over 40 with shadows met in one spot, and Unreal is set up for 32.
@@ -2333,6 +2333,9 @@ def put_down(spawn, layout, line):
                 attempt("How far off litter is drawn", c.set_cull_distance, 6500.)
             if q[1] in ("Roof_Crest", "Roof_Finial"):  # thin iron high up, whose shadow nobody would miss
                 c.set_editor_property("cast_shadow", False)
+            if q[1].startswith("Fit_"):        # skirtings, cornices, doorframes and pipes: shadows of things that thin aren't worth their price
+                c.set_editor_property("cast_shadow", False)
+                attempt("How far off mouldings and pipes are drawn", c.set_cull_distance, 10000.)
             if q[1].startswith("Break_"):      # it hardly stands out from its wall
                 c.set_editor_property("cast_shadow", False)
                 attempt("How far off broken brick is drawn", c.set_cull_distance, 6500.)

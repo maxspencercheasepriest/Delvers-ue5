@@ -18,6 +18,7 @@ PAPERED = ("Th_House", "Th_Front")   # where red cloth is wallpaper
 KINDS = {"house": (1, 1, .7, 1, 1, .75, .30), "ward": (1, 1, 0, 1, 1, .5, .65), "works": (0, 0, 0, .5, .9, 0, .55), "station": (.9, .8, 0, 1, 1, .5, .4), "church": (.9, .7, 0, .5, .8, 0, 0), "glass": (0, 0, 0, 0, .8, 0, .3), "sewer": (0, 0, 0, 0, .5, 0, .35), "street": (0, 0, 0, 0, .8, 0, 0), "square": (0, 0, 0, 0, .8, 0, 0), "park": (0, 0, 0, 0, .8, 0, 0)}
 OUTSIDE = ("street", "square", "park", "works", "sewer")                    # kinds where a high bare wall is broken up
 STEP, TRUE = .2, .016                                                       # how finely a wall is felt along, and how flat it has to be (m)
+NONE = HERE + "/fittings_none.txt"
 squares, COUNT = {}, {}                                                     # COUNT: how many of each were made, for whoever runs this
 
 #        mouldings, cut across: (out from the wall, up), from the foot to the top
@@ -49,7 +50,7 @@ def add(k):
         """Feeling about in the map round some spots."""
         def __init__(s, layout, spots, cell, room=13.):
             from mathutils.bvhtree import BVHTree
-            lo, hi = [min(q[i] for q in spots) - room for i in range(3)], [max(q[i] for q in spots) + room for i in range(3)]; vs, ts, s.mat, s.own, s.lamps, base = [], [], [], [], [], 0; s.cell = cell; s.done = {}; s.taken = []
+            lo, hi = [min(q[i] for q in spots) - room for i in range(3)], [max(q[i] for q in spots) + room for i in range(3)]; vs, ts, s.mat, s.own, s.lamps, base = [], [], [], [], [], 0; s.cell = cell; s.done = {}; s.taken = []; s.lined = []
             for n, x, y, z, a, k_ in k.district(layout).P:
                 if n.startswith(SKIP) or any(not l - 150 < c < h + 150 for l, c, h in zip(lo, (x, y, z), hi)): continue
                 g = model(n)
@@ -144,7 +145,8 @@ def add(k):
             x = [R.ray(at(c, 1., -i * .05), t * v, wide / 2 + .03) for v in (-1, 1)]
             if any(h is None or abs(h[3] - wide / 2) > .025 for h in x): break
             thick = i * .05
-        if thick < .1 or not R.free(at(c, 1., -thick / 2), .12): return True
+        if thick < .1 or any((x - at(c, 1., -thick / 2)).length < .5 for x in R.lined): return True
+        R.lined.append(at(c, 1., -thick / 2)); hung = (R.ray(at(g - .3, 1., .2), -n, .4) or (0,) * 5)[4]
         if not stone:
             for u in (g + .009, far - .009): slab(p, at(u, high / 2, -thick / 2 - .01), t, n, .020, thick + .02, high, mat, k_ * .85, .003); slab(p, at(u + (.014 if u < c else -.014), high / 2, -thick / 2), t, n, .016, .034, high, mat, k_ * .9, .003)
             slab(p, at(c, high - .009, -thick / 2 - .01), t, n, wide, thick + .02, .020, mat, k_ * .8, .003); slab(p, at(c, high - .024, -thick / 2), t, n, wide, .034, .016, mat, k_ * .8, .003)
@@ -152,7 +154,7 @@ def add(k):
         if all(fl) and max(h[0].z for h in fl) - min(h[0].z for h in fl) < .035:
             z = max(h[0].z for h in fl) - z0; worn = "Stone" if stone or kind != "house" else "Planks"; slab(p, at(c, z + .004, -thick / 2), t, n, wide - .004, thick + .09, .030, worn, r.uniform(.6, .85), .009); tally("thresholds")
             if not stone: slab(p, at(c, z + .021, -thick / 2), t, n, wide - .06, .045, .006, "OldBrass", .7, .002)
-        if not stone or r.random() < .6:                                    # the door is long gone: its hinges and the plate its latch went into are still here
+        if hung != "Go_Block" and (not stone or r.random() < .6):                                    # the door is long gone: its hinges and the plate its latch went into are still here
             s_ = r.choice((0, 1)); u, v = (g + .02, 1) if s_ else (far - .02, -1); y = -min(thick / 2 - .03, .06); metal = r.choice(("OldBrass", "Iron", "Iron"))
             for z in (.26, high / 2 + .05, high - .28):
                 if r.random() < .12: continue
@@ -225,9 +227,9 @@ def add(k):
         if mat not in ("Brick", "Stone", "Ashlar", "MossStone", "BrickFlesh", "TileWhite") + (("Panel", "Cloth") if fine else ()): return
         e = R.run("wall", C, n, lambda w: R.on(w, n) and R.on(w + UP * .8, n))
         if not e or e[1] - e[0] < 1.6: return
-        own = random.Random("%s %.1f %.1f %.1f" % (mat, C.dot(n), C.z, (C + t * e[0]).dot(t))); a, b = e; long = b - a
+        g = R.ray(C + n * .1, UP, 14.); roof_ = g[0].z - .3 if g else 1e9; own = random.Random("%s %.1f %.1f %.1f" % (mat, C.dot(n), C.z, (C + t * e[0]).dot(t))); a, b = e; long = b - a
         foot = V((q.x, q.y, z0)); z = z0 + 2.4
-        while z < z0 + 14 and R.on(V((q.x, q.y, z + .3)), n): z += .3
+        while z < min(z0 + 14, roof_) and R.on(V((q.x, q.y, z + .3)), n): z += .3
         top = z - z0; stone = "Stone"
         back = None if upper or fine else R.ray(V((q.x, q.y, z + 1.6)) + n * .2, -n, 5.)
         if back and back[2] and back[3] > .3 and back[1].dot(n) ** 2 > .97 and (g := R.ray(back[0] + n * .12, DOWN, 3.)): bare_wall(p, R, r, back[0], n, g[0].z, False, True)
@@ -285,7 +287,7 @@ def add(k):
         if not h or h[2] is None or not R.mine(L): return
         c = h[0].z; hs = [R.ray(V((L.x + cos(a) * .66, L.y + sin(a) * .66, c - .2)), UP, .3) for a in np.arange(8) * pi / 4]
         if any(x is None or abs(x[0].z - c) > .01 for x in hs): return
-        def turned(prof): p.lathe((L.x, L.y, c), prof, "Stone", 36, .95)
+        def turned(prof): p.lathe((L.x, L.y, c), prof[::-1], "Stone", 36, .95)
         turned([(.62, 0), (.62, -.016), (.585, -.028), (.56, -.018), (.42, -.018), (.40, -.034), (.37, -.036), (.34, -.02), (.34, 0)])
         for i in range(12): a = i * pi / 6; d = V((cos(a), sin(a), 0)); m = V((L.x, L.y, c - .02)) + d * .49; q = V((-d.y, d.x, 0)); p.face([m - d * .065, m + q * .045 - UP * .006, m + d * .06, m - q * .045 - UP * .006][::-1], "Stone", 1.1, both=False, out=m + UP); [p.face([m - d * .065, m + d * .06, m + q * s * .02 - UP * .022], "Stone", 1., both=False, out=m + UP) for s in (-1, 1)]
         tally("ceiling roses")
@@ -299,7 +301,7 @@ def add(k):
             for s in spots if R.T else ():
                 s = V(s); r = random.Random("fit %.2f %.2f %.2f" % tuple(s)); h = R.ray(s + UP * .5, DOWN, 1.6)
                 if h is None: continue
-                n = h[4]; kind = next((v for a, v in LK.LITTER.items() if n.startswith(a)), "square" if layout == "surface" else "street")
+                n = h[4]; kind = "works" if n.startswith("Range_") else next((v for a, v in LK.LITTER.items() if n.startswith(a)), "square" if layout == "surface" else "street")
                 if kind not in KINDS: continue
                 skirt, corn, picture, change, door, beam, plumb = KINDS[kind]; z1 = h[0].z; t0 = 0.
                 for i in range(12):
@@ -321,6 +323,8 @@ def add(k):
                             if inside and e[1] - e[0] > .25 and own.random() < skirt: boards(p, R, own, q - UP * .004, n, e, SKIRT_LOW if kind == "ward" else SKIRT, wood, .8, .05 if wood == "Panel" else .01)
                             if own.random() < door: [doorway(p, R, r, q, n, u, d, z0, kind if inside or kind not in ("house", "ward") else "street") for u, d in ((e[0], -1), (e[1], 1))]
                     if inside:
+                        w = R.ray(V((s.x, s.y, c - .36)), -n, 3.); w0 = q                       # the wall under the ceiling can stand back behind the panelling
+                        if w and w[2] and w[1].dot(n) ** 2 > .97: q = V((w[0].x, w[0].y, z0))
                         high = c - z0; big = high > 3.4 and kind in ("house", "church", "station")
                         if own.random() < corn:
                             cut = CORNICE if big else COVE; low = -cut[0][1]
@@ -333,6 +337,7 @@ def add(k):
                         if high > 2.9 and own.random() < picture:
                             y = z0 + min(high - .62, 2.55); e = R.run("picture", V((q.x, q.y, y)), n, lambda w: R.on(w - UP * .04, n) and R.on(w + UP * .04, n))
                             if e and e[1] - e[0] > .8: boards(p, R, own, V((q.x, q.y, y)), n, e, PICTURE, "Panel", .85, .05)
+                        q = w0
                         if own.random() < change:                           # tiles below, plaster above: a rail to finish them
                             was = None
                             for i_ in range(14):
@@ -351,7 +356,8 @@ def add(k):
                             y = c - r.uniform(.42, .58); rads = r.choice(((.03,), (.03, .02), (.05, .03, .02), (.05,)))
                             e = R.run("pipes", V((q.x, q.y, y)), n, lambda w: R.on(w, n) and R.on(w - UP * .3, n) and R.on(w + UP * .06, n), 6.)
                             if e and e[1] - e[0] > 1.6 and R.mine(q + t * sum(e) / 2 + n * .2): along(p, R, r, q, n, e, y, rads)
-                    elif kind in OUTSIDE: bare_wall(p, R, r, q, n, z0)
+                    if kind in OUTSIDE: bare_wall(p, R, r, q, n, z0)
+                    elif inside: pass
                     elif R.ray(q + n * .3 + UP * 1.6, UP, 12.5):                # a hall: skirting, and frames and pilasters up the wall
                         if e and e[1] - e[0] > .25: boards(p, R, own, q - UP * .004, n, e, [(o * 1.4, u * 1.6) for o, u in SKIRT], "Stone" if stone else "Panel", .85, .02)
                         bare_wall(p, R, r, q, n, z0, True)
@@ -360,8 +366,11 @@ def add(k):
         make.__doc__ = "Mouldings, doorframes and pipes in one square of the map."
         return make
     def lay(P, layout):
-        """Adds the squares to a layout, once everything else is in it."""
+        """Adds the squares to a layout, once everything else is in it. Those where nothing could be fixed are in fittings_none.txt; delete that file to have every one tried again."""
+        none = set(open(NONE).read().split()) if os.path.exists(NONE) else ()
         for n, (l, spots, _) in LK.squares.items():
             if l != layout: continue
-            q = "Fit" + n[6:]; at = tuple(round(sum(c) / len(spots), 1) for c in zip(*spots)); x, y, z = spots[0]; squares[q] = (layout, spots, at, (math.floor(x / LK.SIDE), math.floor(y / LK.SIDE), districts.of(x, -y, z) if layout == "lantern_row" else None, z)); k.K[q] = fill(q); P.append((q, *at, 0, 1))
+            q = "Fit" + n[6:]
+            if q in none: continue
+            at = tuple(round(sum(c) / len(spots), 1) for c in zip(*spots)); x, y, z = spots[0]; squares[q] = (layout, spots, at, (math.floor(x / LK.SIDE), math.floor(y / LK.SIDE), districts.of(x, -y, z) if layout == "lantern_row" else None, z)); k.K[q] = fill(q); P.append((q, *at, 0, 1))
     k.lay_fittings = lay

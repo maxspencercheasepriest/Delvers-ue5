@@ -85,6 +85,8 @@ def add(k):
             p.box((q * w / 2, 0, (hi - .06) / 2 + .03), (w, .05, hi - .09), "Panel", bev=.008, shade=.75); p.box((q * w / 2, 0, .22), (w - .06, .064, .34), "OldBrass", bev=.004, shade=.8)
             for e in (-1, 1): p.tube([(q * w / 2 + .19 * cos(2 * pi * i / 14), e * .034, 1.6 + .19 * sin(2 * pi * i / 14)) for i in range(15)], .02, "Iron", 6)
             for e in (-1, 1): p.face([(q * w / 2 + .18 * cos(2 * pi * i / 14), e * .030, 1.6 + .18 * sin(2 * pi * i / 14)) for i in range(14)], "Glass", .8, out=(q * w / 2, 0, 1.6), both=False)
+            for z in (.24, 1.05, hi - .32): p.tube([(0, .030, z - .06), (0, .030, z + .06)], .013, "OldBrass", 8); p.box((q * .035, .026, z), (.05, .006, .10), "OldBrass", bev=.002, shade=.8)     # hinges, a plate to push and a bar to pull
+            x = q * (w - .10); p.box((x, -.027, 1.12), (.09, .006, .32), "OldBrass", bev=.002, shade=.9); p.tube([(x, .024, .98), (x, .070, 1.0), (x, .070, 1.24), (x, .024, 1.26)], .010, "OldBrass", 8); p.box((x, .027, 1.12), (.05, .006, .36), "OldBrass", bev=.002, shade=.8)
         for q, u, s in ((1, a + .03, swing[0]), (-1, b - .03, swing[1])):
             e = q * s; k.turned(p, lambda: leaf(q), e if way == "x" else e + 90, (u, c + .24, z) if way == "x" else (c - .24, u, z))
     def roof(p, x0, x1, y0, y1, z, rise, hip=0.):

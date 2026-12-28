@@ -66,6 +66,10 @@ def add(k):
         if kind == "open": k.turned(p, lambda: (boards(p, 0, w - .1, .04, d - z - .03, 0, "Planks"), [p.box(((w - .1) / 2, .04, h), (w - .16, .03, .12), "Planks", bev=.005, shade=.6) for h in (.4, 1.6)]), 82, (b - .06, y + t + .02, z))
         if kind == "shut":
             boards(p, a + .06, b - .06, z + .02, d, y + .12, "Planks"); p.tube([(b - .2, y + .03, z + 1.0), (b - .2, y + .03, z + 1.12)], .018, "Iron", 7)
+        if kind in ("shut", "barred"):                                      # two long T hinges, a thumb latch and a worn board to step over
+            for h in (.35, d - z - .38): p.beam((a + .07, y + .098, z + h), (a + .07 + w * .58, y + .098, z + h), .05, "Iron", .012, bev=.003, shade=.75); p.box((a + .055, y + .092, z + h), (.05, .02, .20), "Iron", bev=.003, shade=.75); p.tube([(a + .082, y + .088, z + h - .055), (a + .082, y + .088, z + h + .055)], .010, "Iron", 7); [p.tube([(a + .13 + i * w * .16, y + .096, z + h), (a + .13 + i * w * .16, y + .086, z + h)], .009, "Iron", 6) for i in range(4)]
+            p.box((b - .2, y + .095, z + 1.06), (.05, .012, .26), "Iron", bev=.003, shade=.75); p.box((b - .2, y + .06, z + 1.18), (.035, .06, .010), "Iron", bev=.002); p.beam((b - .25, y + .092, z + 1.18), (b - .07, y + .092, z + 1.18), .022, "Iron", .010, bev=.002)
+        if kind != "none": p.box((m, y + .07, z + .012), (w + .02, .24, .035), "Planks", bev=.010, shade=.55)
         if kind == "barred":
             boards(p, a + .06, b - .06, z + .02, d, y + .12, "Planks"); [p.box((m, y - .03, z + h), (w + .5, .04, .2), "Planks", (0, q, 0), .008, shade=.8) for h, q in ((.7, 9), (1.45, -12))]
     def roof(p, z, w, d, rise, over=.38, holes=0, y0=0.):
