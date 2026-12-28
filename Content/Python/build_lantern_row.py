@@ -1397,11 +1397,12 @@ def stain_materials():
     pic = add(m, E.MaterialExpressionTextureSampleParameter2D, -600, 0, parameter_name="Picture", texture=EAL.load_asset(f"{KIT}/Textures/T_Stains_B"), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
     join(where, "", pic, "")
     rough = add(m, E.MaterialExpressionScalarParameter, -600, 400, parameter_name="Rough", default_value=.9)
-    for e, out, into in ((pic, "RGB", P.MP_BASE_COLOR), (pic, "A", P.MP_OPACITY), (rough, "", P.MP_ROUGHNESS), (add(m, E.MaterialExpressionConstant, -600, 500, r=0.), "", P.MP_METALLIC)):
+    glints = add(m, E.MaterialExpressionScalarParameter, -600, 450, parameter_name="Glint", default_value=.3)   # soot that shone would look grey, not black
+    for e, out, into in ((pic, "RGB", P.MP_BASE_COLOR), (pic, "A", P.MP_OPACITY), (glints, "", P.MP_SPECULAR), (rough, "", P.MP_ROUGHNESS), (add(m, E.MaterialExpressionConstant, -600, 500, r=0.), "", P.MP_METALLIC)):
         MEL.connect_material_property(e, out, into)
     sound(m)
     EAL.save_loaded_asset(m)
-    for n, (at, dull, _) in stains.LOOKS.items():
+    for n, (at, dull, _, glint) in stains.LOOKS.items():
         name = "MI_Stain_" + n
         path = f"{KIT}/Materials/{name}"
         MADE.append(path)
@@ -1409,6 +1410,7 @@ def stain_materials():
         MEL.set_material_instance_parent(i, m)
         MEL.set_material_instance_vector_parameter_value(i, "Cell", unreal.LinearColor(*at))
         MEL.set_material_instance_scalar_parameter_value(i, "Rough", dull)
+        MEL.set_material_instance_scalar_parameter_value(i, "Glint", glint)
         EAL.save_loaded_asset(i)
 
 

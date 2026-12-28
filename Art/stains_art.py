@@ -27,7 +27,7 @@ def soot(h, w):
     y, x = np.mgrid[0:h, 0:w].astype(np.float32); up = 1 - y / h; x = x / w * 2 - 1 + noise(h, w, 2, 4, 3) * .16 * up
     wide = .13 + .62 * up ** .8; body = np.exp(-(x / wide) ** 2 * 1.5) * step(0, .07, up) * (1 - step(.3, 1, up)) ** .8
     a = body * (1 + .55 * noise(h, w, 5, 7) + .2 * noise(h, w, 40, 60, 3)); hot = np.exp(-(x / .1) ** 2 - ((up - .09) / .06) ** 2)      # scorched brown just over the flame
-    return mix((.012, .011, .010), (.055, .036, .022), np.clip(hot, 0, 1)), a * 1.35
+    return mix((.0025, .0023, .0021), (.022, .013, .008), np.clip(hot, 0, 1)), a * 1.35
 
 
 def runs(h, w, many, thick, start=.05):
@@ -56,7 +56,7 @@ def about(h, w, wob=.13):
 
 
 def soot_round(h, w):
-    d = about(h, w); return np.full((h, w, 3), (.012, .011, .010), np.float32), np.exp(-(d / .42) ** 2) * (1 + .5 * noise(h, w, 7, 7)) * 1.2
+    d = about(h, w); return np.full((h, w, 3), (.0025, .0023, .0021), np.float32), np.exp(-(d / .42) ** 2) * (1 + .5 * noise(h, w, 7, 7)) * 1.2
 
 
 def rust_round(h, w):
@@ -71,7 +71,7 @@ def ring(h, w):
 
 if __name__ == "__main__":
     out = np.zeros((N, N, 4), np.float32); draw = dict(Soot=soot, Rust=rust, Water=water, Ring=ring, SootRound=soot_round, RustRound=rust_round)
-    for n, ((x, y, w, h), _, most) in LOOKS.items():
+    for n, ((x, y, w, h), _, most, _) in LOOKS.items():
         w, h, x, y = (int(v * N) for v in (w, h, x, y)); c, a = draw[n.split("_")[0]](h, w); a = np.clip(a * edge(h, w), 0, 1) * most
         out[y:y + h, x:x + w] = np.concatenate([np.clip(c, 0, 1) ** (1 / 2.2), a[..., None]], -1)
     cv2.imwrite(HERE + "/Textures/T_Stains_B.png", (out[..., [2, 1, 0, 3]] * 255 + .5).astype(np.uint8))
