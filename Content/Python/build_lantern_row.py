@@ -20,6 +20,7 @@ import factions
 import finds
 import gallery
 import guns
+import impacts
 import hud_layout as HL
 import lifts
 import loose
@@ -28,6 +29,7 @@ import menu_layout as ML
 import panes
 import quests
 import relief
+import weather
 import train
 import unchanged
 
@@ -166,6 +168,9 @@ def textures():
         if f[:-4].endswith("_N"):
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
             tex.set_editor_property("srgb", False)
+        elif f == "T_Weather_R.png":                                   # its four pictures have nothing to do with each other, which the older way of squeezing them would spoil
+            tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_BC7)
+            tex.set_editor_property("srgb", False)
         elif f[:-4].endswith(("_R", "_H")):
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
             tex.set_editor_property("srgb", False)
@@ -278,15 +283,56 @@ def whole_mips(m, pictures, still):
                 raise RuntimeError(f"no {k} pin among {pins}")
 
 
-def sunk(m, where, param):
+def aged(m, rough, param):
+    """What the years have done to each dot (weather.py): the boxes its colour, bumps and roughness are then worked out from, by the names they go by there."""
+    E = unreal
+    def box(cls, at, **what):
+        e = MEL.create_material_expression(m, cls, -3400, at)
+        for k, v in what.items():
+            e.set_editor_property(k, v)
+        return e
+    def join(a, out, b, into):
+        if not MEL.connect_material_expressions(a, out, b, into):
+            raise RuntimeError("could not join " + into)
+        return b
+    def told(name, at):                                                # four of the piece's own numbers
+        e = box(E.MaterialExpressionVectorParameter, at, parameter_name=name, default_value=unreal.LinearColor(0, 0, 0, 0), use_custom_primitive_data=True, primitive_data_index=weather.AT[name])
+        return join(e, "A", join(e, "", box(E.MaterialExpressionAppendVector, at), "A"), "B")
+    def colour(name, at):
+        return param(m, E.MaterialExpressionVectorParameter, name, unreal.LinearColor(0, 0, 0, 0), at)
+    def picture(name, kind, at):
+        return box(E.MaterialExpressionTextureObject, at, texture=EAL.load_asset(f"{KIT}/Textures/{name}"), sampler_type=getattr(E.MaterialSamplerType, "SAMPLERTYPE_" + kind))
+    world = box(E.MaterialExpressionWorldPosition, 3000)
+    def over(size, at):                                                # only what is left over past whole pictures, as own_code can't take a place on the map
+        return join(join(world, "", box(E.MaterialExpressionMultiply, at, const_b=1. / size), "A"), "", box(E.MaterialExpressionFrac, at), "")
+    place = join(world, "", box(E.MaterialExpressionTransformPosition, 3100, transform_source_type=E.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=E.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL), "")
+    normal, far, noise, near = box(E.MaterialExpressionVertexNormalWS, 3200), box(E.MaterialExpressionPixelDepth, 3300), picture("T_Weather_R", "LINEAR_COLOR", 3400), picture("T_Ground_R", "MASKS", 3500)
+    q = {name: told(name, 3600 + i * 100) for i, name in enumerate(weather.AT)}
+    A, w, own = q["Stands"], over(weather.WIDE, 4500), lambda code, kind, at, **into: own_code(m, weather.code(code), kind, into, -2900, at)
+    L, M = [own(weather.LOOK, 4, 3000 + i * 100, T=noise, W=w, N=normal, Far=far, K=box(E.MaterialExpressionConstant, 4600 + i * 100, r=k)) for i, k in enumerate((1., 4.))]
+    G = own(weather.MEETS, 1, 3200, T=near, W=over(weather.GROUND["size"][0], 4800), A=A, Q=q["More"], P=place, Far=far)
+    takes = colour("Takes", 4900)
+    takes = join(takes, "A", join(takes, "", box(E.MaterialExpressionAppendVector, 4900), "A"), "B")
+    grown = own(weather.AGED, 4, 3300, A=A, D1=q["Drip1"], D2=q["Drip2"], S1=q["Sick1"], S2=q["Sick2"], S3=q["Sick3"], S4=q["Sick4"], P=place, N=normal, L=L, M=M, G=G, Takes=takes)
+    number = lambda name, at: param(m, E.MaterialExpressionScalarParameter, name, 0., at)
+    broken = own(weather.BROKEN, 2, 3400, A=A, Q=q["More"], P=place, N=normal, L=L, M=M, E=grown, Chips=number("Chips", 5000), Lime=number("Lime", 5100))
+    hollow = join(number("Hollow", 5200), "", join(rough, "G", box(E.MaterialExpressionMultiply, 5200), "A"), "B")
+    up = own("return saturate(N.z);", 1, 3500, N=normal)
+    return dict(A=A, L=L, M=M, E=grown, C=broken, J=hollow, U=up, Takes=takes, Raw=colour("Raw", 5300), Bleed=colour("Bleed", 5400))
+
+
+def sunk(m, where, param, age=None):
     """Where on the picture you really see, once the joints are sunk in: see relief.py."""
     E = unreal
     see = MEL.create_material_expression(m, E.MaterialExpressionTransform, -2000, 1400)
     see.set_editor_property("transform_source_type", E.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD)
     see.set_editor_property("transform_type", E.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
     MEL.connect_material_expressions(MEL.create_material_expression(m, E.MaterialExpressionCameraVectorWS, -2200, 1400), "", see, "")
+    deep = param(m, E.MaterialExpressionScalarParameter, "Deep", 0., 1800)
+    if age:                                                            # plaster fills the joints, and broken bricks go in deeper
+        deep = own_code(m, "return Deep * (1. - C.y) * (1. + 1.1 * C.x);", 1, dict(Deep=deep, C=age["C"]), -1900, 1800)
     return own_code(m, relief.code(relief.MARCH), 2, dict(U=where, V=see, H=heights(m, "Brick"), Far=MEL.create_material_expression(m, E.MaterialExpressionPixelDepth, -2000, 1550),
-                                                          Wide=param(m, E.MaterialExpressionScalarParameter, "Wide", 200., 1700), Deep=param(m, E.MaterialExpressionScalarParameter, "Deep", 0., 1800)))
+                                                          Wide=param(m, E.MaterialExpressionScalarParameter, "Wide", 200., 1700), Deep=deep))
 
 
 def heights(m, name):
@@ -314,7 +360,7 @@ def masters():
         MEL.connect_material_expressions(a, "", e, "A")
         MEL.connect_material_expressions(b, "", e, "B")
         return e
-    def textured(name, deep=False):
+    def textured(name, deep=False, worn=False):
         m = new_material(name)
         S = unreal.MaterialSamplerType
         tex = {}
@@ -358,8 +404,9 @@ def masters():
         shift = own_code(m, WHICH, 2, dict(A=kind, X=slid(along(1, -.37, 0, 200), 200), Y=slid(along(-.37, -1, 0, 300), 300), Z=slid(vector(0, 0, -1, 400), 400), P=slid(along(1, 0, 0, 500), 500), Q=slid(along(0, 1, 0, 600), 600)), -1200, 400)
         face = two(M, MEL.create_material_expression(m, E.MaterialExpressionTextureCoordinate, -1700, 0), param(m, E.MaterialExpressionScalarParameter, "Zoom", 1., 1000), 0, -1500)
         where = two(E.MaterialExpressionAdd, face, shift, 100, -1150)
+        age = aged(m, tex["R"], param) if worn else None               # how dirty, damp and broken each dot is: see weather.py
         if deep:
-            where = sunk(m, where, param)
+            where = sunk(m, where, param, age)
         for e in tex.values():
             MEL.connect_material_expressions(where, "", e, "")
         try:
@@ -386,18 +433,29 @@ def masters():
             return e
         MEL.connect_material_expressions(shade(*relief.STAIN, 2300), "", stain, "B")
         MEL.connect_material_expressions(param(m, E.MaterialExpressionScalarParameter, "Grime", 0., 2500), "", stain, "Alpha")
-        base = mul(m, mul(m, mul(m, tex["B"], stain, 100), paint, 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
+        base, bumps, rough = mul(m, tex["B"], stain, 100), (tex["N"], "RGB"), (tex["R"], "R")
+        if worn:
+            def years(code, kind, at, names, **into):
+                return own_code(m, weather.code(code), kind, dict({k: age[k] for k in names}, **into), -700, at)
+            only = MEL.create_material_expression(m, E.MaterialExpressionComponentMask, -800, 2700)
+            for k in "rgba":
+                only.set_editor_property(k, k == "r")
+            MEL.connect_material_expressions(tex["R"], "", only, "")
+            base, bumps, rough = (years(weather.COLOUR, 3, 2800, ("Takes", "A", "J", "E", "C", "L", "M", "Raw", "Bleed", "U"), B=base),
+                                  (years(weather.BUMPS, 3, 2900, "AJECLU", B=tex["N"]), ""), (years(weather.ROUGH, 1, 3000, "AJECU", R=only), ""))
+        base = mul(m, mul(m, base, paint, 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
         MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
-        MEL.connect_material_property(tex["N"], "RGB", P.MP_NORMAL)
-        MEL.connect_material_property(tex["R"], "R", P.MP_ROUGHNESS)
+        MEL.connect_material_property(*bumps, P.MP_NORMAL)
+        MEL.connect_material_property(*rough, P.MP_ROUGHNESS)
         MEL.connect_material_property(param(m, E.MaterialExpressionScalarParameter, "Metallic", 0., 800), "", P.MP_METALLIC)
         MEL.connect_material_property(mul(m, base, param(m, E.MaterialExpressionScalarParameter, "Glow", 0., 900), 900), "", P.MP_EMISSIVE_COLOR)
-        if deep:
+        if deep or worn:
             sound(m)
         MEL.recompile_material(m)
         return m
-    m = textured("M_Kit")
-    d = attempt("The depth in brick and stone", textured, "M_KitDeep", True)  # without it they are flat, as they used to be
+    old = "The city's dirt, damp and wear"                             # without it everything is as clean as it used to be
+    m = attempt(old, textured, "M_Kit", False, True) or textured("M_Kit")
+    d = attempt(old + ", on brick and stone", textured, "M_KitDeep", True, True) or attempt("The depth in brick and stone", textured, "M_KitDeep", True)  # without it they are flat, as they used to be
     f = new_material("M_KitFlat")
     c = param(f, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), 0)
     MEL.connect_material_property(c, "", P.MP_BASE_COLOR)
@@ -594,7 +652,7 @@ def cave_materials():
         m = new_material("MI_" + name)
         for k, v in dict(used_with_nanite=False, blend_mode=B.BLEND_TRANSLUCENT, two_sided=True, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL, **more).items():
             m.set_editor_property(k, v)
-        c = add(m, E.MaterialExpressionConstant3Vector, constant=T(*colour, 1))
+        c = add(m, E.MaterialExpressionVectorParameter, parameter_name="Colour", default_value=T(*colour, 1)) if name == "Puff" else add(m, E.MaterialExpressionConstant3Vector, constant=T(*colour, 1))
         MEL.connect_material_property(c, "", P.MP_BASE_COLOR)
         MEL.connect_material_property(two(m, MUL, c, own), "", P.MP_EMISSIVE_COLOR)
         return m
@@ -848,8 +906,72 @@ def broken_materials():
         attempt("Broken glass: " + n, broken, n, n == "Pane")
 
 
+def impact_materials():
+    """What bullets do to things (impacts.py). MI_FxBurst: a handful of specks that throw themselves out of a surface. MI_Mark_Stone_0 and so on: the marks, each a piece of one of two pictures."""
+    P, E, S, T = unreal.MaterialProperty, unreal, unreal.MaterialSamplerType, unreal.LinearColor
+    def add(m, cls, x, y, **props):
+        e = MEL.create_material_expression(m, cls, x, y)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+    def number(m, name, value, y):
+        return add(m, E.MaterialExpressionScalarParameter, -1300, y, parameter_name=name, default_value=float(value))
+    def burst():
+        m = new_material("MI_FxBurst")
+        for k, v in dict(used_with_nanite=False, two_sided=True, tangent_space_normal=False).items():
+            m.set_editor_property(k, v)
+        start = impacts.told("Stone", 0.)
+        into = {n: number(m, n, start[n], 90 * i) for i, n in enumerate(impacts.TOLD) if n != "Glow"}
+        uv = add(m, E.MaterialExpressionTextureCoordinate, -1300, -200)
+        colour = lambda n, v, y: add(m, E.MaterialExpressionVectorParameter, -900, y, parameter_name=n, default_value=T(*v, 1.))
+        move = own_code(m, impacts.MOVE, 3, dict(into, U=uv, Face=colour("Face", (0., 0., 1.), 900)), -500, 600)
+        shade = own_code(m, "return lerp(A, B, frac((floor(U.x) + 1.) * .4142));", 3, dict(U=uv, A=colour("Light", (.17, .155, .13), 0), B=colour("Dark", (.07, .062, .052), 200)), -500, 0)
+        turned = own_code(m, "float3 h = frac((floor(U.x) + 1.) * float3(.6180, .7549, .5698)) - .5; return normalize(h * 1.4 - ResolvedView.ViewForward);", 3, dict(U=uv), -500, 300)
+        shine = add(m, E.MaterialExpressionMultiply, -200, 100)
+        join(shade, "", shine, "A")
+        join(number(m, "Glow", start["Glow"], -400), "", shine, "B")
+        for e, into_ in ((shade, P.MP_BASE_COLOR), (turned, P.MP_NORMAL), (shine, P.MP_EMISSIVE_COLOR), (add(m, E.MaterialExpressionConstant, -200, 300, r=.7), P.MP_ROUGHNESS), (move, P.MP_WORLD_POSITION_OFFSET)):
+            MEL.connect_material_property(e, "", into_)
+        sound(m)
+        EAL.save_loaded_asset(m)
+    def mark():
+        m = new_material("M_Impact")
+        for k, v in dict(used_with_nanite=False, material_domain=unreal.MaterialDomain.MD_DEFERRED_DECAL, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT).items():
+            m.set_editor_property(k, v)
+        cell = add(m, E.MaterialExpressionVectorParameter, -1300, 0, parameter_name="Cell", default_value=T(0., 0., .25, .125))
+        size = add(m, E.MaterialExpressionAppendVector, -1100, 100)
+        join(cell, "B", size, "A")
+        join(cell, "A", size, "B")
+        where = own_code(m, "return Corner.xy + saturate(U) * Size;", 2, dict(U=add(m, E.MaterialExpressionTextureCoordinate, -1300, -200), Corner=cell, Size=size), -900, 0)
+        for k, kind, out, into in (("B", S.SAMPLERTYPE_COLOR, "RGB", P.MP_BASE_COLOR), ("N", S.SAMPLERTYPE_NORMAL, "RGB", P.MP_NORMAL)):
+            pic = add(m, E.MaterialExpressionTextureSampleParameter2D, -600, 0 if k == "B" else 300, parameter_name="Picture" + k, texture=EAL.load_asset(f"{KIT}/Textures/T_FxMarks_{k}"), sampler_type=kind)
+            join(where, "", pic, "")
+            MEL.connect_material_property(pic, out, into)
+            if k == "B":
+                MEL.connect_material_property(pic, "A", P.MP_OPACITY)
+        MEL.connect_material_property(number(m, "Rough", .9, 500), "", P.MP_ROUGHNESS)
+        MEL.connect_material_property(number(m, "Metal", 0., 600), "", P.MP_METALLIC)
+        sound(m)
+        EAL.save_loaded_asset(m)
+        for n, k in impacts.NAMES:
+            sheet, *at = impacts.CELLS[n][k]
+            name = "MI_Mark_%s_%d" % (n, k)
+            path = f"{KIT}/Materials/{name}"
+            MADE.append(path)
+            i = EAL.load_asset(path) if EAL.does_asset_exist(path) else tools.create_asset(name, KIT + "/Materials", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+            MEL.set_material_instance_parent(i, m)
+            for q in "BN":
+                MEL.set_material_instance_texture_parameter_value(i, "Picture" + q, EAL.load_asset(f"{KIT}/Textures/T_Fx{sheet}_{q}"))
+            MEL.set_material_instance_vector_parameter_value(i, "Cell", T(*at))
+            MEL.set_material_instance_scalar_parameter_value(i, "Rough", impacts.MARK[n][1])
+            MEL.set_material_instance_scalar_parameter_value(i, "Metal", impacts.MARK[n][2])
+            EAL.save_loaded_asset(i)
+    attempt("What bullets knock out of things", burst)
+    attempt("The marks bullets leave", mark)
+
+
 def screen_materials():
-    """M_Hud: a picture drawn flat on the screen, over everything. M_Fx: smoke and flash. M_Mark: bullet marks."""
+    """M_Hud: a picture drawn flat on the screen, over everything. M_Fx: smoke and flash."""
     P, E = unreal.MaterialProperty, unreal
     def add(m, cls, x, y, **props):
         e = MEL.create_material_expression(m, cls, x, y)
@@ -888,15 +1010,7 @@ def screen_materials():
     MEL.connect_material_property(pair(x, MUL, pic, "A", number(x, "Strength", 1., 400), "", -250, 250), "", P.MP_OPACITY)
     MEL.recompile_material(x)
 
-    d = new_material("M_Mark")
-    d.set_editor_property("material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
-    d.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
-    pic = picture(d, "Picture", "T_Fx_Hole", 0)
-    MEL.connect_material_property(pic, "RGB", P.MP_BASE_COLOR)
-    MEL.connect_material_property(pic, "A", P.MP_OPACITY)
-    MEL.connect_material_property(number(d, "Roughness", .9, 200), "", P.MP_ROUGHNESS)
-    MEL.recompile_material(d)
-    for q in (h, x, d):
+    for q in (h, x):
         EAL.save_loaded_asset(q)
 
     def make(name, parent, pictures, scalars=(), menu={}):
@@ -1401,13 +1515,6 @@ def held(spawn):
         model("Shard%d" % i, "Shard_" + "ABC"[i % 3], None, 0, False).static_mesh_component.set_material(0, EAL.load_asset(f"{KIT}/Materials/MI_Shard"))
     for i in range(panes.SHARDS):
         attempt("A piece of glass", shard, i)
-    def hole(i):
-        d = tag(spawn(unreal.DecalActor, away, None, "Held_Hole%d" % i, "Held"), "Hole%d" % i).decal
-        d.set_editor_property("decal_size", unreal.Vector(6, 5, 5))
-        d.set_decal_material(EAL.load_asset(f"{KIT}/Materials/M_Mark"))
-        d.set_mobility(unreal.ComponentMobility.MOVABLE)
-    for i in range(48):
-        attempt("A bullet hole", hole, i)
 
 
 def lying(spawn):
@@ -1422,6 +1529,31 @@ def lying(spawn):
             c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Find_{name}"))
             ghost(c)
             a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
+
+
+def impact_things(spawn):
+    """The marks and bursts that impacts.py uses, out of sight under the map until something is shot."""
+    away = unreal.Vector(0, 0, -3000)
+    def tag(a, name):
+        a.set_editor_property("tags", ["KitBuilt", name, "Held"])
+        a.set_editor_property("hidden", True)
+        return a
+    def mark(i):
+        d = tag(spawn(unreal.DecalActor, away, None, "Held_Hole%d" % i, "Held"), "Hole%d" % i).decal
+        d.set_editor_property("decal_size", unreal.Vector(10, 10, 10))
+        d.set_editor_property("fade_screen_size", .003)                # (as it comes, a bullet hole is gone from a few metres off)
+        d.set_decal_material(EAL.load_asset(f"{KIT}/Materials/MI_Mark_Stone_0"))
+        d.set_mobility(unreal.ComponentMobility.MOVABLE)
+    def burst(i):
+        c = tag(spawn(unreal.StaticMeshActor, away, None, "Held_Chips%d" % i, "Held"), "Chips%d" % i).static_mesh_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Fx_Burst"))
+        ghost(c)
+        c.set_editor_property("cast_shadow", False)
+    for i in range(impacts.MARKS):
+        attempt("A mark", mark, i)
+    for i in range(impacts.BURSTS):
+        attempt("A burst of chips", burst, i)
 
 
 def bag(spawn):
@@ -1474,6 +1606,11 @@ def instances(m, f, g, d=None):
             MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Textures/{relief.picture(BORROWS.get(n, n), k)}"))
         for k, v in relief.laid(n, ACROSS.get(n, 0.)).items():         # these always come from relief.py
             MEL.set_material_instance_scalar_parameter_value(i, k, v)
+        for k, v in weather.looks(n).items():                          # and these from weather.py
+            if isinstance(v, tuple):
+                MEL.set_material_instance_vector_parameter_value(i, k, unreal.LinearColor(*v))
+            else:
+                MEL.set_material_instance_scalar_parameter_value(i, k, v)
         if n in relief.DEEP:
             wide, deep, _ = relief.DEEP[n]
             if i.get_editor_property("parent") != (d or m):
@@ -1496,7 +1633,7 @@ def kit_materials():
 
 
 #        everything drawn before the models come in: (which lot, (what to call it if it fails, what makes it))
-MATERIALS = [("kit", ("The kit's materials", kit_materials)), ("cave", ("The cave's materials", cave_materials)), ("glass", ("Broken glass", broken_materials)), ("screen", ("The display's materials", screen_materials))]
+MATERIALS = [("kit", ("The kit's materials", kit_materials)), ("cave", ("The cave's materials", cave_materials)), ("glass", ("Broken glass", broken_materials)), ("impacts", ("What bullets do to things", impact_materials)), ("screen", ("The display's materials", screen_materials))]
 
 
 def models():
@@ -1592,7 +1729,7 @@ def ghost(c):
 
 
 # small things underfoot: bullets still hit them, but you walk through them instead of catching your feet
-UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Open", "Chair_Fallen", "Ichor_Portable", "Rail_Track", "Rail_Wide", "Gun_", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast")
+UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Open", "Chair_Fallen", "Ichor_Portable", "Rail_Track", "Rail_Wide", "Gun_", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast", "Break_")
 
 
 # The square is wide open, so its lamps overlap: at the reach they have underground, over 40 with shadows met in one spot, and Unreal is set up for 32.
@@ -1664,6 +1801,9 @@ def put_down(spawn, layout, line):
                 ghost(c)
                 c.set_editor_property("cast_shadow", False)
                 attempt("How far off litter is drawn", c.set_cull_distance, 6500.)
+            if q[1].startswith("Break_"):      # it hardly stands out from its wall
+                c.set_editor_property("cast_shadow", False)
+                attempt("How far off broken brick is drawn", c.set_cull_distance, 6500.)
             if q[1] in ("Sewer_Water", "Sewer_Pool", "Canal_Ichor", "Do_Water", "Ga_Pond", "Wy_Water"):  # wading.py moves it
                 a.set_editor_property("tags", ["KitBuilt", "MovingWater"])
             if q[1].startswith(("Ooze_", "Te_Washing", "Ga_Pond", "Ga_Lily", "Do_Water", "Sewer_Water", "Sewer_Pool", "Wy_Water")):
@@ -1748,7 +1888,7 @@ def you(spawn, start, facing):
 
 
 #        what is in both maps, and in each, besides what its .tsv lays down: (what to call it if it fails, what puts it there)
-SECTIONS = {"both": [("The guns and display", held), ("What is on your belt", bag)],
+SECTIONS = {"both": [("The guns and display", held), ("What is on your belt", bag), ("What bullets do to things", impact_things)],
             "lantern_row": [("What hunts you", hollowed), ("The things people want", asked), ("The things that move about", about), ("The weapons lying about", lying), ("The train", railway), ("The lifts", cages)],
             "surface": [("The people in the square", people), ("The women in the shops and the square", women), ("The mystic", mystic), ("The outfitter's windows", shown), ("The targets in the gallery", targets), ("The Delver in the gallery", runner)]}
 
@@ -1763,6 +1903,12 @@ def sections(layout, MAP, start, facing, daylight):
 def lines(layout):
     with open(os.path.join(ART, layout + ".tsv")) as f:
         return [l.rstrip("\n") for l in f if l.strip()]
+
+
+def ages(layout):
+    """(the list of what Art/weather_map.py found out about every piece, a mark that changes when it or what is done with it does)"""
+    path = os.path.join(ART, f"weather_{layout}.tsv")
+    return path, unchanged.key([weather.tell], LOOSE, FILES.mark(path))
 
 
 def level(layout, MAP, start, facing, daylight, afresh=True):
@@ -1781,7 +1927,7 @@ def level(layout, MAP, start, facing, daylight, afresh=True):
             if name and not (q[0] == "mesh" and "SM_" + q[1] in NEW):
                 able.setdefault(row, []).append(name)
     parts = {n: was["parts"][n] for n, _, _, k in want if not new and n in was["parts"] and was["parts"][n]["key"] == k}
-    if len(parts) == len(want) == len(was["parts"]) and [r for r, name in was["lines"] if name] == rows == [r for r in rows if r in able]:
+    if len(parts) == len(want) == len(was["parts"]) and [r for r, name in was["lines"] if name] == rows == [r for r in rows if r in able] and was.get("aged") == ages(layout)[1]:
         return False                                                   # nothing in this map is different, so it isn't even opened
     if there:
         if not les.load_level(MAP):
@@ -1823,8 +1969,11 @@ def level(layout, MAP, start, facing, daylight, afresh=True):
     for q in want[1:]:
         if q[0] not in parts:
             add(*q)
+    path, aged_as = ages(layout)
+    failed = len(WRONG)
+    attempt("The city's age in " + layout, weather.tell, rows, [here[a] if isinstance(a, str) else a for _, a in down], layout, path, unreal)
     called = lambda a: a if a is None or isinstance(a, str) else str(a.get_name())
-    now = {"laid": laid, "size": SCALE, "lines": [(row, called(a)) for row, a in down], "parts": {n: {"key": p["key"], "actors": [called(a) for a in p["actors"]]} for n, p in parts.items()}}
+    now = {"laid": laid, "aged": aged_as if len(WRONG) == failed else "", "size": SCALE, "lines": [(row, called(a)) for row, a in down], "parts": {n: {"key": p["key"], "actors": [called(a) for a in p["actors"]]} for n, p in parts.items()}}
     keep(BUILT, {k: v for k, v in built().items() if k != "map:" + layout})   # if it can't be saved, it is put together afresh next time
     if not les.save_current_level():
         raise RuntimeError("The level could not be saved.")
@@ -1844,7 +1993,7 @@ def art():
 
 def fingerprint():
     """Changes when anything would come out differently: init_unreal.py builds only then."""
-    q = [(label(f), mark(f)) for f in art()] + [(m[0], sorted(lines(m[0])), [(n, k) for n, _, _, k in sections(*m)]) for m in MAPS]
+    q = [(label(f), mark(f)) for f in art()] + [(m[0], sorted(lines(m[0])), [(n, k) for n, _, _, k in sections(*m)], ages(m[0])[1]) for m in MAPS]
     q += [part_key(*work) for _, *work in MATERIALS] + [part_key(("", hearing)), bodies.key(), bodies.limp_key(FILES.mark), unchanged.key([put_down], LOOSE, PLACES)]
     FILES.save()
     return hashlib.md5(repr(q).encode()).hexdigest()

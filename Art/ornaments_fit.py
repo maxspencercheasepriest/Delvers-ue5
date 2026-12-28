@@ -16,9 +16,9 @@ def soup(P):
         if q[0] not in kit.K: continue
         me = kit.get(q[0]); M = T(q); b = len(vs); vs += [M @ v.co for v in me.vertices]; fs += [tuple(b + i for i in f.vertices) for f in me.polygons]; who += [q] * len(me.polygons)
     return BVHTree.FromPolygons(vs, fs), who
-NOTHING = ("Fx_", "Ooze_", "Litter_", "Sky_Dome", "Water", "Cave_Veins", "Cave_Webs", "Cave_Sacs", "Papers")
+NOTHING = ("Fx_", "Ooze_", "Litter_", "Sky_Dome", "Water", "Cave_Veins", "Cave_Webs", "Cave_Sacs", "Papers", "Break_")
 rest = [q for q in LR.P if id(q) not in made and not q[0].startswith(NOTHING + SOFT) and "Cave" not in q[0] and "Growth" not in q[0]]; tree, who = soup(rest); box, cache = {}, {}; why = collections.Counter(); off = []
-HALLS = {t for v in OH.HOSTS.values() for t in v}
+HALLS = {t: h[:3] if h[2] == "_" else h for h, v in OH.HOSTS.items() for t in v}   # what is made for one building: how the names of that building's pieces begin
 def small(n):
     """The piece's shape, as a tree of its own."""
     if n not in cache: me = kit.get(n); cache[n] = [v.co.copy() for v in me.vertices], [tuple(f.vertices) for f in me.polygons]
@@ -33,7 +33,7 @@ def seen(q):
 def belongs(q, w):
     """May trimming q touch piece w: is it what q is fixed to?"""
     n = w[0]; t = math.radians(q[4])
-    if q[0] in OH.HOSTS.get(n, ()): return True   # made for that building
+    if q[0] in HALLS and (q[0] in OH.HOSTS.get(n, ()) or n.startswith((HALLS[q[0]],) + FRONTS)): return True   # made for that building, and may touch the rest of it and what it is built up against
     if n.startswith(SOFT): return True
     if not n.startswith(FRONTS): return False
     if q[0].startswith(EDGES) or q[0].startswith("Or_Flank") and n.startswith(("House_", "Roof_")): return True
@@ -41,7 +41,7 @@ def belongs(q, w):
 for q in own:
     if not seen(q): off.append(q); why["hidden"] += 1; continue
     vs, fs = small(q[0]); M = T(q); hit = {who[j] for _, j in BVHTree.FromPolygons([M @ v for v in vs], fs).overlap(tree)}; hit = {w[0] for w in hit if not belongs(q, w)}
-    if hit and q[0] in HALLS: print(q[0], [round(v) for v in q[1:4]], sorted(hit))   # worth a look: a whole front goes
+    if hit and q[0] in HALLS: print(q[0], [round(v) for v in q[1:4]], sorted({(w[0], *(round(v, 1) for v in (T(q).inverted() @ V(w[1:4])))) for w in {who[j] for _, j in BVHTree.FromPolygons([M @ v for v in vs], fs).overlap(tree)} if not belongs(q, w)}))   # worth a look: a whole front goes
     if hit: off.append(q); why.update((q[0], n) for n in sorted(hit)[:2])
 with open(OR.OFF[m], "w") as f: f.writelines(sorted({OR.key(*q[:5]) + "\n" for q in off}))
 print(len(own), "trimmings,", len(off), "left out"); print(why.most_common(40)); print(collections.Counter(q[0] for q in own if q not in off))

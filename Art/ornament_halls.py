@@ -3,8 +3,8 @@ Every piece here shares the origin of the building it is fixed to (HOSTS says wh
 import math
 from math import sin, cos, pi
 
-HOSTS = {"Th_Front": ("Or_Theatre", "Roof_Theatre"), "In_Upper": ("Or_Infirmary", "Roof_Infirmary"), "Go_Gate": ("Or_GaolGate", "Or_GaolWall"), "Go_Block": ("Or_GaolBlock",),
-         "Do_Store": ("Or_Warehouse", "Roof_Gable_Stepped"), "Warehouse": ("Or_Warehouse", "Roof_Gable_Stepped"), "Warehouse_Shut": ("Or_Warehouse", "Roof_Gable_Stepped"), "Do_Customs": ("Or_Customs", "Roof_Customs"), "Ex_End": ("Or_ShopEnd",),
+HOSTS = {"Th_Front": ("Or_Theatre", "Or_TheatreTop"), "In_Upper": ("Or_Infirmary", "Or_InfirmaryTop"), "Go_Gate": ("Or_GaolGate",), "Go_Block": ("Or_GaolBlock",),
+         "Do_Store": ("Or_Warehouse", "Or_WarehouseTop"), "Warehouse": ("Or_Warehouse", "Or_WarehouseTop"), "Warehouse_Shut": ("Or_Warehouse", "Or_WarehouseTop"), "Do_Customs": ("Or_Customs", "Or_CustomsTop"), "Ex_End": ("Or_ShopEnd",),
          "Te_House_Through": ("Or_Terrace",), "Te_House_ThroughB": ("Or_Terrace",), "Te_House_OpenB": ("Or_Terrace",), "Te_House_ShutB": ("Or_Terrace",), "Te_House_Open": ("Or_Terrace_Jetty",), "Te_House_Shut": ("Or_Terrace_Jetty",), "Te_House_Lit": ("Or_Terrace_Jetty",),
          "Te_House_Tall": ("Or_Terrace_TallJetty",), "Te_House_TallLit": ("Or_Terrace_Tall",)}
 def lay(P):
@@ -63,7 +63,7 @@ def add(k):
             for z in (.55, .72, 1.25): p.lathe((x, y, z), [(.29, 0), (.33, .03), (.29, .06)], "Gilt", 16, .9)
         cresting(p, -6.2, 6.2, F - 2.26, 3.83); [cresting(p, F - 2.26, F - .3, q * 6.18, 3.83, along="y") for q in (-1, 1)]
     @piece
-    def Roof_Theatre(p):
+    def Or_TheatreTop(p):
         """What stands against the sky: a balustrade with vases to each side of the arched gable, two great masks on the gable, and a lyre on top."""
         F = 14.; T = 11.25
         for q in (-1, 1):
@@ -83,10 +83,10 @@ def add(k):
         """Buttresses between the windows, hoods over them, and brackets under the eaves."""
         for q in (-1, 1):
             for x in (10.4, 18.4, 26.4):
-                for z0, z1, d in ((0, 3.2, .62), (3.2, 6.6, .46), (6.6, 9.1, .30)): p.box((q * x, -.2 - d / 2, (z0 + z1) / 2), (.62, d, z1 - z0), "Brick", bev=.015, shade=.85); p.box((q * x, -.2 - d / 2, z1 + .02), (.76, d + .10, .16), "Stone", (-12, 0, 0), .03, shade=1)
-                p.box((q * x, -.56, .3), (.84, .86, .6), "Stone", bev=.04, shade=.9)
+                for z0, z1, d in ((0, 3.2, .40), (3.2, 6.6, .34), (6.6, 9.1, .26)): p.box((q * x, -.2 - d / 2, (z0 + z1) / 2), (.62, d, z1 - z0), "Brick", bev=.015, shade=.85); p.box((q * x, -.2 - d / 2, z1 + .02), (.76, d + .10, .16), "Stone", (-12, 0, 0), .03, shade=1)
+                p.box((q * x, -.40, .3), (.74, .46, .6), "Stone", bev=.04, shade=.9)
             for i in range(6):
-                x = q * (8.4 + 4 * i); at(p, x, -.2, 0, lambda: surround(p, 0, .66, 1.42, 4.06)); at(p, x, -.2, 0, lambda: surround(p, 0, .61, 6.12, 8.56))
+                x = q * (8.4 + 4 * i); at(p, x, -.2, 0, lambda: surround(p, 0, .66, 1.42, 4.06)) if i else None; at(p, x, -.2, 0, lambda: surround(p, 0, .61, 6.12, 8.56))
                 hood(p, x, -.32, .60, 8.62, 0, .26); p.box((x, -.24, 5.42), (1.3, .10, .52), "Stone", bev=.02, shade=.95); rosette(p, x, -.29, 5.42, .19)
             corbels(p, *sorted((q * 6.3, q * 31)), -.2, 9.52, .62, .24, .30); quoins(p, q * 31.2, -.2, 1.1, 9.3, side=q)
         for x in (-3.6, 0, 3.6): at(p, x, -.8, 0, lambda: surround(p, 0, .7, 6.4, 8.9))
@@ -95,7 +95,7 @@ def add(k):
         balustrade(p, -3.05, 3.05, -2.62, 4.05, (-2.9, 0, 2.9)); [urn(p, x, -2.62, 4.88, 1.1) for x in (-2.9, 2.9)]; mask(p, 0, -2.90, 3.74, 1.5)
         for x in (-2.6, 2.6): p.lathe((x, -2.6, 3.0), [(.24, 0), (.29, .03), (.25, .07), (.27, .14), (.34, .34), (.37, .42)], "Stone", 16, 1.05)
     @piece
-    def Roof_Infirmary(p):
+    def Or_InfirmaryTop(p):
         """Gablets along the eaves, iron along the ridges, more chimneys, and a finial on the clock's gable."""
         T = 9.85; r = p.rnd
         for q in (-1, 1):
@@ -111,28 +111,13 @@ def add(k):
         p.box((0, -1.0, 18.35), (.5, .5, .5), "Stone", bev=.03); p.box((0, -1.0, 19.1), (.16, .16, 1.1), "Stone", bev=.02); p.box((0, -1.0, 19.2), (.72, .15, .16), "Stone", bev=.02)
 
     # ---------------------------------------------------------------- the Gaol: the gatehouse is 12 m wide from y = 12 to 20 and 8.8 high, the block's front is at y = 36
-    def battlements(p, x0, x1, y, z, n, d=.5):
-        w = (x1 - x0) / (2 * n - 1); [(p.box((x0 + (2 * i + .5) * w, y, z + .45), (w, d, .9), "GreatStone", bev=.03, shade=.8), p.box((x0 + (2 * i + .5) * w, y, z + .95), (w + .10, d + .14, .12), "Stone", bev=.03, shade=.9)) for i in range(n)]
     @piece
     def Or_GaolGate(p):
-        """Battlements on brackets, a turret hung on each corner, and a carved face over the arch."""
-        for y, s, turn in ((12, 0, 0), (20, 0, 180)):
-            at(p, 0, y, 0, lambda: (corbels(p, -5.1, 5.1, 0, 8.72, .68, .42, .62), p.box((0, -.20, 8.82), (10.6, .62, .22), "Stone", bev=.03, shade=.9), battlements(p, -5.0, 5.0, -.16, 8.93, 6), [p.box((x, -.05, 7.0), (1.05, .18, .24), "Stone", bev=.02) for x in (-4, -1.4, 1.4, 4)] if turn == 0 else None), turn)
-        for a in (-1, 1):
-            at(p, a * 6, 16, 0, lambda: battlements(p, -2.6, 2.6, -.05, 9.07, 4), 90 * a)
-            for y in (12, 20):
-                x = a * 5.95; p.lathe((x, y, 0), [(.06, 5.9), (.22, 6.05), (.24, 6.3), (.52, 6.55), (.55, 6.8), (.86, 7.05), (.90, 7.25), (.84, 7.35), (.84, 10.0), (.98, 10.1), (1.0, 10.3), (.92, 10.36)], "GreatStone", 10, .8); p.lathe((x, y, 10.32), [(1.06, 0), (.04, 2.1), (0, 2.12)], "Slate", 10, .6); p.lathe((x, y, 12.36), [(.08, 0), (.05, .1), (.10, .2), (.02, .34), (0, .8)], "Iron", 8)
-                for t in range(6): c = 2 * pi * (t + .5) / 6; p.box((x + .80 * cos(c), y + .80 * sin(c), 8.7), (.10, .13, 1.0), "Dark", (0, 0, math.degrees(c)), .004)
-        for q in (-1, 1): quoins(p, q * 6, 12, .2, 5.8, 1.0, .62, q)
-        p.tube([(-1.5 + 3 * i / 14, 12.1, 3.62 + 1.55 * sin(pi * i / 14)) for i in range(15)], .03, "Iron", 6); [console(p, q * 2.55, 12.0, 4.24, .28, .30, .75) for q in (-1, 1)]; mask(p, 0, 11.70, 4.02, 1.9)
-    @piece
-    def Or_GaolWall(p):
-        """Buttresses along the outside of the wall, and iron spikes on top of it."""
-        for q in (-1, 1):
-            for x in (10., 15.5, 21., 26.5, 32.):
-                for z0, z1, d in ((0, 2.3, .75), (2.3, 4.4, .42)): p.box((q * x, 15 - d / 2, (z0 + z1) / 2), (.9, d, z1 - z0), "GreatStone", bev=.03, shade=.75); p.box((q * x, 15 - d / 2, z1 + .03), (1.04, d + .12, .18), "Stone", (-14, 0, 0), .03, shade=.9)
-            x0, x1 = sorted((q * 7.1, q * 34.8)); p.tube([(x0, 15.2, 5.62), (x1, 15.2, 5.62)], .016, "Iron", 5); n = 70
-            for i in range(n + 1): x = x0 + (x1 - x0) * i / n; p.tube([(x, 15.2, 5.4), (x, 15.12 if i % 2 else 15.28, 5.86)], [.014, .003], "Iron", 4)
+        """The gatehouse goes on up into the cave (Go_Front), so only what sits on its face: brackets, hoods over the barred windows, great stones at the corners and a face over the arch."""
+        corbels(p, -4.9, 4.9, 12, 8.60, .65, .32, .55); corbels(p, -4.9, 4.9, 12, 14.0, .65, .30, .50)
+        for x in (-4, -1.4, 1.4, 4): at(p, x, 12, 0, lambda: surround(p, 0, .4, 5.1, 6.6, .14)); hood(p, x, 12, .40, 6.62, 0, .24)
+        for q in (-1, 1): at(p, q * 4.05, 12, 0, lambda: surround(p, 0, .35, 1.4, 2.6, .14)); hood(p, q * 4.05, 12, .35, 2.62, 1, .24)
+        mask(p, 0, 11.70, 4.02, 1.9)
     @piece
     def Or_GaolBlock(p):
         """The block's front: clasping buttresses, a hood over the great window, brackets and a stepped gable to hide the slates."""
@@ -160,13 +145,13 @@ def add(k):
                 if z > 5:
                     for a in (pi / 4, -pi / 4): p.beam((q * 1.35 - .34 * cos(a), -.05, z - .35 - .34 * sin(a)), (q * 1.35 + .34 * cos(a), -.05, z - .35 + .34 * sin(a)), .09, "Iron", .05, bev=.01)
                     p.tube([(q * 1.35, 0, z - .35), (q * 1.35, -.13, z - .35)], .06, "Iron", 6)
-        for q in (-1, 1): p.box((q * 2.75, -.03, 1.5), (1.3, .08, 1.5), "Brick", bev=.01, shade=.7); at(p, q * 2.75, -.02, 0, lambda: surround(p, 0, .6, .8, 2.3)); hood(p, q * 2.75, -.05, .6, 2.34, 0, .24); under(p, q * 2.75, -.04, .6, .8); console(p, q * 1.86, -.04, 3.22, .24, .34, .62); quoins(p, q * 4.0, -.2, .1, 11.5, .62, .42, q)
-        at(p, 0, 0, 0, lambda: run(p, -2.15, 2.15, ogee(-.18, 3.22, .26, .20))); mask(p, 0, -.20, 3.02, 1.1)
+        for q in (-1, 1): p.box((q * 2.75, -.03, 1.3), (1.3, .08, 1.4), "Brick", bev=.01, shade=.7); at(p, q * 2.75, -.02, 0, lambda: surround(p, 0, .6, .7, 1.95)); hood(p, q * 2.75, -.05, .6, 1.98, 0, .24); under(p, q * 2.75, -.04, .6, .7); console(p, q * 1.86, -.04, 3.00, .24, .34, .62); quoins(p, q * 4.0, -.2, .1, 11.5, .46, .32, q)
+        at(p, 0, 0, 0, lambda: run(p, -2.15, 2.15, ogee(-.18, 3.00, .26, .14))); mask(p, 0, -.20, 2.84, .8)
         for q in (-1, 1): p.beam((q * 1.05, -.05, 10.45), (q * 1.05, -1.25, 11.25), .08, "Iron", .08)
         p.face([(-1.35, -.02, 12.3), (1.35, -.02, 12.3), (1.35, -2.25, 11.95), (-1.35, -2.25, 11.95)], "Plate", .7, both=True); [p.beam((q * 1.35, -.02, 12.26), (q * 1.35, -2.25, 11.91), .08, "Planks", .16) for q in (-1, 1)]; p.beam((-1.4, -2.25, 11.92), (1.4, -2.25, 11.92), .06, "Planks", .18); [p.box((x, -2.27, 11.74), (.10, .02, .24), "Planks", bev=.004) for x in (-1.2, -.9, -.6, -.3, 0, .3, .6, .9, 1.2)]
         corbels(p, -3.6, -1.5, -.06, 11.68, .5, .24, .36); corbels(p, 1.5, 3.6, -.06, 11.68, .5, .24, .36)
     @piece
-    def Roof_Gable_Stepped(p):
+    def Or_WarehouseTop(p):
         """The stepped gable of a warehouse, on the cornice at 12 m, with a round window and a stack at one end."""
         T = 12.0; steps = [(3.95, .8), (3.15, 1.5), (2.35, 2.2), (1.55, 2.9), (.75, 3.5)]; nxt = [s[0] for s in steps[1:]] + [0]; half = [(3.95, 0)]
         for (x, z), nx in zip(steps, nxt): half += [(x, z), (nx, z)]
@@ -185,7 +170,7 @@ def add(k):
         for q in (-1, 1): pier(p, q * 1.08, 0, .12, 2.95, .32, .26); rosette(p, q * 2.05, -.12, 3.24, .13)
         mask(p, 0, -.14, 2.80, 1.0)
     @piece
-    def Roof_Customs(p):
+    def Or_CustomsTop(p):
         """A balustrade all along the front, vases, and the arms of the Customs in a curved gable."""
         T = 7.65; [balustrade(p, *sorted((q * 1.75, q * 6.7)), -.10, T, (q * 1.95, q * 4.3, q * 6.5)) for q in (-1, 1)]; [urn(p, x, -.10, T + .84, 1.15) for x in (-6.5, -4.3, 4.3, 6.5)]
         arc = [(1.6, T)] + [(1.6 * cos(t * pi / 12), T + .7 + .95 * sin(t * pi / 12)) for t in range(13)] + [(-1.6, T)]; cut(p, arc, -.26, .06, "Stone", .95, True); [p.beam((a[0], -.12, a[1]), (c[0], -.12, c[1]), .50, "Stone", .11, bev=.02, shade=1.05) for a, c in zip(arc[1:], arc[2:-1])]

@@ -286,7 +286,6 @@ Or_Sash_Pediment 271.9 0.8 -3.0
 Or_Sash_Pediment 70.0 30.0 4.0
 Or_Sash_Plain -8.4 -12.0 8.0
 Or_Sash_Segment 293.5 -9.6 -3.0
-Or_ShopCrest 10.0 6.0 0.0
 Or_ShopCrest 300.9 -138.3 0.0
 Or_ShopCrest 310.4 -145.5 0.0
 Or_ShopCrest 312.9 -122.3 0.0

@@ -1,6 +1,6 @@
 """Makes big pictures out of the small ones, so that a wall goes 5 to 8 m before anything comes round again, where it was 1.3 to 2 m. Each starts as the small picture laid
 out four by four; then hundreds of odd-shaped pieces are swapped for other parts of the same picture, cut along the joints where the two agree. Last, every brick, stone and
-slate gets its own height, lean and shade.   python3 Art/wide_art.py [names]       writes T_*Wide_B, _N, _R (jpg) and _H (png) into Art/Textures"""
+slate gets its own height, lean and shade.   python3 Art/wide_art.py [names]       (or: hollow [names], only the green of the R pictures)       writes T_*Wide_B, _N, _R (jpg) and _H (png) into Art/Textures"""
 import os, sys, zlib
 from concurrent.futures import ProcessPoolExecutor
 import cv2, numpy as np
@@ -23,6 +23,26 @@ def ring(cost, near, far):
     j = int(best.argmin()); way = np.zeros(2 * a, int)
     for i in range(2 * a - 1, -1, -1): way[i] = j; j = min(max(j + back[i, j], 0), r - 1)
     way = way[a // 2:a // 2 + a]; return near + np.roll(way, a // 2) * (far - near) / (r - 1)
+
+
+def worn(name, B, nm, R, H, lab, ok, r):
+    """What a hundred years did to brick: corners knocked off, whole faces burst by frost, mortar washed out in patches and a few bricks gone. The deep places are really deep, so Content/Python/relief.py sinks them."""
+    many, W, S = WORN[name], lab.shape[0], len(H); m = __import__("cave_textures").Maker(1024, 31); up = lambda v, s=0: cv2.resize(cv2.GaussianBlur(np.pad(v.astype(f32), 16, mode="wrap"), (0, 0), s)[16:-16, 16:-16] if s else v.astype(f32), (S, S), interpolation=cv2.INTER_LINEAR); step = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1)
+    rag, lump, gate, wash = up(m.noise(150, .9)), up(m.noise(45, 1.2)), up(m.noise(5, 1.6)), up(m.noise(6, 1.6)); n = len(ok); bad = gate[::S // W, ::S // W]; often = ndimage.mean(bad, lab, range(n)); luck = r.random(n); gone = ok & (luck < many[1] * (.2 + 3 * step(.5, .8, often))); burst = ok & ~gone & (luck < (many[0] + many[1]) * (.25 + 2.6 * step(.45, .75, often)))
+    joint = 1 - up(cv2.resize(H, (W, W), interpolation=cv2.INTER_AREA), 2.2); joint = step(np.percentile(joint, 55), np.percentile(joint, 97), joint); g, b = up(gone[lab], .8), up(burst[lab], .8); b = b * step(.44, .54, rag * .5 + lump * .6 - joint * .1); chip = step(.62, .70, joint * .55 + rag * .30 + lump * .30) * step(.42, .62, gate) * (1 - g); lost = joint * step(.52, .70, wash)
+    down = np.clip(.40 * b * (.6 + .8 * rag) + .38 * chip + .55 * lost + .9 * g, 0, 1); new = np.clip(H * (1 - g) - down * (1 - g) + g * .02 * rag, 0, 1); dx, dy = np.roll(new - H, -2, 1) - np.roll(new - H, 2, 1), np.roll(new - H, -2, 0) - np.roll(new - H, 2, 0); soft = lambda v: cv2.GaussianBlur(v, (0, 0), 1.2); nm[..., 2] -= soft(dx) * 2.2; nm[..., 1] -= soft(dy) * 2.2; face = np.clip(b + chip * .8, 0, 1)
+    grey = B.mean(2); grain = np.clip(grey / (cv2.GaussianBlur(grey, (0, 0), 14) + 1), .45, 1.7); shade = np.clip(cv2.GaussianBlur(grey, (0, 0), 40) / (grey.mean() + 1), .6, 1.3); raw = np.array(WORN[name][2], f32)[::-1] * ((.45 + .75 * rag) * grain * shade * (1 - .35 * joint))[..., None]; B = B * (1 - .6 * face[..., None]) + raw * .6 * face[..., None]; B = B * (1 - .55 * lost - .82 * g)[..., None]; R = R + (242 - R) * np.clip(face + g, 0, 1) * .8; print(f"{name}: {burst.sum()} bricks burst, {gone.sum()} gone, {(chip > .5).mean():.1%} chipped, {(lost > .5).mean():.1%} mortar lost", flush=True); return B, nm, R, new
+
+
+WORN = {"Brick": (.055, .010, (104, 62, 46))}                              # how many faces have burst, how many bricks are gone, and what brick is like inside
+
+
+def hollow(name):
+    """Puts how hollow each dot is into the green of the roughness picture: dirt, moss and water settle there (Content/Python/weather.py)."""
+    R = cv2.imread(f"{T}{name}Wide_R.jpg")[..., 2]; H = cv2.resize(cv2.imread(f"{T}{name}Wide_H.png", 0), R.shape, interpolation=cv2.INTER_LINEAR); rough(name, R, H); return f"{name}: hollows"
+
+
+def rough(name, R, H): cv2.imwrite(f"{T}{name}Wide_R.jpg", np.dstack([np.zeros_like(R), 255 - H, R]), (cv2.IMWRITE_JPEG_QUALITY, 88, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444))
 
 
 def widen(name):
@@ -66,9 +86,10 @@ def widen(name):
         down_, lx, ly, sh, warm = (np.where(ok, v, 0).astype(f32) for v in (sink * r.random(n + 1) ** 1.6, r.normal(0, lean, n + 1), r.normal(0, lean, n + 1), r.normal(0, shade, n + 1), r.normal(0, .03, n + 1)))
         dx, dy = (xx - ax[lab] + W / 2) % W - W / 2, (yy - ay[lab] + W / 2) % W - W / 2; low_ = down_[lab] + (lx[lab] * dx + ly[lab] * dy) * .030 / max(size / 150, 1); up = lambda v: cv2.resize(cv2.GaussianBlur(v.astype(f32), (0, 0), .9), (S, S), interpolation=cv2.INTER_LINEAR)
         H = H * (1 - np.clip(up(low_), 0, .7)); nm[..., 2] += up(lx[lab]); nm[..., 1] += up(ly[lab]); k = up(np.clip(1 + sh[lab], .55, 1.5)); w = up(warm[lab]); B = B * k[..., None] * np.dstack([1 - w, np.ones_like(w), 1 + w])
+        if name in WORN: B, nm, R, H = worn(name, B, nm, R, H, lab, ok, r)
     m = __import__("cave_textures").Maker(1024, 5 + zlib.crc32(name.encode()) % 999); big = cv2.resize(.5 * m.noise(3, 1.6) + .3 * m.noise(9, 1.5) + .2 * m.noise(26, 1.3), (S, S)); B = B * (.76 + .48 * big)[..., None]; R = R * (1.12 - .24 * big)  # and slow stains over the lot
     nm = nm / np.linalg.norm(nm, axis=2, keepdims=True); H = cv2.resize(H, (relief.DOTS,) * 2, interpolation=cv2.INTER_AREA); w = lambda k, v, e, *q: cv2.imwrite(f"{T}{name}Wide_{k}.{e}", np.clip(v, 0, 255).astype(np.uint8), q); J = (cv2.IMWRITE_JPEG_QUALITY,)
-    w("B", B + .5, "jpg", *J, 90); w("N", nm * 127.5 + 128, "jpg", *J, 92); w("R", R, "jpg", *J, 88); w("H", H * 255 + .5, "png"); return f"{name}: {size_[ok].sum() / W / W if sink else 0:.0%} is stones with a height of their own, {many} pieces swapped, {same:.0%} left where it was"
+    w("B", B + .5, "jpg", *J, 90); w("N", nm * 127.5 + 128, "jpg", *J, 92); w("H", H * 255 + .5, "png"); rough(name, np.clip(R, 0, 255).astype(np.uint8), cv2.resize(np.clip(H * 255 + .5, 0, 255).astype(np.uint8), (S, S), interpolation=cv2.INTER_LINEAR)); return f"{name}: {size_[ok].sum() / W / W if sink else 0:.0%} is stones with a height of their own, {many} pieces swapped, {same:.0%} left where it was"
 
 
 def grime():
@@ -77,6 +98,7 @@ def grime():
 
 
 if __name__ == "__main__":
-    grime(); cv2.setNumThreads(1)
+    cv2.setNumThreads(1); only = "hollow" in sys.argv; names = [n for n in sys.argv[1:] if n != "hollow"] or list(HOW)
+    if not sys.argv[1:]: grime()
     with ProcessPoolExecutor(3) as pool:
-        for said in pool.map(widen, sys.argv[1:] or list(HOW)): print(said, flush=True)
+        for said in pool.map(hollow if only else widen, names): print(said, flush=True)
