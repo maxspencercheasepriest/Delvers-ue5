@@ -25,7 +25,7 @@ def edge(h, w):
 
 def soot(h, w):
     y, x = np.mgrid[0:h, 0:w].astype(np.float32); up = 1 - y / h; x = x / w * 2 - 1 + noise(h, w, 2, 4, 3) * .16 * up
-    wide = .13 + .62 * up ** .8; body = np.exp(-(x / wide) ** 2 * 1.5) * step(0, .07, up) * (1 - step(.3, 1, up)) ** .8
+    wide = .24 + .60 * up ** .8; body = np.exp(-(x / wide) ** 2 * 1.5) * step(0, .07, up) * (1 - step(.3, 1, up)) ** .8
     a = body * (1 + .55 * noise(h, w, 5, 7) + .2 * noise(h, w, 40, 60, 3)); hot = np.exp(-(x / .1) ** 2 - ((up - .09) / .06) ** 2)      # scorched brown just over the flame
     return mix((.0025, .0023, .0021), (.022, .013, .008), np.clip(hot, 0, 1)), a * 1.35
 
@@ -48,7 +48,7 @@ def rust(h, w):
 def water(h, w):
     a = runs(h, w, 13, .04, .02); y = np.mgrid[0:h, 0:w][0].astype(np.float32) / h; f = (a + .16 * noise(h, w, 9, 6)) * step(.0, .05 + .04 * noise(h, w, 12, 1, 3), y); body = step(.12, .5, f); rim = step(.08, .2, f) * (1 - step(.24, .4, f))          # damp and dirty inside, salts at the edge
     down = np.linspace(1, 0, h, dtype=np.float32)[:, None] ** .4
-    c = mix(mix((.030, .026, .019), (.034, .042, .018), step(0, .6, noise(h, w, 4, 7))), (.33, .31, .26), rim * step(-.3, .4, noise(h, w, 14, 10))); return c, np.maximum(body * .72, rim * .55) * down * (1 + .3 * noise(h, w, 30, 40, 3))
+    c = mix(mix((.030, .026, .019), (.034, .042, .018), step(0, .6, noise(h, w, 4, 7))), (.33, .31, .26), rim * step(-.3, .4, noise(h, w, 14, 10))); return c, np.maximum(body * .8, rim * .6 * step(-.35, .45, noise(h, w, 8, 12, 4))) * down * (1 + .3 * noise(h, w, 30, 40, 3))
 
 
 def about(h, w, wob=.13):
@@ -66,7 +66,7 @@ def rust_round(h, w):
 def ring(h, w):
     d = about(h, w, .17); a = .30 * (1 - step(.3, .8, d)); c = np.zeros((h, w), np.float32)                                                       # each wetting has left its own brown line
     for q in sorted(r.uniform(.22, .76, 4)): g = np.where(d < q, np.exp(-((q - d) / .085) ** 1.0 * 1.0), np.exp(-((d - q) / .012) ** 2)) * r.uniform(.5, .95); c = np.maximum(c, g)
-    mid = np.exp(-(d / .2) ** 2) * step(-.1, .5, noise(h, w, 9, 9)); a = np.maximum(np.maximum(a, c * .85), mid * .9); return mix(mix((.17, .105, .045), (.085, .045, .018), c), (.022, .024, .018), mid), a * (1 + .3 * noise(h, w, 10, 10))
+    mid = np.exp(-(d / .2) ** 2) * step(-.1, .5, noise(h, w, 9, 9)); a = np.maximum(np.maximum(a, c * .85), mid * .9); return mix(mix((.060, .040, .021), (.150, .095, .043), c), (.012, .012, .010), mid), a * (1 + .3 * noise(h, w, 10, 10))
 
 
 if __name__ == "__main__":

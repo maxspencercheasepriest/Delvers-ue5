@@ -9,12 +9,11 @@ LONG, HIGH = .228, .076                                 # a brick and its joint,
 SCARS = {"Break_Small": ("Brick", (.9, .6), (.7, 2.6), 3), "Break_Wide": ("Brick", (1.7, .95), (1.0, 2.6), 2), "Break_Tall": ("Brick", (1.0, 1.3), (1.1, 2.4), 2), "Break_Crack": ("Brick", (1.5, 2.3), (1.5, 2.2), 3),
          "Break_Low": ("Brick", (1.7, .8), None, 3), "Break_Foot": ("Brick", (1.2, .6), None, 2)}
 SPLIT = {f"Break_Split{n}_{i}": (n, (1.0, 2.5), (1.35, 2.3), 1) for n in ("Ashlar", "MossStone", "GreatStone") for i in "AB"}
-TIES = {"Break_Tie_S": ("Brick", (.75, .9), (3.0, 4.6), 2), "Break_Tie_X": ("Brick", (.75, .75), (3.0, 4.6), 2), "Break_Tie_O": ("Brick", (.6, .6), (3.0, 4.6), 1)}
 RUBBLE = {"Break_Rubble_A": ("Brick", (1.6, .5), None, 1), "Break_Rubble_B": ("Brick", (2.1, .5), None, 1)}
 FLOORS = {"Break_Setts_A": ("Cobble", (1.7, 1.7), None, 1), "Break_Setts_B": ("Cobble", (1.3, 1.3), None, 1)}
 ROOMS = {"Break_Ceiling_A": ("Planks", (2.3, 1.6), None, 1), "Break_Ceiling_B": ("Planks", (1.8, 1.4), None, 1)}
 #        which, which way the surface looks, how many metres between them, how many at the most on each map
-KINDS = [(SCARS, 0, 6.5, {"lantern_row": 190, "surface": 24}), (SPLIT, 0, 9., {"lantern_row": 70, "surface": 6}), (TIES, 0, 7., {"lantern_row": 60, "surface": 14}), (RUBBLE, 0, 9., {"lantern_row": 60, "surface": 6}),
+KINDS = [(SCARS, 0, 6.5, {"lantern_row": 190, "surface": 24}), (SPLIT, 0, 9., {"lantern_row": 70, "surface": 6}), (RUBBLE, 0, 9., {"lantern_row": 60, "surface": 6}),
          (FLOORS, 1, 11., {"lantern_row": 70, "surface": 10}), (ROOMS, -1, 7., {"lantern_row": 40, "surface": 4})]
 
 
@@ -103,18 +102,6 @@ def add(k):
         for i in "AB":
             def make(p, mat=mat): split(p, mat)
             make.__name__ = f"Break_Split{mat}_{i}"; piece(make)
-
-    def bolt(p):
-        """The end of the iron rod that goes right through the house, and the nut on it."""
-        p.tube([(0, .02, 0), (0, -.10, 0)], .019, "Iron", 8); p.tube([(0, -.045, 0), (0, -.078, 0)], .042, "Iron", 6)
-    def strap(p, pts, wide=.075, thick=.03):
-        for a, b in zip(pts, pts[1:]): p.beam(k.V((a[0], -.028, a[1])), k.V((b[0], -.028, b[1])), thick, "Iron", h=wide)
-    @piece
-    def Break_Tie_S(p): bolt(p); a = [(.19 * math.sin(t * .82 * math.pi), .36 * t) for t in [i / 7 for i in range(-7, 8)]]; p.tube([(x, -.028, z) for x, z in a], .030, "Iron", 8)
-    @piece
-    def Break_Tie_X(p): bolt(p); [strap(p, [(-.27 * s, -.27), (.27 * s, .27)], thick=.026 + .008 * (s > 0)) for s in (-1, 1)]
-    @piece
-    def Break_Tie_O(p): bolt(p); p.tube([(0, .004, 0), (0, -.022, 0), (0, -.040, 0)], [.215, .21, .10], "Iron", 24)
 
     def rubble(p, wide, high):
         """Bricks, stone and mortar that have slid down against the foot of a wall and been left."""

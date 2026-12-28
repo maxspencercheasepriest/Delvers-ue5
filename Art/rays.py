@@ -37,7 +37,7 @@ class Map:
         c, ok, all_ = s.near(q, stand + 3), 0, steps * steps
         for i, a in enumerate(np.linspace(*box[:2], steps)):
             for b in np.linspace(*box[2:], steps):
-                h = s.hit(q + right * a + up * b + n * stand, -n, stand + .3, c); good = h and h[1] in of and abs(h[0] - stand) < slack and h[2] @ n > .985; ok += bool(good); all_ -= not good
+                h = s.hit(q + right * a + up * b + n * stand, -n, stand + .3, c); good = h and h[1] in of and not h[3].name.startswith("Fit_") and abs(h[0] - stand) < slack and h[2] @ n > .985; ok += bool(good); all_ -= not good
                 if all_ < share * steps * steps: return False
         return True
 
@@ -50,6 +50,6 @@ class Map:
         T, N, A = [np.zeros((0, 3, 3))], [np.zeros((0, 3))], [np.zeros(0)]
         for p in s.P:
             g = R.model(p.name); see = [i for i, n in enumerate(g["names"]) if n in of]
-            if not see or p.name.startswith(tuple(skip)): continue
+            if not see or p.name.startswith(("Fit_",) + tuple(skip)): continue
             t = p.out(g["v"][g["t"][np.isin(g["m"], see)]]); x = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); L = np.linalg.norm(x, axis=1); z = x[:, 2] / np.maximum(L, 1e-9); ok = (L > least) & (abs(z - way) < .02); T.append(t[ok]); N.append(x[ok] / L[ok, None]); A.append(L[ok] / 2)
         return np.concatenate(T), np.concatenate(N), np.cumsum(np.concatenate(A))

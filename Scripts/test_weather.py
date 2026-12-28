@@ -50,4 +50,11 @@ for m in ("lantern_row", "surface"):
 scars = [l.split("\t") for l in open(ROOT + "/Art/scars.tsv")]
 ok("broken brick is on the maps where it was meant to be", all(sum("\tBreak_" in r for r in B.lines(m)) == sum(s[0] == m for s in scars) > 0 for m in ("lantern_row", "surface")))
 ok("nobody trips over it", "Break_" in B.UNDERFOOT)
+import math, stains, districts
+for m, most in (("lantern_row", 600), ("surface", 100)):
+    laid = stains.read(ROOT + "/Art/stains.tsv", m); dot = lambda a, b: sum(p * q for p, q in zip(a, b)); per = {}
+    for q in laid: d = districts.of(*(c / 100 for c in q[1])); per[d] = per.get(d, 0) + 1
+    ok(f"{m}: {len(laid)} stains, all of them drawn, square to their wall and no bigger than one", 0 < len(laid) <= most and all(q[0] in stains.LOOKS and abs(dot(q[2], q[2]) - 1) < .01 and abs(dot(q[2], q[3])) < .01 and 30 <= q[4] <= 330 and 30 <= q[5] <= 360 for q in laid))
+    ok(f"{m}: under 200 in any one district", max(per.values()) < 200)
+    ok(f"{m}: never more than three on top of each other", max(sum(math.dist(a[1], b[1]) < 90 for b in laid) for a in laid) <= 3)
 sys.exit(bad[0] > 0)
