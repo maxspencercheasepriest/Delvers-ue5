@@ -7,7 +7,7 @@ HOME = sys.argv[2] if ONLY else tempfile.mkdtemp(); bad = [0]
 def ok(name, good, note=""): bad[0] += not good; print(("ok    " if good else "FAIL  ") + name, "" if good else note)
 for d in () if ONLY else ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds", "Menu", "MySounds", "Models"):   # your copy: the real files, by links, so that one can be swapped
     os.makedirs(f"{HOME}/Art/{d}"); [os.symlink(f"{ROOT}/Art/{d}/{f}", f"{HOME}/Art/{d}/{f}") for f in os.listdir(f"{ROOT}/Art/{d}") if os.path.isfile(f"{ROOT}/Art/{d}/{f}")]
-for f in () if ONLY else ("lantern_row.tsv", "surface.tsv"): shutil.copy(f"{ROOT}/Art/{f}", f"{HOME}/Art/{f}")
+for f in () if ONLY else ("lantern_row.tsv", "surface.tsv", "weather_lantern_row.tsv", "weather_surface.tsv"): shutil.copy(f"{ROOT}/Art/{f}", f"{HOME}/Art/{f}")
 if not ONLY: os.symlink(ROOT + "/Content", HOME + "/Content")
 g = types.SimpleNamespace(assets={}, maps={}, open=None, brought=[], drawn=[], opened=[], put=0, count=0, jointed=[], refuse=None)
 class Names(type):
@@ -28,6 +28,7 @@ class Bag:
         if k.endswith("component") or k in ("decal", "component"): return s.p.setdefault(k, Bag(k))
         if k == "get_bounds": return lambda: types.SimpleNamespace(box_extent=V(195., 0, 0), origin=V(0, 1., 0))
         if k == "get_num_materials": return lambda: 1
+        if k == "set_default_custom_primitive_data_vector4": return lambda i, v: s.p.__setitem__("own %d" % i, repr(v))   # told again, it only knows the last
         return lambda *a, **q: s.did.append((k, a, q)) or s.name
 class V:
     def __init__(s, x=0., y=0., z=0., *q, **k): s.x, s.y, s.z, s.k = float(x), float(y), float(z), (q, sorted(k.items()))
@@ -36,6 +37,12 @@ class V:
 class Actor(Bag):
     def __init__(s, cls, at, rot): g.count += 1; super().__init__("%s_%d" % (cls, g.count)); s.cls, s.at, s.rot = cls, at, rot
     def actor_has_tag(s, t): return t in s.p.get("tags", [])
+    def get_component_by_class(s, c): assert c.__name__ == "PoseableMeshComponent"; return s.p.get("posed")
+    def set_actor_location_and_rotation(s, at, rot, *q): s.p["leans"] = (repr(at), said(rot))
+    def get_actor_rotation(s): return types.SimpleNamespace(pitch=0., roll=0.)
+class Subobjects:
+    def k2_gather_subobject_data_for_instance(s, a): return [a]
+    def add_new_subobject(s, q): q["parent_handle"].p["posed"] = Bag(q["new_class"].__name__); return q["parent_handle"], ""
 def said(v, deep=0):
     """An actor in words, without its number: how two maps are compared."""
     if isinstance(v, Actor): return (v.cls, repr(v.at), said(v.rot), said(v.p), said(v.did))
@@ -72,7 +79,7 @@ class Actors:
 class U(types.ModuleType):
     def __getattr__(s, k):
         if k.startswith("__"): raise AttributeError(k)
-        if k in ("Vector", "Rotator", "LinearColor", "Color"): return V
+        if k in ("Vector", "Rotator", "LinearColor", "Color", "Vector4"): return V
         if k.endswith(("Actor", "Volume", "Light", "Fog", "Start")) or k.startswith("MaterialExpression") or k == "Character": return k
         if k in ("CustomInput", "AssetImportTask", "FbxImportUI", "Material", "SoundAttenuation", "Key"): return lambda: Bag(k)
         if k.endswith("Factory") or k.endswith("FactoryNew"): return lambda: Bag(k)
@@ -85,6 +92,7 @@ def made(m): p = "/Game/Kit/Bought/" + m.name + "_PhysicsAsset"; a = g.assets[p]
 u.SystemLibrary = MagicMock(get_engine_version=lambda: "stand-in"); u.ScopedSlowTask = MagicMock(); u.BlueprintEditorLibrary = MagicMock(); u.get_default_object = lambda c: Bag("walk"); u.log = u.log_warning = u.log_error = lambda t: None
 u.EditorDialog = types.SimpleNamespace(show_message=lambda *a: told.append(a[1])); told = []
 u.is_editor = lambda: False
+u.AddNewSubobjectParams, u.SubobjectDataSubsystem, u.get_engine_subsystem = (lambda **q: q), Subobjects(), lambda k: k
 sys.modules["unreal"] = u
 import build_lantern_row as B, bodies, cave_life as CL, init_unreal as I, lifts, unchanged as X
 if ONLY: print(B.fingerprint()); sys.exit()
@@ -96,7 +104,7 @@ def look(): return {m: sorted(map(repr, map(said, q))) for m, q in g.maps.items(
 def afresh():
     """Everything put down again from nothing, to compare with. Leaves things as it found them."""
     q = (g.assets, g.maps); shutil.copytree(HOME + "/Saved", HOME + "/Kept"); g.assets, g.maps = dict(g.assets), {}; os.remove(HOME + "/Saved/Built.json"); os.remove(HOME + "/Saved/LanternRow.built"); opens(); got = look(); g.assets, g.maps = q; shutil.rmtree(HOME + "/Saved"); os.rename(HOME + "/Kept", HOME + "/Saved"); return got
-q = opens(); every, all_drawn = q.put, len(q.drawn); ok("the first time everything is made", every > 11000 and len(q.brought) > 2000 and all_drawn > 30 and not B.WRONG and "ready" in told[-1], str((every, len(q.brought), all_drawn, B.WRONG[:2], told)))
+q = opens(); every, all_drawn = q.put, len(q.drawn); ok("the first time everything is made", sum("posed" in a.p for a in g.maps["/Game/Maps/LanternRow"]) == 6 and every > 11000 and len(q.brought) > 2000 and all_drawn > 30 and not B.WRONG and "ready" in told[-1], str((every, len(q.brought), all_drawn, B.WRONG[:2], told)))
 q = opens(); ok("opened again, nothing is", (q.brought, q.drawn, q.put, q.opened, told) == ([], [], 0, ["Surface"], []), str((q.brought[:3], q.drawn[:3], q.put, q.opened)))
 one, two = (subprocess.run([sys.executable, __file__, "print", HOME], capture_output=True, text=True, env=dict(os.environ, PYTHONHASHSEED=str(i))).stdout for i in (1, 2)); ok("it is reckoned the same whenever Unreal is started", one == two == open(HOME + "/Saved/LanternRow.built").read() + "\n", one + two)
 # what lets the dead go limp
@@ -117,6 +125,8 @@ def change(q): del q[100]; q[200] = q[200].replace("\t", "\t", 1); w = next(i fo
 tsv("lantern_row", change); q = opens(); ok("three changes to the map put down two things, and leave the square alone", q.put == 2 and q.opened == ["LanternRow", "Surface"] and not set(q.drawn) & {"M_Kit", "MI_MineRock"}, str((q.put, q.opened))); ok("and it is just as it would have been", look() == afresh())
 was = dict(lifts.CARS); k = next(iter(was)); c = list(was[k]); c[4] = c[4] + 1.; lifts.CARS[k] = tuple(c); q = opens(); ok("a lift's lamp puts down only the lifts", q.put == 2 * len(was) and q.opened == ["LanternRow", "Surface"], str((q.put, q.opened))); ok("and it is just as it would have been", look() == afresh())
 keep = bodies.RING; bodies.RING = (keep[0] + 1., *keep[1:]); q = opens(); ok("moving the women in the square leaves the underground alone", 0 < q.put < 60 and q.opened[0] == "Surface" and "LanternRow" not in q.opened, str((q.put, q.opened))); ok("and it is just as it would have been", look() == afresh())
+def older(q): c = q[50].split("\t"); c[1] = "0:1 1:77 2:-100000"; q[50] = "\t".join(c)
+tsv("weather_surface", older); q = opens(); ok("a wall that has aged differently puts nothing down again, and leaves the underground alone", q.put == 0 and q.opened[0] == "Surface" and "LanternRow" not in q.opened and "V(1.0, 77.0" in repr(look()), str((q.put, q.opened))); ok("and it is just as it would have been", look() == afresh())
 # materials
 n = next(iter(CL.SMOKE)); s = CL.SMOKE[n]; CL.SMOKE[n] = (s[0] * 1.1, *s[1:]); q = opens(); ok("thicker smoke draws only the cave's materials", 0 < len(q.drawn) < all_drawn and "M_Kit" not in q.drawn and "MI_" + n in q.drawn and not q.put, str((q.drawn, q.put)))
 B.TEXTURED["Brick"] = (.1, 0); q = opens(); ok("and a change to brick only the kit's", "M_Kit" in q.drawn and "MI_" + n not in q.drawn, str(q.drawn))
