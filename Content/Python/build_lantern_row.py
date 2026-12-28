@@ -259,6 +259,16 @@ def sound(m):
         raise RuntimeError(f"{m.get_name()} did not compile: " + "; ".join(str(w) for w in list(wrong)[:4]))
 
 
+def steady(m, moves=False, glints=False):
+    """Keeps the picture still while you move. Unreal draws each picture partly from the last ones. moves: tells it that the picture on this slides by itself, or it smears.
+    glints: small sharp bends in something shiny shine less when far off, or they sparkle as you walk. Without either it only looks as it used to."""
+    for k, on in (("has_pixel_animation", moves), ("normal_curvature_to_roughness", glints)):
+        try:
+            m.set_editor_property(k, on)
+        except Exception as e:
+            unreal.log_warning(f"Kit: {k} could not be set: {e}")
+
+
 def own_code(m, code, kind, into, x=-1700, y=1400):
     """A few lines of the graphics card's own language. into: what goes in, by name."""
     names = []
@@ -379,6 +389,7 @@ def masters():
         return e
     def textured(name, deep=False, worn=False, metal=False, sway=False):
         m = new_material(name)
+        steady(m, glints=True)                                         # (every edge is rounded, and from far off that is a bright line thinner than a dot)
         S = unreal.MaterialSamplerType
         tex = {}
         for i, (k, samp) in enumerate((("B", S.SAMPLERTYPE_COLOR), ("N", S.SAMPLERTYPE_NORMAL), ("R", S.SAMPLERTYPE_MASKS))):
@@ -692,6 +703,7 @@ def cave_materials():
     def yolk():
         """What glows inside a sac: thick, cloudy, brightest in the middle and gone by its edge, so you never see where it stops."""
         m = new_material("MI_SacCore")
+        steady(m, moves=True)
         b = two(m, MUL, picture(m, "T_CaveSac_B", S.SAMPLERTYPE_COLOR, uv(m)), add(m, E.MaterialExpressionVertexColor))
         glow = two(m, MUL, add(m, E.MaterialExpressionConstant3Vector, constant=T(*CL.AMBER, 1)), part(m, add(m, E.MaterialExpressionVertexColor), "r"))
         soft = two(m, ADD, two(m, MUL, b, .25), two(m, MUL, glow, .75))
@@ -717,6 +729,7 @@ def cave_materials():
     def ooze(name, tint, light, speed):
         """Thick ichor creeping along whatever it is on. The pictures run the length of each trickle."""
         m = new_material("MI_" + name)
+        steady(m, moves=True, glints=True)
         def slide(size, k):
             return two(m, ADD, two(m, MUL, uv(m), size), two(m, JOIN, two(m, MUL, clock(m), -speed * k), 0.))
         a, b = picture(m, "T_IchorFluid_B", S.SAMPLERTYPE_COLOR, slide(1., 1.)), picture(m, "T_IchorFluid_N", S.SAMPLERTYPE_NORMAL, slide(1.7, 1.6))
@@ -876,6 +889,7 @@ def cave_materials():
         m = new_material("MI_" + name)
         for k, v in dict(used_with_nanite=False, two_sided=False, tangent_space_normal=False, shading_model=unreal.MaterialShadingModel.MSM_SINGLE_LAYER_WATER if clear else unreal.MaterialShadingModel.MSM_DEFAULT_LIT).items():
             m.set_editor_property(k, v)
+        steady(m, moves=True)
         flat, t = one(m, E.MaterialExpressionComponentMask, add(m, E.MaterialExpressionWorldPosition), r=True, g=True, b=False, a=False), clock(m)
         def waves(size, dx, dy):
             return picture(m, "T_Ripple_N", S.SAMPLERTYPE_NORMAL, two(m, SUB, two(m, MUL, flat, 1. / size), two(m, JOIN, two(m, MUL, t, dx / size), two(m, MUL, t, dy / size))))
@@ -1020,6 +1034,7 @@ def cave_materials():
     def rain():
         """The water standing in the streets, with a drop landing in it here and there."""
         m = new_material("MI_RainWater")
+        steady(m, moves=True)
         flat = one(m, E.MaterialExpressionComponentMask, add(m, E.MaterialExpressionWorldPosition), r=True, g=True, b=False, a=False)
         leaning(m, "RAIN_LEAN", two(m, MUL, one(m, FRAC, two(m, MUL, flat, 1. / 1120.)), 16.))   # sixteen squares, over and over: small numbers
         tint, rough, _, _ = FLAT["Water"]
@@ -1204,6 +1219,7 @@ def blight_materials():
     def vein():
         """Light running along inside a vein. How brightly it is lit is in the alpha; most have none."""
         m = begin("BlightVein", "MSM_DEFAULT_LIT")
+        steady(m, moves=True, glints=True)
         run = code(m, filled(RUNNING, APART=CL.RUN[0], SPEED=CL.RUN[1], SHARP=CL.RUN[2], REST=CL.RUN[3]), 1, U=uv(m), T=clock(m))
         give(two(m, MUL, tint(m), .22), "", P.MP_BASE_COLOR)
         give(number(m, .18), "", P.MP_ROUGHNESS)
@@ -1214,6 +1230,7 @@ def blight_materials():
     def mucus():
         """Slime: wet, cloudy, and stretching slowly under its own weight before it draws back."""
         m = begin("BlightMucus", "MSM_SUBSURFACE")
+        steady(m, glints=True)
         give(two(m, MUL, tint(m), .55), "", P.MP_BASE_COLOR)
         give(two(m, MUL, tint(m), .8), "", P.MP_SUBSURFACE_COLOR)
         give(number(m, .25), "", P.MP_OPACITY)

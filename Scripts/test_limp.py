@@ -11,6 +11,7 @@ class Comp:
     def set_editor_property(s, k, v, *q): assert k == "visibility_based_anim_tick_option"; s.told[k] = v
     def set_play_rate(s, r): pass
     def set_position(s, *q): pass
+    def set_cast_shadow(s, on): s.told["shadow"] = bool(on)
     def play_animation(s, m, loop): s.played.append(m)
     def set_collision_profile_name(s, n, b): assert n in ("Ragdoll", "NoCollision"); s.told["profile"] = n
     def set_simulate_physics(s, on): s.on = bool(on) and s.able

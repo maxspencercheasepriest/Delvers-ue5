@@ -1,15 +1,17 @@
 """The people in the square cost far more than they look: a moving body has its shadow drawn again every frame, for every lamp that reaches it.
-So only those near you cast one, and nobody moves while you can't see them. build_lantern_row.py calls thrifty; init_unreal.py runs Crowd while you play.
+So only those near you cast one, and nobody moves while you can't see them. build_lantern_row.py calls thrifty; init_unreal.py runs Crowd while you play,
+and loop.py does the same for the Hollowed, which are never in one place.
 Plain numbers, no Unreal, except the two that are handed it."""
 import math
 
 NEAR, FAR = 11., 13.                                                   # metres: a shadow comes on closer than the first and goes off beyond the second, so it never flickers
+HUNTER, CORPSE = (32., 36.), (11., 13.)                                # the same two for the Hollowed: far enough that you still see one coming by its shadow round a corner
 EVERY = .2                                                             # seconds between looks
 TAGS = ("People", "Keepers", "Chatters")
 
 
-def casts(now, away):
-    return away < (FAR if now else NEAR)
+def casts(now, away, near=NEAR, far=FAR):
+    return away < (far if now else near)
 
 
 def thrifty(c, unreal):
