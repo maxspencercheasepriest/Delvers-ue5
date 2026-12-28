@@ -88,6 +88,8 @@ class Bag:
         if self.doing:
             self.hand(dt, yaw)
         self.held.full = bool(self.doing)
+        if not self.doing:
+            self.held.tool = {}
         self.fly(dt)
         self.smoke(dt)
 
@@ -103,10 +105,12 @@ class Bag:
         l, name = self.loop, self.doing
         self.t += dt
         self.put("Hand", B.moved(name, self.t))
+        self.held.tool = {"Hand_Pistol": B.moved(name, self.t)}
         if "tips" in B.MOVES[name]:
             self.put(name, B.gripped(name, self.t), 1. / self.held.sizes)
         if name in B.HAFT and "Left" in self.parts:
-            self.put("Left", B.other(name, self.t))
+            self.held.tool["Hand_L"] = B.other(name, self.t)
+            self.put("Left", self.held.tool["Hand_L"])
         if not self.did and self.t >= B.MOVES[name]["hits"]:
             self.did = True
             if name == self.blade.name:
@@ -117,6 +121,10 @@ class Bag:
                         got[0].blow = limp.blow([p - q for p, q in zip(got[0].at, l.feet())], **limp.STAB)
                         dead = l.hunt.hurt(*got)
                         self.held.struck(dead)
+                        (x, y, z), me = got[0].at, l.feet()
+                        far = max(.01, math.hypot(x - me[0], y - me[1]))
+                        way = ((x - me[0]) / far, (y - me[1]) / far, 0.)
+                        self.held.impacts.wound((x - way[0] * .2, y - way[1] * .2, z + 1.2), (-way[0], -way[1], 0.), way)
                         if dead:
                             l.did(lambda t: setattr(t, "stabbed", t.stabbed + 1))
                             l.felled(got[0])
@@ -193,6 +201,7 @@ class Bag:
             l.blow = limp.blow((me[0] - at[0], me[1] - at[1], 0.), **limp.BLAST)
         self.held.push += max(0., 9. - math.dist(at, me) * .4)
         self.held.panes.blast(up)
+        self.held.impacts.scorch(at)
         self.boom = [at, 0.]
         for n in ["Puff%d" % i for i in range(SMOKE)] + ["Glare", "BlastLight"]:
             self.show(n, True)

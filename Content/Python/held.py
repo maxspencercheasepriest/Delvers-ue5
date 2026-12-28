@@ -12,6 +12,7 @@ import ballistics as B
 import ground
 import guns as G
 import hud_layout as HL
+import impacts
 import loop_layout
 import panes
 import perks as P
@@ -27,7 +28,7 @@ TAKES = (MINE, os.path.join(os.path.dirname(MINE), "Sounds"))            # where
 SCREEN = 14.           # cm in front of your eye that the display is drawn
 SOUNDS = tuple(sorted({"Dry", "Step_0", "Step_1", "Step_2", "Step_3", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Glass", "Hit_Soft", "Hit_Water", "Wade_0", "Wade_1", "Wade_2", "Wade_3", "Wade_In", "Glance", "Clunk", "Rod", "Glass_0", "Glass_1"} | set(ground.SOUNDS) | {g["shot"] for g in G.GUNS.values()}
                       | {c[1] for g in G.GUNS.values() for clip in g["clips"].values() for c in clip["cues"] if c[1] not in ("gives", "one")}))
-MARKS, PUFFS, STUCK, SPLASHES, HAZE = 48, 10, 6, 12, 6                             # bullet holes, puffs of dust, spears left standing in things, puffs of gunsmoke
+PUFFS, STUCK, SPLASHES, HAZE = 10, 6, 12, 6                                        # puffs of dust, spears left standing in things, puffs of gunsmoke
 HANGS = 1.15                                                           # seconds before gunsmoke is gone
 NUMBERS = ("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")  # the keys, in guns.ORDER
 EXTRA = loop_layout.NAMES                                              # cards that loop.py looks after
@@ -60,18 +61,18 @@ class Held:
         self.order = list(G.ORDER)                                     # what you brought with you, in the order of the number keys
         self.steady = False                                            # a perk (perks.py)
         self.aim = self.run = self.wall = self.kick = self.trigger = 0.
-        self.clip, self.t, self.cue, self.flash, self.smoke, self.stride, self.step, self.hole = None, 0., 0, 0., 9., 0., 0, 0
+        self.clip, self.t, self.cue, self.flash, self.smoke, self.stride, self.step = None, 0., 0, 0., 9., 0., 0
         self.push = self.back = 0.                                     # how far the last shot is still throwing your view up, and how far it has to come back
         self.at, self.spears, self.stuck = {}, {}, 0
         self.was = {}
         self.air, self.late, self.puffs, self.dust, self.readout = B.Air(), [], [], 0, False
         self.paces, self.falling, self.going, self.weight, self.placed = 0, False, 0., weight.Weight(), (0.,) * 6   # paces: footfalls so far; placed: where the gun is, from your eye
-        self.panes = panes.Panes(self)
+        self.panes, self.impacts = panes.Panes(self), impacts.Impacts(self)
         self.fov, self.view, self.shown, self.drawn = 0., None, {}, {}
         snap, keep = unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.KEEP_WORLD
         gun = self.parts["Rifle_Body"]
         for n, a in self.parts.items():
-            if n.startswith(("Hole", "Dust", "Stuck", "Spout", "Ripple", "Shard", "Haze")):
+            if n.startswith(("Hole", "Dust", "Stuck", "Spout", "Ripple", "Shard", "Haze", "Chips")):
                 continue
             on_rifle = n != "Rifle_Body" and not n.startswith("Hud_") and n != "Lamp"  # every gun hangs on this one point, whichever is showing
             a.attach_to_actor(gun if on_rifle else self.cam, "None", snap, snap, keep, False)
@@ -81,7 +82,7 @@ class Held:
             for x in "bcdef":
                 if any(os.path.exists(os.path.join(d, n + "_" + x + ".wav")) for d in TAKES if d == MINE or not os.path.exists(os.path.join(MINE, n + ".wav"))):  # (a stand-in is never mixed with your recording)
                     self.sounds[n].append(unreal.load_asset("/Game/Kit/Sounds/" + n + "_" + x))
-        self.on_rifle = [n for n in self.parts if n != "Rifle_Body" and not n.startswith(("Hud_", "Hole", "Dust", "Stuck", "Spout", "Ripple", "Shard", "Haze")) and n != "Lamp"]
+        self.on_rifle = [n for n in self.parts if n != "Rifle_Body" and not n.startswith(("Hud_", "Hole", "Dust", "Stuck", "Spout", "Ripple", "Shard", "Haze", "Chips")) and n != "Lamp"]
         self.put("Lamp", HL.LAMP + (0., 0., 0.))
         try:
             self.you = yourself.You(self)
@@ -416,6 +417,7 @@ class Held:
 
     def shots(self, dt):
         for b, (what, kind, at, face, speed, thing) in self.air.fly(dt, self.trace):
+            skin = b.skins.pop(0) if what != "clash" and b.skins else ""
             if thing in self.targets:
                 self.flesh(b, what, at, face, thing)
                 continue
@@ -437,7 +439,7 @@ class Held:
             if self.landed:
                 self.landed(at)
             if kind != "pane":
-                self.mark(at, face, kind)
+                self.mark(what, at, face, kind, skin, thing, b.v)
             elif what != "out":
                 if self.panes.smash(thing, at, face, b.line) and self.broke:
                     self.broke(at)
@@ -467,21 +469,22 @@ class Held:
         self.late = [q for q in self.late if q[0] > 0.]
         self.splashing(dt)
         self.panes.tick(dt)
+        self.impacts.tick(dt)
         left = []
         for q in self.puffs:
-            i, at, face, age = q
+            i, at, face, age, big, thick = q
             q[3] = age = age + dt
             g = age / .9
             if g >= 1.:
                 self.show("Dust%d" % i, False)
                 continue
             left.append(q)
-            wide = (7. + 38. * g ** .5) / 100. * self.sizes
+            wide = (7. + 38. * g ** .5) * big / 100. * self.sizes
             _, f, _, _ = self.camera()
             a = self.parts["Dust%d" % i]
             a.set_actor_location_and_rotation(V(*[(at[k] + face[k] * (.04 + .25 * g ** .5)) * 100. for k in range(3)]), unreal.MathLibrary.make_rot_from_x(f), False, True)
             a.set_actor_scale3d(V(1., wide, wide))
-            self.cloud[i].set_scalar_parameter_value("Strength", .8 * (1. - g) ** 1.6)
+            self.cloud[i].set_scalar_parameter_value("Strength", thick * (1. - g) ** 1.6)
         self.puffs = left
 
     def flesh(self, b, what, at, face, body):
@@ -493,7 +496,7 @@ class Held:
         if what in ("out", "glance"):
             return
         far = B.size(B.add(at, b.start, -1.))
-        self.puff_at(at, face)
+        self.impacts.wound(at, face, B.unit(b.v), getattr(body, "sound", "") == "Hit_Metal", getattr(b, "first", True))
         self.late.append([far / B.SOUND, getattr(body, "sound", "Hit_Soft"), 1. / (1. + far / 25.)])
         if self.readout and getattr(b, "first", True):
             self.say("Hit it at %.0f m" % far)
@@ -511,16 +514,11 @@ class Held:
         self.parts[n].set_actor_location_and_rotation(V(*[c * 100. for c in at]) - f * float(x) - u * float(z), r, False, True)
         self.show(n, True)
 
-    def mark(self, at, face, kind):
+    def mark(self, what, at, face, kind, skin, thing, way):
         if kind == "water":
             self.splash_at(at, face)
             return
-        name = "Hole%d" % self.hole
-        if name in self.parts:
-            self.parts[name].set_actor_location_and_rotation(V(*[c * 100. for c in at]), unreal.MathLibrary.make_rot_from_x(V(*[-c for c in face])), False, True)
-            self.show(name, True)
-        self.hole = (self.hole + 1) % MARKS
-        self.puff_at(at, face)
+        self.impacts.hit(what, at, face, skin, thing, way)
 
     def splash_at(self, at, face, big=1.):
         """Something has hit water: a spout goes up and a ring spreads. big: 1 for a bullet."""
@@ -585,8 +583,10 @@ class Held:
             self.haze[i].set_scalar_parameter_value("Strength", (.62 - .27 * aim) * min(1., .75 * big) * (1. - g) ** 1.6)
         self.hanging = left
 
-    def puff_at(self, at, face):
-        self.puffs = [q for q in self.puffs if q[0] != self.dust] + [[self.dust, at, face, 0.]]
+    def puff_at(self, at, face, dust=impacts.DUST["Stone"]):
+        """dust: its colour, how big and how thick."""
+        self.puffs = [q for q in self.puffs if q[0] != self.dust] + [[self.dust, at, face, 0., dust[1], dust[2]]]
+        self.cloud[self.dust].set_vector_parameter_value("Colour", unreal.LinearColor(*dust[0], 1.))
         self.show("Dust%d" % self.dust, True)
         self.dust = (self.dust + 1) % PUFFS
 
@@ -786,5 +786,6 @@ class Held:
                 for k, v in zip(("Left", "Top", "Wide", "High"), cell):
                     self.ink[n].set_scalar_parameter_value(k, float(v))
 
+    tool = {}                                                          # where your hands are while they are on something from your belt: kitbag.py says
     you, who = None, None                                              # your own body (yourself.py), and which of the menu's three you are: loop.py says
     exit, extra, hits, targets, bangs, sorting, looting, full, landed, broke = None, None, None, (), [], False, False, False, None, None   # extra and hits belong to loop.py: what its cards show, and who to tell when a bullet goes into something

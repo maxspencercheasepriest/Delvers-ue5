@@ -68,6 +68,7 @@ class You:
         self.sizes, self.shown, self.casting = {}, {}, None
         self.to, self.stay, self.out, self.clock, self.work = None, 0., 0., 0., False   # what your left hand is after (metres), for how much longer, how far out it is
         self.off = False                                               # it has let go of the gun
+        self.hand = self.idle = self.right = None                      # where that hand is, where it hangs when it has nothing to do, and your right wrist and elbow, all from your eye
         a = self.parts.get("Reach")
         if a:
             a.attach_to_actor(held.cam, "None", unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.KEEP_WORLD, False)
@@ -118,7 +119,6 @@ class You:
         want = able and self.to is not None and self.stay > 0.
         self.out = max(0., min(1., self.out + (dt / OUT if want else -dt / BACK)))
         if self.out <= 0. or "Reach" not in self.parts:
-            self.show("Reach", False)
             self.out, self.off = 0., False
             if not want:
                 self.to = None
@@ -132,20 +132,26 @@ class You:
         if self.work:                                                  # going through something
             c = self.clock
             goal = ST.add(goal, (2.2 * math.sin(c * 5.1), 4.2 * math.sin(c * 3.3), 2. * math.sin(c * 7.3) - 1.))
-        start = ST.WAITS
-        q = self.held.at.get("Hand_L")
-        if q:                                                          # from where it was on the gun
+        start, q = ST.WAITS, self.held.at.get("Hand_L")
+        if self.idle:
+            start = self.idle[:3]
+        elif q:                                                        # from where it was on the gun
             start = ST.wrist(ST.within(ST.basis(self.held.placed), ST.basis(q)), "Hand_L")[0]
         k = ST.smooth(self.out)
         at = ST.mix(start, goal, k)
         at = ST.add(at, (0., 0., 1.), 4. * math.sin(math.pi * k))      # over the top of things, not through them
         q = ST.reaching(at, goal)
-        a = self.parts["Reach"]
+        if self.idle:
+            q = tuple(at) + ST.between(self.idle, q, k)[3:]
+        self.lay(q)
+        self.off = True
+        return True
+
+    def lay(self, q):
+        a, self.hand = self.parts["Reach"], q
         a.set_actor_relative_location(V(*q[:3]), False, True)
         a.set_actor_relative_rotation(R(roll=q[5], pitch=q[3], yaw=q[4]), False, True)
         self.show("Reach", True)
-        self.off, self.hand = True, q
-        return True
 
     # ---- the rest of you
     def ground(self, x, y, top, low):
@@ -154,8 +160,10 @@ class You:
         return (h[5].z, (h[7].x, h[7].y, h[7].z)) if h and h[0] else None
 
     def wrists(self, eye, axes):
-        """Where your wrists and elbows are in the world, by where your hands are on the gun."""
+        """Where your wrists and elbows are in the world, by where your hands are on the gun, or on what came off your belt."""
         view, got = ((eye.x, eye.y, eye.z), tuple((a.x, a.y, a.z) for a in axes)), {}
+        for n, q in self.held.tool.items():
+            got[WRISTS[n][0]] = ST.wrist(ST.within(view, ST.basis(q)), n)
         if self.held.up > 0. and not self.held.through():
             gun = ST.within(view, ST.basis(self.held.placed))
             for n, (side, _, _) in WRISTS.items():
@@ -164,7 +172,25 @@ class You:
                     got[side] = ST.wrist(ST.within(gun, ST.basis(q)), n)
         if self.out > 0.:
             got[-1] = ST.wrist(ST.within(view, ST.basis(self.hand)), "Reach")
+        if 1 in got:
+            self.right = [ST.without(view, p) for p in got[1]]
+        elif self.right:                                               # between one gun and the next it stays where it was
+            got[1] = tuple(ST.within(view, (p, ()))[0] for p in self.right)
         return got
+
+    def hang(self, eye, axes, pose, hands):
+        """A left hand with nothing to do. The one on the gun is used for this too, so that both of yours are the same."""
+        if -1 in hands:
+            if self.out <= 0.:
+                self.idle = None
+                self.show("Reach", False)
+            return
+        view = (eye.x, eye.y, eye.z), tuple((a.x, a.y, a.z) for a in axes)
+        end, elbow = (self.legs.outside(pose[n][0]) for n in ST.ARMS[-1][:1:-1])
+        self.idle = ST.hanging(ST.without(view, end), ST.without(view, elbow))
+        if "Reach" in self.parts:
+            self.lay(self.idle)
+            hands[-1] = end, elbow
 
     def tick(self, dt):
         h = self.held
@@ -174,6 +200,7 @@ class You:
         if h.who != self.who:
             self.be(h.who)
         if not self.legs:
+            self.show("Reach", self.off)
             return
         x, y, z = (c * 100. for c in h.feet())
         eye, f, s, u = h.camera()
@@ -183,6 +210,7 @@ class You:
         self.legs.tick(dt, (x, y, z), look.yaw, (v.x, v.y, v.z), eye.z - z, h.paces, min(1., h.stride / ST.STEP[kind]), h.falling, self.ground)
         hands = self.wrists(eye, (f, s, u))
         pose = self.legs.pose((look.pitch + 180.) % 360. - 180., hands)
+        self.hang(eye, (f, s, u), pose, hands)
         new, small = self.legs.seen(pose, hands)
         for a, _ in (self.body, self.shade):
             a.set_actor_location_and_rotation(V(x, y, z), R(roll=0., pitch=0., yaw=look.yaw - 90.), False, True)
@@ -206,7 +234,7 @@ class You:
             self.show("Body%d" % self.who, False)
         self.cast(False)
         self.show("Reach", False)
-        self.out, self.to, self.off = 0., None, False
+        self.out, self.to, self.off, self.idle, self.right = 0., None, False, None, None
         if self.legs:
             self.legs.forget()
 

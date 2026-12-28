@@ -14,6 +14,7 @@ import cave_life
 import wading
 import crowd
 import districts
+import ease
 import speed
 import guns as G
 import hud_layout as HL
@@ -27,7 +28,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 80  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 82  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -37,6 +38,7 @@ def key(name):
     return k
 
 
+FITTED = []  # whether the upscalers have been looked for
 FOUND, SENT = {}, {}  # how Unreal had each graphics setting before you changed it here, and what it was last told
 settings.now = settings.Settings(os.path.join(ROOT, "Saved", "Settings.json"))
 KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "Escape", "P", "U", "Enter", "Q", "X", "E", "H", "V", "J", "F7", "Tab", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "B", "G", "I", "K", "L", "N", "O", "P", "Y", "Z", "LeftAlt", "CapsLock", "MiddleMouseButton", "ThumbMouseButton", "ThumbMouseButton2")}
@@ -254,6 +256,7 @@ class Walker:
     def __init__(self):
         self.city = None                                               # which districts are drawn
         self.crowd = None                                              # who casts a shadow
+        self.ease = ease.Ease()                                        # draws fewer dots if it runs slowly
         self.speed = None                                              # writes down how fast it runs, when you press F7
         self.lit = None                                                # the lights that swell with the ichor
         self.beat = None                                               # the great heart, heard through the tunnels
@@ -327,6 +330,9 @@ class Walker:
                 s.set_editor_property("auto_exposure_bias", settings.now.exposure)
                 a.set_editor_property("settings", s)
             HL.FOV = settings.now.fov
+            if not FITTED:                                             # once: afterwards some of them may have been set to 0
+                FITTED.append(True)
+                settings.now.fit(unreal.SystemLibrary.get_console_variable_float_value)
             for name, to in settings.now.commands(high).items():
                 if to is None and name not in FOUND:                   # never touched
                     continue
@@ -512,6 +518,12 @@ class Walker:
         raw = lambda *names: any(pc.is_input_key_down(KEYS[n]) for n in names)
         down = lambda *names: raw(*[k for k in map(settings.key, names) if k])   # wherever you have moved it to in Settings
         self.adjust(world, pc)
+        try:
+            if self.ease and self.ease.tick(dt, name, settings.now, pc.get_viewport_size()[1], bool(self.menu)) == "slow":
+                unreal.SystemLibrary.print_string(world, "This is running slowly. Press Esc, then Graphics, and try a lower overall quality", True, False, unreal.LinearColor(.8, .75, .65, 1.), 10.)
+        except Exception:
+            self.ease = None
+            report("Upscaling stopped looking after itself.", traceback.format_exc())
         m = down("M")
         if (not self.asked and name in MENU_FIRST) or (m and not self.menu_key and not self.menu and not (self.loop and self.loop.end)):
             self.menu_key = True

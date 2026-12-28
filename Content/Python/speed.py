@@ -6,7 +6,7 @@ import os
 import districts
 
 WATCH, WAIT = 3., 2.5                                                  # seconds: counting frames, and giving Unreal time to write
-ASKED = ("r.ScreenPercentage", "sg.ShadowQuality", "sg.GlobalIlluminationQuality", "sg.ReflectionQuality", "sg.AntiAliasingQuality", "sg.EffectsQuality", "sg.PostProcessQuality", "sg.ShadingQuality",
+ASKED = ("r.FidelityFX.FSR.Enabled", "r.XeSS.Enabled", "r.NGX.DLSS.Enable", "r.ScreenPercentage", "sg.ShadowQuality", "sg.GlobalIlluminationQuality", "sg.ReflectionQuality", "sg.AntiAliasingQuality", "sg.EffectsQuality", "sg.PostProcessQuality", "sg.ShadingQuality",
          "r.VolumetricFog.GridPixelSize", "r.Shadow.Virtual.SMRT.RayCountLocal", "r.TSR.History.ScreenPercentage", "r.Lumen.TraceMeshSDFs", "t.MaxFPS", "r.VSync")
 
 

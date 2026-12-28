@@ -20,6 +20,7 @@ import factions
 import finds
 import gallery
 import guns
+import impacts
 import hud_layout as HL
 import lifts
 import loose
@@ -595,7 +596,7 @@ def cave_materials():
         m = new_material("MI_" + name)
         for k, v in dict(used_with_nanite=False, blend_mode=B.BLEND_TRANSLUCENT, two_sided=True, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL, **more).items():
             m.set_editor_property(k, v)
-        c = add(m, E.MaterialExpressionConstant3Vector, constant=T(*colour, 1))
+        c = add(m, E.MaterialExpressionVectorParameter, parameter_name="Colour", default_value=T(*colour, 1)) if name == "Puff" else add(m, E.MaterialExpressionConstant3Vector, constant=T(*colour, 1))
         MEL.connect_material_property(c, "", P.MP_BASE_COLOR)
         MEL.connect_material_property(two(m, MUL, c, own), "", P.MP_EMISSIVE_COLOR)
         return m
@@ -849,8 +850,72 @@ def broken_materials():
         attempt("Broken glass: " + n, broken, n, n == "Pane")
 
 
+def impact_materials():
+    """What bullets do to things (impacts.py). MI_FxBurst: a handful of specks that throw themselves out of a surface. MI_Mark_Stone_0 and so on: the marks, each a piece of one of two pictures."""
+    P, E, S, T = unreal.MaterialProperty, unreal, unreal.MaterialSamplerType, unreal.LinearColor
+    def add(m, cls, x, y, **props):
+        e = MEL.create_material_expression(m, cls, x, y)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+    def number(m, name, value, y):
+        return add(m, E.MaterialExpressionScalarParameter, -1300, y, parameter_name=name, default_value=float(value))
+    def burst():
+        m = new_material("MI_FxBurst")
+        for k, v in dict(used_with_nanite=False, two_sided=True, tangent_space_normal=False).items():
+            m.set_editor_property(k, v)
+        start = impacts.told("Stone", 0.)
+        into = {n: number(m, n, start[n], 90 * i) for i, n in enumerate(impacts.TOLD) if n != "Glow"}
+        uv = add(m, E.MaterialExpressionTextureCoordinate, -1300, -200)
+        colour = lambda n, v, y: add(m, E.MaterialExpressionVectorParameter, -900, y, parameter_name=n, default_value=T(*v, 1.))
+        move = own_code(m, impacts.MOVE, 3, dict(into, U=uv, Face=colour("Face", (0., 0., 1.), 900)), -500, 600)
+        shade = own_code(m, "return lerp(A, B, frac((floor(U.x) + 1.) * .4142));", 3, dict(U=uv, A=colour("Light", (.17, .155, .13), 0), B=colour("Dark", (.07, .062, .052), 200)), -500, 0)
+        turned = own_code(m, "float3 h = frac((floor(U.x) + 1.) * float3(.6180, .7549, .5698)) - .5; return normalize(h * 1.4 - ResolvedView.ViewForward);", 3, dict(U=uv), -500, 300)
+        shine = add(m, E.MaterialExpressionMultiply, -200, 100)
+        join(shade, "", shine, "A")
+        join(number(m, "Glow", start["Glow"], -400), "", shine, "B")
+        for e, into_ in ((shade, P.MP_BASE_COLOR), (turned, P.MP_NORMAL), (shine, P.MP_EMISSIVE_COLOR), (add(m, E.MaterialExpressionConstant, -200, 300, r=.7), P.MP_ROUGHNESS), (move, P.MP_WORLD_POSITION_OFFSET)):
+            MEL.connect_material_property(e, "", into_)
+        sound(m)
+        EAL.save_loaded_asset(m)
+    def mark():
+        m = new_material("M_Impact")
+        for k, v in dict(used_with_nanite=False, material_domain=unreal.MaterialDomain.MD_DEFERRED_DECAL, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT).items():
+            m.set_editor_property(k, v)
+        cell = add(m, E.MaterialExpressionVectorParameter, -1300, 0, parameter_name="Cell", default_value=T(0., 0., .25, .125))
+        size = add(m, E.MaterialExpressionAppendVector, -1100, 100)
+        join(cell, "B", size, "A")
+        join(cell, "A", size, "B")
+        where = own_code(m, "return Corner.xy + saturate(U) * Size;", 2, dict(U=add(m, E.MaterialExpressionTextureCoordinate, -1300, -200), Corner=cell, Size=size), -900, 0)
+        for k, kind, out, into in (("B", S.SAMPLERTYPE_COLOR, "RGB", P.MP_BASE_COLOR), ("N", S.SAMPLERTYPE_NORMAL, "RGB", P.MP_NORMAL)):
+            pic = add(m, E.MaterialExpressionTextureSampleParameter2D, -600, 0 if k == "B" else 300, parameter_name="Picture" + k, texture=EAL.load_asset(f"{KIT}/Textures/T_FxMarks_{k}"), sampler_type=kind)
+            join(where, "", pic, "")
+            MEL.connect_material_property(pic, out, into)
+            if k == "B":
+                MEL.connect_material_property(pic, "A", P.MP_OPACITY)
+        MEL.connect_material_property(number(m, "Rough", .9, 500), "", P.MP_ROUGHNESS)
+        MEL.connect_material_property(number(m, "Metal", 0., 600), "", P.MP_METALLIC)
+        sound(m)
+        EAL.save_loaded_asset(m)
+        for n, k in impacts.NAMES:
+            sheet, *at = impacts.CELLS[n][k]
+            name = "MI_Mark_%s_%d" % (n, k)
+            path = f"{KIT}/Materials/{name}"
+            MADE.append(path)
+            i = EAL.load_asset(path) if EAL.does_asset_exist(path) else tools.create_asset(name, KIT + "/Materials", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+            MEL.set_material_instance_parent(i, m)
+            for q in "BN":
+                MEL.set_material_instance_texture_parameter_value(i, "Picture" + q, EAL.load_asset(f"{KIT}/Textures/T_Fx{sheet}_{q}"))
+            MEL.set_material_instance_vector_parameter_value(i, "Cell", T(*at))
+            MEL.set_material_instance_scalar_parameter_value(i, "Rough", impacts.MARK[n][1])
+            MEL.set_material_instance_scalar_parameter_value(i, "Metal", impacts.MARK[n][2])
+            EAL.save_loaded_asset(i)
+    attempt("What bullets knock out of things", burst)
+    attempt("The marks bullets leave", mark)
+
+
 def screen_materials():
-    """M_Hud: a picture drawn flat on the screen, over everything. M_Fx: smoke and flash. M_Mark: bullet marks."""
+    """M_Hud: a picture drawn flat on the screen, over everything. M_Fx: smoke and flash."""
     P, E = unreal.MaterialProperty, unreal
     def add(m, cls, x, y, **props):
         e = MEL.create_material_expression(m, cls, x, y)
@@ -889,15 +954,7 @@ def screen_materials():
     MEL.connect_material_property(pair(x, MUL, pic, "A", number(x, "Strength", 1., 400), "", -250, 250), "", P.MP_OPACITY)
     MEL.recompile_material(x)
 
-    d = new_material("M_Mark")
-    d.set_editor_property("material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
-    d.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
-    pic = picture(d, "Picture", "T_Fx_Hole", 0)
-    MEL.connect_material_property(pic, "RGB", P.MP_BASE_COLOR)
-    MEL.connect_material_property(pic, "A", P.MP_OPACITY)
-    MEL.connect_material_property(number(d, "Roughness", .9, 200), "", P.MP_ROUGHNESS)
-    MEL.recompile_material(d)
-    for q in (h, x, d):
+    for q in (h, x):
         EAL.save_loaded_asset(q)
 
     def make(name, parent, pictures, scalars=(), menu={}):
@@ -1409,13 +1466,6 @@ def held(spawn):
         model("Shard%d" % i, "Shard_" + "ABC"[i % 3], None, 0, False).static_mesh_component.set_material(0, EAL.load_asset(f"{KIT}/Materials/MI_Shard"))
     for i in range(panes.SHARDS):
         attempt("A piece of glass", shard, i)
-    def hole(i):
-        d = tag(spawn(unreal.DecalActor, away, None, "Held_Hole%d" % i, "Held"), "Hole%d" % i).decal
-        d.set_editor_property("decal_size", unreal.Vector(6, 5, 5))
-        d.set_decal_material(EAL.load_asset(f"{KIT}/Materials/M_Mark"))
-        d.set_mobility(unreal.ComponentMobility.MOVABLE)
-    for i in range(48):
-        attempt("A bullet hole", hole, i)
 
 
 def yours(spawn):
@@ -1435,6 +1485,31 @@ def lying(spawn):
             c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Find_{name}"))
             ghost(c)
             a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
+
+
+def impact_things(spawn):
+    """The marks and bursts that impacts.py uses, out of sight under the map until something is shot."""
+    away = unreal.Vector(0, 0, -3000)
+    def tag(a, name):
+        a.set_editor_property("tags", ["KitBuilt", name, "Held"])
+        a.set_editor_property("hidden", True)
+        return a
+    def mark(i):
+        d = tag(spawn(unreal.DecalActor, away, None, "Held_Hole%d" % i, "Held"), "Hole%d" % i).decal
+        d.set_editor_property("decal_size", unreal.Vector(10, 10, 10))
+        d.set_editor_property("fade_screen_size", .003)                # (as it comes, a bullet hole is gone from a few metres off)
+        d.set_decal_material(EAL.load_asset(f"{KIT}/Materials/MI_Mark_Stone_0"))
+        d.set_mobility(unreal.ComponentMobility.MOVABLE)
+    def burst(i):
+        c = tag(spawn(unreal.StaticMeshActor, away, None, "Held_Chips%d" % i, "Held"), "Chips%d" % i).static_mesh_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_static_mesh(EAL.load_asset(f"{KIT}/Meshes/SM_Fx_Burst"))
+        ghost(c)
+        c.set_editor_property("cast_shadow", False)
+    for i in range(impacts.MARKS):
+        attempt("A mark", mark, i)
+    for i in range(impacts.BURSTS):
+        attempt("A burst of chips", burst, i)
 
 
 def bag(spawn):
@@ -1509,7 +1584,7 @@ def kit_materials():
 
 
 #        everything drawn before the models come in: (which lot, (what to call it if it fails, what makes it))
-MATERIALS = [("kit", ("The kit's materials", kit_materials)), ("cave", ("The cave's materials", cave_materials)), ("glass", ("Broken glass", broken_materials)), ("screen", ("The display's materials", screen_materials))]
+MATERIALS = [("kit", ("The kit's materials", kit_materials)), ("cave", ("The cave's materials", cave_materials)), ("glass", ("Broken glass", broken_materials)), ("impacts", ("What bullets do to things", impact_materials)), ("screen", ("The display's materials", screen_materials))]
 
 
 def models():
@@ -1761,7 +1836,7 @@ def you(spawn, start, facing):
 
 
 #        what is in both maps, and in each, besides what its .tsv lays down: (what to call it if it fails, what puts it there)
-SECTIONS = {"both": [("The guns and display", held), ("What is on your belt", bag), ("Your own body", yours)],
+SECTIONS = {"both": [("The guns and display", held), ("What is on your belt", bag), ("What bullets do to things", impact_things), ("Your own body", yours)],
             "lantern_row": [("What hunts you", hollowed), ("The things people want", asked), ("The things that move about", about), ("The weapons lying about", lying), ("The train", railway), ("The lifts", cages)],
             "surface": [("The people in the square", people), ("The women in the shops and the square", women), ("The mystic", mystic), ("The outfitter's windows", shown), ("The targets in the gallery", targets), ("The Delver in the gallery", runner)]}
 

@@ -314,6 +314,11 @@ class Stride:
         f, r = d[0] * math.cos(a) + d[1] * math.sin(a), -d[0] * math.sin(a) + d[1] * math.cos(a)
         return -r, f, d[2]
 
+    def outside(self, p):
+        """And back."""
+        a = math.radians(self.yaw)
+        return self.at[0] + p[1] * math.cos(a) + p[0] * math.sin(a), self.at[1] + p[1] * math.sin(a) - p[0] * math.cos(a), self.at[2] + p[2]
+
     def pose(self, look=0., hands=None):
         """{bone: (place, turn)} for every bone in NEEDS. look: how far up you are looking, degrees. hands: {-1: (where your left wrist is, where that elbow is), 1: the right}, in the world."""
         rest, out = self.rest, {}
@@ -451,6 +456,36 @@ def reaching(at, to):
     """The left hand (Art/held.py hand_reach: wrist at 0, fingers forward, palm down) at one place with the arm coming from your shoulder: (x, y, z, pitch, yaw, roll) from your eye."""
     d = add(at, SHOULDER, -1.)
     return tuple(at) + (math.degrees(math.atan2(d[2], math.hypot(d[0], d[1]))), math.degrees(math.atan2(d[1], d[0])), 14.)
+
+
+def without(outer, p):
+    """Undoes `within` for one place."""
+    d = add(p, outer[0], -1.)
+    return tuple(dot(d, a) for a in outer[1])
+
+
+def hanging(end, elbow):
+    """The same hand at the end of an arm that isn't doing anything, back of the hand outwards. Both from your eye, and so is what it gives."""
+    f = unit(add(end, elbow, -1.))
+    u = 0., -1., 0.
+    u = unit(add(u, f, -dot(u, f)), (0., 0., 1.))
+    return tuple(end) + turn(f, cross(u, f), u)
+
+
+def turn(f, s, u):
+    """The pitch, yaw and roll that have these for forward, right and up."""
+    pitch, yaw = math.atan2(f[2], math.hypot(f[0], f[1])), math.atan2(f[1], f[0])
+    flat = -math.sin(yaw), math.cos(yaw), 0.
+    return math.degrees(pitch), math.degrees(yaw), math.degrees(math.atan2(dot(u, flat), dot(s, flat)))
+
+
+def between(a, b, k):
+    """Part of the way from one place and turn to another."""
+    (p, (f, _, u)), (q, (g, _, v)) = basis(a), basis(b)
+    f = unit(mix(f, g, k), g)
+    u = mix(u, v, k)
+    u = unit(add(u, f, -dot(u, f)), v)
+    return mix(p, q, k) + turn(f, cross(u, f), u)
 
 
 def arm(p):

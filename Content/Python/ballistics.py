@@ -57,6 +57,7 @@ class Bullet:
         way = unit(way)
         self.v = (way[0] * gun["speed"], way[1] * gun["speed"], way[2] * gun["speed"])
         self.time, self.gone, self.alive, self.spare, self.rnd = 0., 0., True, 0., rnd
+        self.skins = []                                                # the material of each thing in what fly() gave, in the same order. Whoever reads those takes these too
 
     power = 1.                                                         # how much of its harm it still has: going through wood takes some of it
     shot = None                                                        # pellets fired together share one of these
@@ -101,6 +102,7 @@ class Bullet:
                 face = tuple(-c for c in face)
             speed, slope = size(self.v), math.degrees(math.asin(max(0., min(1., -dot(way, face)))))
             if slope < graze:                                          # skips off, slower and a bit wild
+                self.skins.append(name)
                 met.append(("glance", what, self.at, face, speed, thing))
                 bounce = add(way, face, -2 * dot(way, face))
                 bounce = unit(tuple(c + self.rnd.uniform(-.05, .05) for c in bounce))
@@ -120,11 +122,13 @@ class Bullet:
                 thick = max(thick, min(BOARD, deep))
             left = speed - cost * thick * 100. if thick is not None else 0.
             if left < self.gun["keep"]:
+                self.skins.append(name)
                 met.append(("hit", what, self.at, face, speed, thing))
                 self.alive = False
                 return
             if what == "wood":
                 self.power *= (left / speed) ** 2                      # it hits as hard as the push it has left
+            self.skins += [name, name]
             met.append(("through", what, self.at, face, speed, thing))
             self.at, self.gone = add(self.at, way, thick + .003), self.gone + thick
             met.append(("out", what, self.at, back[1] if back else tuple(-c for c in face), left, thing))

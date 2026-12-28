@@ -72,6 +72,8 @@ def arms(sc, legs, w, gun, pitch, eye, run=0., show=True, aim=0., out=0., goal=N
         if show or n not in ST.WRISTS: o = bpy.data.objects.new(n, GP.mesh(g["parts"][n].mesh or n)); sc.collection.objects.link(o); o.matrix_world = base @ H.ue(*at) @ H.ue(*p)
     if out:
         c = goal; r = ST.mix(ST.WAITS, ST.arm(c), k); r = ST.reaching(ST.add(r, (0, 0, 1), 4 * math.sin(math.pi * k)), ST.arm(c)); o = bpy.data.objects.new("Reach", GP.mesh("Hand_Reach")); sc.collection.objects.link(o); o.matrix_world = base @ H.ue(*r); hands[-1] = ST.wrist(ST.within(view, ST.basis(r)), "Reach")
+    if -1 not in hands and show:
+        pose = legs.pose(pitch, hands); end, elbow = (legs.outside(pose[n][0]) for n in ("hand_l", "forearm_l")); r = ST.hanging(ST.without(view, end), ST.without(view, elbow)); o = bpy.data.objects.new("Reach", GP.mesh("Hand_Reach")); sc.collection.objects.link(o); o.matrix_world = base @ H.ue(*r); hands[-1] = end, elbow
     return hands
 def settle(legs, look, hands): return [legs.pose(look, hands) for _ in range(40)][-1]
 def lamp(sc, at, energy, colour=(1, .72, .45), size=.06): d = bpy.data.lights.new("l", "POINT"); d.color = colour; d.energy = energy; d.shadow_soft_size = size; o = bpy.data.objects.new("l", d); o.location = at; sc.collection.objects.link(o)
@@ -90,8 +92,8 @@ def eyes(sc, legs, eye, pitch, fov=90.):
 def main(out, what):
     who, gun, pitch = kit.opt("--who", "Baker"), kit.opt("--gun", "Rifle"), kit.opt("--pitch", -62.); sc = kit.scene(); kit.setup(sc, 720, 405, kit.opt("--spp", 20)); body = load(who); ims = []; print("body:", ST.sound(body[0]) or "sound")
     if what == "down":
-        for name, sp, t, eye, r in (("standing", 0, 1., 162., 0.), ("walking", 340, 1.35, 162., 0.), ("walking, a moment later", 340, 1.5, 162., 0.), ("running", 600, 1.3, 162., 1.), ("creeping", 170, 1.4, 72., 0.), ("looking straight down", 0, 1., 162., 0.)):
-            clear(sc); p = -84. if "straight" in name else pitch; legs, w = walk(body, sp, t, eye, gun=gun, pitch=p); x = legs.at[0] / 100; hands = arms(sc, legs, w, gun, p, eye, r); stand(sc, body, who, legs, settle(legs, p, hands), False, hands); slabs(sc, int(x) - 2, int(x) + 4); eyes(sc, legs, eye, p); lamp(sc, (x + .08, .48, eye / 100 - .38), 16); lamp(sc, (x + 1.5, -1.6, 2.8), 60, size=.1); lamp(sc, (x - 1.5, 1., 2.8), 14, (.6, .75, 1.), .3); ims.append(shoot(sc, name))
+        for name, sp, t, eye, r in (("standing", 0, 1., 162., 0.), ("walking", 340, 1.35, 162., 0.), ("running", 600, 1.3, 162., 1.), ("creeping", 170, 1.4, 72., 0.), ("looking straight down", 0, 1., 162., 0.), ("straight down, creeping", 170, 1.4, 72., 0.)):
+            clear(sc); p = -84. if "straight" in name else pitch; legs, w = walk(body, sp, t, eye, gun=gun, pitch=p); x = legs.at[0] / 100; hands = arms(sc, legs, w, gun, p, eye, r); stand(sc, body, who, legs, settle(legs, p, hands), False, hands); slabs(sc, int(x) - 2, int(x) + 4); eyes(sc, legs, eye, p); lamp(sc, (x + .08, .48, eye / 100 - .38), 16); lamp(sc, (x + .9, -1.1, 2.6), 75, (1, .9, .8), .15); lamp(sc, (x - 1.5, 1., 2.8), 14, (.6, .75, 1.), .3); ims.append(shoot(sc, name))
     if what == "side":
         for i in range(8):
             clear(sc); legs, w = walk(body, 340 if i < 4 else 170, (.62 + i * .11) if i < 4 else 1.25 + (i - 4) * .2, 162., "stair", gun, start=-110.); x, z = legs.at[0] / 100, legs.at[2] / 100; stand(sc, body, who, legs, settle(legs, -10., arms(sc, legs, w, gun, 0., 162., show=False)), True)
