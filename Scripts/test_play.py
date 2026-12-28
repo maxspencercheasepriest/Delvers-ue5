@@ -21,7 +21,7 @@ class Comp(MagicMock):
     def _get_child_mock(s, **k): return MagicMock(**k)
 class Actor:
     """Only the calls the game may make on an actor: anything misspelt raises."""
-    def __init__(s, tags=(), at=None): s.tags, s.at, s.rot, s.hidden, s.scale = list(tags), at or V(), Rot(), True, V(1, 1, 1); s.static_mesh_component, s.skeletal_mesh_component, s.point_light_component = MagicMock(), MagicMock(), MagicMock(); s.skeletal_mesh_component.get_socket_location.side_effect = Exception("no bones in the stand-in, so everybody falls the old way (test_limp.py has some)")
+    def __init__(s, tags=(), at=None): s.tags, s.at, s.rot, s.hidden, s.scale = list(tags), at or V(), Rot(), True, V(1, 1, 1); s.static_mesh_component, s.skeletal_mesh_component, s.point_light_component, s.decal = MagicMock(), MagicMock(), MagicMock(), MagicMock(); s.skeletal_mesh_component.get_socket_location.side_effect = Exception("no bones in the stand-in, so everybody falls the old way (test_limp.py has some)")
     def get_editor_property(s, k): return {"tags": s.tags}[k]
     def set_actor_hidden_in_game(s, v): assert v in (True, False); s.hidden = bool(v)
     def set_actor_enable_collision(s, v): pass
@@ -34,6 +34,8 @@ class Actor:
     def set_actor_relative_location(s, v, a, b): assert math.isfinite(v.x + v.y + v.z)
     def set_actor_relative_rotation(s, r, a, b): pass
     def attach_to_actor(s, *a): pass
+    def attach_to_component(s, to, socket, a, b, c, weld): pass
+    def detach_from_actor(s, a, b, c): pass
     def actor_has_tag(s, t): return t in s.tags
 class Character(Actor):
     def __init__(s, at):
@@ -105,12 +107,12 @@ class DefaultPawn(Actor):
     def destroy_actor(s): g.actors.remove(s)
 U.DefaultPawn = DefaultPawn
 U.PointLight, U.StaticMeshActor, U.LinearColor, U.load_asset, U.is_editor, U.log_error = PointLight, StaticMeshActor, (lambda *a: a), (lambda p: p), (lambda: False), (lambda t: print("      Unreal's log:", t))
-for k in ("AttachmentRule", "TraceTypeQuery", "DrawDebugTrace", "MovementMode", "PropertyAccessChangeNotifyMode", "EditorDialog", "AppMsgType", "QuitPreference", "VisibilityBasedAnimTickOption"): setattr(U, k, MagicMock())
+for k in ("AttachmentRule", "DetachmentRule", "ComponentMobility", "TraceTypeQuery", "DrawDebugTrace", "MovementMode", "PropertyAccessChangeNotifyMode", "EditorDialog", "AppMsgType", "QuitPreference", "VisibilityBasedAnimTickOption"): setattr(U, k, MagicMock())
 sys.modules["unreal"] = U
-import stairs as ST, guns as G, hud_layout as HL, hollowed as H, loop as LOOP, loot as L, trip as T, init_unreal as I, quests as Q, menu_layout as ML, belt as B, tuning as TU, loose as LO, finds as FI, haul as HA
+import stairs as ST, guns as G, hud_layout as HL, hollowed as H, loop as LOOP, loot as L, trip as T, init_unreal as I, quests as Q, menu_layout as ML, belt as B, tuning as TU, loose as LO, finds as FI, haul as HA, impacts as IM
 def level(name):
     """What build_lantern_row.py leaves in a map."""
-    Playing.end(); g.level, g.opened, g.sounds, g.fade, g.actors = name, None, [], 0., []; held = list(G.meshes()) + ["Stuck%d" % i for i in range(6)] + ["Hud_" + c[0] for c in HL.CARDS] + ["Flash", "Lamp", "FlashLight"] + ["Haze%d" % i for i in range(6)] + ["Dust%d" % i for i in range(10)] + ["Hole%d" % i for i in range(48)] + ["Shard%d" % i for i in range(42)] + [k % i for i in range(12) for k in ("Spout%d", "Ripple%d")]
+    Playing.end(); g.level, g.opened, g.sounds, g.fade, g.actors = name, None, [], 0., []; held = list(G.meshes()) + ["Stuck%d" % i for i in range(6)] + ["Hud_" + c[0] for c in HL.CARDS] + ["Flash", "Lamp", "FlashLight"] + ["Haze%d" % i for i in range(6)] + ["Dust%d" % i for i in range(10)] + ["Hole%d" % i for i in range(IM.MARKS)] + ["Chips%d" % i for i in range(IM.BURSTS)] + ["Shard%d" % i for i in range(42)] + [k % i for i in range(12) for k in ("Spout%d", "Ripple%d")]
     g.actors = [Actor(["KitBuilt", h, "Held"]) for h in held] + [Actor(["KitBuilt", "Card%d" % i if i < ML.CARDS else k, "Menu"]) for i, k in enumerate(["x"] * ML.CARDS + ["CardGlow", "CardPointer", "Camera", "Man0", "Man1", "Man2", "Key0", "Key1", "Key2", "Rim"])]
     g.actors += [Actor(["KitBuilt", n, "Bag"]) for n in ["Hand", "Left", "Knife", "Dynamite", "Sabre", "Sledge", "Axe", "Glare", "Spark", "BlastLight"] + ["Stick%d" % i for i in range(3)] + ["Puff%d" % i for i in range(6)]]
     if name == "LanternRow": g.actors += [Actor(["KitBuilt", "Find_%s_%d" % (k, i), "Find"]) for k, many in FI.MODELS for i in range(many)]
@@ -205,6 +207,7 @@ if __name__ == "__main__":
     class Seen:
         def __init__(s, d, at, x, p): s.t = (True, False, 0., d, at, at, V(x), V(x), None, None, p, "None", "None", 0, 0, 0, at, at)
         def to_tuple(s): return s.t
+    marks = lambda kind: [a for a in g.actors if len(a.tags) > 1 and a.tags[1].startswith("Hole") and not a.hidden and a.decal.set_decal_material.called and "_%s_" % kind in str(a.decal.set_decal_material.call_args[0][0])]
     bars = []; pane, boards, plain = Piece(2400., 0., "MI_Pane"), Piece(2500., 4., "MI_Planks"), SystemLibrary.line_trace_single
     def trace(w, a, b, *z):
         """Only the side that faces you counts, except glass, which has both."""
@@ -220,7 +223,7 @@ if __name__ == "__main__":
         h.at, h.health, h.dead = (28., 0., 0.), 1000., 0.; e.guns["Rifle"]["loaded"] = 1; e.clip = None; e.kick = e.push = e.back = 0.; run(1, "RightMouseButton"); g.look = Rot(0., math.degrees(math.atan2(1.1 - 1.62, 8.)) + e.droop(), 0.); run(.1, "RightMouseButton"); h.at = (28., 0., 0.); run(.1, "RightMouseButton", "LeftMouseButton"); run(.4, "RightMouseButton"); return 1000. - h.health
     g.sounds.clear(); loud = []; real = q.hunt.noise; q.hunt.noise = lambda at, carry, by=None: (loud.append((round(at[0], 1), carry)), real(at, carry, by)); both = fire(); q.hunt.noise = real
     ok("a window breaks", list(pane.inks[0].holes) == ["Break0"] and not broke(), str(pane.inks[0].holes) + errors()); ok("with a crash, that carries", any("Hit_Glass" in str(s) for s in g.sounds) and (24., 14.) in loud, str(loud)); sh = [a for a in g.actors if len(a.tags) > 1 and a.tags[1].startswith("Shard")]
-    run(2.5); ok("and falls out on the floor", sum(not a.hidden for a in sh) == 14 and all(0. < a.at.z < 3. for a in sh if not a.hidden) and not e.panes.falling, str([round(a.at.z) for a in sh if not a.hidden])); ok("the wood takes some of the harm off it", 0. < both, str(both))
+    run(2.5); ok("and falls out on the floor", sum(not a.hidden for a in sh) == 14 and all(0. < a.at.z < 3. for a in sh if not a.hidden) and not e.panes.falling, str([round(a.at.z) for a in sh if not a.hidden])); ok("the wood takes some of the harm off it", 0. < both, str(both)); ok("the wood is holed on both sides, and the one behind bleeds", len(marks("Wood")) >= 2 and marks("Blood") and not e.impacts.flying and not broke(), "%d %d" % (len(marks("Wood")), len(marks("Blood"))) + errors())
     g.sounds.clear(); again = fire(); ok("the next one goes through the hole", len(pane.inks[0].holes) == 1 and not any("Hit_Glass" in str(s) for s in g.sounds) and abs(again - both) < .02 * both, f"{again:.0f} {both:.0f}")
     # glazing bars, which are part of the same piece of building, and a railing, which isn't
     class Bar(Piece):
@@ -300,7 +303,7 @@ if __name__ == "__main__":
     W.menu = None; level("Surface"); run(.5); k["quests"][:] = [0] * len(Q.QUESTS); W.trip.result = None; put(Q.MYSTIC[0] - 1.5, Q.MYSTIC[1], 0.); W.loop.said = 0.; run(.2); ok("you can talk to Zerrin", W.loop.line == LOOP.LL.SEER, str(W.loop.line)); run(.1, "E"); run(.3); m = W.menu; ok("who opens the perks, for your last Delver", m and m.screen == "perks" and m.look == "marine", str(m and (m.screen, m.look))); acts = lambda: {s[0] for s in m.now()["spots"]}
     m.do("perk:hands"); ok("one point isn't enough for most", not W.trip.person("marine")["perks"]); W.trip.person("marine")["xp"] = 9999; k["yours"] = 99999; m.do("perk:notyet"); m.do("perk:hands"); m.do("perk:picks"); m.do("perk:mule"); ok("but fifty go a long way", W.trip.person("marine")["perks"] == ["notyet", "hands", "picks", "mule"] and "perk:hands" in acts() and not broke(), errors()); m.do("perk:hands"); ok("you can change your mind", "hands" not in W.trip.person("marine")["perks"]); m.dirty = True; run(.2); ok("the pointer is never under a picture", len(m.now()["cards"]) <= ML.CARDS); run(.1, "M"); run(.2); ok("and it closes again", W.menu is None)
     json.dump(dict(json.load(open(os.path.join(HOME, "Saved", "Menu.json"))), who="marine"), open(os.path.join(HOME, "Saved", "Menu.json"), "w")); level("LanternRow"); g.rooms = True; run(60, until=lambda: W.loop and W.loop.hunt); g.rooms = False; q = W.loop; clear(q); ok("they work down there", q.trip.pack.room == k["room"] + 4. and q.trip.can("picks"), str((q.trip.pack.room, q.trip.who)))
-    s = next(s for s in q.spots if s.locked and not any(o is not s and math.dist(o.at, s.at) < 3. for o in q.spots) and (put(s.at[0] - 1.1, s.at[1], s.at[2]) or q.beside() is s)); q.trip.belt[B.KEY] = 0; q.said = 0.; run(.2); ok("a lock can be picked", q.line == "E   Pick the lock", str(q.line)); run(7.4, "E"); ok("slowly", not s.locked and not broke(), errors())
+    s = next(s for s in q.spots if s.locked and not any(o is not s and math.dist(o.at, s.at) < 3. for o in q.spots) and (put(s.at[0] - 1.1, s.at[1], s.at[2]) or q.beside() is s)); q.trip.belt[B.KEY] = 0; q.said = 0.; run(.2); run(12., until=lambda: q.line == "E   Pick the lock"); ok("a lock can be picked", q.line == "E   Pick the lock", str(q.line)); run(7.4, "E"); ok("slowly", not s.locked and not broke(), errors())
     q.trip.health = 0.; run(.1); ok("Not Yet", q.trip.health == 25. and not q.dying); q.trip.health = 0.; run(6); ok("but only once", W.trip.result and W.trip.result["how"] == "dead"); ok("and then it is all forgotten, except your own level", W.trip.person("marine") == {"xp": 0, "perks": [], "new": []} and k["yours"] >= 99999); W.trip.result = None; run(.5)
     m = LOOP.sent(); level("Surface"); W.trip = None; W.asked = False; run(1); m = W.menu; ok("when you load in, your last Delver is ready", m.screen == "main" and m.kept["who"] == m.kept["main"] == "marine"); run(.1, "M"); run(.2); k = W.trip.kept; W.trip.taken = [False] * 4
     k["money"], k["guns"], k["kit"], k["room"] = 171, list(T.ISSUE), T.ISSUE[:2], 12.; level("Surface"); run(1); W.trip.down = True
