@@ -47,9 +47,20 @@ class Key:
     def plain(self): return (self.name,)
 
 
+class Quat:
+    __slots__ = ("x", "y", "z", "w")
+    def __init__(self, x=0., y=0., z=0., w=1.): self.x, self.y, self.z, self.w = float(x), float(y), float(z), float(w)
+    def plain(self): return (self.x, self.y, self.z, self.w)
+
+
 class Transform:
     """Where a thing is, which way it is turned and how big."""
-    def __init__(self, turn, at, size): self.turn, self.at, self.size = turn, Vector(*at), size
+    def __init__(self, turn=(0., 0., 0., 1.), at=(0., 0., 0.), size=(1., 1., 1.)): self.turn, self.at, self.size = turn, Vector(*at), size
+    def plain(self): return (tuple(self.turn), self.at.plain(), tuple(self.size))
+
+    rotation = property(lambda self: Quat(*self.turn), lambda self, q: setattr(self, "turn", q.plain()))
+    translation = property(lambda self: self.at, lambda self, v: setattr(self, "at", v))
+    scale3d = property(lambda self: Vector(*self.size), lambda self, v: setattr(self, "size", v.plain()))
 
     def unturned(self, v):
         x, y, z, w = self.turn
@@ -122,6 +133,7 @@ METHODS = {
     "play_animation": ("PlayAnimation", "SkeletalMeshComponent", nothing), "set_play_rate": ("SetPlayRate", "SkeletalMeshComponent", nothing), "set_position": ("SetPosition", "SkeletalMeshComponent", nothing, True),
     "set_simulate_physics": ("SetSimulatePhysics", "PrimitiveComponent", nothing), "set_collision_profile_name": ("SetCollisionProfileName", "PrimitiveComponent", nothing, True), "put_rigid_body_to_sleep": ("PutRigidBodyToSleep", "PrimitiveComponent", nothing),
     "add_impulse_to_all_bodies_below": ("AddImpulseToAllBodiesBelow", "SkeletalMeshComponent", nothing, False, True), "set_angular_limits": ("SetAngularLimits", "SkeletalMeshComponent", nothing),
+    "get_component_by_class": ("GetComponentByClass", "Actor", one), "get_bone_transform_by_name": ("GetBoneTransformByName", "PoseableMeshComponent", transform), "set_bone_transform_by_name": ("SetBoneTransformByName", "PoseableMeshComponent", nothing),
     "set_scalar_parameter_value": ("SetScalarParameterValue", "MaterialInstanceDynamic", nothing), "set_vector_parameter_value": ("SetVectorParameterValue", "MaterialInstanceDynamic", nothing), "set_texture_parameter_value": ("SetTextureParameterValue", "MaterialInstanceDynamic", nothing),
     "set_intensity": ("SetIntensity", "LightComponent", nothing), "set_volume_multiplier": ("SetVolumeMultiplier", "AudioComponent", nothing), "fade_out": ("FadeOut", "AudioComponent", nothing, 0), "stop": ("Stop", "AudioComponent", nothing), "play": ("Play", "AudioComponent", nothing, 0.),
 }
@@ -133,6 +145,7 @@ GIVEN = {
     "get_material_from_collision_face_index": 1, "create_dynamic_material_instance": 3, "set_cast_shadow": 1, "set_static_mesh": 1, "play_animation": 2, "set_play_rate": 1, "set_position": 2, "set_scalar_parameter_value": 2,
     "set_vector_parameter_value": 2, "set_texture_parameter_value": 2, "set_intensity": 1, "set_volume_multiplier": 1, "fade_out": 3, "play": 1,
     "set_simulate_physics": 1, "set_collision_profile_name": 2, "put_rigid_body_to_sleep": 1, "add_impulse_to_all_bodies_below": 4, "set_angular_limits": 4,
+    "get_component_by_class": 1, "get_bone_transform_by_name": 2, "set_bone_transform_by_name": 3,
 }
 VECTORS = ("velocity",)
 BUNDLES = ("settings", "nav_agent_props")
@@ -211,13 +224,14 @@ class Kind(type):
 
 
 KINDS, CLASSES = {}, {}
-Character, DefaultPawn, PointLight, StaticMeshActor, PostProcessVolume = (Kind(n, (), {}) for n in ("Character", "DefaultPawn", "PointLight", "StaticMeshActor", "PostProcessVolume"))
+Character, DefaultPawn, PointLight, StaticMeshActor, PostProcessVolume, PoseableMeshComponent = (Kind(n, (), {}) for n in ("Character", "DefaultPawn", "PointLight", "StaticMeshActor", "PostProcessVolume", "PoseableMeshComponent"))
 
 
 # ---- lists of choices, as the numbers Unreal has for them
 class AttachmentRule: KEEP_RELATIVE, KEEP_WORLD, SNAP_TO_TARGET = 0, 1, 2
 class DetachmentRule: KEEP_RELATIVE, KEEP_WORLD = 0, 1
 class ComponentMobility: STATIC, STATIONARY, MOVABLE = 0, 1, 2
+class BoneSpaces: WORLD_SPACE, COMPONENT_SPACE = 0, 1
 class MovementMode: MOVE_NONE, MOVE_WALKING, MOVE_NAV_WALKING, MOVE_FALLING, MOVE_SWIMMING, MOVE_FLYING = range(6)
 class QuitPreference: QUIT, BACKGROUND = 0, 1
 class TraceTypeQuery: TRACE_TYPE_QUERY1 = 0

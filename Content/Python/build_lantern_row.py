@@ -31,6 +31,7 @@ import quests
 import relief
 import train
 import unchanged
+import yourself
 
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 ART, KIT = os.path.join(ROOT, "Art"), "/Game/Kit"
@@ -1442,13 +1443,20 @@ def held(spawn):
     for i in range(6):
         attempt("Gunsmoke", puff, "Haze%d" % i)
     model("Flash", "Hud_Card", "MI_Flash", 2, False).set_actor_scale3d(unreal.Vector(SCALE, .42 * SCALE, .42 * SCALE))
+    def crisp():
+        """The lantern is so near your hands that the small shadows, fingers on the gun and the sights on the barrel, are lost. These are found on the screen instead."""
+        c = lights["Lamp"]
+        c.set_editor_property("contact_shadow_length", 9.)
+        c.set_editor_property("contact_shadow_length_in_ws", True)     # cm
+    lights = {}
     def lamp(name, candela, colour, reach, shadows):
-        c = tag(spawn(unreal.PointLight, away, None, "Held_" + name, "Held"), name).point_light_component
+        c = lights[name] = tag(spawn(unreal.PointLight, away, None, "Held_" + name, "Held"), name).point_light_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=candela, light_color=unreal.Color(r=colour[0], g=colour[1], b=colour[2], a=255), attenuation_radius=reach, source_radius=5., cast_shadows=shadows).items():
             c.set_editor_property(k, v)
     for q in (("Lamp", 7., (255, 168, 92), 1700., True), ("FlashLight", 220., (255, 176, 104), 2600., False)):
         attempt("The light " + q[0], lamp, *q)
+    attempt("Fine shadows on the gun", crisp)
     for i in range(10):
         puff("Dust%d" % i)
     for i in range(12):
@@ -1458,6 +1466,11 @@ def held(spawn):
         model("Shard%d" % i, "Shard_" + "ABC"[i % 3], None, 0, False).static_mesh_component.set_material(0, EAL.load_asset(f"{KIT}/Materials/MI_Shard"))
     for i in range(panes.SHARDS):
         attempt("A piece of glass", shard, i)
+
+
+def yours(spawn):
+    """Your own body, for when you look down, and its shadow (see yourself.py)."""
+    yourself.put_down(spawn, bodies, sys.modules[__name__])
 
 
 def lying(spawn):
@@ -1823,7 +1836,7 @@ def you(spawn, start, facing):
 
 
 #        what is in both maps, and in each, besides what its .tsv lays down: (what to call it if it fails, what puts it there)
-SECTIONS = {"both": [("The guns and display", held), ("What is on your belt", bag), ("What bullets do to things", impact_things)],
+SECTIONS = {"both": [("The guns and display", held), ("What is on your belt", bag), ("What bullets do to things", impact_things), ("Your own body", yours)],
             "lantern_row": [("What hunts you", hollowed), ("The things people want", asked), ("The things that move about", about), ("The weapons lying about", lying), ("The train", railway), ("The lifts", cages)],
             "surface": [("The people in the square", people), ("The women in the shops and the square", women), ("The mystic", mystic), ("The outfitter's windows", shown), ("The targets in the gallery", targets), ("The Delver in the gallery", runner)]}
 

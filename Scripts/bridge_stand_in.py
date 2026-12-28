@@ -20,6 +20,7 @@ def wrap(U, g):
         if v is None or type(v) in (bool, int, float): return v
         if type(v).__name__ in ("V", "Vector"): return (v.x, v.y, v.z)
         if type(v).__name__ in ("Rot", "Rotator"): return (v.pitch, v.yaw, v.roll)
+        if type(v).__name__ == "Transform": t, r, k = v.translation, v.rotation, v.scale3d; return (r.x, r.y, r.z, r.w), (t.x, t.y, t.z), (k.x, k.y, k.z)
         if isinstance(v, (list, tuple)): return tuple(give(q) for q in v)
         if isinstance(v, str): return v
         if id(v) not in marks: marks[id(v)] = "\1%d" % len(things); things.append(v)
@@ -32,7 +33,8 @@ def wrap(U, g):
         """Back into what the stand-in's own functions expect."""
         q = [asset(take(v)) for v in q]
         for i, v in enumerate(q):
-            if type(v) is tuple and len(v) == 3: q[i] = U.Rotator(v[2], v[0], v[1]) if "rotation" in name and (i or "location" not in name) or name == "play_sound_at_location" and i == 3 else U.Vector(*v)
+            if type(v) is tuple and len(v) == 3 and type(v[0]) is tuple: t = q[i] = U.Transform(); t.rotation, t.translation, t.scale3d = U.Quat(*v[0]), U.Vector(*v[1]), U.Vector(*v[2])
+            elif type(v) is tuple and len(v) == 3: q[i] = U.Rotator(v[2], v[0], v[1]) if "rotation" in name and (i or "location" not in name) or name == "play_sound_at_location" and i == 3 else U.Vector(*v)
             elif type(v) is tuple and len(v) == 1: k = U.Key(); k.import_text(v[0]); q[i] = k
         return q
     def do(what, *q):
@@ -81,7 +83,7 @@ def wrap(U, g):
         if what == "class": return give(type(o))
         if what == "isa": return isinstance(o, take(q[1]))
         raise RuntimeError("nobody here knows how: " + what)
-    low = types.ModuleType("_delvers"); low.do = do; sys.modules["_delvers"] = low
+    wrap.below = U; low = types.ModuleType("_delvers"); low.do = do; sys.modules["_delvers"] = low
     spec = importlib.util.spec_from_file_location("unreal", os.path.join(ROOT, "Content", "Game", "unreal.py")); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     # the tests may look straight at the stand-in's own things and change them; the game may not
     ours = m.Thing.__getattr__
