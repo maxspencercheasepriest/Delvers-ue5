@@ -5,10 +5,7 @@ import stride as ST
 n = [0, 0]
 def ok(name, good, note=""): n[0] += 1; n[1] += not good; print(("ok    " if good else "FAIL  ") + name, note)
 I = (0., 0., 0., 1.)
-P = {"pelvis": (0, 0, 89.5), "spine": (0, -.2, 101.5), "spine1": (0, -.9, 116.8), "spine2": (0, -2, 132.1), "neck": (0, -1.2, 152.1), "head": (0, .8, 158.7)}   # the Baker's, as Unreal has them
-for s, q in ((1, "_l"), (-1, "_r")): P.update({k + q: (s * x, y, z) for k, (x, y, z) in dict(clavicle=(7.3, -2.4, 145.9), upperarm=(21, -2.5, 142.8), forearm=(41.6, -1.9, 123), hand=(58.8, 8.1, 104.6), thigh=(8.8, 0, 89.5), calf=(10.9, 1.6, 49.7), foot=(11.7, -1.5, 10.2), toe0=(15.1, 11.9, .2)).items()})
-r = random.Random(4); spin = lambda: ST.unit4(r) if hasattr(ST, "unit4") else (lambda q: tuple(c / math.sqrt(sum(c * c for c in q)) for c in q))([r.gauss(0, 1) for _ in range(4)])
-REST = {k: (tuple(map(float, v)), spin()) for k, v in P.items()}                                              # whichever way each bone was made, it has to come out the same
+from stride_bones import *   # noqa
 ok("it knows a body it can pose", ST.sound(REST) is None, str(ST.sound(REST))); ok("and one it can't", ST.sound({}) and ST.sound({k: ((p[0], -p[1], p[2]), q) for k, (p, q) in REST.items()}) and ST.sound({k: (tuple(c / 100 for c in p), q) for k, (p, q) in REST.items()}))
 flat = lambda x, y, a, b: (0., (0., 0., 1.))
 def stair(x, y, a, b): return (max(0, min(12, math.floor(x / 29.))) * 17. if x > 0 else 0.), (0., 0., 1.)
