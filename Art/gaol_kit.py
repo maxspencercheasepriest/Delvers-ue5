@@ -91,7 +91,7 @@ def add(k):
                 for i, y in enumerate(cy):
                     if (q, t, i) in SHUT: k.turned(p, lambda: door(p), 90 if q > 0 else -90, (q * (FRONT - .06), y - .48 * q, z))
                     elif r.random() < .8: k.turned(p, lambda: door(p), (90 if q > 0 else -90) + 173, (q * (FRONT - .2), y - .48 * q, z))
-                    p.box((q * (FRONT - .17), y, z + 2.32), (.03, .3, .2), "Plate", bev=.004); k.turned(p, lambda: p.text(f"{'AB'[q > 0]}{t + 1}.{i + 1}", (0, 0, 0), .11, "Paper"), 90 * -q * -1 if q > 0 else -90, (q * (FRONT - .195), y, z + 2.28))
+                    p.box((q * (FRONT - .17), y, z + 2.32), (.03, .3, .2), "Plate", bev=.004); k.turned(p, lambda: p.text(f"{'AB'[q > 0]}{t + 1}.{i + 1}", (0, 0, 0), .11, "Paper"), -90 * q, (q * (FRONT - .195), y, z + 2.28))
                 for i in range(1, CELLS): y = Y0 + .2 + PITCH * i; wall(p, "x", y, *sorted((q * (FRONT + .15), q * (BACK - .2))), z, z + TIER - .12, [], B, B, .16, z)
                 flat(p, *sorted((q * (FRONT - .15), q * (BACK - .2))), Y0 + .4, Y1 - .4, z + (.02 if not t else 0), "Stone", .55); flat(p, *sorted((q * (FRONT - .15), q * (BACK - .2))), Y0 + .4, Y1 - .4, z + TIER - .12, "Brick", .4, False)
                 if t:

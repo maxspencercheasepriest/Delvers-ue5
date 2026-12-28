@@ -82,7 +82,7 @@ def places(m):
     import bpy; from mathutils import Vector as V
     from mathutils.bvhtree import BVHTree
     from scipy.spatial import cKDTree
-    r = random.Random(4); P = [p for p in (WM.Piece(q) for q in WM.rows(m)) if WM.there(p.name) and not p.name.startswith(("Fx_", "Sky_", "Break_", "Litter_", "Blight_", "Cave_"))]; stand = np.array([l.split()[1:4] for l in open(WM.MAPS[m]) if l[0] == "n"], float); tree = cKDTree(stand[:, :2])
+    r = random.Random(4); P = [p for p in (WM.Piece(q) for q in WM.rows(m)) if WM.there(p.name) and not p.name.startswith(("Fx_", "Sky_", "Break_", "Litter_", "Trace_", "Blight_", "Cave_"))]; stand = np.array([l.split()[1:4] for l in open(WM.MAPS[m]) if l[0] == "n"], float); tree = cKDTree(stand[:, :2])
     trees = {}
     def bvh(n):
         if n not in trees: g = R.model(n); trees[n] = BVHTree.FromPolygons(g["v"].tolist(), g["t"].tolist()), [g["names"][i] for i in g["m"]]

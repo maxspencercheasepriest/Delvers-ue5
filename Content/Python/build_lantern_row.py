@@ -43,7 +43,7 @@ MAPS = [("lantern_row", "/Game/Maps/LanternRow", (-300, 40, 110), 0, False), ("s
 EAL, MEL = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 #            metallic, glow
-TEXTURED = {"Brick": (0, 0), "Stone": (0, 0), "Ashlar": (0, 0), "MossStone": (0, 0), "GreatStone": (0, 0), "Slate": (0, 0), "Planks": (0, 0), "Panel": (0, 0), "TileWhite": (0, 0), "TileGreen": (0, 0), "TileFloor": (0, 0), "Enamel": (0, 0), "CarriageWood": (0, 0), "Posters": (0, 0), "Plate": (.6, 0), "Corrugated": (.6, 0), "Cobble": (0, 0), "Flesh": (0, 0), "Growth": (0, 0), "Earth": (0, 0),
+TEXTURED = {"Brick": (0, 0), "Stone": (0, 0), "Ashlar": (0, 0), "MossStone": (0, 0), "GreatStone": (0, 0), "Slate": (0, 0), "Planks": (0, 0), "Panel": (0, 0), "TileWhite": (0, 0), "TileGreen": (0, 0), "TileFloor": (0, 0), "Enamel": (0, 0), "CarriageWood": (0, 0), "Posters": (0, 0), "Notices": (0, 0), "Plate": (.6, 0), "Corrugated": (.6, 0), "Cobble": (0, 0), "Flesh": (0, 0), "Growth": (0, 0), "Earth": (0, 0),
             "BoneWeb": (0, 0), "BrickFlesh": (0, 0), "IchorRock": (0, 0), "IchorFluid": (0, 0), "Iron": (.35, 0), "Cloth": (0, 0), "Window": (0, 4), "Glass": (0, 0),
             "Canvas": (0, 0), "Sky": (0, .3), "Blued": (.9, 0), "Bright": (.95, 0), "OldBrass": (.9, 0), "GunWood": (0, 0), "RifleArt": (.35, 0), "Vial": (0, 1.5), "Walnut": (0, 0), "Gunmetal": (.85, 0), "Brass": (.85, 0), "Leather": (0, 0), "Wool": (0, 0), "Skin": (0, 0), "TurretArt": (.35, 0), "HarmonicaArt": (.35, 0), "Strap": (.15, 0), "CaveFlesh": (0, .12), "CaveBone": (0, .10), "CaveRock": (0, 0), "CaveVein": (0, .5), "CaveSac": (0, 1.6), "HeartFlesh": (0, .04), "Gut": (0, 0)}
 BORROWS = {"CaveVein": "Growth", "HeartFlesh": "Growth", "Gut": "CaveFlesh"}  # uses pictures something else already has
@@ -2194,6 +2194,10 @@ def put_down(spawn, layout, line):
             if q[1].startswith("Break_"):      # it hardly stands out from its wall
                 c.set_editor_property("cast_shadow", False)
                 attempt("How far off broken brick is drawn", c.set_cull_distance, 6500.)
+            if q[1].startswith("Trace_"):      # paper, wires, bottles, ropes: what people left. Set_ pieces are the solid ones
+                ghost(c)
+                c.set_editor_property("cast_shadow", False)
+                attempt("How far off what people left is drawn", c.set_cull_distance, 12000. if q[1] in ("Trace_Moorings", "Trace_Cells") else 6500.)  # (those two are as big as the place they are in)
             if q[1] in ("Sewer_Water", "Sewer_Pool", "Canal_Ichor", "Do_Water", "Ga_Pond", "Wy_Water"):  # wading.py moves it
                 a.set_editor_property("tags", ["KitBuilt", "MovingWater"])
             if q[1].startswith(("Ooze_", "Te_Washing", "Ga_Pond", "Ga_Lily", "Do_Water", "Sewer_Water", "Sewer_Pool", "Wy_Water")):
