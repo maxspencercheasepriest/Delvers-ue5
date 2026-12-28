@@ -71,7 +71,9 @@ def add(k):
         for i in range(nx):
             for j in range(nz):
                 if kind == "pane" and r.random() < .22: continue
-                x0, x1, z0, z1 = a + (b - a) * i / nx, a + (b - a) * (i + 1) / nx, lo + (hi - lo) * j / nz, lo + (hi - lo) * (j + 1) / nz; p.face([at(x0, 0, z0), at(x1, 0, z0), at(x1, 0, z1), at(x0, 0, z1)], {"pane": "Pane", "dark": "Glass", "lit": "Window"}[kind], .7, both=True)
+                x0, x1, z0, z1 = a + (b - a) * i / nx, a + (b - a) * (i + 1) / nx, lo + (hi - lo) * j / nz, lo + (hi - lo) * (j + 1) / nz; q = [at(x0, 0, z0), at(x1, 0, z0), at(x1, 0, z1), at(x0, 0, z1)]
+                if kind == "lit": p.pane(q, h, lambda e: (e[way != "x"], e[2]))
+                else: p.face(q, {"pane": "Pane", "dark": "Glass"}[kind], .7, both=True)
         if kind != "pane": p.face([at(a, .12, lo), at(b, .12, lo), at(b, .12, hi), at(a, .12, hi)], "Dark", .1, both=True)
     def dressing(p, y, h):
         """A stone sill and head to a window in the front."""

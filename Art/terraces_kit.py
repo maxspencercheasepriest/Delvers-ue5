@@ -50,7 +50,9 @@ def add(k):
             for x0, x1 in ((a, m), (m, b)):
                 for z0, z1 in ((c, q), (q, d)):
                     if kind == "pane" and r.random() < .3: continue
-                    p.face([(x0, y + .1, z0), (x1, y + .1, z0), (x1, y + .1, z1), (x0, y + .1, z1)], {"pane": "Pane", "dark": "Glass", "lit": "Window"}[kind], .6, both=kind == "pane")
+                    e = [(x0, y + .1, z0), (x1, y + .1, z0), (x1, y + .1, z1), (x0, y + .1, z1)]
+                    if kind == "lit": p.pane(e, h, behind=False)
+                    else: p.face(e, {"pane": "Pane", "dark": "Glass"}[kind], .6, both=kind == "pane")
         if kind == "boarded":
             p.face([(a, y + .16, c), (b, y + .16, c), (b, y + .16, d), (a, y + .16, d)], "Dark", .1, both=False)
             for i in range(4): p.box((m, y - .01 - .012 * (i % 2), c + (i + .5) * (d - c) / 4), (w + .3, .03, .2), "Planks", (0, r.uniform(-7, 7), 0), .006, shade=r.uniform(.5, .9))

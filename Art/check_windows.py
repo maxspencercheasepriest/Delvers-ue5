@@ -5,7 +5,7 @@ sys.path.insert(0, __file__.rsplit("/", 1)[0])
 import kit, closed, check_routes as CR
 from mathutils import Matrix, Vector as V
 from mathutils.bvhtree import BVHTree
-DULL = ("M_Window", "M_Glass")
+DULL = ("M_Window", "M_Room", "M_Glass")
 def main():
     LR = CR.LR; vs, fs, panes = [], [], []; seen = CR.walk((*LR.START[:3],) if CR.SURFACE else (0, 1, .1)); G = CR.G
     near = {}; [near.setdefault((k[0] // 4, k[1] // 4), []).append(V((k[0] * G, k[1] * G, v[0]))) for k, v in seen.items()]
