@@ -146,7 +146,7 @@ import the_minster as TM  # the cathedral at the end of the view, through the fa
 P += TM.P; L += TM.L; CAMS.update(TM.CAMS); CAMS.update({"cave_west": ((63, 9, 9.75), (-40, 2, 26), 15), "cave_belfry": ((82.6, 13.2, 27.4), (-30, -10, 26), 15), "cave_street": ((20, 0, 1.7), (-10, 1, 13), 16), "cave_yard": ((100, -16, 6.7), (150, 8, 26), 15)}); BLOCK += TM.BLOCK
 import undercity as UC  # the sewer and the mine underneath
 P[:] = [p for p in P if not (p[0].startswith("Ground_") and p[1] in (50, 54) and p[2] in (14, 18) and p[3] == 0)] + UC.P; L += UC.L; CAMS.update(UC.CAMS)  # the sewer stair comes up in the close
-import breath; P += breath.P  # smoke, ash, drips and ooze
+import vapours; P += vapours.P  # smoke, ash, drips and ooze
 import lowgate as LG  # the station, along the ring
 P += LG.P; L += LG.L; CAMS.update(LG.CAMS)
 import exchange as EX  # and the Exchange, further round
