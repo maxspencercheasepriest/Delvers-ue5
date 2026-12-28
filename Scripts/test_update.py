@@ -37,8 +37,12 @@ class V:
 class Actor(Bag):
     def __init__(s, cls, at, rot): g.count += 1; super().__init__("%s_%d" % (cls, g.count)); s.cls, s.at, s.rot = cls, at, rot
     def actor_has_tag(s, t): return t in s.p.get("tags", [])
+    def get_component_by_class(s, c): assert c.__name__ == "PoseableMeshComponent"; return s.p.get("posed")
     def set_actor_location_and_rotation(s, at, rot, *q): s.p["leans"] = (repr(at), said(rot))
     def get_actor_rotation(s): return types.SimpleNamespace(pitch=0., roll=0.)
+class Subobjects:
+    def k2_gather_subobject_data_for_instance(s, a): return [a]
+    def add_new_subobject(s, q): q["parent_handle"].p["posed"] = Bag(q["new_class"].__name__); return q["parent_handle"], ""
 def said(v, deep=0):
     """An actor in words, without its number: how two maps are compared."""
     if isinstance(v, Actor): return (v.cls, repr(v.at), said(v.rot), said(v.p), said(v.did))
@@ -88,6 +92,7 @@ def made(m): p = "/Game/Kit/Bought/" + m.name + "_PhysicsAsset"; a = g.assets[p]
 u.SystemLibrary = MagicMock(get_engine_version=lambda: "stand-in"); u.ScopedSlowTask = MagicMock(); u.BlueprintEditorLibrary = MagicMock(); u.get_default_object = lambda c: Bag("walk"); u.log = u.log_warning = u.log_error = lambda t: None
 u.EditorDialog = types.SimpleNamespace(show_message=lambda *a: told.append(a[1])); told = []
 u.is_editor = lambda: False
+u.AddNewSubobjectParams, u.SubobjectDataSubsystem, u.get_engine_subsystem = (lambda **q: q), Subobjects(), lambda k: k
 sys.modules["unreal"] = u
 import build_lantern_row as B, bodies, cave_life as CL, init_unreal as I, lifts, unchanged as X
 if ONLY: print(B.fingerprint()); sys.exit()
@@ -99,7 +104,7 @@ def look(): return {m: sorted(map(repr, map(said, q))) for m, q in g.maps.items(
 def afresh():
     """Everything put down again from nothing, to compare with. Leaves things as it found them."""
     q = (g.assets, g.maps); shutil.copytree(HOME + "/Saved", HOME + "/Kept"); g.assets, g.maps = dict(g.assets), {}; os.remove(HOME + "/Saved/Built.json"); os.remove(HOME + "/Saved/LanternRow.built"); opens(); got = look(); g.assets, g.maps = q; shutil.rmtree(HOME + "/Saved"); os.rename(HOME + "/Kept", HOME + "/Saved"); return got
-q = opens(); every, all_drawn = q.put, len(q.drawn); ok("the first time everything is made", every > 11000 and len(q.brought) > 2000 and all_drawn > 30 and not B.WRONG and "ready" in told[-1], str((every, len(q.brought), all_drawn, B.WRONG[:2], told)))
+q = opens(); every, all_drawn = q.put, len(q.drawn); ok("the first time everything is made", sum("posed" in a.p for a in g.maps["/Game/Maps/LanternRow"]) == 6 and every > 11000 and len(q.brought) > 2000 and all_drawn > 30 and not B.WRONG and "ready" in told[-1], str((every, len(q.brought), all_drawn, B.WRONG[:2], told)))
 q = opens(); ok("opened again, nothing is", (q.brought, q.drawn, q.put, q.opened, told) == ([], [], 0, ["Surface"], []), str((q.brought[:3], q.drawn[:3], q.put, q.opened)))
 one, two = (subprocess.run([sys.executable, __file__, "print", HOME], capture_output=True, text=True, env=dict(os.environ, PYTHONHASHSEED=str(i))).stdout for i in (1, 2)); ok("it is reckoned the same whenever Unreal is started", one == two == open(HOME + "/Saved/LanternRow.built").read() + "\n", one + two)
 # what lets the dead go limp

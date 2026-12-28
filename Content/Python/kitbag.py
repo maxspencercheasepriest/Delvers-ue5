@@ -88,6 +88,8 @@ class Bag:
         if self.doing:
             self.hand(dt, yaw)
         self.held.full = bool(self.doing)
+        if not self.doing:
+            self.held.tool = {}
         self.fly(dt)
         self.smoke(dt)
 
@@ -103,10 +105,12 @@ class Bag:
         l, name = self.loop, self.doing
         self.t += dt
         self.put("Hand", B.moved(name, self.t))
+        self.held.tool = {"Hand_Pistol": B.moved(name, self.t)}
         if "tips" in B.MOVES[name]:
             self.put(name, B.gripped(name, self.t), 1. / self.held.sizes)
         if name in B.HAFT and "Left" in self.parts:
-            self.put("Left", B.other(name, self.t))
+            self.held.tool["Hand_L"] = B.other(name, self.t)
+            self.put("Left", self.held.tool["Hand_L"])
         if not self.did and self.t >= B.MOVES[name]["hits"]:
             self.did = True
             if name == self.blade.name:
