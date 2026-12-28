@@ -29,6 +29,7 @@ import menu_layout as ML
 import panes
 import quests
 import relief
+import weather
 import train
 import unchanged
 import yourself
@@ -168,6 +169,9 @@ def textures():
         if f[:-4].endswith("_N"):
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
             tex.set_editor_property("srgb", False)
+        elif f == "T_Weather_R.png":                                   # its four pictures have nothing to do with each other, which the older way of squeezing them would spoil
+            tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_BC7)
+            tex.set_editor_property("srgb", False)
         elif f[:-4].endswith(("_R", "_H")):
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
             tex.set_editor_property("srgb", False)
@@ -280,15 +284,56 @@ def whole_mips(m, pictures, still):
                 raise RuntimeError(f"no {k} pin among {pins}")
 
 
-def sunk(m, where, param):
+def aged(m, rough, param):
+    """What the years have done to each dot (weather.py): the boxes its colour, bumps and roughness are then worked out from, by the names they go by there."""
+    E = unreal
+    def box(cls, at, **what):
+        e = MEL.create_material_expression(m, cls, -3400, at)
+        for k, v in what.items():
+            e.set_editor_property(k, v)
+        return e
+    def join(a, out, b, into):
+        if not MEL.connect_material_expressions(a, out, b, into):
+            raise RuntimeError("could not join " + into)
+        return b
+    def told(name, at):                                                # four of the piece's own numbers
+        e = box(E.MaterialExpressionVectorParameter, at, parameter_name=name, default_value=unreal.LinearColor(0, 0, 0, 0), use_custom_primitive_data=True, primitive_data_index=weather.AT[name])
+        return join(e, "A", join(e, "", box(E.MaterialExpressionAppendVector, at), "A"), "B")
+    def colour(name, at):
+        return param(m, E.MaterialExpressionVectorParameter, name, unreal.LinearColor(0, 0, 0, 0), at)
+    def picture(name, kind, at):
+        return box(E.MaterialExpressionTextureObject, at, texture=EAL.load_asset(f"{KIT}/Textures/{name}"), sampler_type=getattr(E.MaterialSamplerType, "SAMPLERTYPE_" + kind))
+    world = box(E.MaterialExpressionWorldPosition, 3000)
+    def over(size, at):                                                # only what is left over past whole pictures, as own_code can't take a place on the map
+        return join(join(world, "", box(E.MaterialExpressionMultiply, at, const_b=1. / size), "A"), "", box(E.MaterialExpressionFrac, at), "")
+    place = join(world, "", box(E.MaterialExpressionTransformPosition, 3100, transform_source_type=E.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=E.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL), "")
+    normal, far, noise, near = box(E.MaterialExpressionVertexNormalWS, 3200), box(E.MaterialExpressionPixelDepth, 3300), picture("T_Weather_R", "LINEAR_COLOR", 3400), picture("T_Ground_R", "MASKS", 3500)
+    q = {name: told(name, 3600 + i * 100) for i, name in enumerate(weather.AT)}
+    A, w, own = q["Stands"], over(weather.WIDE, 4500), lambda code, kind, at, **into: own_code(m, weather.code(code), kind, into, -2900, at)
+    L, M = [own(weather.LOOK, 4, 3000 + i * 100, T=noise, W=w, N=normal, Far=far, K=box(E.MaterialExpressionConstant, 4600 + i * 100, r=k)) for i, k in enumerate((1., 4.))]
+    G = own(weather.MEETS, 1, 3200, T=near, W=over(weather.GROUND["size"][0], 4800), A=A, Q=q["More"], P=place, Far=far)
+    takes = colour("Takes", 4900)
+    takes = join(takes, "A", join(takes, "", box(E.MaterialExpressionAppendVector, 4900), "A"), "B")
+    grown = own(weather.AGED, 4, 3300, A=A, D1=q["Drip1"], D2=q["Drip2"], S1=q["Sick1"], S2=q["Sick2"], S3=q["Sick3"], S4=q["Sick4"], P=place, N=normal, L=L, M=M, G=G, Takes=takes)
+    number = lambda name, at: param(m, E.MaterialExpressionScalarParameter, name, 0., at)
+    broken = own(weather.BROKEN, 2, 3400, A=A, Q=q["More"], P=place, N=normal, L=L, M=M, E=grown, Chips=number("Chips", 5000), Lime=number("Lime", 5100))
+    hollow = join(number("Hollow", 5200), "", join(rough, "G", box(E.MaterialExpressionMultiply, 5200), "A"), "B")
+    up = own("return saturate(N.z);", 1, 3500, N=normal)
+    return dict(A=A, L=L, M=M, E=grown, C=broken, J=hollow, U=up, Takes=takes, Raw=colour("Raw", 5300), Bleed=colour("Bleed", 5400))
+
+
+def sunk(m, where, param, age=None):
     """Where on the picture you really see, once the joints are sunk in: see relief.py."""
     E = unreal
     see = MEL.create_material_expression(m, E.MaterialExpressionTransform, -2000, 1400)
     see.set_editor_property("transform_source_type", E.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD)
     see.set_editor_property("transform_type", E.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
     MEL.connect_material_expressions(MEL.create_material_expression(m, E.MaterialExpressionCameraVectorWS, -2200, 1400), "", see, "")
+    deep = param(m, E.MaterialExpressionScalarParameter, "Deep", 0., 1800)
+    if age:                                                            # plaster fills the joints, and broken bricks go in deeper
+        deep = own_code(m, "return Deep * (1. - C.y) * (1. + 1.1 * C.x);", 1, dict(Deep=deep, C=age["C"]), -1900, 1800)
     return own_code(m, relief.code(relief.MARCH), 2, dict(U=where, V=see, H=heights(m, "Brick"), Far=MEL.create_material_expression(m, E.MaterialExpressionPixelDepth, -2000, 1550),
-                                                          Wide=param(m, E.MaterialExpressionScalarParameter, "Wide", 200., 1700), Deep=param(m, E.MaterialExpressionScalarParameter, "Deep", 0., 1800)))
+                                                          Wide=param(m, E.MaterialExpressionScalarParameter, "Wide", 200., 1700), Deep=deep))
 
 
 def heights(m, name):
@@ -316,7 +361,7 @@ def masters():
         MEL.connect_material_expressions(a, "", e, "A")
         MEL.connect_material_expressions(b, "", e, "B")
         return e
-    def textured(name, deep=False):
+    def textured(name, deep=False, worn=False):
         m = new_material(name)
         S = unreal.MaterialSamplerType
         tex = {}
@@ -360,8 +405,9 @@ def masters():
         shift = own_code(m, WHICH, 2, dict(A=kind, X=slid(along(1, -.37, 0, 200), 200), Y=slid(along(-.37, -1, 0, 300), 300), Z=slid(vector(0, 0, -1, 400), 400), P=slid(along(1, 0, 0, 500), 500), Q=slid(along(0, 1, 0, 600), 600)), -1200, 400)
         face = two(M, MEL.create_material_expression(m, E.MaterialExpressionTextureCoordinate, -1700, 0), param(m, E.MaterialExpressionScalarParameter, "Zoom", 1., 1000), 0, -1500)
         where = two(E.MaterialExpressionAdd, face, shift, 100, -1150)
+        age = aged(m, tex["R"], param) if worn else None               # how dirty, damp and broken each dot is: see weather.py
         if deep:
-            where = sunk(m, where, param)
+            where = sunk(m, where, param, age)
         for e in tex.values():
             MEL.connect_material_expressions(where, "", e, "")
         try:
@@ -388,18 +434,29 @@ def masters():
             return e
         MEL.connect_material_expressions(shade(*relief.STAIN, 2300), "", stain, "B")
         MEL.connect_material_expressions(param(m, E.MaterialExpressionScalarParameter, "Grime", 0., 2500), "", stain, "Alpha")
-        base = mul(m, mul(m, mul(m, tex["B"], stain, 100), paint, 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
+        base, bumps, rough = mul(m, tex["B"], stain, 100), (tex["N"], "RGB"), (tex["R"], "R")
+        if worn:
+            def years(code, kind, at, names, **into):
+                return own_code(m, weather.code(code), kind, dict({k: age[k] for k in names}, **into), -700, at)
+            only = MEL.create_material_expression(m, E.MaterialExpressionComponentMask, -800, 2700)
+            for k in "rgba":
+                only.set_editor_property(k, k == "r")
+            MEL.connect_material_expressions(tex["R"], "", only, "")
+            base, bumps, rough = (years(weather.COLOUR, 3, 2800, ("Takes", "A", "J", "E", "C", "L", "M", "Raw", "Bleed", "U"), B=base),
+                                  (years(weather.BUMPS, 3, 2900, "AJECLU", B=tex["N"]), ""), (years(weather.ROUGH, 1, 3000, "AJECU", R=only), ""))
+        base = mul(m, mul(m, base, paint, 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
         MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
-        MEL.connect_material_property(tex["N"], "RGB", P.MP_NORMAL)
-        MEL.connect_material_property(tex["R"], "R", P.MP_ROUGHNESS)
+        MEL.connect_material_property(*bumps, P.MP_NORMAL)
+        MEL.connect_material_property(*rough, P.MP_ROUGHNESS)
         MEL.connect_material_property(param(m, E.MaterialExpressionScalarParameter, "Metallic", 0., 800), "", P.MP_METALLIC)
         MEL.connect_material_property(mul(m, base, param(m, E.MaterialExpressionScalarParameter, "Glow", 0., 900), 900), "", P.MP_EMISSIVE_COLOR)
-        if deep:
+        if deep or worn:
             sound(m)
         MEL.recompile_material(m)
         return m
-    m = textured("M_Kit")
-    d = attempt("The depth in brick and stone", textured, "M_KitDeep", True)  # without it they are flat, as they used to be
+    old = "The city's dirt, damp and wear"                             # without it everything is as clean as it used to be
+    m = attempt(old, textured, "M_Kit", False, True) or textured("M_Kit")
+    d = attempt(old + ", on brick and stone", textured, "M_KitDeep", True, True) or attempt("The depth in brick and stone", textured, "M_KitDeep", True)  # without it they are flat, as they used to be
     f = new_material("M_KitFlat")
     c = param(f, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), 0)
     MEL.connect_material_property(c, "", P.MP_BASE_COLOR)
@@ -1562,6 +1619,11 @@ def instances(m, f, g, d=None):
             MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Textures/{relief.picture(BORROWS.get(n, n), k)}"))
         for k, v in relief.laid(n, ACROSS.get(n, 0.)).items():         # these always come from relief.py
             MEL.set_material_instance_scalar_parameter_value(i, k, v)
+        for k, v in weather.looks(n).items():                          # and these from weather.py
+            if isinstance(v, tuple):
+                MEL.set_material_instance_vector_parameter_value(i, k, unreal.LinearColor(*v))
+            else:
+                MEL.set_material_instance_scalar_parameter_value(i, k, v)
         if n in relief.DEEP:
             wide, deep, _ = relief.DEEP[n]
             if i.get_editor_property("parent") != (d or m):
@@ -1680,7 +1742,7 @@ def ghost(c):
 
 
 # small things underfoot: bullets still hit them, but you walk through them instead of catching your feet
-UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Open", "Chair_Fallen", "Ichor_Portable", "Rail_Track", "Rail_Wide", "Gun_", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast")
+UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Open", "Chair_Fallen", "Ichor_Portable", "Rail_Track", "Rail_Wide", "Gun_", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast", "Break_")
 
 
 # The square is wide open, so its lamps overlap: at the reach they have underground, over 40 with shadows met in one spot, and Unreal is set up for 32.
@@ -1752,6 +1814,9 @@ def put_down(spawn, layout, line):
                 ghost(c)
                 c.set_editor_property("cast_shadow", False)
                 attempt("How far off litter is drawn", c.set_cull_distance, 6500.)
+            if q[1].startswith("Break_"):      # it hardly stands out from its wall
+                c.set_editor_property("cast_shadow", False)
+                attempt("How far off broken brick is drawn", c.set_cull_distance, 6500.)
             if q[1] in ("Sewer_Water", "Sewer_Pool", "Canal_Ichor", "Do_Water", "Ga_Pond", "Wy_Water"):  # wading.py moves it
                 a.set_editor_property("tags", ["KitBuilt", "MovingWater"])
             if q[1].startswith(("Ooze_", "Te_Washing", "Ga_Pond", "Ga_Lily", "Do_Water", "Sewer_Water", "Sewer_Pool", "Wy_Water")):
@@ -1853,6 +1918,12 @@ def lines(layout):
         return [l.rstrip("\n") for l in f if l.strip()]
 
 
+def ages(layout):
+    """(the list of what Art/weather_map.py found out about every piece, a mark that changes when it or what is done with it does)"""
+    path = os.path.join(ART, f"weather_{layout}.tsv")
+    return path, unchanged.key([weather.tell], LOOSE, FILES.mark(path))
+
+
 def level(layout, MAP, start, facing, daylight, afresh=True):
     """Puts a map together. Unless it is wanted afresh, whatever would come out as it already is, is left standing. Built.json has the names of the actors each part put down."""
     les, actors = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
@@ -1869,7 +1940,7 @@ def level(layout, MAP, start, facing, daylight, afresh=True):
             if name and not (q[0] == "mesh" and "SM_" + q[1] in NEW):
                 able.setdefault(row, []).append(name)
     parts = {n: was["parts"][n] for n, _, _, k in want if not new and n in was["parts"] and was["parts"][n]["key"] == k}
-    if len(parts) == len(want) == len(was["parts"]) and [r for r, name in was["lines"] if name] == rows == [r for r in rows if r in able]:
+    if len(parts) == len(want) == len(was["parts"]) and [r for r, name in was["lines"] if name] == rows == [r for r in rows if r in able] and was.get("aged") == ages(layout)[1]:
         return False                                                   # nothing in this map is different, so it isn't even opened
     if there:
         if not les.load_level(MAP):
@@ -1911,8 +1982,11 @@ def level(layout, MAP, start, facing, daylight, afresh=True):
     for q in want[1:]:
         if q[0] not in parts:
             add(*q)
+    path, aged_as = ages(layout)
+    failed = len(WRONG)
+    attempt("The city's age in " + layout, weather.tell, rows, [here[a] if isinstance(a, str) else a for _, a in down], layout, path, unreal)
     called = lambda a: a if a is None or isinstance(a, str) else str(a.get_name())
-    now = {"laid": laid, "size": SCALE, "lines": [(row, called(a)) for row, a in down], "parts": {n: {"key": p["key"], "actors": [called(a) for a in p["actors"]]} for n, p in parts.items()}}
+    now = {"laid": laid, "aged": aged_as if len(WRONG) == failed else "", "size": SCALE, "lines": [(row, called(a)) for row, a in down], "parts": {n: {"key": p["key"], "actors": [called(a) for a in p["actors"]]} for n, p in parts.items()}}
     keep(BUILT, {k: v for k, v in built().items() if k != "map:" + layout})   # if it can't be saved, it is put together afresh next time
     if not les.save_current_level():
         raise RuntimeError("The level could not be saved.")
@@ -1932,7 +2006,7 @@ def art():
 
 def fingerprint():
     """Changes when anything would come out differently: init_unreal.py builds only then."""
-    q = [(label(f), mark(f)) for f in art()] + [(m[0], sorted(lines(m[0])), [(n, k) for n, _, _, k in sections(*m)]) for m in MAPS]
+    q = [(label(f), mark(f)) for f in art()] + [(m[0], sorted(lines(m[0])), [(n, k) for n, _, _, k in sections(*m)], ages(m[0])[1]) for m in MAPS]
     q += [part_key(*work) for _, *work in MATERIALS] + [part_key(("", hearing)), bodies.key(), bodies.limp_key(FILES.mark), unchanged.key([put_down], LOOSE, PLACES)]
     FILES.save()
     return hashlib.md5(repr(q).encode()).hexdigest()
