@@ -28,7 +28,7 @@ def inside(x, y, z):
     """Is this a place you are meant to stand on a perch or its stairs? For check_routes.py: some perches rise above what their hall counts as inside. Little more than its own timbers, so that stepping off onto a roof still shows."""
     for n, (hall, u, v, floor) in WHERE.items():
         (x0, y0), turn = HALLS[hall][:2]; t = math.radians(turn); X, Y = x - x0, -y - y0; p, q = X * math.cos(t) + Y * math.sin(t) - u, X * math.sin(t) - Y * math.cos(t) - v; a, long, _, turns, *_ = SHAPES[n]
-        if not floor - .2 < z < floor + top(n) + .3: continue
+        if not floor - .2 < z < floor + top(n) + 1.1: continue  # up to the top of its handrail
         s, w = (p, q) if a == 0 else (q, p); c = nest(n)
         if -1.6 < s < long + 1.6 and abs(w) < DECK + .9 or abs(p - c[0]) < NEST[a] + .35 and abs(q - c[1]) < NEST[1 - a] + .35: return True
         for (ox, oy), k in zip(((0, 0), (long, 0) if a == 0 else (0, long)), turns):
