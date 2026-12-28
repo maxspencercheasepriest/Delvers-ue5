@@ -576,14 +576,11 @@ def wears(c, name, other):
             c.set_material(i, EAL.load_asset(f"{KIT}/Materials/{to}"))
 
 
-def sways(c, name, phase):
+def sways(c, name, at, yaw):
     """Lets a model that hangs move: its cloth or its chain gets the swaying copy of its material, and is told how it hangs."""
-    slots, top, long, far, flap, wall = stir.swayed(name)
-    if long is None:
-        long = max(50., 2. * EAL.load_asset(f"{KIT}/Meshes/SM_{name}").get_bounds().box_extent.z)
-        far *= long
-    wears(c, name, {s: "MI_Sway" + s for s in slots})
-    for i, v in enumerate((stir.how(phase, flap, wall), top, long, far)):
+    long = 2. * EAL.load_asset(f"{KIT}/Meshes/SM_{name}").get_bounds().box_extent.z
+    wears(c, name, {s: "MI_Sway" + s for s in stir.swayed(name)[0]})
+    for i, v in enumerate(stir.hangs(name, at.x, at.y, at.z, yaw, long)):
         c.set_default_custom_primitive_data_float(stir.SWAY_AT + i, v)
     still(c, stir.SWAY_FAR)
 
@@ -1004,17 +1001,18 @@ def cave_materials():
         MEL.connect_material_property(custom(m, stir.sums("MOTH_SHAPE"), 1, U=uv(m)), "", P.MP_OPACITY_MASK)
         done(m)
     def drops():
+        done(speck("FxFall", (.42, .46, .46), .03, .05, lambda m: custom(m, stir.sums("FALL_MOVE"), 3, U=uv(m), T=clock(m), F=told(m, 0, "Phase"), HIGH=told(m, 1, "High")), 1.))
         done(speck("FxLeak", (.30, .33, .33), .012, .05, lambda m: custom(m, stir.sums("DROP_MOVE"), 3, U=uv(m), T=clock(m), F=told(m, 0, "Phase"), HIGH=told(m, 1, "High")), 1.))
     def leaning(m, code, where, **more):
         m.set_editor_property("tangent_space_normal", False)
         MEL.connect_material_property(custom(m, stir.sums(code), 3, P=where, T=clock(m), **more), "", P.MP_NORMAL)
-    def puddle():
+    def puddle(name="FxPuddle", code="RING_LEAN"):
         """A film of water under a leak, with a ring running out from every drop. Its edge is soft: the model's colour says how deep it is."""
-        m = new_material("MI_FxPuddle")
+        m = new_material("MI_" + name)
         for k, v in dict(used_with_nanite=False, blend_mode=B.BLEND_TRANSLUCENT, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING).items():
             m.set_editor_property(k, v)
         here = one(m, E.MaterialExpressionTransformPosition, add(m, E.MaterialExpressionWorldPosition), transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
-        leaning(m, "RING_LEAN", one(m, E.MaterialExpressionComponentMask, here, r=True, g=True, b=False, a=False), F=told(m, 0, "Phase"))   # (it is always laid down unturned, so its own directions are the world's)
+        leaning(m, code, one(m, E.MaterialExpressionComponentMask, here, r=True, g=True, b=False, a=False), F=told(m, 0, "Phase"))   # (it is always laid down unturned, so its own directions are the world's)
         MEL.connect_material_property(add(m, E.MaterialExpressionConstant3Vector, constant=T(.007, .008, .008, 1)), "", P.MP_BASE_COLOR)
         MEL.connect_material_property(num(m, .04), "", P.MP_ROUGHNESS)
         MEL.connect_material_property(custom(m, "return smoothstep(.02, .30, V) * .74;", 1, V=part(m, add(m, E.MaterialExpressionVertexColor), "r")), "", P.MP_OPACITY)
@@ -1028,6 +1026,13 @@ def cave_materials():
         MEL.connect_material_property(add(m, E.MaterialExpressionConstant3Vector, constant=T(*tint, 1)), "", P.MP_BASE_COLOR)
         MEL.connect_material_property(num(m, rough), "", P.MP_ROUGHNESS)
         done(m)
+    def vent():
+        """Steam rising out of a grate in the street."""
+        m = misty("FxVent", (.62, .60, .57), .012)
+        MEL.connect_material_property(custom(m, stir.sums("VENT_MOVE"), 3, U=uv(m), T=clock(m), F=told(m, 0, "Phase")), "", P.MP_WORLD_POSITION_OFFSET)
+        a = custom(m, stir.sums("VENT_THICK"), 1, U=uv(m), T=clock(m), F=told(m, 0, "Phase"), K=picture(m, "T_FxPuff_R", S.SAMPLERTYPE_MASKS, custom(m, "return saturate((frac(U) - .1) / .8);", 2, U=uv(m))))
+        MEL.connect_material_property(thin(m, a, 30., 40., 160.), "", P.MP_OPACITY)
+        done(m)
     def jet():
         """Steam out of a split pipe, blown along the model's own length."""
         m = misty("FxJet", (.62, .60, .57), .012)
@@ -1037,7 +1042,7 @@ def cave_materials():
         a = custom(m, stir.sums("JET_THICK"), 1, U=uv(m), T=clock(m), F=told(m, 0, "Phase"), K=picture(m, "T_FxPuff_R", S.SAMPLERTYPE_MASKS, place))
         MEL.connect_material_property(thin(m, a, 14., 25., 90.), "", P.MP_OPACITY)
         done(m)
-    for n, f in (("Dust in the air", motes), ("Spores", spores), ("Moths", moths), ("Drops", drops), ("Puddles under a leak", puddle), ("Rings in the puddles", rain), ("Steam from split pipes", jet)):
+    for n, f in (("Dust in the air", motes), ("Spores", spores), ("Moths", moths), ("Drops", drops), ("Puddles under a leak", puddle), ("Pools under the cavern's drips", lambda: puddle("FxPool", "POOL_LEAN")), ("Rings in the puddles", rain), ("Steam from split pipes", jet), ("Steam from the street grates", vent)):
         attempt("Stirring: " + n, f)
 
 
@@ -2290,7 +2295,7 @@ def put_down(spawn, layout, line):
             if q[1].startswith("Blight_Organ"):
                 c.set_default_custom_primitive_data_float(BR.ALIVE_AT, 1.)
             if stir.swayed(q[1]):
-                attempt("What sways in the wind", sways, c, q[1], stir.chance(at.x, at.y, at.z))
+                attempt("What sways in the wind", sways, c, q[1], at, float(q[5]))
             if q[1] == "Ground_Puddle":  # rings where drops land
                 wears(c, q[1], {"Water": "MI_RainWater"})
             if q[1].startswith("Blight_"):  # the corruption on the walls: nothing to bump into, no shadow, and it only moves near you
@@ -2444,27 +2449,32 @@ def stirring(spawn, spots):
         a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
         ghost(c)
         c.set_editor_property("cast_shadow", False)
-        for i, v in enumerate((phase, more)):
-            c.set_default_custom_primitive_data_float(i, v)
+        if stir.swayed(name):                                          # a washing line from wall to wall
+            a.set_actor_scale3d(unreal.Vector(SCALE * more, SCALE * more, SCALE * more))
+            attempt("What sways in the wind", sways, c, name, at, yaw)
+        else:
+            for i, v in enumerate((phase, more)):
+                c.set_default_custom_primitive_data_float(i, v)
         tags = ["KitBuilt", "Stir"]
         if name in stir.FAR:
             c.set_cull_distance(stir.FAR[name])
             tags.append("District:" + districts.of(x / 100., y / 100., z / 100.))
         a.set_editor_property("tags", tags)
-        if name == "Fx_Jet":
-            attempt("The hiss of the steam", hissing, spawn, at, phase)
+        if name in ("Fx_Jet", "Fx_Vent"):
+            attempt("The hiss of the steam", hissing, spawn, at, phase, name == "Fx_Vent")
 
 
-def hissing(spawn, at, phase):
+def hissing(spawn, at, phase, low=False):
     """Steam, heard from where it comes out. ambience.py keeps it at the volume you chose."""
     a = spawn(unreal.AmbientSound, at, None, "Hiss", "Stirring")
     a.set_editor_property("tags", ["KitBuilt", "Hiss"])
     c = a.get_editor_property("audio_component")
     loud, far = stir.HISS
+    far *= .6 if low else 1.                                           # a grate breathes rather than hisses
     near = c.get_editor_property("attenuation_overrides")
     near.set_editor_property("attenuation_shape_extents", unreal.Vector(60., 0., 0.))
     near.set_editor_property("falloff_distance", far)
-    for k, v in dict(sound=EAL.load_asset(f"{KIT}/Sounds/Pipe_Hiss"), override_attenuation=True, attenuation_overrides=near, volume_multiplier=loud, pitch_multiplier=.88 + .24 * phase).items():
+    for k, v in dict(sound=EAL.load_asset(f"{KIT}/Sounds/Pipe_Hiss"), override_attenuation=True, attenuation_overrides=near, volume_multiplier=loud, pitch_multiplier=(.88 + .24 * phase) * (.62 if low else 1.)).items():
         c.set_editor_property(k, v)
 
 
