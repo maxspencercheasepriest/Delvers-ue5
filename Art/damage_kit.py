@@ -205,11 +205,11 @@ def places(m):
                     if way < 0:                                  # which way its boards run, from the piece that it is on
                         h = M.hit(q - UP * .5, UP, 1.)
                         if not h: continue
-                    if not M.flat(q, UP * way, right, up, box, (of,), .012): continue
+                    if not M.flat(q, UP * way, right, up, box, (of,), .012, 1.9 if way > 0 else .6): continue
                     ours.append((name, q.copy(), turn, size))
                     if way < 0:
                         h = M.hit(q - UP * .6, -UP, 6.)
-                        if h and h[2][2] > .98 and h[1] in ("Planks", "Stone", "Slate", "TileFloor", "Carpet", "Brick", "Ashlar") and M.flat(np.array([q[0], q[1], q[2] - .6 - h[0]]), UP, right, up, box * .6, (h[1],), .015): ours.append((name.replace("Ceiling", "Boards"), np.array([q[0], q[1], q[2] - .6 - h[0] + .002]), r.uniform(0, 360), size))
+                        if h and h[2][2] > .98 and h[1] in ("Planks", "Stone", "Slate", "TileFloor", "Carpet", "Brick", "Ashlar") and M.flat(np.array([q[0], q[1], q[2] - .6 - h[0]]), UP, right, up, box * .6, (h[1],), .015, 1.9): ours.append((name.replace("Ceiling", "Boards"), np.array([q[0], q[1], q[2] - .6 - h[0] + .002]), r.uniform(0, 360), size))
                     continue
                 f = M.floor(q + n)
                 if not f or f[0] < q[2] - 6 or not over and f[1] > .03: continue
