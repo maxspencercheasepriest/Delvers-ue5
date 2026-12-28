@@ -117,6 +117,10 @@ class Bag:
                         got[0].blow = limp.blow([p - q for p, q in zip(got[0].at, l.feet())], **limp.STAB)
                         dead = l.hunt.hurt(*got)
                         self.held.struck(dead)
+                        (x, y, z), me = got[0].at, l.feet()
+                        far = max(.01, math.hypot(x - me[0], y - me[1]))
+                        way = ((x - me[0]) / far, (y - me[1]) / far, 0.)
+                        self.held.impacts.wound((x - way[0] * .2, y - way[1] * .2, z + 1.2), (-way[0], -way[1], 0.), way)
                         if dead:
                             l.did(lambda t: setattr(t, "stabbed", t.stabbed + 1))
                             l.felled(got[0])
@@ -193,6 +197,7 @@ class Bag:
             l.blow = limp.blow((me[0] - at[0], me[1] - at[1], 0.), **limp.BLAST)
         self.held.push += max(0., 9. - math.dist(at, me) * .4)
         self.held.panes.blast(up)
+        self.held.impacts.scorch(at)
         self.boom = [at, 0.]
         for n in ["Puff%d" % i for i in range(SMOKE)] + ["Glare", "BlastLight"]:
             self.show(n, True)
