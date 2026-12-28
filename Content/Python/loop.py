@@ -13,6 +13,7 @@ import belt as B
 import boss as BO
 import bounty as BT
 import contracts
+import crowd
 import dark
 import factions as FA
 import finds
@@ -169,6 +170,7 @@ class Loop:
         self.wind, self.pant = T.Wind(), 0.
         self.fast = 1.                                                 # how fast you run, against the usual
         self.nearest = []
+        self.shadeless = set()                                         # whose bodies cast no shadow because they are some way off
         self.gone = set()                                              # whose bodies are put away because they are far off
         self.bodies, self.shapes, self.doing, self.busy, self.r = {}, {}, {}, {}, random.Random()
         self.boss, self.warned = None, False
@@ -604,18 +606,29 @@ class Loop:
                 p = self.pawn.get_actor_location()
                 self.pawn.set_actor_location(V(p.x + dx * k, p.y + dy * k, p.z), True, False)   # (stops at walls)
 
+    def shade(self, h, a, off):
+        """A body that moves has its shadow drawn again every frame for every lamp that reaches it, so only those near enough to matter cast one. off: how far away it is."""
+        was = h.i not in self.shadeless
+        on = crowd.casts(was, off, *(crowd.HUNTER if h.alive else crowd.CORPSE))
+        c = getattr(a, "skeletal_mesh_component", None)
+        if on != was and c:
+            (self.shadeless.discard if on else self.shadeless.add)(h.i)
+            c.set_cast_shadow(on)
+
     def stand(self, h, dt=0.):
         """Puts the body where it is, and has it walk, run or lie there."""
         if h.i not in self.bodies:
             return
         a, moves = self.bodies[h.i]
-        away = math.dist(h.at, self.prey.at) > H.UNSEEN                # nobody can see that far down there
+        off = math.dist(h.at, self.prey.at)
+        away = off > H.UNSEEN                                          # nobody can see that far down there
         if away or h.i in self.gone:
             if away != (h.i in self.gone):
                 (self.gone.add if away else self.gone.discard)(h.i)
                 a.set_actor_hidden_in_game(away)
             if away:
                 return
+        self.shade(h, a, off)
         if h.dead > 1. and self.doing.get(h.i) == "down":
             return
         if h.i in self.limp:
