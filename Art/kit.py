@@ -2517,6 +2517,7 @@ import ways_kit; ways_kit.add(sys.modules[__name__])  # and the ways between the
 import exits_kit; exits_kit.add(sys.modules[__name__])  # and the ways out in the south
 import perch_kit; perch_kit.add(sys.modules[__name__])  # and the high places to shoot from
 import range_kit; range_kit.add(sys.modules[__name__])  # and the shooting gallery behind the gunsmith
+import ornament_kit; ornament_kit.add(sys.modules[__name__])  # the trimmings the fronts of the houses wear
 import damage_kit; damage_kit.add(sys.modules[__name__])  # brickwork that has come away
 import blight_kit; blight_kit.add(sys.modules[__name__])  # the corruption, eating what it can reach
 import litter_kit; litter_kit.add(sys.modules[__name__])  # what lies about underfoot, everywhere

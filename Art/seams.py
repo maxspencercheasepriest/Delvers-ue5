@@ -17,7 +17,7 @@ def sizes(names):
     return got
 
 
-def plain(n): return not n.startswith(("Cave_", "Fx_", "Ooze_", "Heart_", "Growth", "Litter_", "St_Cave", "Ex_Cave", "Mine_Rock", "Or_"))
+def plain(n): return not n.startswith(("Cave_", "Fx_", "Ooze_", "Heart_", "Growth", "Litter_", "St_Cave", "Ex_Cave", "Mine_Rock"))
 
 
 def find(maps, size):
