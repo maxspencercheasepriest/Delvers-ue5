@@ -30,6 +30,7 @@ import panes
 import quests
 import lamps
 import relief
+import sheen
 import stir
 import train
 import unchanged
@@ -448,18 +449,29 @@ def masters():
             return e
         MEL.connect_material_expressions(shade(*relief.STAIN, 2300), "", stain, "B")
         MEL.connect_material_expressions(param(m, E.MaterialExpressionScalarParameter, "Grime", 0., 2500), "", stain, "Alpha")
-        base, bumps, rough = mul(m, tex["B"], stain, 100), (tex["N"], "RGB"), (tex["R"], "R")
+        # how it answers light: sheen.py has a line for each surface
+        told = {k: param(m, E.MaterialExpressionScalarParameter, k, v, 3300 + i * 100) for i, (k, v) in enumerate(dict(DullBy=1., DullTo=0., Glint=.5, Bumps=1., Film=.6, Rusts=0., Bare=1.).items())}
+        only = MEL.create_material_expression(m, E.MaterialExpressionComponentMask, -800, 2700)
+        for k in "rgba":
+            only.set_editor_property(k, k == "r")
+        MEL.connect_material_expressions(tex["R"], "", only, "")
+        dull = own_code(m, sheen.DULL, 1, dict(R=only, DullBy=told["DullBy"], DullTo=told["DullTo"]), -650, 2700)
+        lean = own_code(m, sheen.LEAN, 3, dict(N=tex["N"], Bumps=told["Bumps"]), -650, 2600)
+        base, bumps, rough = mul(m, tex["B"], stain, 100), (lean, ""), (dull, "")
+        glint, metals = (told["Glint"], ""), param(m, E.MaterialExpressionScalarParameter, "Metallic", 0., 800)
+        none = MEL.create_material_expression(m, E.MaterialExpressionConstant, -800, 4100)
+        gone = none
         if worn:
             def years(code, kind, at, names, **into):
                 return own_code(m, weather.code(code), kind, dict({k: age[k] for k in names}, **into), -700, at)
-            only = MEL.create_material_expression(m, E.MaterialExpressionComponentMask, -800, 2700)
-            for k in "rgba":
-                only.set_editor_property(k, k == "r")
-            MEL.connect_material_expressions(tex["R"], "", only, "")
             clean = (base, ""), bumps, rough
             base, bumps, rough = (years(weather.COLOUR, 3, 2800, ("Takes", "A", "J", "E", "C", "L", "M", "Raw", "Bleed", "U"), B=base),
-                                  (years(weather.BUMPS, 3, 2900, "AJECLU", B=tex["N"]), ""), (years(weather.ROUGH, 1, 3000, "AJECU", R=only), ""))
+                                  (years(weather.BUMPS, 3, 2900, "AJECLU", B=lean), ""), (years(weather.ROUGH, 1, 3000, "AJECU", R=dull, Film=told["Film"]), ""))
             base, bumps, rough = spared(m, base, "", *clean[0], 2800), (spared(m, *bumps, *clean[1], 2900), ""), (spared(m, *rough, *clean[2], 3000), "")
+            gone = spared(m, own_code(m, "return E.z;", 1, dict(E=age["E"]), -700, 3100), "", none, "", 3100)
+            wet = own_code(m, sheen.GLINT, 1, dict(Glint=told["Glint"], J=age["J"], W=own_code(m, "return E.y;", 1, dict(E=age["E"]), -850, 3200), Film=told["Film"]), -700, 3200)
+            glint = spared(m, wet, "", *glint, 3200), ""
+        bare = own_code(m, sheen.BARE, 1, dict(Metallic=metals, Rusts=told["Rusts"], Bare=told["Bare"], R=dull, Rust=gone), -550, 3150)
         base = mul(m, mul(m, base, paint, 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
         MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
         bumps = grained(m, bumps, where, face)
@@ -467,7 +479,8 @@ def masters():
         if metal:                                                      # streaked highlights: see BRUSHED in relief.py
             MEL.connect_material_property(param(m, E.MaterialExpressionScalarParameter, "Brushed", 0., 1300), "", P.MP_ANISOTROPY)
         MEL.connect_material_property(*rough, P.MP_ROUGHNESS)
-        MEL.connect_material_property(param(m, E.MaterialExpressionScalarParameter, "Metallic", 0., 800), "", P.MP_METALLIC)
+        MEL.connect_material_property(*glint, P.MP_SPECULAR)
+        MEL.connect_material_property(bare, "", P.MP_METALLIC)
         MEL.connect_material_property(mul(m, base, param(m, E.MaterialExpressionScalarParameter, "Glow", 0., 900), 900), "", P.MP_EMISSIVE_COLOR)
         if sway:
             swinging(m)
@@ -626,7 +639,7 @@ float a = smoothstep(.30, .70, G + (.08 - r.r) * 2.);
 return float4(lerp(r, f, a) * S, a);"""
 ROCK_NORMAL = """float3 w = pow(abs(N), 4.); w /= dot(w, 1.);
 float2 x = lerp(Rx.xy, Fx.xy, H), y = lerp(Ry.xy, Fy.xy, H), z = lerp(Rz.xy, Fz.xy, H);
-return normalize(N + float3(0., x) * w.x + float3(y.x, 0., y.y) * w.y + float3(z, 0.) * w.z);"""
+return normalize(N + (float3(0., x) * w.x + float3(y.x, 0., y.y) * w.y + float3(z, 0.) * w.z) * lerp(%r, %r, H));""" % sheen.MINE[1:]
 
 
 def cave_materials():
@@ -910,7 +923,7 @@ def cave_materials():
         some = one(m, E.MaterialExpressionComponentMask, c, r=False, g=False, b=False, a=True)
         MEL.connect_material_property(one(m, E.MaterialExpressionComponentMask, c, r=True, g=True, b=True, a=False), "", P.MP_BASE_COLOR)
         MEL.connect_material_property(custom(m, ROCK_NORMAL, 3, N=n, H=some, **name("R", rn), **name("F", fn)), "", P.MP_NORMAL)
-        MEL.connect_material_property(custom(m, "float3 w = pow(abs(N), 4.); w /= dot(w, 1.); return lerp(dot(w, float3(Rx.r, Ry.r, Rz.r)), .36, H);", 1, N=n, H=some, **name("R", rough)), "", P.MP_ROUGHNESS)
+        MEL.connect_material_property(custom(m, "float3 w = pow(abs(N), 4.); w /= dot(w, 1.); return lerp(saturate(dot(w, float3(Rx.r, Ry.r, Rz.r)) + %r), .22 + .30 * Rx.r, H);" % sheen.MINE[0], 1, N=n, H=some, **name("R", rough)), "", P.MP_ROUGHNESS)
         if deep:
             sound(m)
         finish(m)
@@ -1932,7 +1945,11 @@ def instances(m, f, g, d=None, w=None, streaked=None):
         for k in "BNR":
             MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Textures/{relief.picture(BORROWS.get(n, n), k)}"))
         numbers, small = relief.fine(n)
-        for k, v in {**relief.laid(n, ACROSS.get(n, 0.)), **numbers}.items():      # these always come from relief.py
+        numbers.update(sheen.looks(n, BORROWS.get(n)))
+        if n in sheen.RUSTS:
+            metal = sheen.RUSTS[n][0]
+            numbers["Metallic"] = metal
+        for k, v in {**relief.laid(n, ACROSS.get(n, 0.)), **numbers}.items():      # these always come from relief.py and sheen.py
             MEL.set_material_instance_scalar_parameter_value(i, k, v)
         MEL.set_material_instance_texture_parameter_value(i, "Micro", EAL.load_asset(f"{KIT}/Textures/{small}"))
         for k, v in weather.looks(n).items():                          # and these from weather.py

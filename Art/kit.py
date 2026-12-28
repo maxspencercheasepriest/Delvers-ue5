@@ -6,7 +6,7 @@ front face, facing -Y in Blender. Shading is textures times vertex colour only, 
 import bpy, bmesh, json, math, mathutils.noise, os, random, sys
 from mathutils import Vector as V, Matrix, Euler
 HERE = os.path.dirname(os.path.abspath(__file__)); TEX = HERE + "/Textures/"; sys.path.append(HERE + "/../Content/Python")
-import relief as RL
+import relief as RL, sheen as SH
 pi, sin, cos = math.pi, math.sin, math.cos
 #        metres per tile, metal, glow, tint
 MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "TileWhite": (2, 0, 0), "TileGreen": (2, 0, 0), "TileFloor": (2, 0, 0), "Enamel": (2, 0, 0), "CarriageWood": (2, 0, 0), "Notices": (1, 0, 0), "Posters": (1, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
@@ -116,9 +116,10 @@ def _material(n):
     B, N, R = img("B", "sRGB"), img("N", "Non-Color"), img("R", "Non-Color")
     if run: [L(run, q.inputs[0]) for q in (B, N, R)]
     vc = t.nodes.new("ShaderNodeVertexColor"); vc.layer_name = "Col"; mx = t.nodes.new("ShaderNodeVectorMath"); mx.operation = "MULTIPLY"
-    L(B.outputs[0], mx.inputs[0]); L(vc.outputs[0], mx.inputs[1]); L(mx.outputs[0], b.inputs["Base Color"]); L(R.outputs[0], b.inputs["Roughness"])
+    L(B.outputs[0], mx.inputs[0]); L(vc.outputs[0], mx.inputs[1]); L(mx.outputs[0], b.inputs["Base Color"]); look = SH.looks(n, BORROWS.get(n)); dl = t.nodes.new("ShaderNodeMath"); dl.operation = "MULTIPLY_ADD"; dl.use_clamp = True; L(R.outputs[0], dl.inputs[0]); dl.inputs[1].default_value, dl.inputs[2].default_value = look["DullBy"], look["DullTo"]; L(dl.outputs[0], b.inputs["Roughness"]); b.inputs["Specular IOR Level"].default_value = look["Glint"]
+    if n in SH.RUSTS: me = t.nodes.new("ShaderNodeMapRange"); me.interpolation_type = "SMOOTHSTEP"; me.inputs[1].default_value, me.inputs[2].default_value, me.inputs[3].default_value, me.inputs[4].default_value = look["Bare"] - .07, look["Bare"] + .07, SH.RUSTS[n][0], 0.; L(dl.outputs[0], me.inputs[0]); L(me.outputs[0], b.inputs["Metallic"])
     s = t.nodes.new("ShaderNodeSeparateColor"); inv = t.nodes.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1; c = t.nodes.new("ShaderNodeCombineColor"); nm = t.nodes.new("ShaderNodeNormalMap")
-    L(N.outputs[0], s.inputs[0]); L(s.outputs[0], c.inputs[0]); L(s.outputs[1], inv.inputs[1]); L(inv.outputs[0], c.inputs[1]); L(s.outputs[2], c.inputs[2]); out = c.outputs[0]
+    L(N.outputs[0], s.inputs[0]); L(s.outputs[0], c.inputs[0]); L(s.outputs[1], inv.inputs[1]); L(inv.outputs[0], c.inputs[1]); L(s.outputs[2], c.inputs[2]); fl = t.nodes.new("ShaderNodeMix"); fl.data_type = "VECTOR"; fl.clamp_factor = True; fl.inputs[0].default_value = look["Bumps"]; fl.inputs[4].default_value = (.5, .5, 1.); L(c.outputs[0], fl.inputs[5]); out = fl.outputs[1]
     if n in RL.MICRO:  # the grain you see close up
         num, pic = RL.fine(n); uv = t.nodes.new("ShaderNodeVectorMath"); uv.operation = "SCALE"; uv.inputs["Scale"].default_value = num["MicroZoom"]; L(run if run else t.nodes.new("ShaderNodeUVMap").outputs[0], uv.inputs[0]); g = t.nodes.new("ShaderNodeTexImage"); g.image = bpy.data.images.load(TEX + pic + ".png", check_existing=True); g.image.colorspace_settings.name = "Non-Color"; L(uv.outputs[0], g.inputs[0]); q = num["MicroMuch"]; ma = t.nodes.new("ShaderNodeVectorMath"); ma.operation = "MULTIPLY_ADD"; L(g.outputs[0], ma.inputs[0]); ma.inputs[1].default_value = (q, -q, 0); L(out, ma.inputs[2]); ad = t.nodes.new("ShaderNodeVectorMath"); L(ma.outputs[0], ad.inputs[0]); ad.inputs[1].default_value = (-q / 2, q / 2, 0); out = ad.outputs[0]
     L(out, nm.inputs["Color"]); L(nm.outputs[0], b.inputs["Normal"])
