@@ -196,7 +196,7 @@ def add(k):
         for _ in range(many):
             x, y, a, t = r.uniform(-1.6, 1.6), r.uniform(-1.6, 1.6), r.uniform(0, 180), r.random()
             if t < .35: q = [V((x, y, .012))]; [q.append(q[-1] + V((r.uniform(-.2, .2), r.uniform(-.2, .2), 0))) for _ in range(4)]; p.tube(q, .011, "Cloth", 5, .7)
-            elif t < .6: p.box((x, y, .008), (.21, .15, .003), "Paper", (0, 0, a), 0, shade=r.uniform(.5, .9))
+            elif t < .6: k.loose(p, x, y, r, "gaol")
             elif t < .8: p.box((x, y, .03), (r.uniform(.06, .2), r.uniform(.05, .11), .06), "Brick", (0, 0, a), .008, shade=.7)
             elif t < .92: p.lathe((x, y, 0), [(.06, 0), (.075, .05), (.07, .05), (.05, .01), (0, .01)], "Plate", 10)
             else: p.tube([(x + .06 * cos(i), y + .06 * sin(i), .012) for i in range(6)], .01, "Iron", 5)

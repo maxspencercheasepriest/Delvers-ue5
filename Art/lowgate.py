@@ -155,7 +155,7 @@ for u, v in ((66.0, 8.2), (63.4, 11.4), (58.6, 8.4), (19.5, -8.1)): put("St_Coal
 light(28, 0, BED + 17, (1, .34, .16), 5200, 3, "Cave"); light(28, 0, BED + 26, (1, .30, .15), 16000, 5, "Cave"); light(56, 6, BED + 25, COLD, 9000, 5, "Cave"); light(6, -6, BED + 24, COLD, 7000, 5, "Cave")
 light(20, 0, BED + 13, COLD, 1500, 6, "Ambient"); light(52, 0, BED + 13, COLD, 1500, 6, "Ambient")
 
-# --- smoke, steam and ash (breath.py does the old city)
+# --- smoke, steam and ash (old_city_air.py does the old city)
 put("Fx_StationHaze", LEN / 2, 0, BED + 10); put("Fx_Ash", 28, 0, BED); put("Fx_Ash", 52, 2, BED)
 for u, v, z in ((60.5, 7.6, BED), (66.8, 12.6, BED), (47.0, 7.7, BED), (24.5, -7.5, BED), (31.4, 3.2, PLAT)): put("Fx_Steam", u, v, z, u * 53 % 180)
 for u, v, z in [(u, v, BED) for u in (5, 21, 37, 55, 69) for v in (-8, 8)] + [(13, -16, PLAT), (45, -16, PLAT), (28, 3, PLAT), (60, 0, PLAT), (20, 16, PLAT), (39, 30, PLAT)]: put("Fx_Mist", u, v, z, (u * 47 + v * 11) % 180, .85)

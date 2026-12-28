@@ -4,6 +4,7 @@ Everything else stands with its front at -Y and its floor at z = 0. kit.py adds 
 import math
 from math import sin, cos, pi
 from mathutils import Matrix, Vector as V
+import lamps
 
 FRONT, HALL, STAGE, BACK, END = 14., 22.2, 44.3, 58.2, 65.8      # along Y: the front, the wall behind the foyer, the proscenium, the back of the stage, the back of the house
 W = 12.2                                        # half as wide as the house is (the middle of its side walls)
@@ -47,7 +48,7 @@ def add(k):
     def Fx_TheatreHaze(p): [p._add([(-42, -2, z), (42, -2, z), (42, 80, z), (-42, 80, z)], "FxCeiling", 1, False, [(0, 0), (.5, 0), (.5, .5), (0, .5)]) for z in (22, 28)]
 
     # ---------------------------------------------------------------- the house
-    def bulb(p, x, y, z, r=.045): p.lathe((x, y, z - r), [(r * .5, 0), (r, r * .8), (r * .7, r * 1.7), (0, r * 2)], "Lamp", 6)
+    def bulb(p, x, y, z, r=.045, prof=None): p.lathe((x, y, z - r), prof or [(r * .5, 0), (r, r * .8), (r * .7, r * 1.7), (0, r * 2)], "Bulb", 6, lamps.bulb(x, y, z))   # some steady, some with a loose contact, some failing, some dead
     def broken(p, body, c, size, gone=(14, 15), loose={4: (-9, -.10), 9: (16, -.22), 12: (-6, -.05)}):
         """The name over the door, with letters gone (Trace_Letters is what became of them) and others hanging by one bolt. gone and loose count from 0, without the spaces."""
         n, f = len(p.v), len(p.f); p.text(body, c, size, "Paper"); F = sorted(range(f, len(p.f)), key=lambda i: min(p.v[j].x for j in p.f[i])); runs = []
@@ -209,7 +210,7 @@ def add(k):
     def Th_Dresser(p):
         """A dressing table with a ring of lamps round its glass, some still lit. 1.4 m."""
         r = p.rnd; p.box((0, .28, .76), (1.4, .56, .05), "Panel", bev=.012); [p.box((q * .5, .28, .38), (.36, .5, .72), "Panel", bev=.012, shade=.7) for q in (-1, 1)]; [p.box((q * .5, .02, z), (.3, .02, .18), "Walnut", bev=.008) for q in (-1, 1) for z in (.18, .4, .61)]; p.box((0, .52, 1.36), (1.1, .05, 1.1), "Panel", bev=.02); p.face([(-.42, .49, .92), (.42, .49, .92), (.42, .49, 1.8), (-.42, .49, 1.8)], "Glass", .9, both=True)
-        for i in range(12): x, z = [(-.49, .9 + .24 * j) for j in range(4)][i] if i < 4 else [(.49, .9 + .24 * j) for j in range(4)][i - 4] if i < 8 else (-.36 + .24 * (i - 8), 1.85); (p.lathe((x, .47, z), [(.025, 0), (.04, .035), (.03, .07), (0, .08)], "Lamp", 6) if r.random() < .55 else None)
+        for i in range(12): x, z = [(-.49, .9 + .24 * j) for j in range(4)][i] if i < 4 else [(.49, .9 + .24 * j) for j in range(4)][i - 4] if i < 8 else (-.36 + .24 * (i - 8), 1.85); (bulb(p, x, .47, z, 0, [(.025, 0), (.04, .035), (.03, .07), (0, .08)]) if r.random() < .55 else None)
         for _ in range(7): p.lathe((r.uniform(-.6, .6), r.uniform(.12, .4), .785), [(.03, 0), (.035, .05), (.015, .08), (0, .1)], r.choice(("Glass", "OldBrass", "Paper")), 9); 
         p.box((.2, .16, .8), (.3, .2, .02), "Paper", (0, 0, 14), .002)
     @piece
@@ -249,7 +250,7 @@ def add(k):
         r = p.rnd
         for _ in range(many):
             x, y, a, t = r.uniform(-1.6, 1.6), r.uniform(-1.6, 1.6), r.uniform(0, 180), r.random()
-            if t < .5: p.box((x, y, .008), (.17, .11, .003) if t < .3 else (.24, .32, .003), "Paper", (0, 0, a), 0, shade=r.uniform(.45, .9))
+            if t < .5: k.loose(p, x, y, r, "theatre")
             elif t < .7: p.box((x, y, .02), (r.uniform(.12, .4), r.uniform(.05, .12), .03), "Cloth", (0, 0, a), .01, shade=r.uniform(.5, .9))
             elif t < .85: p.lathe((x, y, 0), [(.035, 0), (.035, .11), (.013, .16), (.013, .2), (0, .2)], "Glass", 8)
             else: p.box((x, y, .02), (r.uniform(.1, .3), .05, .03), "Planks", (0, 0, a), .004, shade=.7)
