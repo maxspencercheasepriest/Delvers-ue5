@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); TEX = HERE + "/Textures/"; sy
 import relief as RL
 pi, sin, cos = math.pi, math.sin, math.cos
 #        metres per tile, metal, glow, tint
-MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "TileWhite": (2, 0, 0), "TileGreen": (2, 0, 0), "TileFloor": (2, 0, 0), "Enamel": (2, 0, 0), "CarriageWood": (2, 0, 0), "Posters": (1, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
+MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "TileWhite": (2, 0, 0), "TileGreen": (2, 0, 0), "TileFloor": (2, 0, 0), "Enamel": (2, 0, 0), "CarriageWood": (2, 0, 0), "Notices": (1, 0, 0), "Posters": (1, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
         "Cobble": (2, 0, 0), "Flesh": (2, 0, 0), "Growth": (2, 0, 0), "Earth": (2, 0, 0), "BoneWeb": (2, 0, 0), "BrickFlesh": (2, 0, 0), "IchorRock": (2, 0, 0), "Iron": (1, .35, 0), "Cloth": (2, 0, 0),
         "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "SewerWater": (4, 0, 0), "DeepWater": (4, 0, 0), "RiverWater": (4, 0, 0), "MineRock": (3.5, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "SacCore": (3, 0, 1.5), "SacSkin": (3, 0, .1), "HeartFlesh": (2.4, 0, .04), "BadVein": (0, 0, 0), "HeartVein": (0, 0, 0), "Gut": (1.6, 0, 0), "Pus": (0, 0, 0), "Slime": (0, 0, 0), "OozeDark": (1.2, 0, 0), "OozeHot": (1.2, 0, 1.), "FxPlume": (0, 0, 0), "FxSteam": (0, 0, 0), "FxMist": (0, 0, 0), "FxCeiling": (0, 0, 0), "FxAsh": (0, 0, 0), "FxEmber": (0, 0, 0), "FxDrip4": (0, 0, 0), "FxDrip40": (0, 0, 0), "FxMoth": (0, 0, 0), "FxMote": (0, 0, 0), "FxSpore": (0, 0, 0), "FxLeak": (0, 0, 0), "FxJet": (0, 0, 0), "FxPuddle": (0, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6), "FxBurst": (0, 0, 0),
         "BlightFlesh": (1.7, 0, 0), "BlightSkin": (1.9, 0, 0), "BlightVein": (0, 0, 0), "BlightMucus": (0, 0, 0),
@@ -84,7 +84,7 @@ def _material(n):
         if glow: b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = glow
         return m
     def img(k, cs):
-        i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TEX}T_{n}Wide_{k}.jpg" if n in RL.WIDE else f"{TEX}T_{BORROWS.get(n, n)}_{k}.png", check_existing=True); i.image.colorspace_settings.name = cs; return i
+        i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TEX}T_{n}Wide_{k}.jpg" if n in RL.WIDE else f"{TEX}T_{n}_{k}.jpg" if n == "Notices" else f"{TEX}T_{BORROWS.get(n, n)}_{k}.png", check_existing=True); i.image.colorspace_settings.name = cs; return i
     if n in ("SacCore", "SacSkin"):  # a see-through skin round a soft glow that is gone by its edge: the same sums as build_lantern_row.yolk and skin
         import importlib.util; q = importlib.util.spec_from_file_location("cave_life", HERE + "/../Content/Python/cave_life.py"); CL = importlib.util.module_from_spec(q); q.loader.exec_module(CL)
         node = lambda k, **v: (lambda x: [setattr(x, a, w) for a, w in v.items()] and x or x)(t.nodes.new("ShaderNode" + k))
@@ -368,7 +368,7 @@ class P:
     def trim(s, me):
         """Cuts the sharp outside edges off those, and lights the cuts as if they were round."""
         todo = s.solids()
-        if not todo or len(me.polygons) != len(s.f): return
+        if not todo or len(me.polygons) != len(s.f) or s.name.startswith("Trace_"): return  # (wires, bottles and paper: too small to see it on, and there are thousands)
         if not me.attributes.get("lean"): me.attributes.new("lean", "FLOAT_VECTOR", "CORNER")
         b = bmesh.new(); b.from_mesh(me); b.faces.ensure_lookup_table(); L = b.loops.layers.float_vector["lean"]; todo = [[b.faces[i] for i in q] for q in todo]
         for q in todo:
@@ -2235,7 +2235,7 @@ def city():
         from mathutils.bvhtree import BVHTree
         import lantern_row as LR; vs, fs = [], []
         for n, x, y, z, a, s in LR.P:
-            if n.startswith(("Fx_", "Ooze_", "Litter_", "Water", "Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Works_Water", "Papers", "Cave_Shell", "Cave_Ribs", "Cave_Veins", "Cave_Sacs", "Cave_Webs", "Cobble_Back")): continue
+            if n.startswith(("Fx_", "Ooze_", "Litter_", "Trace_", "Water", "Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Works_Water", "Papers", "Cave_Shell", "Cave_Ribs", "Cave_Veins", "Cave_Sacs", "Cave_Webs", "Cobble_Back")): continue
             me = get(n); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(a), 4, "Z") @ Matrix.Scale(s, 4); b = len(vs); vs += [M @ v.co for v in me.vertices]; fs += [tuple(b + i for i in f.vertices) for f in me.polygons]
         _city.append(BVHTree.FromPolygons(vs, fs))
     return _city[0]
@@ -2521,6 +2521,8 @@ import ornament_kit; ornament_kit.add(sys.modules[__name__])  # the trimmings th
 import damage_kit; damage_kit.add(sys.modules[__name__])  # brickwork that has come away
 import blight_kit; blight_kit.add(sys.modules[__name__])  # the corruption, eating what it can reach
 import litter_kit; litter_kit.add(sys.modules[__name__])  # what lies about underfoot, everywhere
+import traces_kit; traces_kit.add(sys.modules[__name__])  # what the people left on the walls, the furniture and the floor
+import places_kit; places_kit.add(sys.modules[__name__])  # what each district has of its own, and what stands in its open floors
 import stir_kit; stir_kit.add(sys.modules[__name__])  # and what moves by itself: moths, drops, steam
 def _skins(n):
     def one(p): p.rnd = random.Random(n); K[n](p)

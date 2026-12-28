@@ -3,6 +3,7 @@ The ground, the building and the cave share one origin: where the passage from t
 Everything else stands with its front at -Y and its floor at z = 0. kit.py adds them to its own; theatre.py lays them out."""
 import math
 from math import sin, cos, pi
+from mathutils import Matrix, Vector as V
 
 FRONT, HALL, STAGE, BACK, END = 14., 22.2, 44.3, 58.2, 65.8      # along Y: the front, the wall behind the foyer, the proscenium, the back of the stage, the back of the house
 W = 12.2                                        # half as wide as the house is (the middle of its side walls)
@@ -47,6 +48,19 @@ def add(k):
 
     # ---------------------------------------------------------------- the house
     def bulb(p, x, y, z, r=.045): p.lathe((x, y, z - r), [(r * .5, 0), (r, r * .8), (r * .7, r * 1.7), (0, r * 2)], "Lamp", 6)
+    def broken(p, body, c, size, gone=(14, 15), loose={4: (-9, -.10), 9: (16, -.22), 12: (-6, -.05)}):
+        """The name over the door, with letters gone (Trace_Letters is what became of them) and others hanging by one bolt. gone and loose count from 0, without the spaces."""
+        n, f = len(p.v), len(p.f); p.text(body, c, size, "Paper"); F = sorted(range(f, len(p.f)), key=lambda i: min(p.v[j].x for j in p.f[i])); runs = []
+        for i in F:
+            xs = [p.v[j].x for j in p.f[i]]
+            if runs and min(xs) < runs[-1][1] + .004: runs[-1][0].append(i); runs[-1][1] = max(runs[-1][1], *xs)
+            else: runs.append([[i], max(xs)])
+        if len(runs) != len(body.replace(" ", "")): return  # (letters that touch: leave the name whole)
+        for g, (a, dz) in loose.items():
+            vs = {j for i in runs[g][0] for j in p.f[i]}; x0 = min(p.v[j].x for j in vs); z1 = max(p.v[j].z for j in vs); O = V((x0, c[1], z1)); M = Matrix.Rotation(math.radians(a), 3, "Y")
+            for j in vs: p.v[j] = O + M @ (p.v[j] - O) + V((0, -.03, dz))
+        for g in gone:
+            for j in {j for i in runs[g][0] for j in p.f[i]}: p.v[j] = V((c[0] + 8, c[1] + .4, c[2]))  # folded away to nothing, inside the wall
     @piece
     def Th_Front(p):
         """The front of the house: pillars, a canopy hung with lamps, and the foyers on two floors. Same origin as the ground."""
@@ -60,7 +74,7 @@ def add(k):
         roof(p, -W, W, FRONT, HALL, T, 1.8, 2.)
         for x in (-5.2, -1.7, 1.7, 5.2): p.lathe((x, FRONT - 1.9, 0), [(.42, 0), (.42, .3), (.3, .4), (.26, 3.2), (.36, 3.4), (.4, 3.5)], "Ashlar", 18)
         p.box((0, FRONT - 1.1, 3.66), (12.4, 2.4, .34), "Panel", bev=.03); [bulb(p, -6 + i * .5, FRONT - 2.36, 3.66) for i in range(25)]; [bulb(p, q * 6.26, FRONT - 2.1 + i * .5, 3.66) for q in (-1, 1) for i in range(4)]
-        p.box((0, FRONT - .16, 8.6), (17, .3, 1.5), "Panel", bev=.04); p.text("PALACE OF VARIETIES", (0, FRONT - .33, 8.6), 1.5, "Paper"); [bulb(p, -8.3 + i * .55, FRONT - .36, z, .05) for i in range(31) for z in (7.9, 9.32)]; [p.box((0, FRONT - .1, z), (2 * W + .6, .4, .3), "Stone", bev=.05) for z in (4.0, 7.6, 11.1)]
+        p.box((0, FRONT - .16, 8.6), (17, .3, 1.5), "Panel", bev=.04); broken(p, "PALACE OF VARIETIES", (0, FRONT - .33, 8.6), 1.5); [bulb(p, -8.3 + i * .55, FRONT - .36, z, .05) for i in range(31) for z in (7.9, 9.32)]; [p.box((0, FRONT - .1, z), (2 * W + .6, .4, .3), "Stone", bev=.05) for z in (4.0, 7.6, 11.1)]
         for x in (-10.8, -7.2, -3.6, 0, 3.6, 7.2, 10.8): p.box((x, FRONT - .06, 5.9), (.5, .22, 3.3), "Ashlar", bev=.03)
         n = 12; c = [(5 * cos(pi * i / n), T + .1 + 2.6 * sin(pi * i / n)) for i in range(n + 1)]
         for u, v in zip(c, c[1:]): p.face([(u[0], FRONT, T), (u[0], FRONT, u[1]), (v[0], FRONT, v[1]), (v[0], FRONT, T)], "Ashlar", .7, both=True); p.beam((u[0], FRONT, u[1]), (v[0], FRONT, v[1]), .4, "Stone", .24, bev=.03); bulb(p, u[0] * .93, FRONT - .1, T + .1 + (u[1] - T - .1) * .9, .05)

@@ -7,7 +7,7 @@ GROUND = {"Wood": ("Planks", "Panel", "Walnut", "CarriageWood", "GunWood"),
           "Metal": ("Iron", "Plate", "Corrugated", "Gunmetal", "Brass", "OldBrass", "Blued", "Bright", "Gilt"),
           "Earth": ("Earth", "MineRock", "IchorRock"),
           "Tile": ("TileWhite", "TileGreen", "TileFloor", "Enamel"),
-          "Cloth": ("Cloth", "Canvas", "Paper", "Posters"),
+          "Cloth": ("Cloth", "Canvas", "Paper", "Posters", "Notices"),
           "Flesh": ("Flesh", "Growth", "BlightFlesh", "BlightVein", "BoneWeb", "CaveFlesh", "CaveSac", "CaveVein", "SacSkin", "SacCore", "HeartFlesh", "HeartVein", "BadVein", "Gut", "Pus", "Slime", "OozeDark", "OozeHot"),
           "Water": ("Water", "SewerWater", "DeepWater", "RiverWater", "IchorFluid")}
 IS = {m: g for g, all_ in GROUND.items() for m in all_}
