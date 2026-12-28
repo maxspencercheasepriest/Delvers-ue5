@@ -168,8 +168,8 @@ STUFF = loot.NAMES[:len(loot.LOOT)] + [t[0] for t in belt.THINGS]      # what a 
 CHOICES = list(dict.fromkeys(c for p in settings.PICKS for c in p[2]))
 MORE = [("item", n, "%ds" % loot.WORTH[loot.NAMES.index(n)]) for n in STUFF] + [("key", settings.LABELS[k], "") for k in settings.ORDER] + [("quality", q, "") for q in CHOICES] \
     + [("bar", "", ""), ("key", "Press a key", ""), ("word", "Nothing in it yet", ""), ("word", "More, on the next page", "")]
-LEFT = len(settings.PICKS) - 8                                         # the last eight go down the right
-GRID = lambda i: (30., 82. + 66. * i) if i < LEFT else (770., 82. + 66. * (i - LEFT))   # where each graphics setting is on its panel
+LEFT = len(settings.PICKS) - 9                                         # the last nine go down the right
+GRID = lambda i: (30., 82. + 62. * i) if i < LEFT else (770., 82. + 62. * (i - LEFT))   # where each graphics setting is on its panel
 BAR, PRESS, EMPTY, NEXT = (len(MORE) - 4 + i for i in range(4))
 ROWS, COLUMNS = 10, 2                                                  # of the stash that fit on a page
 _pack = lambda room, cost: {"name": "%s pack" % ("Bigger" if room == 16 else "Biggest"), "what": "Room for %d" % room, "price": cost, "img": "Items/%s_pack" % ("Bigger" if room == 16 else "Biggest")}

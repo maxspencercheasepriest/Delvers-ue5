@@ -17,6 +17,21 @@
     {
       "Name": "EditorScriptingUtilities",
       "Enabled": true
+    },
+    {
+      "Name": "FSR",
+      "Enabled": true,
+      "Optional": true
+    },
+    {
+      "Name": "XeSS",
+      "Enabled": true,
+      "Optional": true
+    },
+    {
+      "Name": "DLSS",
+      "Enabled": true,
+      "Optional": true
     }
   ]
 }

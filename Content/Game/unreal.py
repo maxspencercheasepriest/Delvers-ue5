@@ -108,7 +108,7 @@ METHODS = {
     "set_actor_location": ("K2_SetActorLocation", "Actor", one), "set_actor_rotation": ("K2_SetActorRotation", "Actor", one), "set_actor_location_and_rotation": ("K2_SetActorLocationAndRotation", "Actor", one),
     "set_actor_relative_location": ("K2_SetActorRelativeLocation", "Actor", nothing), "set_actor_relative_rotation": ("K2_SetActorRelativeRotation", "Actor", nothing),
     "set_actor_scale3d": ("SetActorScale3D", "Actor", nothing), "set_actor_hidden_in_game": ("SetActorHiddenInGame", "Actor", nothing), "set_actor_enable_collision": ("SetActorEnableCollision", "Actor", nothing),
-    "actor_has_tag": ("ActorHasTag", "Actor", one), "attach_to_actor": ("K2_AttachToActor", "Actor", one), "destroy_actor": ("K2_DestroyActor", "Actor", nothing),
+    "actor_has_tag": ("ActorHasTag", "Actor", one), "attach_to_actor": ("K2_AttachToActor", "Actor", one), "attach_to_component": ("K2_AttachToComponent", "Actor", one), "detach_from_actor": ("K2_DetachFromActor", "Actor", nothing), "set_decal_material": ("SetDecalMaterial", "DecalComponent", nothing), "destroy_actor": ("K2_DestroyActor", "Actor", nothing),
     "add_movement_input": ("AddMovementInput", "Pawn", nothing, 1., False), "crouch": ("Crouch", "Character", nothing, False), "un_crouch": ("UnCrouch", "Character", nothing, False), "jump": ("Jump", "Character", nothing), "stop_jumping": ("StopJumping", "Character", nothing),
     "get_controlled_pawn": ("K2_GetPawn", "Controller", one), "get_control_rotation": ("GetControlRotation", "Controller", rotator), "set_control_rotation": ("SetControlRotation", "Controller", nothing), "possess": ("Possess", "Controller", nothing),
     "is_input_key_down": ("IsInputKeyDown", "PlayerController", one), "get_input_mouse_delta": ("GetInputMouseDelta", "PlayerController", pair), "get_viewport_size": ("GetViewportSize", "PlayerController", pair),
@@ -128,7 +128,7 @@ METHODS = {
 #   how many values each of these is given altogether, where some come from the end of its line above. check() compares them with Unreal
 GIVEN = {
     "set_actor_location": 3, "set_actor_rotation": 2, "set_actor_location_and_rotation": 4, "set_actor_relative_location": 3, "set_actor_relative_rotation": 3, "set_actor_scale3d": 1, "set_actor_hidden_in_game": 1, "set_actor_enable_collision": 1,
-    "actor_has_tag": 1, "attach_to_actor": 6, "add_movement_input": 3, "crouch": 1, "un_crouch": 1, "set_control_rotation": 1, "possess": 1, "is_input_key_down": 1, "deproject_screen_position_to_world": 2, "set_view_target_with_blend": 5,
+    "actor_has_tag": 1, "attach_to_actor": 6, "attach_to_component": 6, "detach_from_actor": 3, "set_decal_material": 1, "add_movement_input": 3, "crouch": 1, "un_crouch": 1, "set_control_rotation": 1, "possess": 1, "is_input_key_down": 1, "deproject_screen_position_to_world": 2, "set_view_target_with_blend": 5,
     "set_manual_camera_fade": 3, "set_movement_mode": 2, "set_walkable_floor_angle": 1, "set_capsule_size": 3, "set_visibility": 2, "does_socket_exist": 1, "get_socket_location": 1, "get_material": 1, "set_material": 2,
     "get_material_from_collision_face_index": 1, "create_dynamic_material_instance": 3, "set_cast_shadow": 1, "set_static_mesh": 1, "play_animation": 2, "set_play_rate": 1, "set_position": 2, "set_scalar_parameter_value": 2,
     "set_vector_parameter_value": 2, "set_texture_parameter_value": 2, "set_intensity": 1, "set_volume_multiplier": 1, "fade_out": 3, "play": 1,
@@ -216,6 +216,8 @@ Character, DefaultPawn, PointLight, StaticMeshActor, PostProcessVolume = (Kind(n
 
 # ---- lists of choices, as the numbers Unreal has for them
 class AttachmentRule: KEEP_RELATIVE, KEEP_WORLD, SNAP_TO_TARGET = 0, 1, 2
+class DetachmentRule: KEEP_RELATIVE, KEEP_WORLD = 0, 1
+class ComponentMobility: STATIC, STATIONARY, MOVABLE = 0, 1, 2
 class MovementMode: MOVE_NONE, MOVE_WALKING, MOVE_NAV_WALKING, MOVE_FALLING, MOVE_SWIMMING, MOVE_FLYING = range(6)
 class QuitPreference: QUIT, BACKGROUND = 0, 1
 class TraceTypeQuery: TRACE_TYPE_QUERY1 = 0
