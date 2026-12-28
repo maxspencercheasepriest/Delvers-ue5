@@ -68,14 +68,13 @@ def draw():
     s = sheet("LampLit"); w, h = s.w, s.h; glow = Image.new("RGBA", s.im.size, (255, 140, 50, 0)); m = Image.new("L", s.im.size, 0); ImageDraw.Draw(m).ellipse((w * .22 * SS, h * .25 * SS, w * .78 * SS, h * .9 * SS), fill=120); glow.putalpha(m.filter(ImageFilter.GaussianBlur(14 * SS))); s.im.alpha_composite(glow); s.art("Lantern", (12, 12, w - 12, h - 12), bright=1.35); s.save("LampLit", False)
     s = sheet("Hint"); s.text(s.w / 2, s.h / 2, "Load a round", F(31, "SemiBold"), BONE, "mm", 1); s.save("Hint")
     fade = Image.new("L", (256, 4)); [fade.paste(int(255 * max(0, min(1, min(x, 255 - x) / 44))), (x, 0, x + 1, 4)) for x in range(256)]; Image.merge("RGB", [fade] * 3).save(OUT + "T_Hud_Fade.png"); Image.new("RGB", (8, 8), (255,) * 3).save(OUT + "T_Hud_White.png")
-    import random; r = random.Random(4); n = 256                                                                                  # gun smoke, muzzle flash, bullet mark
+    import random; r = random.Random(4); n = 256                                                                                  # gun smoke, muzzle flash
     im = Image.new("L", (n, n), 0)
     for _ in range(60): a, d, R = r.uniform(0, 6.28), r.uniform(0, 66), r.uniform(14, 40); t = Image.new("L", (n, n), 0); ImageDraw.Draw(t).ellipse((n / 2 + d * math.cos(a) - R, n / 2 + d * math.sin(a) - R, n / 2 + d * math.cos(a) + R, n / 2 + d * math.sin(a) + R), fill=22); im = ImageChops.add(im, t)
     w_ = Image.new("RGBA", (n, n), (200, 196, 188, 255)); w_.putalpha(im.filter(ImageFilter.GaussianBlur(9))); w_.save(OUT + "T_Fx_Smoke.png")
     im = Image.new("RGBA", (n, n), (255, 120, 30, 0)); a = Image.new("L", (n, n), 0); d = ImageDraw.Draw(a)
     for i in range(11): t = i * 6.283 / 11 + r.uniform(-.2, .2); R = r.uniform(50, 118); d.polygon([(n / 2 + 16 * math.cos(t - 1), n / 2 + 16 * math.sin(t - 1)), (n / 2 + R * math.cos(t), n / 2 + R * math.sin(t)), (n / 2 + 16 * math.cos(t + 1), n / 2 + 16 * math.sin(t + 1))], fill=170)
     a = a.filter(ImageFilter.GaussianBlur(6)); core = Image.new("L", (n, n), 0); ImageDraw.Draw(core).ellipse((88, 88, 168, 168), fill=255); core = core.filter(ImageFilter.GaussianBlur(14)); hot = Image.new("RGBA", (n, n), (255, 226, 160, 255)); im.paste(hot, (0, 0), core); im.putalpha(ImageChops.lighter(a, core)); im.save(OUT + "T_Fx_Flash.png")
-    im = Image.new("L", (128, 128), 0); d = ImageDraw.Draw(im); [d.line([(64, 64), (64 + R * math.cos(t), 64 + R * math.sin(t))], 190, 2) for t, R in ((r.uniform(0, 6.28), r.uniform(18, 50)) for _ in range(13))]; d.ellipse((46, 46, 82, 82), fill=255); im = im.filter(ImageFilter.GaussianBlur(2.2)); w_ = Image.new("RGBA", (128, 128), (10, 8, 7, 255)); w_.putalpha(im); w_.save(OUT + "T_Fx_Hole.png")
 
 def struck():
     """Four strokes round the place you aim, bone for a hit; for a kill, red, longer and barbed."""

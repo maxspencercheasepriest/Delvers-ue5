@@ -27,7 +27,7 @@ def zone(x, y, z):
 # ---- the lamps. Colours are light, not paint: 1 is as strong as the strongest part
 WARM = (1., .47, .17)                                                  # the ichor lamp everything began as
 PLAIN = {WARM, (.95, .74, .42), (1., .6, .26)}                         # the colours in the layouts that only mean "a lamp". Flames, growths and the rest keep their own
-LOOKS = {"Amber": WARM, "Straw": (1., .68, .34), "Champagne": (1., .84, .60), "Candle": (1., .56, .24), "Furnace": (1., .38, .10), "Rose": (1., .50, .27),
+LOOKS = {"Amber": WARM, "Straw": (1., .68, .34), "Champagne": (1., .84, .60), "Candle": (1., .56, .24), "Furnace": (1., .38, .10), "Gold": (1., .64, .25),
          "Pale": (.80, 1., .86), "Steel": (.70, .88, 1.), "Leaf": (.88, .92, .46), "Mine": (1., .6, .26)}
 #        district: (lamps out of doors, lamps inside, the odd ones here and there, the soft light that stands in for all that bounces about)
 COLD = (.42, .58, .72)                                                 # what that soft light was everywhere
@@ -35,7 +35,7 @@ ZONES = {"OldTown": ("Amber", "Amber", "Straw", COLD), "Works": ("Furnace", "Amb
          "Sewer": ("Leaf", "Leaf", "Amber", (.34, .60, .64)), "Mine": ("Mine", "Mine", "Straw", COLD), "Railway": ("Straw", "Straw", "Pale", COLD), "Ways": ("Mine", "Mine", "Pale", COLD),
          "Lowgate": ("Straw", "Champagne", "Amber", (.46, .57, .68)), "Exchange": ("Champagne", "Champagne", "Amber", (.47, .57, .68)), "Terraces": ("Amber", "Amber", "Candle", (.46, .54, .72)),
          "Infirmary": ("Pale", "Pale", "Amber", (.40, .61, .66)), "Gardens": ("Leaf", "Leaf", "Amber", (.42, .62, .56)), "Docks": ("Straw", "Amber", "Pale", (.24, .62, .74)),
-         "Gaol": ("Steel", "Steel", "Amber", (.38, .57, .84)), "Theatre": ("Rose", "Rose", "Champagne", (.55, .52, .74))}
+         "Gaol": ("Steel", "Steel", "Amber", (.38, .57, .84)), "Theatre": ("Gold", "Gold", "Champagne", (.52, .53, .76))}
 VARY, LEAN = .22, .10                                                  # how much brighter or dimmer than its neighbours a lamp may be, and how much warmer or cooler
 ODD = .80                                                              # above this a stretch of street has the odd lamps, as if on another main
 
@@ -129,7 +129,7 @@ def gutter(how, t, seed):
 # ---- cool light thrown back by water: no shadows, no glare, and gone from sight at 45 m
 #        x, y, just over the water
 SHIMMER = [(60., 22., .4), (60., 6., .4), (60., -10., .4), (60., -26., .4), (-50., 10., -6.9), (-30., 10., -6.9), (-5., 16., -6.9), (4., 1., -6.9),
-           (424., 404., -7.8), (420., 383., -7.8), (433., 363., -7.8), (518., 307., -7.), (393., 295., -12.8), (392., 459., -12.8)]
+           (424., 404., -7.8), (420., 383., -7.8), (433., 363., -7.8), (513., 311., -7.2), (393., 295., -12.8), (392., 459., -12.8)]
 WATERY, WATER_CD, WATER_FAR = (.30, .80, 1.), 13., 11.                 # its colour, how strong (candelas), and how far it goes, m
 
 # ---- mist that lies somewhere, instead of the same haze everywhere
@@ -148,7 +148,7 @@ LENS = dict(auto_exposure_min_brightness=0., auto_exposure_max_brightness=.6, au
 #        district: (tint of the shadows, tint of the bright parts, how colourful, how much contrast)
 HOUSE = ((.90, 1., 1.14), (1.06, 1., .90), .97, 1.02)
 GRADES = {"Infirmary": ((.88, 1.04, 1.06), (.98, 1.02, .97), .84, 1.05), "Gaol": ((.88, .99, 1.17), (.99, 1., 1.02), .80, 1.07), "Docks": ((.84, 1.03, 1.14), (1.07, 1., .88), .96, 1.03),
-          "Gardens": ((.90, 1.06, 1.00), (1.03, 1.02, .88), 1.04, 1.), "Exchange": ((.92, 1., 1.12), (1.03, 1., .95), .90, 1.04), "Theatre": ((1.02, .94, 1.16), (1.08, .98, .92), 1.06, 1.04),
+          "Gardens": ((.90, 1.06, 1.00), (1.03, 1.02, .88), 1.04, 1.), "Exchange": ((.92, 1., 1.12), (1.03, 1., .95), .90, 1.04), "Theatre": ((.95, .98, 1.20), (1.06, 1., .86), .94, 1.),
           "Terraces": ((.94, .99, 1.10), (1.08, .99, .86), 1.00, 1.02), "Lowgate": ((.92, 1., 1.10), (1.04, 1., .92), .92, 1.03), "Works": ((.96, .98, 1.08), (1.10, .98, .82), 1.02, 1.06),
           "Minster": ((.88, .98, 1.22), (1.08, 1., .86), .98, 1.03), "Sewer": ((.88, 1.05, 1.04), (1., 1.02, .90), .88, 1.02)}
 FADE = 2.5                                                             # seconds from one district's picture to the next
