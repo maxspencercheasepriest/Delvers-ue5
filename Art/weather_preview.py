@@ -52,11 +52,12 @@ static float4 Look(Tex T, float3 W, float3 N, float Far, float K) { LOOK_ }
 static float Meets(Tex T, float2 W, float4 A, float4 Q, float3 P, float Far) { MEETS_ }
 static float4 Aged(float4 A, float4 D1, float4 D2, float4 S1, float4 S2, float4 S3, float4 S4, float3 P, float3 N, float4 L, float4 M, float G, float4 Takes) { AGED_ }
 static float2 Broken(float4 A, float4 Q, float3 P, float3 N, float4 L, float4 M, float4 E, float Chips, float Lime) { BROKEN_ }
-static float3 Colour(float4 Takes, float4 A, float3 B, float J, float4 E, float2 C, float4 L, float4 M, float3 Raw, float3 Bleed, float U) { COLOUR_ }
-static float Rough(float4 A, float R, float J, float4 E, float2 C, float U) { ROUGH_ }
+static float4 Wears(float4 A, float3 P, float3 N, float4 L, float4 M, float J, float4 E, float Kind, float Much) { WEARS_ }
+static float3 Colour(float4 Takes, float4 A, float3 B, float J, float4 E, float2 C, float4 L, float4 M, float3 Raw, float3 Bleed, float U, float4 X, float3 Pale, float3 Bare) { COLOUR_ }
+static float Rough(float4 A, float R, float J, float4 E, float2 C, float U, float4 X) { ROUGH_ }
 static float3 Bumps(float4 A, float3 B, float J, float4 E, float2 C, float4 L, float U) { BUMPS_ }
 static float2 March(float2 U, float3 V, Tex H, float Far, float Wide, float Deep) { MARCH_ }
-struct Mat { int tex, big; float zoom, across, grime, wide, deep, metal, rough, glow; float col[3]; float takes[4], chips, raw[3], bleed[3], hollow, lime; };
+struct Mat { int tex, big; float zoom, across, grime, wide, deep, metal, rough, glow; float col[3]; float takes[4], chips, raw[3], bleed[3], hollow, lime, kind, much, pale[3], bare[3]; };
 struct Tri { float3 a, e1, e2; int id; };
 struct Node { float3 lo, hi; int l, r, a, n; };
 std::vector<Tri> T; std::vector<Node> B; struct Vert { float n[3], uv[2], c[4]; }; std::vector<Vert> VV; std::vector<int> mat, inst; struct Inst { float at[3], c, s, k, v[FLOATS]; }; std::vector<Inst> I; std::vector<Mat> MM; Pic pics[64][4], weather, ground, grime; struct Lamp { float p[3], c[3], reach; int shadow; }; std::vector<Lamp> LL;
@@ -80,7 +81,7 @@ int main(int c, char **v) { std::string d = v[1]; int WW = atoi(v[2]), HH = atoi
         float3 W9 = frac(WP / 900.f); float4 L = Look(&weather, W9, WN, far, 1), M = Look(&weather, W9, WN, far, 4); float G = Meets(&ground, frac(mk2(WP.x, WP.y) / GSIZE), A, Q, L_, far); float4 E = Aged(A, four(4), four(8), four(12), four(16), four(20), four(24), L_, WN, L, M, G, mk4(m.takes[0], m.takes[1], m.takes[2], m.takes[3])); float2 C = Broken(A, Q, L_, WN, L, M, E, m.chips, m.lime);
         float3 vt = mk3(dot(Vw, tu), -dot(Vw, tv), dot(Vw, N)); if (m.deep > 0) uv = March(uv, vt, &pics[m.tex][3], far, m.wide, m.deep * (1 - C.y) * (1 + 1.1f * C.x));
         float mip = log2f(max(1.f, t * k * 2048 / (scale / m.zoom) / sqrtf(max(vt.z, .15f)))); float4 b4 = pics[m.tex][0].at(uv, mip), n4 = pics[m.tex][1].at(uv, mip), r4 = pics[m.tex][2].at(uv, mip); float3 b = mk3(powf(b4.x, 2.2f), powf(b4.y, 2.2f), powf(b4.z, 2.2f)), nt = mk3(n4.x, n4.y, n4.z) * 2.f - 1.f; if (m.grime > 0) b *= lerp(.58f, 1.34f, grime.at(mk2(WP.x * .00043f + WP.z * .00026f, WP.y * .00043f - WP.z * .00026f), 0).x);
-        float hol = m.hollow > 0 ? HOLLOW : 0, U = saturate(WN.z); base = Colour(mk4(m.takes[0], m.takes[1], m.takes[2], m.takes[3]), A, b, hol, E, C, L, M, mk3(m.raw[0], m.raw[1], m.raw[2]), mk3(m.bleed[0], m.bleed[1], m.bleed[2]), U); ro = Rough(A, r4.x, hol, E, C, U); nt = Bumps(A, nt, hol, E, C, L, U); n = normalize(tu * nt.x - tv * nt.y + N * nt.z); base *= vc; }
+        float hol = m.hollow > 0 ? HOLLOW : 0, U = saturate(WN.z); float4 own = Wears(A, L_, WN, L, M, hol, E, m.kind, m.much); base = Colour(mk4(m.takes[0], m.takes[1], m.takes[2], m.takes[3]), A, b, hol, E, C, L, M, mk3(m.raw[0], m.raw[1], m.raw[2]), mk3(m.bleed[0], m.bleed[1], m.bleed[2]), U, own, mk3(m.pale[0], m.pale[1], m.pale[2]), mk3(m.bare[0], m.bare[1], m.bare[2])); ro = Rough(A, r4.x, hol, E, C, U, own); nt = Bumps(A, nt, hol, E, C, L, U); n = normalize(tu * nt.x - tv * nt.y + N * nt.z); base *= vc; }
       ro = max(ro, .05f); float3 spec0 = lerp(mk3(.04, .04, .04), base, m.metal), dif = base * (1 - m.metal); col = base * m.glow + dif * mk3(.010, .012, .015) * (.6f + .4f * n.z); float3 So = P + face * .012f;
       for (auto &l : LL) { float3 Lv = mk3(l.p[0], l.p[1], l.p[2]) - P; float qd = dot(Lv, Lv); if (qd > l.reach * l.reach) continue; float ds = sqrtf(qd); Lv /= ds; float nl = saturate(dot(n, Lv)); if (nl <= 0 || dot(face, Lv) <= 0) continue; if (l.shadow) { float tt = ds - .45f; int i_; float u_, v_; if (tt > 0 && hit(So, Lv, tt, i_, u_, v_, true, false)) continue; }
         float wn = saturate(1 - powf(ds / l.reach, 4)); float E_ = wn * wn / (qd + .01f); float3 h = normalize(Lv + Vw); float a2 = ro * ro * ro * ro, nh = saturate(dot(n, h)), DD = a2 / (3.1416f * powf(nh * nh * (a2 - 1) + 1, 2)), g = .25f / max(.1f, lerp(nl * saturate(dot(n, Vw)), 1, ro * .5f)), fr = powf(1 - saturate(dot(h, Vw)), 5); float sp = l.shadow ? DD * g : 0; col += (dif / 3.1416f + (spec0 + (1.f - spec0) * fr) * sp) * mk3(l.c[0], l.c[1], l.c[2]) * (nl * E_); }
@@ -96,7 +97,7 @@ def as_cpp(words):
 
 def program(folder):
     s = CPP
-    for k, v in dict(LOOK_=W.code(W.LOOK), MEETS_=W.code(W.MEETS), AGED_=W.code(W.AGED), BROKEN_=W.code(W.BROKEN), COLOUR_=W.code(W.COLOUR), ROUGH_=W.code(W.ROUGH), BUMPS_=W.code(W.BUMPS), MARCH_=relief.code(relief.MARCH)).items(): s = s.replace("{ " + k + " }", "{ " + as_cpp(v) + " }")
+    for k, v in dict(LOOK_=W.code(W.LOOK), MEETS_=W.code(W.MEETS), AGED_=W.code(W.AGED), WEARS_=W.code(W.WEARS), BROKEN_=W.code(W.BROKEN), COLOUR_=W.code(W.COLOUR), ROUGH_=W.code(W.ROUGH), BUMPS_=W.code(W.BUMPS), MARCH_=relief.code(relief.MARCH)).items(): s = s.replace("{ " + k + " }", "{ " + as_cpp(v) + " }")
     s = s.replace("FLOATS", str(W.FLOATS)).replace("GSIZE", f"{W.GROUND['size'][0]}f").replace("HOLLOW", "r4.y")
     with open(folder + "/a.cpp", "w") as f: f.write(s)
     subprocess.run(["clang++", "-O3", "-march=native", "-ffast-math", "-w", "-ferror-limit=3", "-std=c++17", "-pthread", "-o", folder + "/a", folder + "/a.cpp"], check=True)
@@ -141,10 +142,10 @@ def shot(out, eye, to, m="lantern_row", w=1280, h=None, ev=1., aged=(1,), reach=
         q = p.out(q)[g["t"]]; n = g["n"]; n = np.stack([n[..., 0] * p.c - n[..., 1] * p.s, n[..., 0] * p.s + n[..., 1] * p.c, n[..., 2]], -1)
         see = [names.setdefault(k, len(names)) for k in g["names"]]; ok = np.array([k not in ("Pane", "SacSkin", "Glass") or k == "Glass" for k in g["names"]])[g["m"]]; pos.append(q[ok].astype(f32)); vert.append(np.concatenate([n, g["uv"], g["col"]], -1)[ok].astype(f32)); mats.append(np.array(see, np.int32)[g["m"]][ok]); insts.append(np.full(ok.sum(), len(info), np.int32)); info.append([*p.at, p.c, p.s, p.k, *v[0]])
     np.concatenate(pos).tofile(d + "/pos"); np.concatenate(vert).tofile(d + "/vert"); np.concatenate(mats).tofile(d + "/mat"); np.concatenate(insts).tofile(d + "/inst"); np.array(info, f32).tofile(d + "/insts")
-    table = np.zeros(len(names), np.dtype([("i", "<i4", 2), ("f", "<f4", 11), ("t", "<f4", 13)])); pics = {}
+    table = np.zeros(len(names), np.dtype([("i", "<i4", 2), ("f", "<f4", 11), ("t", "<f4", 21)])); pics = {}
     for n, i in names.items():
         t = table[i]; look = W.looks(n); b = BORROWS.get(n, n); laid = relief.laid(b, ACROSS.get(b, 0.) ); deep = relief.DEEP.get(n, (2., 0., 1.)); f = FLAT.get(n); have = not f and picture_file(b, "B")
-        t["i"] = [pics.setdefault(b, len(pics)) if have else -1, 0]; col, ro, glow = f or ((.1, .08, .06), .8, 0); t["f"] = [laid["Zoom"], laid["Across"] * 100, laid["Grime"], deep[0] * 100, deep[1], METAL.get(n, 0), ro, glow or {"Window": 4, "CaveSac": 1.6}.get(n, 0), *col]; t["t"] = [*look["Takes"], look["Chips"], *look["Raw"][:3], *look["Bleed"][:3], float(b in relief.WIDE), look["Lime"]]
+        t["i"] = [pics.setdefault(b, len(pics)) if have else -1, 0]; col, ro, glow = f or ((.1, .08, .06), .8, 0); t["f"] = [laid["Zoom"], laid["Across"] * 100, laid["Grime"], deep[0] * 100, deep[1], METAL.get(n, 0), ro, glow or {"Window": 4, "CaveSac": 1.6}.get(n, 0), *col]; t["t"] = [*look["Takes"], look["Chips"], *look["Raw"][:3], *look["Bleed"][:3], float(b in relief.WIDE), look["Lime"], look["Kind"], look["Much"], *look["Pale"][:3], *look["Bare"][:3]]
     table.tofile(d + "/mats"); lamps = []
     for l in open(f"{HERE}/{m}.tsv"):
         if l.startswith("light"):
@@ -165,6 +166,6 @@ def shot(out, eye, to, m="lantern_row", w=1280, h=None, ev=1., aged=(1,), reach=
 if __name__ == "__main__":
     o = lambda k, v: type(v)(sys.argv[sys.argv.index(k) + 1]) if k in sys.argv else v; m = o("--map", "lantern_row"); more = dict(m=m, w=o("--w", 1280), ev=o("--ev", 1.), aged=(0, 1) if "--before" in sys.argv else (1,), reach=o("--reach", 75.), torch=o("--torch", 0.))
     if "--cams" in sys.argv:                                            # the layouts' own places to look from: the first argument is then the start of the pictures' names
-        import importlib; got = importlib.import_module(m).CAMS
+        import bpy, importlib; got = importlib.import_module(m).CAMS
         for c in o("--cams", "").split(","): shot(f"{sys.argv[1]}{c}.jpg", got[c][0], got[c][1], lens=got[c][2], **more)
     else: q = list(map(float, sys.argv[2:8])); shot(sys.argv[1], q[:3], q[3:], **more)

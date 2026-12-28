@@ -13,7 +13,19 @@ TAKES = {"Brick": ((1., 1., .8, 1.), 1., (.27, .105, .055)), "Stone": ((.9, 1., 
          "Earth": ((.5, 1., .8, 1.), 0., (0, 0, 0)), "TileWhite": ((1.25, .9, .3, 1.), 0., (0, 0, 0)), "TileGreen": ((1.25, .9, .3, 1.), 0., (0, 0, 0)), "TileFloor": ((1., .8, .2, 1.), 0., (0, 0, 0)), "Enamel": ((.9, .6, .1, 1.), 0., (0, 0, 0)),
          "Iron": ((.7, .7, 1., .8), 0., (0, 0, 0)), "Plate": ((.7, .7, 1., .8), 0., (0, 0, 0)), "Corrugated": ((.7, .7, 1., .8), 0., (0, 0, 0)), "BrickFlesh": ((1., 1., .5, 1.), .4, (.22, .06, .05)), "Posters": ((.7, .9, 0., .8), 0., (0, 0, 0)),
          "CarriageWood": ((.7, .6, .1, .8), 0., (0, 0, 0)), "Walnut": ((.6, .5, 0., .7), 0., (0, 0, 0)), "Cloth": ((.6, .6, .1, .8), 0., (0, 0, 0)), "Canvas": ((.7, .7, .15, .8), 0., (0, 0, 0))}
-MOSS, RUST = (.040, .058, .016), (.115, .036, .010)
+# How each kind of stuff wears, besides the dirt and damp they all get:  brick sweats salt above the damp line; stone blackens where rain doesn't reach and grows lichen; bare wood goes
+# silver and rots from the foot; paint and varnish peel off; iron breaks out in rust that runs; glazed tile gets limescale and black mould in its joints; cloth is spotted with mildew
+# and ringed where it dried; what is walked on is polished, with mud in the joints
+#        surface          which of those, how much of it, what settles on it (salt, lichen, limescale, fading), what comes out from under it (bare wood, rust, old glaze, mud)
+OWN = {"Brick": ("salt", 1., (.34, .32, .28), (.20, .09, .05)), "BrickFlesh": ("salt", .6, (.30, .27, .24), (.20, .07, .05)),
+       "Stone": ("soot", .8, (.23, .24, .15), (.30, .27, .21)), "Ashlar": ("soot", 1., (.25, .25, .17), (.33, .30, .23)), "MossStone": ("soot", .7, (.17, .20, .11), (.25, .24, .18)), "GreatStone": ("soot", 1., (.24, .23, .15), (.34, .31, .24)),
+       "Planks": ("rot", 1., (.0, .0, .0), (.135, .118, .098)), "Panel": ("peel", 1., (.0, .0, .0), (.15, .10, .06)), "Enamel": ("peel", .7, (.0, .0, .0), (.10, .035, .012)), "CarriageWood": ("peel", .55, (.0, .0, .0), (.12, .075, .04)),
+       "Walnut": ("peel", .4, (.0, .0, .0), (.11, .065, .035)), "Iron": ("rust", 1., (.0, .0, .0), (.17, .055, .016)), "Plate": ("rust", 1., (.0, .0, .0), (.16, .052, .015)), "Corrugated": ("rust", 1., (.0, .0, .0), (.18, .06, .018)),
+       "TileWhite": ("scale", 1., (.36, .35, .31), (.26, .19, .09)), "TileGreen": ("scale", 1., (.30, .32, .27), (.09, .10, .04)), "TileFloor": ("tread", 1., (.0, .0, .0), (.11, .085, .055)),
+       "Cobble": ("tread", 1., (.0, .0, .0), (.085, .062, .040)), "Slate": ("tread", .7, (.0, .0, .0), (.09, .075, .055)), "Earth": ("tread", .3, (.0, .0, .0), (.08, .06, .04)),
+       "Cloth": ("mildew", 1., (.22, .20, .17), (.10, .085, .05)), "Canvas": ("mildew", 1., (.26, .24, .19), (.12, .10, .06)), "Posters": ("mildew", .7, (.24, .21, .15), (.14, .10, .05))}
+KINDS = {"salt": 1., "soot": 2., "rot": 3., "peel": 4., "rust": 5., "scale": 6., "tread": 7., "mildew": 8.}
+MOSS, RUST = (.040, .052, .018), (.115, .036, .010)
 LIMED = {"Brick": 1., "Ashlar": .55, "Stone": .3}                       # what was ever plastered or limewashed, and how much of it still is
 METAL = ("Iron", "Plate", "Corrugated")
 NONE = ((0., 0., 0., 0.), 0., (0., 0., 0.))
@@ -83,22 +95,63 @@ float f = L.b + (M.b - .5) * .16;
 float cover = Q.x * Lime, on = step(.1, cover) * wall * (1. - smoothstep(.60, .63, f + low * .16 + (1. - cover) * .30 + E.w * .20));
 float chip = step(.1, Chips) * wall * smoothstep(0., .05, f + low * .07 - .97 + .22 * Chips) * (1. - on);
 return float2(chip, on) * AGE;"""
+# the wear that only this kind of stuff has (OWN above): what has settled on it, how much it has darkened, how much of what is underneath shows, and how much duller (or, under 0, smoother) it is
+WEARS = """if (A.x < .5 || Kind < .5) return float4(0., 0., 0., 0.);
+float h = P.z - A.y, up = saturate(N.z), wall = saturate(1.3 - abs(N.z) * 1.7), has = step(-90000., A.y), low = has * exp(-max(h, 0.) / 70.);
+float4 x = float4(0., 0., 0., 0.);
+[branch] if (Kind < 1.5) {
+    float rise = 40. + 130. * L.r, band = (h - rise * 1.12) / 30.;
+    float salt = has * wall * exp(-band * band) * smoothstep(.40, .72, M.b * .55 + L.a * .45);
+    x = float4(salt * .75, 0., 0., salt * .1);
+} else [branch] if (Kind < 2.5) {
+    float crust = smoothstep(.52, .74, L.r * .55 + M.r * .30 + L.b * .15 + saturate(-N.z) * .35) * (1. - .6 * up);
+    float lichen = smoothstep(.77, .83, M.b * .8 + L.a * .2) * smoothstep(.35, .6, L.a) * (.45 + .55 * up);
+    float washed = wall * smoothstep(.60, .95, 1. - L.g) * smoothstep(.5, .8, L.b) * .35;
+    x = float4(lichen * .7, crust * .62, washed * (1. - crust), crust * .15 + lichen * .1);
+} else [branch] if (Kind < 3.5) {
+    float rot = low * wall * smoothstep(.35, .75, M.r * .6 + L.r * .4 + E.y * .3), silver = smoothstep(.30, .75, L.r * .6 + L.b * .4) * (1. - saturate(E.y * 1.6)) * (1. - rot);
+    x = float4(0., rot * .7, silver * .42, silver * .12 + rot * .15);
+} else [branch] if (Kind < 4.5) {
+    float f = L.b * .72 + M.b * .28 + low * .14 + E.y * .10, off = smoothstep(.70, .725, f), lip = smoothstep(.66, .70, f) * (1. - off);
+    x = float4(0., lip * .45, off * .85, off * .30);
+} else [branch] if (Kind < 5.5) {
+    float f = M.b * .40 + L.r * .38 + M.r * .22 + E.y * .18 + low * .08, core = smoothstep(.56, .66, f), halo = smoothstep(.42, .58, f) * .35, run = wall * smoothstep(.55, .92, L.g) * smoothstep(.35, .6, L.r) * .5;
+    x = float4(0., core * M.a * .5, max(core * .85, max(halo, run)), core * .35 + halo * .2);
+} else [branch] if (Kind < 6.5) {
+    float lime = wall * smoothstep(.62, .92, M.g * .5 + L.g * .5) * smoothstep(.45, .7, L.a) * .45, mould = J * smoothstep(.38, .66, L.r * .6 + M.a * .25 + E.y * .5), old = smoothstep(.35, .8, L.b) * .30;
+    x = float4(lime * (1. - J), mould * .85, old, lime * .35 + old * .12);
+} else [branch] if (Kind < 7.5) {
+    float trod = up * (1. - J) * smoothstep(.38, .66, L.r * .7 + L.a * .3), mud = J * up * (.5 + .5 * M.r);
+    x = float4(0., 0., mud * .7, mud * .25 - trod * .16);
+} else {
+    float spots = smoothstep(.70, .80, M.a * .8 + M.b * .2) * smoothstep(.35, .65, L.r), ring = saturate(1. - abs(L.r - .58) * 28.) + .6 * saturate(1. - abs(L.r - .72) * 34.), pale = smoothstep(.4, .9, L.a) * .35;
+    x = float4(pale, spots * .65, saturate(ring) * .55, 0.);
+}
+return x * Much * AGE;"""
 # J: how hollow the dot is (joints are 1)
 COLOUR = """if (A.x < .5) return B;
 float lum = dot(B, float3(.3, .6, .1));
 float3 c = lerp(B * (dot(Takes, float4(1., 1., 1., 1.)) > 0. ? 1.34 : 1.), Raw * (.12 + .3 * M.r + 5. * lum) * (1. - J * .8), C.x * .7);
 float3 lime = float3(.235, .195, .140) * (.45 + .85 * L.r) * (.88 + .24 * M.g) * (1. - .5 * smoothstep(.80, .84, M.b));
 c = lerp(c, lime, C.y) * (1. - saturate(C.y * (1. - C.y) * 4.) * .6);
+c = lerp(c, Bare * (.35 + 4.5 * lum + .25 * M.r), X.z * (1. - C.y));
+c = lerp(c, Pale * (.55 + 3. * lum + .3 * M.r), X.x * (1. - C.y));
+c *= 1. - X.y * (1. - C.y);
+float yellow = C.y * smoothstep(.30, .85, L.r), crack = C.y * saturate(1. - abs(M.b - .62) * 70.) * smoothstep(.4, .7, L.a);
+c *= lerp(float3(1., 1., 1.), float3(.86, .70, .46), yellow * .7) * (1. - crack * .6);
 c *= 1. - J * (.25 + .50 * E.x);
 c *= lerp(float3(1., 1., 1.), float3(.36, .30, .24), E.x);
 c = lerp(c, Bleed * (.45 + 1.1 * M.a), saturate(E.z * (.75 + J * .6)));
 float deep = saturate((E.y + J * .22 - .70) * 4.5) * step(.3, U);
 c = lerp(c, float3(.26, .25, .22) * (.4 + 1.6 * lum + .5 * M.g), .45 * saturate(1. - abs(E.y - .16) * 9.) * (1. - U) * step(.05, E.y) * smoothstep(.45, .8, M.b));
 c *= lerp(1., .56, saturate(E.y * 1.35));
-c = lerp(c, float3(.009, .010, .008), deep * .65);
+float silt = step(.3, U) * smoothstep(.10, .30, E.y) * (1. - smoothstep(.34, .60, E.y));
+c = lerp(c, float3(.085, .066, .042) * (.6 + .8 * M.r), silt * .45);
+float murk = deep * smoothstep(.78, 1., E.y);
+c = lerp(c * lerp(1., .62, deep), lerp(float3(.012, .012, .008), float3(.020, .004, .008), saturate(E.w * 1.4)), murk * .78);
 return lerp(c, lum * float3(.26, .08, .17) + float3(.007, .0015, .005), E.w * .88);"""
 ROUGH = """if (A.x < .5) return R;
-float r = lerp(R, .93, max(C.x, C.y));
+float r = saturate(lerp(R, .93, max(C.x, C.y)) + X.w * (1. - C.y));
 r = lerp(r, max(r, .88), max(E.x * .7, E.z));
 r = lerp(r, .36, saturate(E.y * 1.35) * .75 * (1. - E.z * .6));
 r = lerp(r, .30, E.w * .7);
@@ -120,7 +173,8 @@ def code(words):
 def looks(surface):
     """What a surface's material is told: name: a number or a colour."""
     takes, chips, raw = TAKES.get(surface, NONE)
-    return {"Takes": takes, "Chips": chips, "Lime": LIMED.get(surface, 0.), "Raw": raw + (1.,), "Bleed": (RUST if surface in METAL else MOSS) + (1.,)}
+    kind, much, pale, bare = OWN.get(surface, (None, 0., (0., 0., 0.), (0., 0., 0.)))
+    return {"Kind": KINDS.get(kind, 0.), "Much": much, "Pale": pale + (1.,), "Bare": bare + (1.,), "Takes": takes, "Chips": chips, "Lime": LIMED.get(surface, 0.), "Raw": raw + (1.,), "Bleed": (RUST if surface in METAL else MOSS) + (1.,)}
 
 
 def read(path):
