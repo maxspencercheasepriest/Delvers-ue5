@@ -2,6 +2,8 @@
 Everything stands with its front at y = 0, looking towards -Y, and its floor at z = 0. A storey is 3 m, and so is the step from one lane up to the next."""
 import math
 from math import sin, cos, pi
+import random
+from mathutils import Matrix
 
 W, D, H = 5.0, 6.4, 3.0        # a house: its front, how deep it is, one storey
 GUT = 4.0                      # half the width of the gut, the open drain that runs down the middle of the whole hill
@@ -39,8 +41,8 @@ def add(k):
                     else: p.box((m, y + t / 2, (z + h[2]) / 2), (b - a, t, h[2] - z), mat, bev=.001, shade=shade)
                 z = h[3]
     def window(p, h, kind, y=0., t=.2):
-        """What is in a window hole: pane, dark, lit, boarded or open."""
-        r = p.rnd; a, b, c, d = h; m, w, q = (a + b) / 2, b - a, (c + d) / 2
+        """What is in a window hole: pane, dark, lit, boarded or open. None of them sits quite straight."""
+        before = len(p.v); r = p.rnd; a, b, c, d = h; m, w, q = (a + b) / 2, b - a, (c + d) / 2
         p.box((m, y - .03, c - .04), (w + .2, .2, .08), "Planks", bev=.01, shade=.6); p.box((m, y - .02, d + .06), (w + .24, .12, .12), "Planks", bev=.01, shade=.6)
         for x in (a + .03, b - .03): p.box((x, y + .08, q), (.06, .1, d - c), "Planks", bev=.005, shade=.7)
         if kind in ("pane", "dark", "lit"):
@@ -53,6 +55,7 @@ def add(k):
             p.face([(a, y + .16, c), (b, y + .16, c), (b, y + .16, d), (a, y + .16, d)], "Dark", .1, both=False)
             for i in range(4): p.box((m, y - .01 - .012 * (i % 2), c + (i + .5) * (d - c) / 4), (w + .3, .03, .2), "Planks", (0, r.uniform(-7, 7), 0), .006, shade=r.uniform(.5, .9))
         if kind != "boarded" and r.random() < .5: p.box((a - .22, y - .03, q), (.4, .04, d - c + .1), "Planks", (0, r.uniform(-4, 4), 0), .008, shade=.5)
+        R = Matrix.Rotation(math.radians(random.Random(f"{p.name} {h}").choice((-1, 1)) * random.Random(f"{h} {p.name}").uniform(1.2, 4.2)), 3, "Y"); O = V((m, y, q)); p.v[before:] = [O + R @ (v - O) for v in p.v[before:]]
         if kind in ("dark", "lit") : p.face([(a, y + .18, c), (b, y + .18, c), (b, y + .18, d), (a, y + .18, d)], "Dark", .1, both=False)
     def door(p, a, b, z, d, kind, y=0., t=.2):
         m, w = (a + b) / 2, b - a
@@ -75,6 +78,16 @@ def add(k):
                     if (q, i, j) in {((g[0] * 2 - 1), g[1], g[2]) for g in gone}: [p.beam(c[s] + V((0, 0, -.03)), c[t] + V((0, 0, -.03)), .05, "Planks") for s, t in ((0, 3), (1, 2))]; continue
                     p.face(c, "Slate", r.uniform(.5, .85), uv=uv); p.face([v - V((0, 0, .07)) for v in c], "Planks", .5)
         [p.beam(at(-1, i, m) + V((0, 0, .04)), at(-1, i + 1, m) + V((0, 0, .04)), .16, "Slate", .1) for i in range(n)]
+        dice = p.rnd.getstate(); o = random.Random(f"{p.name} roof")  # its own dice, so that nothing else on the house moves
+        for e in range(3 + (w > 4)):  # patches: whatever there was, laid over the slates and weighted down
+            q, i, j = o.choice((-1, 1)), o.randrange(n), o.randrange(m - 1); mat = o.choice(("Plate", "Planks", "Canvas", "Plate")); a, b = o.uniform(.9, 1.5), o.uniform(.8, 1.4); c = [at(q, i, j), at(q, i + 1, j), at(q, i + 1, j + 1), at(q, i, j + 1)]; O = sum(c, V((0, 0, 0))) / 4; u, v = (c[1] - c[0]).normalized(), (c[3] - c[0]).normalized(); N_ = u.cross(v); N_ = N_ if N_.z > 0 else -N_; t = o.uniform(-.16, .16); u, v = u * cos(t) + v * sin(t), v * cos(t) - u * sin(t); L = o.uniform(.55, .9)
+            g = [O + u * x * a / 2 + v * y_ * b / 2 + N_ * z_ for x, y_, z_ in ((-1, -1, .07), (1, -1, .10), (1, 1, .07), (-1, 1, .09))]; p.face(g, mat, L, out=O - N_); p.face([s - N_ * .03 for s in g], mat, L * .6, out=O + N_ * 9); [p.box(O + u * x * a * .4 + v * y_ * b * .3 + N_ * .14, (.2, .11, .09), "Brick", (0, 0, o.uniform(0, 90)), .01, shade=.7) for x, y_ in ((-1, 1), (1, -1), (.2, .1))[:o.randint(1, 3)]]
+        for q in (-1, 1):  # gutters: out of line, a length of one missing, and an end let go
+            lost, down = o.randrange(1, n - 1), o.choice((0, n)); G = [at(q, i, 0) + V((0, q * .06, -.10 - (.34 if i == down else .05 if abs(i - down) == 1 else 0) - o.uniform(0, .03))) for i in range(n + 1)]
+            for i in range(n):
+                if i == lost: continue
+                R_ = [[g + V((0, cos(t) * .065, -sin(t) * .065)) for t in (0, pi / 4, pi / 2, 3 * pi / 4, pi)] for g in (G[i], G[i + 1])]; [p.face([R_[0][s], R_[1][s], R_[1][s + 1], R_[0][s + 1]], "Iron", .75, both=True) for s in range(4)]; p.beam(G[i] + V((0, 0, .02)), at(q, i, 0) + V((0, -q * .14, -.05)), .025, "Iron")
+        p.rnd.setstate(dice)
     def gable(p, z, w, d, rise, mat):
         for x in (-w / 2 + .1, w / 2 - .1):
             for q in (-.1, .1): p.face([(x + q, 0, z), (x + q, d, z), (x + q, d / 2, z + rise - .12)], mat, .7, out=(x - q, d / 2, z + .3), both=False)

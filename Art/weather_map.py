@@ -16,7 +16,7 @@ GROWTHS = ("Growth_", "Heart_Great", "Heart_Veins", "Ooze_Pool", "Wall_Overgrown
 WET = ("Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Works_Water", "Do_Water", "Wy_Water", "Ga_Pond")
 PIPES = ("Pipe", "Downpipe", "Sewer_Main", "Ichor_Tank", "Boiler", "Tank_Large", "Wy_Main_")
 PLASTERED = {"Int_": .75, "House_Room": .7, "Hall_": .6, "Te_House": .35, "Te_Doss": .5, "In_": .7, "Th_": .55, "Do_Customs": .6, "Do_House": .55, "Go_Block": .4, "Go_Governor": .7, "Wy_Mourners": .5, "St_Waiting": .6, "St_Booking": .6, "St_Tea": .6, "Wall_Broken": .3, "End_Pier": .4, "Out_Room": .4}
-AIRY = ("Fx_", "Litter_", "Ooze_", "Blackout", "Papers", "Water", "Sky_", "Cobble_Back", "Cave_", "Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Do_Water", "Wy_Water", "Ga_Pond", "Ga_Lily", "St_Litter", "Ex_Litter", "Do_Litter", "Ga_Litter", "In_Litter", "Go_Litter", "Th_Litter", "St_Ballast", "Te_Washing", "Break_")   # nothing here meets the ground, or it is all ground
+AIRY = ("Fx_", "Litter_", "Trace_", "Blight_", "Ooze_", "Blackout", "Papers", "Water", "Sky_", "Cobble_Back", "Cave_", "Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Do_Water", "Wy_Water", "Ga_Pond", "Ga_Lily", "St_Litter", "Ex_Litter", "Do_Litter", "Ga_Litter", "In_Litter", "Go_Litter", "Th_Litter", "St_Ballast", "Te_Washing", "Break_")   # nothing here meets the ground, or it is all ground
 ROOFS = ("Roof_", "House_Roof", "House_Gable", "Chimney"); SAG = 7.   # cm, at the most. Only ever down, so no gap opens over a wall
 LEANS = {"Chimney": 1.1, "IchorLamp_PostDead": 2.2, "Gravestone": 3.5, "Tomb": 1.2, "Statue_Plinth": 0., "Ga_Urn": 1.6, "St_Semaphore": .8}   # degrees, either way
 DOT = .1                                                                # metres to a dot of the ground picture while it is drawn

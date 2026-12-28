@@ -15,10 +15,10 @@ SWAY = {"Te_Washing": (("Canvas", "Cloth"), 0., 160., 17., 1., 0.),
         "Th_Clothes": (("Cloth", "Canvas"), 170., 135., 4., 1., 0.),
         "Chain_Long": (("Iron",), 0., 1110., 24., 0., 0.),
         "Trace_Chain": (("Iron",), 0., None, .045, 0., 0.),
-        "Trace_Cable": (("Iron", "Cloth"), 0., None, .05, .2, 0.),
+        "Trace_Cable": (("Notices",), 0., None, .05, .2, 0.),
         "Trace_Curtain": (("Canvas",), 0., None, .05, 1., 0.)}
 SWAY_FAR = 4500.                                                       # nothing further off than this sways: you couldn't see it, and it costs
-SWAYING = ("Canvas", "Cloth", "Iron")                                  # pictures there is a swaying copy of (Gilt has a plain one of its own)
+SWAYING = ("Canvas", "Cloth", "Iron", "Notices")                                 # pictures there is a swaying copy of (Gilt has a plain one of its own)
 
 #        dust in the air, always round you and nowhere else: how big a box of it (cm), how many, how wide each is, how fast it drifts (cm a second)
 MOTES = dict(BOX=900., MANY=420, WIDE=.16, DRIFT=(3.1, 1.9, -1.1))

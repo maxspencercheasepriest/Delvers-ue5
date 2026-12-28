@@ -3,7 +3,7 @@ Docks their harbour light as well. The Terraces climb a hill and the Theatre is 
 import math, sys
 sys.path.append(__file__.rsplit("/", 1)[0] + "/../Content/Python")
 from districts import HALLS
-from perch_kit import SHAPES, nest, feet, top
+from perch_kit import SHAPES, LAND, RUN, WIDE, DECK, NEST, TURN, nest, feet, top
 WARM = (1, .47, .17)
 P, L, PLACES = [], [], {}
 #        which hall, how far along it and across it the first stair's top landing is, and the height of the ground
@@ -24,3 +24,14 @@ def on(x, y, z):
     for n, (hall, u, v, floor) in WHERE.items():
         (x0, y0), turn = HALLS[hall][:2]; t = math.radians(turn); X, Y = x - x0, -y - y0; a, long, *_ = SHAPES[n]; p, q = X * math.cos(t) + Y * math.sin(t) - u, X * math.sin(t) - Y * math.cos(t) - v; s, w = (p, q) if a == 0 else (q, p)
         if z > floor + .15 and -7.5 < s < long + 7.5 and abs(w) < 7.5: return n
+def inside(x, y, z):
+    """Is this a place you are meant to stand on a perch or its stairs? For check_routes.py: some perches rise above what their hall counts as inside. Little more than its own timbers, so that stepping off onto a roof still shows."""
+    for n, (hall, u, v, floor) in WHERE.items():
+        (x0, y0), turn = HALLS[hall][:2]; t = math.radians(turn); X, Y = x - x0, -y - y0; p, q = X * math.cos(t) + Y * math.sin(t) - u, X * math.sin(t) - Y * math.cos(t) - v; a, long, _, turns, *_ = SHAPES[n]
+        if not floor - .2 < z < floor + top(n) + 1.1: continue  # up to the top of its handrail
+        s, w = (p, q) if a == 0 else (q, p); c = nest(n)
+        if -1.6 < s < long + 1.6 and abs(w) < DECK + .9 or abs(p - c[0]) < NEST[a] + .35 and abs(q - c[1]) < NEST[1 - a] + .35: return True
+        for (ox, oy), k in zip(((0, 0), (long, 0) if a == 0 else (0, long)), turns):
+            d = TURN[k]; e, f = (p - ox) * d[0] + (q - oy) * d[1], (q - oy) * d[0] - (p - ox) * d[1]
+            if -LAND - .35 < e < 3 * LAND + RUN + .35 and abs(f) < WIDE + .35: return True
+    return False
