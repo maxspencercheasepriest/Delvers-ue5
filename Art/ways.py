@@ -36,8 +36,8 @@ put("Wy_Frame", "Gullet", .55, 0, 0, 90)
 lamp("Gullet", 4.6, 1, 110); light("Gullet", 14.5, .3, 1.5, FIRE, 40, .08, "Fire"); lamp("Gullet", UP0 - 12.0, -1, 110)
 put("Tools_Dropped", "Gullet", 12.2, .45, 0, 40); put("In_Body", "Gullet", F0 - 3.4, -.45, 0, -8)
 for i in range(9):
-    s = F0 + 3 + (B0 - F0 - 5) * i / 4 if i < 5 else B1 + 3 + (F1 - B1 - 5) * (i - 5) / 3; light("Gullet", s, .7 * (-1) ** i, 1.7, RED, 52, .4, "Growth")
-for s, v, w in ((B0 + 3, -2.6, 130), ((B0 + B1) / 2, 2.4, 170), (B1 - 2.6, -2.2, 110)): light("Gullet", s, v, 3.1, RED, w, .6, "Growth")
+    s = F0 + 3 + (B0 - F0 - 5) * i / 4 if i < 5 else B1 + 3 + (F1 - B1 - 5) * (i - 5) / 3; light("Gullet", s, .7 * (-1) ** i, 1.7, RED, 90, .4, "Growth")
+for s, v, w in ((B0 + 3, -2.6, 240), ((B0 + B1) / 2, 2.4, 260), (B1 - 2.6, -2.2, 200)): light("Gullet", s, v, 3.1, RED, w, .6, "Growth")
 put("St_CarriageDead", "Gullet", (B0 + B1) / 2 + .2, 1.7, -.82, 183)  # it swallowed a carriage once, and has been at it ever since
 light("Gullet", (B0 + B1) / 2 - 2, 1.7, 1.6, FIRE, 26, .08, "Fire"); put("Suitcase_Open", "Gullet", B0 + 2.6, -1.6, .02, 30); put("In_Body", "Gullet", B1 - 2.4, -1.6, .02, 70); put("St_Luggage_A", "Gullet", B1 - 4.6, -2.5, .02, 12)
 for s in (F0 + 6, B0 + 4, B1 - 2, F1 - 6): put("Fx_Mist", "Gullet", s, 0, 0, s * 47 % 180, .4)

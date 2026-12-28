@@ -28,6 +28,7 @@ import loot
 import menu_layout as ML
 import panes
 import quests
+import lamps
 import relief
 import stir
 import train
@@ -50,6 +51,10 @@ ACROSS = {"GreatStone": 1 / 1200., "Ashlar": 1 / 800., "MossStone": 1 / 800.}  #
 FLAT = {"Lamp": ((1, .36, .085), .5, 0, 6), "Gilt": ((.50, .33, .12), .38, 1, 0), "Water": ((.006, .007, .007), .035, 0, 0), "Paper": ((.20, .165, .11), .85, 0, 0), "Dark": ((.004, .004, .005), .9, 0, 0),
         "BadVein": ((.105, .030, .098), .15, 0, 0), "HeartVein": ((.105, .030, .098), .15, 0, 0), "Pus": ((.42, .32, .11), .16, 0, 0), "Slime": ((.17, .15, .045), .05, 0, 0)}
 
+FLAT["Lamp"] = (FLAT["Lamp"][0], .5, 0, lamps.GLOW if lamps.ON else 6)
+for _n, _c in lamps.LOOKS.items():                                     # the glass of every colour of lamp
+    if _n != "Amber":
+        FLAT["Lamp_" + _n] = (tuple(v ** 1.25 for v in _c), .5, 0, lamps.glows(_n))
 OLD_GLOW = {"MI_Lamp": 22, "MI_Window": 10.8}
 
 WRONG = []  # what failed while building, in words, with where it happened
@@ -802,6 +807,9 @@ def cave_materials():
         else:
             base = add(m, E.MaterialExpressionConstant3Vector, constant=T(*look, 1))
             MEL.connect_material_property(num(m, .15), "", P.MP_ROUGHNESS)
+        if name == "Growth":                                           # patches of it have gone nearly black
+            old = custom(m, GONE_DARK, 1, P=add(m, E.MaterialExpressionWorldPosition))
+            base = custom(m, "return C * lerp(float3(1., 1., 1.), float3(%s, %s, %s), D);" % CL.GONE, 3, C=base, D=old)
         MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
         if light:
             MEL.connect_material_property(two(m, MUL, base, light), "", P.MP_EMISSIVE_COLOR)
@@ -997,6 +1005,154 @@ def cave_materials():
         done(m)
     for n, f in (("Dust in the air", motes), ("Spores", spores), ("Moths", moths), ("Drops", drops), ("Puddles under a leak", puddle), ("Rings in the puddles", rain), ("Steam from split pipes", jet)):
         attempt("Stirring: " + n, f)
+
+
+# the corruption's own movement and light, for the graphics card: the same sums as clenched, running, gone_dark and through in cave_life.py, which Scripts/test_blight.py holds them to
+CLENCHED = """float q = (P.x + .6 * P.y + 1.3 * P.z) / APART;
+return pow(.5 + .5 * sin(6.2831853 * (T / EVERY - q) + 1.7 * sin(q * 1.9 + T * .13)), SHARP);"""
+RUNNING = "return REST + (1. - REST) * pow(frac((1. - U.y) / APART - T * SPEED / APART), SHARP);"
+GONE_DARK = """float3 p = P * .01;
+return smoothstep(.35, .65, .5 + .25 * (sin(p.x * .9 + 1.7 * sin(p.y * .55)) + sin(p.y * .8 + p.z * 1.1 + 1.3 * sin(p.x * .6))));"""
+THROUGH = """float3 d = normalize(D);
+float n = (sin(5. * d.x + 2. * d.y + 3. * d.z + .22 * T) + sin(-3. * d.x + 5.5 * d.y + 2. * d.z - .17 * T) + sin(2. * d.x - 4. * d.y + 6. * d.z + .13 * T)) / 3.;
+float v = abs(sin(9. * d.x + 3. * sin(4. * d.y + .11 * T) + 7. * d.z));
+return (.10 + .90 * smoothstep(-.42, .20, n)) * (.55 + .45 * smoothstep(0., .22, v));"""
+
+
+def filled(code, **numbers):
+    """Puts the numbers from cave_life.py into a few lines for the graphics card."""
+    for k, v in numbers.items():
+        code = code.replace(k, str(float(v)))
+    return code
+
+
+def blight_materials():
+    """The corruption that Art/blight_kit.py grows over the city. The colour of each corner is its tint; its alpha is how far it moves, how far it hangs, or how brightly it is lit."""
+    P, E, S, T = unreal.MaterialProperty, unreal, unreal.MaterialSamplerType, unreal.LinearColor
+    MUL, ADD, SUB = E.MaterialExpressionMultiply, E.MaterialExpressionAdd, E.MaterialExpressionSubtract
+    at = [0]
+    def add(m, cls, **props):
+        at[0] += 1
+        e = MEL.create_material_expression(m, cls, -2600 + 220 * (at[0] % 11), 160 * (at[0] // 11))
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+    def two(m, cls, a, b, oa="", ob=""):
+        e = add(m, cls)
+        for q, out, into in ((a, oa, "A"), (b, ob, "B")):
+            join(add(m, E.MaterialExpressionConstant, r=float(q)) if isinstance(q, (int, float)) else q, out, e, into)
+        return e
+    gather = [None]                                                    # the box that takes everything the flesh is made of, because Python has no name of its own for the height
+    NAMES = {P.MP_BASE_COLOR: "BaseColor", P.MP_NORMAL: "Normal", P.MP_ROUGHNESS: "Roughness", P.MP_SUBSURFACE_COLOR: "SubsurfaceColor", P.MP_OPACITY: "Opacity", P.MP_WORLD_POSITION_OFFSET: "WorldPositionOffset"}
+    def give(e, out, into):
+        if gather[0]:
+            if not MEL.connect_material_expressions(e, out, gather[0], NAMES.get(into, into)):
+                raise RuntimeError(f"could not join {e.get_class().get_name()} to {into}")
+            return
+        if not MEL.connect_material_property(e, out, into):
+            raise RuntimeError(f"could not join {e.get_class().get_name()} to {into}")
+    number = lambda m, v: add(m, E.MaterialExpressionConstant, r=float(v))
+    colour = lambda m, v: add(m, E.MaterialExpressionConstant3Vector, constant=T(*v, 1.))
+    tint = lambda m: add(m, E.MaterialExpressionVertexColor)
+    clock = lambda m: add(m, E.MaterialExpressionTime)
+    uv = lambda m: add(m, E.MaterialExpressionTextureCoordinate)
+    here = lambda m: add(m, E.MaterialExpressionWorldPosition)
+    code = lambda m, text, kind, **into: own_code(m, text, kind, into)
+    picture = lambda m, name, k: add(m, E.MaterialExpressionTextureSample, texture=EAL.load_asset(f"{KIT}/Textures/T_{name}_{k}"), sampler_type=dict(B=S.SAMPLERTYPE_COLOR, N=S.SAMPLERTYPE_NORMAL).get(k, S.SAMPLERTYPE_MASKS))
+    def begin(name, model, **props):
+        m = new_material("MI_" + name)
+        for k, v in dict(shading_model=getattr(unreal.MaterialShadingModel, model), **props).items():
+            m.set_editor_property(k, v)
+        return m
+    def end(m):
+        sound(m)
+        EAL.save_loaded_asset(m)
+    def tighten(m):
+        """Draws the flesh in and lets it out again, in slow waves."""
+        wave = code(m, filled(CLENCHED, APART=CL.CLENCH[2], EVERY=CL.CLENCH[1], SHARP=CL.CLENCH[3]), 1, P=here(m), T=clock(m))
+        by = two(m, MUL, two(m, MUL, two(m, SUB, CL.REST_AT, wave), CL.CLENCH[0]), tint(m), ob="A")
+        give(two(m, MUL, add(m, E.MaterialExpressionVertexNormalWS), by), "", P.MP_WORLD_POSITION_OFFSET)
+
+    def flesh(folds):
+        """Wet and opaque, with light getting a little way into it. folds: whether its cords and hollows are really there, or only drawn on."""
+        m = begin("BlightFlesh", "MSM_SUBSURFACE", enable_tessellation=folds, use_material_attributes=folds)
+        gather[0] = add(m, E.MaterialExpressionMakeMaterialAttributes) if folds else None
+        base = two(m, MUL, picture(m, "Growth", "B"), tint(m), "RGB")
+        give(base, "", P.MP_BASE_COLOR)
+        give(picture(m, "Growth", "N"), "RGB", P.MP_NORMAL)
+        give(two(m, MUL, picture(m, "Growth", "R"), .75, "R"), "", P.MP_ROUGHNESS)
+        give(two(m, MUL, base, colour(m, (1.6, .55, .40))), "", P.MP_SUBSURFACE_COLOR)
+        give(number(m, .45), "", P.MP_OPACITY)
+        tighten(m)
+        if folds:
+            s = unreal.DisplacementScaling()
+            s.set_editor_property("magnitude", CL.FOLD)
+            s.set_editor_property("center", .5)
+            m.set_editor_property("displacement_scaling", s)
+            give(code(m, "return lerp(.5, H, saturate(A * 1.5));", 1, H=code(m, "return K.r;", 1, K=picture(m, "Growth", "H")), A=code(m, "return C.a;", 1, C=whole(m))), "", "Displacement")
+            box, gather[0] = gather[0], None
+            give(box, "", P.MP_MATERIAL_ATTRIBUTES)
+        end(m)
+    def whole(m):
+        """All four parts of a corner's colour. The box's first way out leaves the alpha behind."""
+        v, e = tint(m), add(m, E.MaterialExpressionAppendVector)
+        join(v, "", e, "A")
+        join(v, "A", e, "B")
+        return e
+    def flesh_or_flat():
+        try:
+            flesh(True)
+        except Exception:                                              # an Unreal, or a graphics card, that can't
+            unreal.log_warning("Kit: the corruption's folds are drawn on, not real: " + traceback.format_exc())
+            gather[0] = None
+            flesh(False)
+
+    def skin():
+        """Thin skin across hollows and windows. Light behind it comes through. The see-through part is done with fine grain rather than real glass, which Nanite can't draw and which costs far more."""
+        m = begin("BlightSkin", "MSM_TWO_SIDED_FOLIAGE", two_sided=True, blend_mode=unreal.BlendMode.BLEND_MASKED, opacity_mask_clip_value=.5)
+        base = two(m, MUL, picture(m, "Growth", "B"), tint(m), "RGB")
+        give(base, "", P.MP_BASE_COLOR)
+        give(picture(m, "SacSkin", "N"), "RGB", P.MP_NORMAL)
+        give(number(m, .16), "", P.MP_ROUGHNESS)
+        give(two(m, MUL, base, colour(m, (2.4, 1.0, .70))), "", P.MP_SUBSURFACE_COLOR)
+        thick = two(m, ADD, picture(m, "SacSkin", "R"), .58, "R")
+        grain = code(m, "return saturate(.5 + A - frac(52.9829189 * frac(dot(Parameters.SvPosition.xy + 5.588238 * View.StateFrameIndexMod8, float2(.06711056, .00583715)))));", 1, A=thick)
+        give(grain, "", P.MP_OPACITY_MASK)
+        tighten(m)
+        end(m)
+
+    def vein():
+        """Light running along inside a vein. How brightly it is lit is in the alpha; most have none."""
+        m = begin("BlightVein", "MSM_DEFAULT_LIT")
+        run = code(m, filled(RUNNING, APART=CL.RUN[0], SPEED=CL.RUN[1], SHARP=CL.RUN[2], REST=CL.RUN[3]), 1, U=uv(m), T=clock(m))
+        give(two(m, MUL, tint(m), .22), "", P.MP_BASE_COLOR)
+        give(number(m, .18), "", P.MP_ROUGHNESS)
+        give(two(m, MUL, tint(m), two(m, MUL, two(m, MUL, run, tint(m), ob="A"), CL.RUN[4])), "", P.MP_EMISSIVE_COLOR)
+        end(m)
+
+    def mucus():
+        """Slime: wet, cloudy, and stretching slowly under its own weight before it draws back."""
+        m = begin("BlightMucus", "MSM_SUBSURFACE")
+        give(two(m, MUL, tint(m), .55), "", P.MP_BASE_COLOR)
+        give(two(m, MUL, tint(m), .8), "", P.MP_SUBSURFACE_COLOR)
+        give(number(m, .25), "", P.MP_OPACITY)
+        give(number(m, .05), "", P.MP_ROUGHNESS)
+        give(code(m, "return float3(0., 0., -LONG * A * (.5 + .5 * sin(6.2831853 * T / EVERY + P.x * .031 + P.y * .023)));".replace("LONG", str(CL.HANG[0])).replace("EVERY", str(CL.HANG[1])), 3, A=code(m, "return C.a;", 1, C=whole(m)), T=clock(m), P=here(m)), "", P.MP_WORLD_POSITION_OFFSET)
+        end(m)
+
+    def organ():
+        """What an organ lets through of the light inside it. put_down gives it to the "Organ" lamps, and it falls on everything round them as slow moving shadows. It needs no shadow map."""
+        m = new_material("MI_OrganLight")
+        m.set_editor_property("used_with_nanite", False)
+        m.set_editor_property("material_domain", unreal.MaterialDomain.MD_LIGHT_FUNCTION)
+        m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+        give(code(m, THROUGH, 1, D=add(m, E.MaterialExpressionLightVector), T=clock(m)), "", P.MP_EMISSIVE_COLOR)
+        end(m)
+    attempt("The corruption's flesh", flesh_or_flat)
+    attempt("The corruption's skin", skin)
+    attempt("The light in the corruption", vein)
+    attempt("The corruption's slime", mucus)
+    attempt("The organs' shadows", organ)
 
 
 def broken_materials():
@@ -1832,7 +1988,7 @@ def kit_materials():
 
 
 #        everything drawn before the models come in: (which lot, (what to call it if it fails, what makes it))
-MATERIALS = [("kit", ("The kit's materials", kit_materials), ("Gilt that sways", swaying_gilt)), ("cave", ("The cave's materials", cave_materials)), ("glass", ("Broken glass", broken_materials)), ("impacts", ("What bullets do to things", impact_materials)), ("screen", ("The display's materials", screen_materials))]
+MATERIALS = [("kit", ("The kit's materials", kit_materials), ("Gilt that sways", swaying_gilt)), ("cave", ("The cave's materials", cave_materials)), ("blight", ("The corruption's materials", blight_materials)), ("glass", ("Broken glass", broken_materials)), ("impacts", ("What bullets do to things", impact_materials)), ("screen", ("The display's materials", screen_materials))]
 
 
 def models():
@@ -1927,6 +2083,15 @@ def own_collision(c):
         c.set_editor_property("use_default_collision", False)
 
 
+def organ_light(c):
+    """Lets the organ round a lamp show on the walls. Close to, only: farther off it is an even glow."""
+    what = f"{KIT}/Materials/MI_OrganLight"
+    if any(w.startswith("The organs' shadows") for w in WRONG) or not EAL.does_asset_exist(what):
+        return
+    for k, v in dict(light_function_material=EAL.load_asset(what), light_function_fade_distance=5000., disabled_brightness=.55).items():
+        c.set_editor_property(k, v)
+
+
 def own_puffs(c, phase, size):
     """Tells one lot of smoke where in its round it starts, and how much bigger than usual it is."""
     c.set_default_custom_primitive_data_float(0, phase)
@@ -1966,6 +2131,17 @@ def spare(spawn):
     """A second body, out of sight. If Unreal starts you off as its flying camera instead of a person, init_unreal.py puts you in this one."""
     a = spawn(unreal.Character, unreal.Vector(0, 0, -5600), None, "Spare player", "Gameplay")
     a.set_editor_property("tags", ["KitBuilt", "Spare"])
+
+
+INDOORS = ("Ichor_Ceiling", "Ichor_Sconce", "Ichor_Portable", "Ichor_Stand", "Ichor_Tank", "Ichor_Case", "Chandelier", "Th_Chandelier", "In_Lamp")   # lamps whose light is an "Inside" one
+
+
+def reglaze(c, pale):
+    """Gives a model's lamp glass the colour of its light."""
+    for i in range(c.get_num_materials()):
+        m = c.get_material(i)
+        if m and str(m.get_name()) == "MI_Lamp":
+            c.set_material(i, EAL.load_asset(f"{KIT}/Materials/MI_Lamp_{pale}"))
 
 
 def put_down(spawn, layout, line):
@@ -2013,6 +2189,8 @@ def put_down(spawn, layout, line):
                 ghost(c)
                 c.set_editor_property("cast_shadow", False)
                 attempt("How far off litter is drawn", c.set_cull_distance, 6500.)
+            if q[1] in ("Roof_Crest", "Roof_Finial"):  # thin iron high up, whose shadow nobody would miss
+                c.set_editor_property("cast_shadow", False)
             if q[1].startswith("Break_"):      # it hardly stands out from its wall
                 c.set_editor_property("cast_shadow", False)
                 attempt("How far off broken brick is drawn", c.set_cull_distance, 6500.)
@@ -2027,33 +2205,53 @@ def put_down(spawn, layout, line):
                 attempt("What sways in the wind", sways, c, q[1], stir.chance(at.x, at.y, at.z))
             if q[1] == "Ground_Puddle":  # rings where drops land
                 wears(c, q[1], {"Water": "MI_RainWater"})
+            if q[1].startswith("Blight_"):  # the corruption on the walls: nothing to bump into, no shadow, and it only moves near you
+                ghost(c)
+                c.set_editor_property("cast_shadow", False)
+                attempt("How far off the corruption is drawn", c.set_cull_distance, 9000.)
+            if q[1].startswith(("Blight_", "Wy_Gullet")):
+                still(c, CL.THROB_FAR)
             if q[1].startswith(("Cave_", "St_Cave", "Ex_Cave", "Te_Cave", "In_Cave", "Ga_Cave", "Do_Cave", "Go_Cave", "Th_Cave")):  # far too big to be worth a shadow; bullets still hit it
                 c.set_editor_property("cast_shadow", False)
             if q[1].startswith(UNDERFOOT):
                 own_collision(c)
                 c.set_collision_response_to_channel(unreal.CollisionChannel.ECC_PAWN, unreal.CollisionResponseType.ECR_IGNORE)
             a.set_actor_scale3d(unreal.Vector(*[float(q[6]) * SCALE] * 3))
+            pale = lamps.glass(at.x / 100., at.y / 100., at.z / 100., q[1] in INDOORS) if layout == "lantern_row" else None
+            if pale:
+                attempt("The colour of the lamps' glass", reglaze, c, pale)
     else:
         a = spawn(unreal.PointLight, at, None, "Light_" + q[1], "Lighting")
-        c, w = a.point_light_component, float(q[8])
+        c, w, tags = a.point_light_component, float(q[8]), ["KitBuilt"]
+        colour, bright = tuple(float(v) for v in q[5:8]), w            # w, its strength in the layout, still settles its shadows and reach
+        here = (at.x / 100., at.y / 100., at.z / 100.)
+        if layout == "lantern_row":
+            colour, bright = lamps.look(q[1], *here, colour, w)
+        mood = lamps.mood(q[1], *here)
+        if mood:                                                       # lamps.Living makes these waver
+            a.set_editor_property("tags", tags + ["Flicker", mood])
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         c.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
-        c.set_editor_property("intensity", w * .29)
-        c.set_editor_property("light_color", unreal.Color(r=srgb(q[5]), g=srgb(q[6]), b=srgb(q[7]), a=255))
+        c.set_editor_property("intensity", bright * .29)
+        c.set_editor_property("light_color", unreal.Color(r=srgb(colour[0]), g=srgb(colour[1]), b=srgb(colour[2]), a=255))
         c.set_editor_property("source_radius", float(q[9]))
-        c.set_editor_property("attenuation_radius", lamp_reach(q[1], w, (at.x / 100., at.y / 100., at.z / 100.), layout == "lantern_row"))
+        c.set_editor_property("attenuation_radius", lamp_reach(q[1], w, here, layout == "lantern_row"))
         c.set_editor_property("cast_shadows", q[1] not in ("Ambient", "Cave") and w >= 60)
         if q[1] not in ("Ambient", "Cave") and w < 1000:  # far-off lamps fade out, to keep the frame rate up
             c.set_editor_property("max_draw_distance", 7000. if w >= 60 else 4000.)
             c.set_editor_property("max_distance_fade_range", 1200.)
+        if lamps.ON and q[1] in ("Lamp", "Inside"):                    # less of a ball of glowing air round each one
+            c.set_editor_property("volumetric_scattering_intensity", .8 if q[1] == "Lamp" else .55)
         if q[1] == "Range":  # gallery.py puts them out while nobody is near
             a.set_editor_property("tags", ["KitBuilt", "RangeLamp", "Lamps"])
         if q[1] == "Cave":  # cave_life.py makes these swell and die with the sacs beside them
             a.set_editor_property("tags", ["KitBuilt", "CaveLight"])
-        if q[1] in ("Growth", "Ambient", "Cave"):  # a glow with no lamp to be seen: without this, water and wet stone show it as a pale disc
-            c.set_editor_property("specular_scale", .10 if q[1] == "Growth" else 0.)
+        if q[1] in ("Growth", "Organ", "Ambient", "Cave"):  # a glow with no lamp to be seen: without this, water and wet stone show it as a pale disc
+            c.set_editor_property("specular_scale", .10 if q[1] in ("Growth", "Organ") else 0.)
+        if q[1] == "Organ":
+            attempt("The organs' shadows on the walls", organ_light, c)
         if q[1] in ("Ambient", "Cave"):  # stands in for bounced light, so it must not light the fog or leave highlights
-            c.set_editor_property("intensity", w * .29 * .45 * (FILL_BELOW if layout == "lantern_row" else FILL))
+            c.set_editor_property("intensity", bright * .29 * .45 * (FILL_BELOW if layout == "lantern_row" else FILL))
             c.set_editor_property("volumetric_scattering_intensity", 0.)
             c.set_editor_property("source_radius", 600.)
     if layout == "lantern_row" and q[0] in ("mesh", "light") and q[1] not in ("Ooze_City", "Fx_Drips"):  # districts.py draws only the parts of the city you are near (those two are spread over all of it)
@@ -2065,11 +2263,11 @@ def air(spawn, daylight):
     """The fog, the daylight and the picture's grade."""
     fog = spawn(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), None, "Fog", "Lighting").component
     # Unreal's fog glows pale blue by default. Ours has no light of its own: it only shows where a lamp catches it.
-    for k, v in dict(fog_density=.02 if daylight else .032, fog_height_falloff=.12, fog_inscattering_luminance=unreal.LinearColor(.0012, .0015, .0022, 1), directional_inscattering_luminance=unreal.LinearColor(0, 0, 0, 1),
+    for k, v in dict(fog_density=.02 if daylight else lamps.HAZE if lamps.ON else .032, fog_height_falloff=.12, fog_inscattering_luminance=unreal.LinearColor(.0012, .0015, .0022, 1), directional_inscattering_luminance=unreal.LinearColor(0, 0, 0, 1),
                      sky_atmosphere_ambient_contribution_color_scale=unreal.LinearColor(0, 0, 0, 1), enable_volumetric_fog=True, volumetric_fog_extinction_scale=.6, volumetric_fog_scattering_distribution=.35).items():
         fog.set_editor_property(k, v)
     if not daylight:  # the cave's air is thick and faintly red, so the far walls sink into it
-        fog.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(.0045, .0022, .0018, 1))
+        fog.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(*((.0036, .0024, .0023) if lamps.ON else (.0045, .0022, .0018)), 1))
     def dusk():  # overcast dusk: grey haze, soft light from the painted sky, a weak low sun behind the cloud
         fog.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(.030, .034, .040, 1))
         fog.set_editor_property("fog_max_opacity", .75)
@@ -2087,10 +2285,50 @@ def air(spawn, daylight):
     pp = spawn(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), None, "Grade", "Lighting")
     pp.set_editor_property("unbound", True)
     s = pp.get_editor_property("settings")
-    for k, v in dict(auto_exposure_min_brightness=0., auto_exposure_max_brightness=0., auto_exposure_bias=-1., bloom_intensity=.35, vignette_intensity=.5, film_grain_intensity=.15).items():
+    look = dict(auto_exposure_min_brightness=0., auto_exposure_max_brightness=0., bloom_intensity=.35, vignette_intensity=.5, film_grain_intensity=.15)
+    if lamps.ON:
+        look = {**lamps.LENS, **{k: unreal.Vector4(*v) for k, v in lamps.grade(None).items()}}
+    for k, v in dict(look, auto_exposure_bias=-1.).items():
         s.set_editor_property("override_" + k, True)
         s.set_editor_property(k, v)
     pp.set_editor_property("settings", s)
+
+
+def graded(spawn):
+    """One picture for each district, all of them turned down to nothing. lamps.Living turns up the one you are in."""
+    for n in lamps.GRADES if lamps.ON else ():
+        pp = spawn(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), None, "Grade " + n, "Lighting")
+        pp.set_editor_property("tags", ["KitBuilt", "Grade:" + n])
+        for k, v in dict(unbound=True, priority=1., blend_weight=0.).items():
+            pp.set_editor_property(k, v)
+        s = pp.get_editor_property("settings")
+        for k, v in lamps.grade(n).items():
+            s.set_editor_property("override_" + k, True)
+            s.set_editor_property(k, unreal.Vector4(*v))
+        pp.set_editor_property("settings", s)
+
+
+def misty_places(spawn):
+    """Mist that lies in the low and wet places. Unreal's own fog balls are 5 m from middle to edge."""
+    for x, y, z, wide, thick in lamps.MIST if lamps.ON else ():
+        a = spawn(unreal.LocalFogVolume, unreal.Vector(x * 100., y * 100., z * 100.), None, "Mist", "Lighting")
+        a.set_actor_scale3d(unreal.Vector(*[wide / 5.] * 3))
+        a.set_editor_property("tags", ["KitBuilt", "District:" + districts.of(x, y, z)])
+        c = a.get_editor_property("local_fog_volume_volume")
+        for k, v in dict(radial_fog_extinction=thick * 2., height_fog_extinction=thick * 2., fog_phase_g=.3, fog_albedo=unreal.LinearColor(.80, .90, .95, 1), fog_emissive=unreal.LinearColor(0, 0, 0, 1)).items():
+            c.set_editor_property(k, v)
+
+
+def shimmer(spawn):
+    """Cool light off the water."""
+    for x, y, z in lamps.SHIMMER if lamps.ON else ():
+        a = spawn(unreal.PointLight, unreal.Vector(x * 100., y * 100., z * 100.), None, "Light off the water", "Lighting")
+        a.set_editor_property("tags", ["KitBuilt", "Flicker", "Ripple", "District:" + districts.of(x, y, z)])
+        c = a.point_light_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=lamps.WATER_CD, light_color=unreal.Color(*[srgb(v) for v in lamps.WATERY], a=255), attenuation_radius=lamps.WATER_FAR * 100., source_radius=150.,
+                         cast_shadows=False, specular_scale=0., volumetric_scattering_intensity=.3, max_draw_distance=4500., max_distance_fade_range=1000.).items():
+            c.set_editor_property(k, v)
 
 
 def you(spawn, start, facing):
@@ -2101,7 +2339,7 @@ def you(spawn, start, facing):
 
 #        what is in both maps, and in each, besides what its .tsv lays down: (what to call it if it fails, what puts it there)
 SECTIONS = {"both": [("The guns and display", held), ("What is on your belt", bag), ("What bullets do to things", impact_things), ("Your own body", yours)],
-            "lantern_row": [("What hunts you", hollowed), ("The things people want", asked), ("The things that move about", about), ("The weapons lying about", lying), ("The train", railway), ("The lifts", cages)],
+            "lantern_row": [("What hunts you", hollowed), ("The things people want", asked), ("The things that move about", about), ("The weapons lying about", lying), ("The train", railway), ("The lifts", cages), ("The pictures of the districts", graded), ("The mist", misty_places), ("The light off the water", shimmer)],
             "surface": [("The people in the square", people), ("The women in the shops and the square", women), ("The mystic", mystic), ("The outfitter's windows", shown), ("The targets in the gallery", targets), ("The Delver in the gallery", runner)]}
 
 

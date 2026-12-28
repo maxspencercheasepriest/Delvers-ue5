@@ -16,7 +16,7 @@ def soup(P):
         if q[0] not in kit.K: continue
         me = kit.get(q[0]); M = T(q); b = len(vs); vs += [M @ v.co for v in me.vertices]; fs += [tuple(b + i for i in f.vertices) for f in me.polygons]; who += [q] * len(me.polygons)
     return BVHTree.FromPolygons(vs, fs), who
-NOTHING = ("Fx_", "Ooze_", "Litter_", "Sky_Dome", "Water", "Cave_Veins", "Cave_Webs", "Cave_Sacs", "Papers", "Break_")
+NOTHING = ("Fx_", "Ooze_", "Litter_", "Sky_Dome", "Water", "Cave_Veins", "Cave_Webs", "Cave_Sacs", "Papers", "Break_", "Blight_")
 rest = [q for q in LR.P if id(q) not in made and not q[0].startswith(NOTHING + SOFT) and "Cave" not in q[0] and "Growth" not in q[0]]; tree, who = soup(rest); box, cache = {}, {}; why = collections.Counter(); off = []
 HALLS = {t: h[:3] if h[2] == "_" else h for h, v in OH.HOSTS.items() for t in v}   # what is made for one building: how the names of that building's pieces begin
 def small(n):

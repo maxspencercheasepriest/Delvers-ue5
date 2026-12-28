@@ -11,6 +11,7 @@ import unreal
 import ambience
 import arrivals
 import cave_life
+import lamps
 import wading
 import crowd
 import districts
@@ -28,7 +29,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 88  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 91  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -452,7 +453,7 @@ class Walker:
             self.setup(pawn, pc)
             if self.air and self.air.hum:
                 ambience.turn(self.air.hum, .001)                      # after a change of map it is already gone
-            self.menu, self.lit, self.beat, self.city, self.crowd, self.shallows, self.air = None, None, None, None, None, None, None
+            self.menu, self.lit, self.lamps, self.beat, self.city, self.crowd, self.shallows, self.air = None, None, None, None, None, None, None, None
         if pawn.get_actor_location().z < -3400.:  # fell through something: back to the start. The bottom of the mine is at -2500
             pawn.set_actor_location(self.start, False, True)
         try:  # the ichor swells and dies
@@ -463,6 +464,15 @@ class Walker:
         except Exception:
             self.lit = False
             report("The cave lights stopped changing.", traceback.format_exc())
+        try:  # lamps gutter, and each district has its own picture
+            if self.lamps is None:
+                self.lamps = lamps.Living(world, unreal)
+            if self.lamps:
+                at = pawn.get_actor_location()
+                self.lamps.tick(unreal.GameplayStatics.get_time_seconds(world), (at.x / 100., at.y / 100., at.z / 100.))
+        except Exception:
+            self.lamps = False
+            report("The lamps stopped flickering.", traceback.format_exc())
         try:  # the great heart beats, and you hear it before you find it
             if self.beat is None:
                 sounds = {n: unreal.load_asset("/Game/Kit/Sounds/" + n) for n in ("Beat_Near", "Beat_Far")}

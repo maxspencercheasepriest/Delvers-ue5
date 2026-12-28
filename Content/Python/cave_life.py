@@ -42,6 +42,45 @@ SPEED, LATE, NEAR = 1500., .22, 2600.                                  # how fas
 THROB = {"Growth": ("Growth", .45, False, .0), "BadVein": ((.105, .030, .098), .7, False, .0), "HeartFlesh": ("Growth", 2.4, True, .04), "HeartVein": ((.105, .030, .098), 2.8, True, .0)}
 THROB_FAR = 3000                                                       # nothing further off than this moves (cm): you couldn't see it, and it costs
 
+#        run       the light in the corruption's veins: how far apart the pulses are (m), how fast they go (m a second), how short each one is, how much glows between them, how bright
+RUN = (2.6, .45, 5., .04, .8)
+#        clench    how the corruption tightens: how far at most (cm), seconds from one time to the next, how far apart the waves are (cm), how sharp, and past where it holds still (cm)
+CLENCH = (2.2, 11., 420., 3., 2600.)
+REST_AT = .35                                                          # how far drawn in it is as it was modelled: before that it swells a little
+FOLD = 3.                                                              # how deep the folds and cords in the flesh are, cm, where Unreal can move the surface itself (Nanite's displacement)
+HANG = (3.2, 7.)                                                       # how far slime stretches before it draws back (cm), and how long that takes (seconds)
+
+
+def running(along, t):
+    """How bright a vein is so many metres along it at time t: a sharp front with a long tail behind it. The materials do the same sums."""
+    q = along / RUN[0] - t * RUN[1] / RUN[0]
+    return RUN[3] + (1. - RUN[3]) * (q - math.floor(q)) ** RUN[2]
+
+
+def clenched(x, y, z, t):
+    """How far the flesh at a place (cm) has drawn in at time t, 0 to 1. It goes over it in slow waves, never two alike."""
+    q = (x + .6 * y + 1.3 * z) / CLENCH[2]
+    return (.5 + .5 * math.sin(2. * math.pi * (t / CLENCH[1] - q) + 1.7 * math.sin(q * 1.9 + t * .13))) ** CLENCH[3]
+
+
+def gone_dark(x, y, z):
+    """How near black the growth is at a place (metres), 0 to 1: patches several metres across, about half of it."""
+    q = .5 + .25 * (math.sin(x * .9 + 1.7 * math.sin(y * .55)) + math.sin(y * .8 + z * 1.1 + 1.3 * math.sin(x * .6)))
+    q = max(0., min(1., (q - .35) / .30))
+    return q * q * (3. - 2. * q)
+
+
+GONE = (.17, .13, .20)                                                 # what the darkest of it keeps of its red, green and blue
+
+
+def through(d, t):
+    """How much of an organ's light gets out in direction d at time t: dark lobes that drift over each other, and the lines of its veins. It falls on the walls as moving shadows."""
+    x, y, z = d
+    n = (math.sin(5. * x + 2. * y + 3. * z + .22 * t) + math.sin(-3. * x + 5.5 * y + 2. * z - .17 * t) + math.sin(2. * x - 4. * y + 6. * z + .13 * t)) / 3.
+    v = abs(math.sin(9. * x + 3. * math.sin(4. * y + .11 * t) + 7. * z))
+    a, b = max(0., min(1., (n + .42) / .62)), max(0., min(1., v / .22))
+    return (.10 + .90 * a * a * (3. - 2. * a)) * (.55 + .45 * b * b * (3. - 2. * b))
+
 
 def thump(t):
     """How full the heart is at time t (seconds), 0 to 1: one slow swell with a smaller one on its heels. The materials draw the same curve."""
