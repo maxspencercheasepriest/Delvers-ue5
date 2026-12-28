@@ -807,6 +807,9 @@ def cave_materials():
         else:
             base = add(m, E.MaterialExpressionConstant3Vector, constant=T(*look, 1))
             MEL.connect_material_property(num(m, .15), "", P.MP_ROUGHNESS)
+        if name == "Growth":                                           # patches of it have gone nearly black
+            old = custom(m, GONE_DARK, 1, P=add(m, E.MaterialExpressionWorldPosition))
+            base = custom(m, "return C * lerp(float3(1., 1., 1.), float3(%s, %s, %s), D);" % CL.GONE, 3, C=base, D=old)
         MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
         if light:
             MEL.connect_material_property(two(m, MUL, base, light), "", P.MP_EMISSIVE_COLOR)
@@ -1002,6 +1005,154 @@ def cave_materials():
         done(m)
     for n, f in (("Dust in the air", motes), ("Spores", spores), ("Moths", moths), ("Drops", drops), ("Puddles under a leak", puddle), ("Rings in the puddles", rain), ("Steam from split pipes", jet)):
         attempt("Stirring: " + n, f)
+
+
+# the corruption's own movement and light, for the graphics card: the same sums as clenched, running, gone_dark and through in cave_life.py, which Scripts/test_blight.py holds them to
+CLENCHED = """float q = (P.x + .6 * P.y + 1.3 * P.z) / APART;
+return pow(.5 + .5 * sin(6.2831853 * (T / EVERY - q) + 1.7 * sin(q * 1.9 + T * .13)), SHARP);"""
+RUNNING = "return REST + (1. - REST) * pow(frac((1. - U.y) / APART - T * SPEED / APART), SHARP);"
+GONE_DARK = """float3 p = P * .01;
+return smoothstep(.35, .65, .5 + .25 * (sin(p.x * .9 + 1.7 * sin(p.y * .55)) + sin(p.y * .8 + p.z * 1.1 + 1.3 * sin(p.x * .6))));"""
+THROUGH = """float3 d = normalize(D);
+float n = (sin(5. * d.x + 2. * d.y + 3. * d.z + .22 * T) + sin(-3. * d.x + 5.5 * d.y + 2. * d.z - .17 * T) + sin(2. * d.x - 4. * d.y + 6. * d.z + .13 * T)) / 3.;
+float v = abs(sin(9. * d.x + 3. * sin(4. * d.y + .11 * T) + 7. * d.z));
+return (.10 + .90 * smoothstep(-.42, .20, n)) * (.55 + .45 * smoothstep(0., .22, v));"""
+
+
+def filled(code, **numbers):
+    """Puts the numbers from cave_life.py into a few lines for the graphics card."""
+    for k, v in numbers.items():
+        code = code.replace(k, str(float(v)))
+    return code
+
+
+def blight_materials():
+    """The corruption that Art/blight_kit.py grows over the city. The colour of each corner is its tint; its alpha is how far it moves, how far it hangs, or how brightly it is lit."""
+    P, E, S, T = unreal.MaterialProperty, unreal, unreal.MaterialSamplerType, unreal.LinearColor
+    MUL, ADD, SUB = E.MaterialExpressionMultiply, E.MaterialExpressionAdd, E.MaterialExpressionSubtract
+    at = [0]
+    def add(m, cls, **props):
+        at[0] += 1
+        e = MEL.create_material_expression(m, cls, -2600 + 220 * (at[0] % 11), 160 * (at[0] // 11))
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+    def two(m, cls, a, b, oa="", ob=""):
+        e = add(m, cls)
+        for q, out, into in ((a, oa, "A"), (b, ob, "B")):
+            join(add(m, E.MaterialExpressionConstant, r=float(q)) if isinstance(q, (int, float)) else q, out, e, into)
+        return e
+    gather = [None]                                                    # the box that takes everything the flesh is made of, because Python has no name of its own for the height
+    NAMES = {P.MP_BASE_COLOR: "BaseColor", P.MP_NORMAL: "Normal", P.MP_ROUGHNESS: "Roughness", P.MP_SUBSURFACE_COLOR: "SubsurfaceColor", P.MP_OPACITY: "Opacity", P.MP_WORLD_POSITION_OFFSET: "WorldPositionOffset"}
+    def give(e, out, into):
+        if gather[0]:
+            if not MEL.connect_material_expressions(e, out, gather[0], NAMES.get(into, into)):
+                raise RuntimeError(f"could not join {e.get_class().get_name()} to {into}")
+            return
+        if not MEL.connect_material_property(e, out, into):
+            raise RuntimeError(f"could not join {e.get_class().get_name()} to {into}")
+    number = lambda m, v: add(m, E.MaterialExpressionConstant, r=float(v))
+    colour = lambda m, v: add(m, E.MaterialExpressionConstant3Vector, constant=T(*v, 1.))
+    tint = lambda m: add(m, E.MaterialExpressionVertexColor)
+    clock = lambda m: add(m, E.MaterialExpressionTime)
+    uv = lambda m: add(m, E.MaterialExpressionTextureCoordinate)
+    here = lambda m: add(m, E.MaterialExpressionWorldPosition)
+    code = lambda m, text, kind, **into: own_code(m, text, kind, into)
+    picture = lambda m, name, k: add(m, E.MaterialExpressionTextureSample, texture=EAL.load_asset(f"{KIT}/Textures/T_{name}_{k}"), sampler_type=dict(B=S.SAMPLERTYPE_COLOR, N=S.SAMPLERTYPE_NORMAL).get(k, S.SAMPLERTYPE_MASKS))
+    def begin(name, model, **props):
+        m = new_material("MI_" + name)
+        for k, v in dict(shading_model=getattr(unreal.MaterialShadingModel, model), **props).items():
+            m.set_editor_property(k, v)
+        return m
+    def end(m):
+        sound(m)
+        EAL.save_loaded_asset(m)
+    def tighten(m):
+        """Draws the flesh in and lets it out again, in slow waves."""
+        wave = code(m, filled(CLENCHED, APART=CL.CLENCH[2], EVERY=CL.CLENCH[1], SHARP=CL.CLENCH[3]), 1, P=here(m), T=clock(m))
+        by = two(m, MUL, two(m, MUL, two(m, SUB, CL.REST_AT, wave), CL.CLENCH[0]), tint(m), ob="A")
+        give(two(m, MUL, add(m, E.MaterialExpressionVertexNormalWS), by), "", P.MP_WORLD_POSITION_OFFSET)
+
+    def flesh(folds):
+        """Wet and opaque, with light getting a little way into it. folds: whether its cords and hollows are really there, or only drawn on."""
+        m = begin("BlightFlesh", "MSM_SUBSURFACE", enable_tessellation=folds, use_material_attributes=folds)
+        gather[0] = add(m, E.MaterialExpressionMakeMaterialAttributes) if folds else None
+        base = two(m, MUL, picture(m, "Growth", "B"), tint(m), "RGB")
+        give(base, "", P.MP_BASE_COLOR)
+        give(picture(m, "Growth", "N"), "RGB", P.MP_NORMAL)
+        give(two(m, MUL, picture(m, "Growth", "R"), .75, "R"), "", P.MP_ROUGHNESS)
+        give(two(m, MUL, base, colour(m, (1.6, .55, .40))), "", P.MP_SUBSURFACE_COLOR)
+        give(number(m, .45), "", P.MP_OPACITY)
+        tighten(m)
+        if folds:
+            s = unreal.DisplacementScaling()
+            s.set_editor_property("magnitude", CL.FOLD)
+            s.set_editor_property("center", .5)
+            m.set_editor_property("displacement_scaling", s)
+            give(code(m, "return lerp(.5, H, saturate(A * 1.5));", 1, H=code(m, "return K.r;", 1, K=picture(m, "Growth", "H")), A=code(m, "return C.a;", 1, C=whole(m))), "", "Displacement")
+            box, gather[0] = gather[0], None
+            give(box, "", P.MP_MATERIAL_ATTRIBUTES)
+        end(m)
+    def whole(m):
+        """All four parts of a corner's colour. The box's first way out leaves the alpha behind."""
+        v, e = tint(m), add(m, E.MaterialExpressionAppendVector)
+        join(v, "", e, "A")
+        join(v, "A", e, "B")
+        return e
+    def flesh_or_flat():
+        try:
+            flesh(True)
+        except Exception:                                              # an Unreal, or a graphics card, that can't
+            unreal.log_warning("Kit: the corruption's folds are drawn on, not real: " + traceback.format_exc())
+            gather[0] = None
+            flesh(False)
+
+    def skin():
+        """Thin skin across hollows and windows. Light behind it comes through. The see-through part is done with fine grain rather than real glass, which Nanite can't draw and which costs far more."""
+        m = begin("BlightSkin", "MSM_TWO_SIDED_FOLIAGE", two_sided=True, blend_mode=unreal.BlendMode.BLEND_MASKED, opacity_mask_clip_value=.5)
+        base = two(m, MUL, picture(m, "Growth", "B"), tint(m), "RGB")
+        give(base, "", P.MP_BASE_COLOR)
+        give(picture(m, "SacSkin", "N"), "RGB", P.MP_NORMAL)
+        give(number(m, .16), "", P.MP_ROUGHNESS)
+        give(two(m, MUL, base, colour(m, (2.4, 1.0, .70))), "", P.MP_SUBSURFACE_COLOR)
+        thick = two(m, ADD, picture(m, "SacSkin", "R"), .58, "R")
+        grain = code(m, "return saturate(.5 + A - frac(52.9829189 * frac(dot(Parameters.SvPosition.xy + 5.588238 * View.StateFrameIndexMod8, float2(.06711056, .00583715)))));", 1, A=thick)
+        give(grain, "", P.MP_OPACITY_MASK)
+        tighten(m)
+        end(m)
+
+    def vein():
+        """Light running along inside a vein. How brightly it is lit is in the alpha; most have none."""
+        m = begin("BlightVein", "MSM_DEFAULT_LIT")
+        run = code(m, filled(RUNNING, APART=CL.RUN[0], SPEED=CL.RUN[1], SHARP=CL.RUN[2], REST=CL.RUN[3]), 1, U=uv(m), T=clock(m))
+        give(two(m, MUL, tint(m), .22), "", P.MP_BASE_COLOR)
+        give(number(m, .18), "", P.MP_ROUGHNESS)
+        give(two(m, MUL, tint(m), two(m, MUL, two(m, MUL, run, tint(m), ob="A"), CL.RUN[4])), "", P.MP_EMISSIVE_COLOR)
+        end(m)
+
+    def mucus():
+        """Slime: wet, cloudy, and stretching slowly under its own weight before it draws back."""
+        m = begin("BlightMucus", "MSM_SUBSURFACE")
+        give(two(m, MUL, tint(m), .55), "", P.MP_BASE_COLOR)
+        give(two(m, MUL, tint(m), .8), "", P.MP_SUBSURFACE_COLOR)
+        give(number(m, .25), "", P.MP_OPACITY)
+        give(number(m, .05), "", P.MP_ROUGHNESS)
+        give(code(m, "return float3(0., 0., -LONG * A * (.5 + .5 * sin(6.2831853 * T / EVERY + P.x * .031 + P.y * .023)));".replace("LONG", str(CL.HANG[0])).replace("EVERY", str(CL.HANG[1])), 3, A=code(m, "return C.a;", 1, C=whole(m)), T=clock(m), P=here(m)), "", P.MP_WORLD_POSITION_OFFSET)
+        end(m)
+
+    def organ():
+        """What an organ lets through of the light inside it. put_down gives it to the "Organ" lamps, and it falls on everything round them as slow moving shadows. It needs no shadow map."""
+        m = new_material("MI_OrganLight")
+        m.set_editor_property("used_with_nanite", False)
+        m.set_editor_property("material_domain", unreal.MaterialDomain.MD_LIGHT_FUNCTION)
+        m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+        give(code(m, THROUGH, 1, D=add(m, E.MaterialExpressionLightVector), T=clock(m)), "", P.MP_EMISSIVE_COLOR)
+        end(m)
+    attempt("The corruption's flesh", flesh_or_flat)
+    attempt("The corruption's skin", skin)
+    attempt("The light in the corruption", vein)
+    attempt("The corruption's slime", mucus)
+    attempt("The organs' shadows", organ)
 
 
 def broken_materials():
@@ -1837,7 +1988,7 @@ def kit_materials():
 
 
 #        everything drawn before the models come in: (which lot, (what to call it if it fails, what makes it))
-MATERIALS = [("kit", ("The kit's materials", kit_materials), ("Gilt that sways", swaying_gilt)), ("cave", ("The cave's materials", cave_materials)), ("glass", ("Broken glass", broken_materials)), ("impacts", ("What bullets do to things", impact_materials)), ("screen", ("The display's materials", screen_materials))]
+MATERIALS = [("kit", ("The kit's materials", kit_materials), ("Gilt that sways", swaying_gilt)), ("cave", ("The cave's materials", cave_materials)), ("blight", ("The corruption's materials", blight_materials)), ("glass", ("Broken glass", broken_materials)), ("impacts", ("What bullets do to things", impact_materials)), ("screen", ("The display's materials", screen_materials))]
 
 
 def models():
@@ -1930,6 +2081,15 @@ def own_collision(c):
     """A placed model goes back to its mesh's own collision when you press Play, whatever it was told, unless this is off."""
     if isinstance(c, unreal.StaticMeshComponent):
         c.set_editor_property("use_default_collision", False)
+
+
+def organ_light(c):
+    """Lets the organ round a lamp show on the walls. Close to, only: farther off it is an even glow."""
+    what = f"{KIT}/Materials/MI_OrganLight"
+    if any(w.startswith("The organs' shadows") for w in WRONG) or not EAL.does_asset_exist(what):
+        return
+    for k, v in dict(light_function_material=EAL.load_asset(what), light_function_fade_distance=5000., disabled_brightness=.55).items():
+        c.set_editor_property(k, v)
 
 
 def own_puffs(c, phase, size):
@@ -2043,6 +2203,12 @@ def put_down(spawn, layout, line):
                 attempt("What sways in the wind", sways, c, q[1], stir.chance(at.x, at.y, at.z))
             if q[1] == "Ground_Puddle":  # rings where drops land
                 wears(c, q[1], {"Water": "MI_RainWater"})
+            if q[1].startswith("Blight_"):  # the corruption on the walls: nothing to bump into, no shadow, and it only moves near you
+                ghost(c)
+                c.set_editor_property("cast_shadow", False)
+                attempt("How far off the corruption is drawn", c.set_cull_distance, 9000.)
+            if q[1].startswith(("Blight_", "Wy_Gullet")):
+                still(c, CL.THROB_FAR)
             if q[1].startswith(("Cave_", "St_Cave", "Ex_Cave", "Te_Cave", "In_Cave", "Ga_Cave", "Do_Cave", "Go_Cave", "Th_Cave")):  # far too big to be worth a shadow; bullets still hit it
                 c.set_editor_property("cast_shadow", False)
             if q[1].startswith(UNDERFOOT):
@@ -2078,8 +2244,10 @@ def put_down(spawn, layout, line):
             a.set_editor_property("tags", ["KitBuilt", "RangeLamp", "Lamps"])
         if q[1] == "Cave":  # cave_life.py makes these swell and die with the sacs beside them
             a.set_editor_property("tags", ["KitBuilt", "CaveLight"])
-        if q[1] in ("Growth", "Ambient", "Cave"):  # a glow with no lamp to be seen: without this, water and wet stone show it as a pale disc
-            c.set_editor_property("specular_scale", .10 if q[1] == "Growth" else 0.)
+        if q[1] in ("Growth", "Organ", "Ambient", "Cave"):  # a glow with no lamp to be seen: without this, water and wet stone show it as a pale disc
+            c.set_editor_property("specular_scale", .10 if q[1] in ("Growth", "Organ") else 0.)
+        if q[1] == "Organ":
+            attempt("The organs' shadows on the walls", organ_light, c)
         if q[1] in ("Ambient", "Cave"):  # stands in for bounced light, so it must not light the fog or leave highlights
             c.set_editor_property("intensity", bright * .29 * .45 * (FILL_BELOW if layout == "lantern_row" else FILL))
             c.set_editor_property("volumetric_scattering_intensity", 0.)
