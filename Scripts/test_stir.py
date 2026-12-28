@@ -19,9 +19,13 @@ import stir_sums; S = stir_sums.Sums(); T = np.arange(0, 120, .05, np.float32); 
 corners = lambda i: [(i + a, b) for a, b in ((.1, .1), (.9, .1), (.9, .9), (.1, .9))]
 # cloth and chains
 for name in ("Te_Washing_A", "Banner", "Th_Curtain", "Chain_Long"):
-    _, high, long, far, flap, wall = stir.swayed(name); z = high - long; go = lambda z, x=30.: S("SWAY_MOVE", L=(x, 0., z), T=t_, HOW=stir.how(.3, flap, wall), TOP=high, LONG=long, FAR=far); foot, head = go(z), go(high)
-    ok(f"{name}: its top stays put, its foot moves a hand's breadth or two, gently", np.abs(head).max() < 1e-3 and far * .5 < np.abs(foot[:, :2]).max() < far * 1.6 and np.abs(np.diff(foot, axis=0)).max() / .05 < 90, "%.1f cm, %.0f cm a second" % (np.abs(foot).max(), np.abs(np.diff(foot, axis=0)).max() / .05))
-    if wall: ok(f"{name}: never goes into the wall", foot[:, 1].min() > -.01)
+    _, high, long, far, flap, wall = stir.swayed(name); z = high - long; go = lambda z, x=30.: S("SWAY_MOVE", L=(x, 0., z), T=t_, HOW=stir.how(.3, flap, wall), TOP=high, LONG=long, FAR=far); foot, head = go(z), go(high); open_ = wall < 0
+    ok(f"{name}: its top stays put, its foot moves a hand's breadth or two, gently", np.abs(head).max() < 1e-3 and far * .5 < np.abs(foot[:, :2]).max() < far * (2.2 if open_ else 1.6) and np.abs(np.diff(foot, axis=0)).max() / .05 < (130 if open_ else 90), "%.1f cm, %.0f cm a second" % (np.abs(foot).max(), np.abs(np.diff(foot, axis=0)).max() / .05))
+    if wall > 0: ok(f"{name}: never goes into the wall", foot[:, 1].min() > -.01)
+_, high, long, far, *_ = stir.swayed("Te_Washing_A"); blown = lambda x, yaw: S("SWAY_MOVE", L=(30., 0., -110.), T=t_, **dict(zip(("HOW", "TOP", "LONG", "FAR"), stir.hangs("Te_Washing_A", x * stir.DRAUGHT["WINDX"], x * stir.DRAUGHT["WINDY"], 0., yaw))))[:, 1]
+near, on = blown(0., 0.), blown(stir.GUSTS["APART"] / 3, 0.); n_ = int(stir.GUSTS["EVERY"] / .05); soft = lambda v: np.convolve(np.abs(v), np.ones(40) / 40, "same"); each = lambda v: np.mean([soft(v)[i * n_:(i + 1) * n_] for i in range(1, 7)], 0); late = ((np.argmax(each(on)) - np.argmax(each(near))) % n_) * .05
+ok("washing hangs nearly still between gusts and swings when one comes", each(near).min() < .3 * each(near).max(), "%.0f and %.0f cm" % (each(near).min(), each(near).max())); ok("a gust goes down the street, from one line to the next", abs(late - stir.GUSTS["EVERY"] / 3) < 2.5, "%.1f s later" % late)
+ok("and blows them all the same way, whichever way they are turned", near.mean() > 2 and blown(0., 180.).mean() < -2)
 ok("a model that isn't told how it hangs doesn't move", not S("SWAY_MOVE", L=(9., 0., -90.), T=t_, HOW=0., TOP=0., LONG=0., FAR=0.).any())
 import weather
 ok("how a thing hangs and how it has aged are kept in different places", weather.FLOATS <= stir.SWAY_AT and stir.SWAY_AT + 4 <= 36 and all(q[4:6] in stir.KINDS for q in stir.SWAY.values()))
@@ -43,4 +47,14 @@ q = dust((41000., 12000., -700.), 51.); d = np.linalg.norm(q - a, axis=1); ok("a
 s = np.stack([S("SPORE_MOVE", U=(i + .5, .5), T=t_, F=.2) for i in range(stir.SPORES["MANY"])]); ok("spores rise from the growth and stay near it", s[..., 2].min() > 0 and s[..., 2].max() < stir.SPORES["RISE"] + 90 and np.linalg.norm(s[..., :2], axis=-1).max() < stir.SPORES["AROUND"] + 1.5 * stir.SPORES["SWAY"])
 j = np.stack([S("JET_MOVE", U=(i + .5, .5), T=t_, F=.2, D=(1., 0., 0.)) for i in range(stir.JET["MANY"])]); k = np.stack([S("JET_THICK", U=(i + .5, .5), T=t_, F=.2, K=(.8, .8, .8)) for i in range(stir.JET["MANY"])])
 ok("steam starts at the split and is blown along the wall", j[..., 0].min() > -1 and stir.JET["FAR"] * .8 < j[..., 0].max() <= stir.JET["FAR"] + 1); ok("it comes in gusts, and no puff pops in or out", k.max() < 1 and np.ptp(k.sum(0)) > .4 * k.sum(0).max() and k[(j[..., 0] < 1.)].max() < .05, "%.2f at its thickest" % k.max())
+v = np.stack([S("VENT_MOVE", U=(i + .5, .5), T=t_, F=.2) for i in range(stir.VENT["MANY"])]); k = np.stack([S("VENT_THICK", U=(i + .5, .5), T=t_, F=.2, K=(.8, .8, .8)) for i in range(stir.VENT["MANY"])])[..., 0]
+low = v[..., 2] < 20; ok("steam comes up out of the grate, and thins out as it rises", np.abs(v[low][:, :2]).max() < 62 and v[..., 2].min() > 0 and v[..., 2].max() < stir.VENT["RISE"] + 10 and k.max() < .8 and k[v[..., 2] > .93 * stir.VENT["RISE"]].max() < .1 and k[v[..., 2] < 9].max() < .05, "%.2f at its thickest" % k.max())
+each_ = stir.FALL["BEADS"] + 1
+for H in (1400., 2600.):
+    f = np.stack([S("FALL_MOVE", U=(j * each_ + .5, .5), T=t_, F=.3, HIGH=H) for j in range(stir.FALL["MANY"])]); wide = np.stack([np.ptp([S("FALL_MOVE", U=u, T=t_, F=.3, HIGH=H) for u in corners(j * each_)], 0)[:, 1] for j in range(stir.FALL["MANY"])]) > .1
+    fast = np.diff(f[..., 2], axis=1)[wide[:, 1:] & wide[:, :-1]] / .05; land = [T[1:][wide[j, :-1] & ~wide[j, 1:]] for j in range(len(f))]; ring = max(float(np.abs(S("POOL_LEAN", P=f[0, wide[0]][0, :2] + (7., 0.), T=float(land[0][3] + d), F=.3)[0, 0])) for d in np.arange(0, .6, .03))
+    ok(f"drops from {H / 100:.0f} m up fall as things fall, into the pool, which rings where they land", -math.sqrt(2 * 981 * H) * 1.05 < fast.min() < -.9 * math.sqrt(2 * 981 * H) and np.linalg.norm(f[..., :2], axis=-1).max() < stir.FALL["POOL"] and ring > .1 and all(len(q) > 15 for q in land), "%.0f m a second, one every %.1f s" % (-fast.min() / 100, 120 / sum(map(len, land))))
+ok("no steam, pool or grate lies in the water", not any(water.covers(r, x, y) and abs(r["top"] - z) < 60 for n, x, y, z, *_ in under if n in ("Fall_Pool", "Street_Grate") for r in (*water.RIVERS["LanternRow"], *water.SHALLOW["LanternRow"])))
+ok("every hall has grates, falling drops and more washing where people lived", all(sum(q[0] == k and districts.of(*(c / 100 for c in q[1:4])) == h for q in traced) >= m for h in [districts.OLD, *districts.HALLS] for k, m in (("grate", 4), ("fall", 3))) and sum(q[0] in stir.LINES for q in traced) > 20, dict(collections.Counter(q[0] for q in traced)))
 sys.exit(bad[0] > 0)
+
