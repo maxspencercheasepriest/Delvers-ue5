@@ -6,7 +6,8 @@ import random
 
 import ground
 
-MARKS, NEAR_OLD = 240, 40                                              # marks there are for one trip. After that one of this many of the oldest is moved: the one farthest from you
+MARKS, NEAR_OLD = 180, 40                                              # marks there are for one trip. After that one of this many of the oldest is moved: the one farthest from you
+STACK, CLOUDS = 3, 3                                                   # marks on top of each other, and puffs of dust in one place, before the oldest there is used again or no more are made: both are dear stacked up
 BURSTS, SPECKS = 14, 40                                                # bursts at once, and specks in the model
 FAR = 45.                                                              # farther off than this the specks are too small to see, and only the dust shows
 ROWS = ("Stone", "Brick", "Tile", "Wood", "Metal", "Earth", "Flesh", "Scrape")    # down the picture T_FxMarks. The last row is two scrapes, then two holes in cloth
@@ -81,7 +82,7 @@ class Impacts:
         self.u, self.held, self.flying, self.next, self.used = unreal, held, [], 0, []
         self.looks = {q: unreal.load_asset("/Game/Kit/Materials/MI_Mark_%s_%d" % q) for q in NAMES}
         self.holes = [n for n in ("Hole%d" % i for i in range(MARKS)) if n in held.parts]
-        self.free, self.riding, self.inks = list(reversed(self.holes)), set(), {}
+        self.free, self.riding, self.inks, self.wide = list(reversed(self.holes)), set(), {}, {}
         for i in range(BURSTS):
             a = held.parts.get("Chips%d" % i)
             if a:
@@ -89,8 +90,11 @@ class Impacts:
                 self.inks[i] = m.create_dynamic_material_instance(0, m.get_material(0), "None")
 
     # ---- marks
-    def spare(self):
-        """A mark to use: a new one while there are any, then the farthest away of the oldest."""
+    def spare(self, at, wide):
+        """A mark to use: the oldest here if they are piling up, else a new one while there are any, then the farthest away of the oldest. wide: how far the new one reaches from its middle, cm."""
+        here = [k for k, (n, p) in enumerate(self.used) if math.dist(p, at) * 100. < (wide + self.wide[n]) * .7]
+        if len(here) >= STACK:
+            return self.used.pop(here[0])[0]
         if self.free:
             return self.free.pop()
         eye = self.held.camera()[0]
@@ -102,9 +106,10 @@ class Impacts:
         """Leaves a mark for good. thing: what it is on; if that moves, the mark goes with it."""
         if not self.holes:
             return
-        u, held, name = self.u, self.held, self.spare()
+        wide = MARK[kind][0] * size * random.uniform(.85, 1.2) / 2.
+        u, held, name = self.u, self.held, self.spare(at, wide)
         self.used.append((name, at))
-        a, wide = held.parts[name], MARK[kind][0] * size * random.uniform(.85, 1.2) / 2.
+        self.wide[name], a = wide, held.parts[name]
         a.decal.set_decal_material(self.looks[kind, random.randrange(len(CELLS[kind]))])
         if name in self.riding:
             self.riding.discard(name)
@@ -122,7 +127,8 @@ class Impacts:
     # ---- bursts
     def burst(self, at, face, kind):
         """Dust, and chips or splinters or sparks. kind: a line in BURST."""
-        self.held.puff_at(at, face, DUST[kind])
+        if sum(math.dist(q[1], at) < .5 and q[3] < .3 for q in self.held.puffs) < CLOUDS:    # (nine pellets in one wall are not nine clouds)
+            self.held.puff_at(at, face, DUST[kind])
         eye = self.held.camera()[0]
         i = self.next
         if i not in self.inks or math.dist(at, (eye.x / 100., eye.y / 100., eye.z / 100.)) > FAR:
