@@ -155,6 +155,14 @@ else on = .07 + .93 * smoothstep(.50, .62, v) * (.8 + .2 * sin(T * 8. + n) * sin
 return on * float3(1., lerp(.5, 1., on), lerp(.2, 1., on));"""
 
 
+# ---- the dark line where a thing meets the floor. What casts no shadow of its own (paper, bottles, broken brick) gets half of one here. Config/DefaultScalability.ini leaves it out on Low and Medium
+CONTACT = dict(contact_shadow_length=10., contact_shadow_length_in_ws=True, contact_shadow_casting_intensity=1., contact_shadow_non_casting_intensity=.5)   # cm
+
+# ---- buildings that are all one model, and from how many sides Lumen looks at each (Unreal has 12). See well_covered() in build_lantern_row.py
+SIDES = 32
+ONE_PIECE = ("Do_Customs", "Do_Shed", "Do_Ship", "Ex_Dome", "Ga_Boilers", "Ga_House", "Go_Block", "Go_Diggings", "Go_Front", "Go_Gate", "Go_Swallowed", "In_Baths", "In_Hall", "In_Isolation", "In_Mortuary",
+             "In_Theatre", "In_Upper", "In_Ward_L", "In_Ward_R", "Minster_East", "Minster_Front", "St_Roof", "St_RoofBroken", "Te_Doss", "Th_Front", "Th_House", "Th_Stage")
+
 # ---- cool light thrown back by water: no shadows, no glare, and gone from sight at 45 m
 #        x, y, just over the water
 SHIMMER = [(60., 22., .4), (60., 6., .4), (60., -10., .4), (60., -26., .4), (-50., 10., -6.9), (-30., 10., -6.9), (-5., 16., -6.9), (4., 1., -6.9),

@@ -97,6 +97,10 @@ dry = [s for s in LA.SHIMMER if districts.of(*s) != "Docks" and min(math.dist(s,
 ok("the cool light is over water", not dry, str(dry))
 ok("everything is in the part of the city it is drawn with", all(districts.of(*s) == districts.of(s[0], s[1], s[2] + .5) for s in LA.SHIMMER))
 
+# Lumen
+names = collections.Counter(q[1] for q in rows if q[0] == "mesh")
+ok("the great buildings Lumen is told about are all in the city", all(names[n] and os.path.exists(os.path.join(HOME, "Art", "Meshes", "SM_%s.fbx" % n)) for n in LA.ONE_PIECE), str([n for n in LA.ONE_PIECE if not names[n]]))
+
 # the picture
 for n in [None] + list(LA.GRADES):
     g = LA.grade(n)
