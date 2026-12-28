@@ -153,10 +153,11 @@ def add(k):
 
     # ---------------------------------------------------------------- finding room for them: traces_kit calls this once for every metre of floor with a wall beside it
     def left(p, R, w, z0, kind, where, r, got):
+        mine = lambda q, far: all(far < q[i] - math.floor(s_[i] / 32.) * 32. < 32. - far for i in (0, 1)); s_ = w[0][0] + w[0][1] * .3   # all of it over this square, so that it can't run into what the next square puts up
         UP = V((0, 0, 1))
         if r.random() < OFTEN.get(kind, 0) and kind in SCENES and not any((V((w[0][0].x, w[0][0].y, z0)) - b).length < APART for _, b in got.get("scenes", [])):
             C, n, f = r.choice(w); t = UP.cross(n); m = V((C.x, C.y, z0)) + n * .56; h = [R.under(m + t * a + n * b) for a in (-.45, 0, .45) for b in (-.36, 0, .40)]
-            if all(e and e[1].z > .995 and R.mat[e[2]] is not None and R.dry(e[0]) for e in h) and max(e[0].z for e in h) - min(e[0].z for e in h) < .02 and all(R.T.ray_cast(m + V((0, 0, .25)), d, .52)[0] is None for d in (t, -t, n)) and R.free(m, .62):
+            if mine(m, .6) and all(e and e[1].z > .995 and R.mat[e[2]] is not None and R.dry(e[0]) for e in h) and max(e[0].z for e in h) - min(e[0].z for e in h) < .02 and all(R.T.ray_cast(m + V((0, 0, .25)), d, .52)[0] is None for d in (t, -t, n)) and R.free(m, .62):
                 pool = OWN.get(where, SCENES[kind]) if kind == "street" or where == "Theatre" else SCENES[kind]; at_ = got.setdefault("scenes", []); far = [q for q in pool if not any(q == a and (m - b).length < 24 for a, b in at_)] or pool; q = r.choice(far); at_.append((q, m)); z = max(e[0].z for e in h) - .002; MAKE[q](p, T_((m.x, m.y, z)) @ R_(math.atan2(n.y, n.x) - pi / 2, 4, "Z"), r); got[q] = got.get(q, 0) + 1
         if r.random() < HOARD.get(kind, 0):
             pool = NA.BILLS if where == "Theatre" else NA.ADS; done = False
@@ -164,9 +165,9 @@ def add(k):
                 C, n, f = r.choice(w); many = r.choice((1, 2, 2, 3)); side = UP.cross(n) * r.uniform(-1., 1.)
                 for many in range(many, 0, -1):
                     tall = r.uniform(1.6, 2.1); wide = many * (tall * .667 + .06) + .22; q = V((C.x, C.y, z0 + tall / 2 + r.uniform(.6, .95))) + side; out = R.flat(q, n, wide, tall + .28, .045, .9)
-                    if out is not None and R.free(q, wide * .5): hoarding(p, q + n * out, n, r.sample(pool, many), r, tall); got["hoardings"] = got.get("hoardings", 0) + 1; got.setdefault("boards", []).append((n, q)); done = True; break
+                    if out is not None and mine(q, wide * .5) and R.free(q, wide * .5): hoarding(p, q + n * out, n, r.sample(pool, many), r, tall); got["hoardings"] = got.get("hoardings", 0) + 1; got.setdefault("boards", []).append((n, q)); done = True; break
                 if done: break
         if r.random() < HANG.get(kind, 0) and where not in ("Gaol", "Infirmary", "Gardens"):
             C, n, f = r.choice(w); q = V((C.x, C.y, z0 + r.uniform(3.1, 3.7))); e = R.wall(q + n * .5, -n, .9)
-            if e and R.flat(e[0], n, .12, .4, .05) is not None and all(R.T.ray_cast(e[0] + V((0, 0, z)) + n * .06, n, 1.4)[0] is None for z in (.05, -.3, -.65)) and not any((q - b).length < 11 for a, b in got.setdefault("hung", [])): got["hung"].append((n, q)); trade(p, e[0], n, r.choice(TRADES), r); got["signs"] = got.get("signs", 0) + 1
+            if e and mine(q, .5) and R.flat(e[0], n, .12, .4, .05) is not None and all(R.T.ray_cast(e[0] + V((0, 0, z)) + n * .06, n, 1.4)[0] is None for z in (.05, -.3, -.65)) and not any((q - b).length < 11 for a, b in got.setdefault("hung", [])): got["hung"].append((n, q)); trade(p, e[0], n, r.choice(TRADES), r); got["signs"] = got.get("signs", 0) + 1
     k.small, k.left_, k.scenes, k.hoarding, k.trade = small, left, MAKE, hoarding, trade

@@ -7125,6 +7125,13 @@ mesh	Cave_Trunks	0.0	0.0	0.0	0.00	1.000
 mesh	Cave_Sacs	0.0	0.0	0.0	0.00	1.000
 mesh	Cave_Webs	0.0	0.0	0.0	0.00	1.000
 mesh	Cave_Shaft	-8200.0	800.0	0.0	0.00	1.000
+mesh	Far_Docks	46700.1	39459.3	-800.0	-78.34	1.000
+mesh	Far_Infirmary	44038.5	22386.5	-800.0	-111.34	1.000
+mesh	Far_Theatre	41486.4	51461.0	-800.0	-54.34	1.000
+mesh	Far_Terraces	43075.3	14001.9	-800.0	54.41	1.000
+mesh	Far_Gardens	49225.2	30835.5	-800.0	85.91	1.000
+mesh	Far_Gaol	46716.6	46156.6	-800.0	112.91	1.000
+mesh	Far_OldTown	0.0	0.0	0.0	0.00	1.000
 mesh	Heart_Sacs_Skins	-9800.0	5000.0	-2500.0	0.00	1.000
 mesh	St_Sacs_Skins	24696.6	928.0	-700.0	25.91	1.000
 mesh	St_Sacs_Skins	48682.1	11526.8	600.0	-5.59	0.800
