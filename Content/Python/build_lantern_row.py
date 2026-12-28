@@ -1801,6 +1801,9 @@ def put_down(spawn, layout, line):
                 ghost(c)
                 c.set_editor_property("cast_shadow", False)
                 attempt("How far off litter is drawn", c.set_cull_distance, 6500.)
+            if q[1].startswith("Break_"):      # it hardly stands out from its wall
+                c.set_editor_property("cast_shadow", False)
+                attempt("How far off broken brick is drawn", c.set_cull_distance, 6500.)
             if q[1] in ("Sewer_Water", "Sewer_Pool", "Canal_Ichor", "Do_Water", "Ga_Pond", "Wy_Water"):  # wading.py moves it
                 a.set_editor_property("tags", ["KitBuilt", "MovingWater"])
             if q[1].startswith(("Ooze_", "Te_Washing", "Ga_Pond", "Ga_Lily", "Do_Water", "Sewer_Water", "Sewer_Pool", "Wy_Water")):
