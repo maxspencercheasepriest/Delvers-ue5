@@ -42,6 +42,9 @@ HEART, PULSE, SECOND = (-9800., 5000., -1800.), 5., .46
 SPEED, LATE, NEAR = 1500., .22, 2600.                                  # how fast the beat runs out along the veins (cm a second), how long the nearest take to answer, and how far off they answer strongly (cm)
 #        throb     whose pictures it wears (or a flat colour), how far it moves (cm), True for the heart itself, which swells; the rest tighten just after it. Light of its own
 THROB = {"Growth": ("Growth", .45, False, .0), "BadVein": ((.105, .030, .098), .7, False, .0), "HeartFlesh": ("Growth", 2.4, True, .04), "HeartVein": ((.105, .030, .098), 2.8, True, .0)}
+#        far       the city past the edge of the map (Art/far_kit.py paints it, and no lamp lights it): how bright its brightest window is, how its colours are packed, how much its glow swells with the
+#                  heart, and how bright all of it is drawn (1 as painted: turn this one up or down if it stands out too much or too little)
+FAR = dict(bright=.55, curve=2.2, beat=.30, all=1.)
 THROB_FAR = 3000                                                       # nothing further off than this moves (cm): you couldn't see it, and it costs
 
 #        run       the light in the corruption's veins: how far apart the pulses are (m), how fast they go (m a second), how short each one is, how much glows between them, how bright

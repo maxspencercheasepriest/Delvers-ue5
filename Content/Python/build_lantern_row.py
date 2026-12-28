@@ -2166,12 +2166,31 @@ def bulbs():
     attempt("Bulbs that flicker", lit, True) or lit(False)             # without it they all burn
 
 
+THUMP = "float q = T / PULSE, a = .5 + .5 * cos(6.2831853 * q), b = .5 + .5 * cos(6.2831853 * (q - SECOND / PULSE)); return min(1., pow(a, 8.) + .55 * pow(b, 8.));"   # cave_life.thump
+
+
+def far_material():
+    """The city past the edge of the map. No lamp lights it: the colours it was painted in are what you see, and their alpha is how much they swell with the heart. The numbers are FAR in cave_life.py."""
+    E, F = unreal, CL.FAR
+    m = new_material("MI_Far")
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    paint, clock = (MEL.create_material_expression(m, c, -2200, y) for c, y in ((E.MaterialExpressionVertexColor, 0), (E.MaterialExpressionTime, 300)))
+    beat = own_code(m, THUMP.replace("PULSE", str(CL.PULSE)).replace("SECOND", str(CL.SECOND)), 1, dict(T=clock), -1700, 300)
+    whole = MEL.create_material_expression(m, E.MaterialExpressionAppendVector, -1700, 0)
+    join(paint, "", whole, "A")
+    join(paint, "A", whole, "B")
+    seen = own_code(m, "return pow(max(C.rgb, 0.), %s) * %s * (1. + %s * C.a * (B - .5));" % (F["curve"], F["bright"] * F["all"], F["beat"]), 3, dict(C=whole, B=beat), -1200, 100)
+    MEL.connect_material_property(seen, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    sound(m)
+    EAL.save_loaded_asset(m)
+
+
 def kit_materials():
     instances(*masters())
 
 
 #        everything drawn before the models come in: (which lot, (what to call it if it fails, what makes it))
-MATERIALS = [("kit", ("The kit's materials", kit_materials), ("Gilt that sways", swaying_gilt)), ("bulbs", ("The Theatre's bulbs", bulbs)), ("cave", ("The cave's materials", cave_materials)), ("blight", ("The corruption's materials", blight_materials)), ("glass", ("Broken glass", broken_materials)), ("impacts", ("What bullets do to things", impact_materials)), ("stains", ("Stains: soot, rust and water", stain_materials)), ("screen", ("The display's materials", screen_materials))]
+MATERIALS = [("kit", ("The kit's materials", kit_materials), ("Gilt that sways", swaying_gilt)), ("bulbs", ("The Theatre's bulbs", bulbs)), ("cave", ("The cave's materials", cave_materials)), ("blight", ("The corruption's materials", blight_materials)), ("far", ("The far city", far_material)), ("glass", ("Broken glass", broken_materials)), ("impacts", ("What bullets do to things", impact_materials)), ("stains", ("Stains: soot, rust and water", stain_materials)), ("screen", ("The display's materials", screen_materials))]
 
 
 def models():
@@ -2423,6 +2442,10 @@ def put_down(spawn, layout, line):
                 still(c, CL.THROB_FAR)
             if q[1].startswith(("Cave_", "St_Cave", "Ex_Cave", "Te_Cave", "In_Cave", "Ga_Cave", "Do_Cave", "Go_Cave", "Th_Cave")):  # far too big to be worth a shadow; bullets still hit it
                 c.set_editor_property("cast_shadow", False)
+            if q[1].startswith("Far_"):                                # the city past the edge of the map: painted, so it needs no shadow and lights nothing
+                ghost(c)
+                for k in ("cast_shadow", "affect_dynamic_indirect_lighting", "affect_distance_field_lighting", "visible_in_ray_tracing"):
+                    attempt("What the far city leaves out", c.set_editor_property, k, False)
             if q[1].startswith(UNDERFOOT):
                 own_collision(c)
                 c.set_collision_response_to_channel(unreal.CollisionChannel.ECC_PAWN, unreal.CollisionResponseType.ECR_IGNORE)
