@@ -10,7 +10,7 @@ from mathutils import Matrix, Vector as V
 import notices_art as NA
 pi, sin, cos = math.pi, math.sin, math.cos
 SKIP = ("Fx_", "Ooze_", "Litter_", "Trace_", "Papers", "Sky_Dome", "Cobble_Back", "Blackout", "Water", "In_Litter", "Ga_Litter", "Do_Litter", "Go_Litter", "Th_Litter", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast", "Te_Washing", "In_Sacs", "Ga_Sacs", "Ga_Lily")
-BARE = ("BlightFlesh", "BlightVein", "Window", "Glass", "Pane", "Lamp", "Growth", "Flesh", "BrickFlesh", "Posters", "Notices", "Dark", "Cloth", "Canvas", "CaveFlesh", "CaveRock", "CaveBone", "MineRock", "SacSkin", "SacCore", "IchorFluid", "BoneWeb", "Gilt", "Paper", "HeartFlesh", "CaveVein")   # nothing is stuck on these
+BARE = ("BlightFlesh", "BlightVein", "Window", "Glass", "Pane", "Lamp", "Bulb", "Growth", "Flesh", "BrickFlesh", "Posters", "Notices", "Scraps", "Dark", "Cloth", "Canvas", "CaveFlesh", "CaveRock", "CaveBone", "MineRock", "SacSkin", "SacCore", "IchorFluid", "BoneWeb", "Gilt", "Paper", "HeartFlesh", "CaveVein")   # nothing is stuck on these
 MOVES = ("Blight_", "Or_", "Cornice_", "Roof_", "Chimney_", "Lift", "Mine_Cage", "St_Engine", "Growth", "Cave_", "In_Body", "Tent", "Ga_Growth", "Ga_Hedge", "Ga_Tree", "Te_Cave", "In_Cave", "Do_Cave", "Go_Cave", "Th_Cave", "Ga_Cave", "Statue")
 PAPER = {"street": NA.ADS + NA.BILLS + NA.PRINTED, "square": NA.ADS[:7] + NA.BILLS[:6] + ["auction", "strike", "work", "reward_child", "relief"], "house": NA.NOTES + ["evict", "e_gas"], "ward": NA.ENAMEL[:6] + ["e_matron", "note_thomas", "note_wait", "water", "quarantine"] + [f"chart_{i}" for i in range(8)], "park": ["bill_circus", "bill_lecture", "soap", "corsets", "e_trespass", "reward_child", "curfew"], "glass": ["e_gas", "note_warm", "e_private"],
          "church": ["bill_minster", "bill_lecture", "burials", "note_thomas", "relief", "missing_two"], "works": ["e_cranes", "e_trespass", "e_nosmoke", "work", "strike", "missing_two", "boots", "lamp_oil"], "mine": ["note_count", "note_walls", "e_trespass", "missing_two"], "sewer": ["note_sing", "note_wait", "water", "note_count"], "station": ["cocoa", "tonic", "soap", "e_cocoa", "e_mustard", "emigrate", "note_thomas", "e_spit", "e_trespass"], "line": ["e_trespass", "note_count"]}
@@ -88,7 +88,7 @@ def add(k):
         if r.random() < .6: lathe(p, M @ Matrix.Translation((.17, .02, 0)), [(.03, 0), (.036, .08), (.033, .08), (.028, .008), (0, .008)], r.choice(("steel", "white", "clear")), 9)
         tube(p, [M @ V((-.15, -.07, .004)), M @ V((-.15, .08, .004))], .004, "steel", 4)
     def candle(p, M, r): lathe(p, M, [(.05, 0), (.055, .012), (.018, .014), (.016, r.uniform(.04, .16)), (0, .17)][:4] + [(.002, .165)], "linen", 8)
-    k.built.update(notice=paper, dye=dye, swatch=swatch, bottle=bottle, bowl=bowl, surgeon=tools, ntube=tube, nbox=box, nlathe=lathe, crutch=crutch, bag=bag)
+    k.built.update(notice=paper, dye=dye, swatch=swatch, bottle=bottle, bowl=bowl, surgeon=tools, ntube=tube, nbox=box, nlathe=lathe, crutch=crutch, bag=bag); import remains_kit; remains_kit.add(k)   # what they were in the middle of
 
     # ---------------------------------------------------------------- the map, to feel for walls and floors in
     size = {}
@@ -100,13 +100,13 @@ def add(k):
             me.vertices.foreach_get("co", v); me.loop_triangles.foreach_get("vertices", t); me.loop_triangles.foreach_get("material_index", m); names = [q.name[2:] for q in me.materials]; no = n.startswith(MOVES)
             flat_[n] = v.reshape(-1, 3), t.reshape(-1, 3), np.array([None if no or q in BARE else q for q in names], object)[m]; size[n] = float(np.linalg.norm(flat_[n][0], axis=1).max(initial=0.))
         return flat_[n]
-    def solid(layout, spots, room=14.):
+    def solid(layout, spots, room=14., skip=SKIP + ("Cave_",)):
         """Everything within `room` metres of some spots, and not the whole city: that takes five minutes and all the memory there is."""
         from mathutils.bvhtree import BVHTree
         lo, hi = [min(q[i] for q in spots) - room for i in range(3)], [max(q[i] for q in spots) + room for i in range(3)]; parts = {False: [], True: []}; own, mat, base = [], [], {False: 0, True: 0}
         for n, x, y, z, a, s in k.district(layout).P:
             wet = n.startswith(LK.WET)
-            if n not in k.K or n.startswith(SKIP) and not wet or n.startswith("Cave_") and n != "Cave_Floor": continue
+            if n not in k.K or n.startswith(skip) and not wet and n != "Cave_Floor": continue
             if n not in size and any(not l - 130 < c < h + 130 for l, c, h in zip(lo, (x, y, z), hi)): continue
             v, t, m = flattened(n)
             if any(not l - size[n] * s < c < h + size[n] * s for l, c, h in zip(lo, (x, y, z), hi)): continue
@@ -274,7 +274,7 @@ def add(k):
     def fill(name):
         layout, spots, at0, things = squares[name]
         def make(p):
-            R = Room(layout, spots); O = V(at0); r = random.Random(name); where = name.split("_")[1]
+            [PUT.pop(q, None) for q in ("scenes", "boards", "hung")]; R = Room(layout, spots); O = V(at0); r = random.Random(name); where = name.split("_")[1]
             for s in spots:
                 s = V(s); r = random.Random("%s %.2f %.2f %.2f" % (name, *s)); h = R.under(s + V((0, 0, .2)), 1.2)
                 if h is None: continue
@@ -283,6 +283,7 @@ def add(k):
                 paper_, wire, gully, glass = RATE[kind]; z0 = h[0].z; t0 = r.uniform(0, pi / 4); w = [R.wall(V((s.x, s.y, z0 + 1.5)), V((cos(t0 + i * pi / 4), sin(t0 + i * pi / 4), 0)), 2.4) for i in range(8)]; w = [e for e in w if e]
                 if not w: continue
                 C, m, f = r.choice(w); share = 1. if len(w) > 2 else .8
+                k.left_(p, R, w, z0, kind, where, random.Random("%s left %.2f %.2f %.2f" % (name, *s)), PUT)  # scenes, hoardings and trade signs, before the paper takes the wall
                 if r.random() < paper_ * share:
                     pool = list(PAPER[kind]); extra = HERE_.get(where); pool = pool + extra[1] * 2 if extra and extra[0] == kind else pool; big = kind in ("street", "square", "station") ; row = r.choice((1, 1, 2, 3, 3, 4)) if big else r.choice((1, 1, 2, 3)); t = UP.cross(m); u = 0.; same = r.choice(pool) if r.random() < .3 else None
                     miss = 0

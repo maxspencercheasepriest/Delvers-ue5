@@ -73,6 +73,9 @@ class Levels:
     def load_level(s, m): g.opened.append(m); g.open, g.now = m, list(g.maps[m]); return True
     def new_level(s, m): g.opened.append(m); g.open, g.now = m, []; return True
     def save_current_level(s): g.maps[g.open] = g.now; return True
+class Cards:  # how a model is built
+    def get_lod_build_settings(s, m, lod): return Bag("how") if "cards" not in m.p else m.p["cards"]
+    def set_lod_build_settings(s, m, lod, how): m.p["cards"] = how
 class Actors:
     def get_all_level_actors(s): return list(g.now)
     def destroy_actor(s, a): g.now.remove(a)
@@ -87,8 +90,8 @@ class U(types.ModuleType):
         return Names(k, (), {})
 u = U("unreal"); mel = Mel(); u.EditorAssetLibrary, u.MaterialEditingLibrary, u.AnimSequence, u.StaticMeshComponent = Eal, mel, AnimSequence, Bag
 u.Paths = types.SimpleNamespace(project_dir=lambda: HOME, convert_relative_path_to_full=lambda p: p, engine_dir=lambda: HOME + "/nowhere/Engine", project_content_dir=lambda: HOME)
-u.AssetToolsHelpers = types.SimpleNamespace(get_asset_tools=lambda t=Tools(): t); u.LevelEditorSubsystem, u.EditorActorSubsystem, u.UnrealEditorSubsystem, u.SkeletalMeshEditorSubsystem = "les", "actors", "editor", "joints"
-u.get_editor_subsystem = lambda k, q={"les": Levels(), "actors": Actors(), "editor": MagicMock(), "joints": types.SimpleNamespace(create_physics_asset=lambda m, on, lod: made(m))}: q[k]
+u.AssetToolsHelpers = types.SimpleNamespace(get_asset_tools=lambda t=Tools(): t); u.LevelEditorSubsystem, u.EditorActorSubsystem, u.UnrealEditorSubsystem, u.SkeletalMeshEditorSubsystem, u.StaticMeshEditorSubsystem = "les", "actors", "editor", "joints", "cards"
+u.get_editor_subsystem = lambda k, q={"les": Levels(), "actors": Actors(), "editor": MagicMock(), "cards": Cards(), "joints": types.SimpleNamespace(create_physics_asset=lambda m, on, lod: made(m))}: q[k]
 def made(m): p = "/Game/Kit/Bought/" + m.name + "_PhysicsAsset"; a = g.assets[p] = Bag(m.name + "_PhysicsAsset"); a.get_path_name = lambda: p + "." + a.name; m.p["physics_asset"] = a; g.jointed.append(m.name); return a
 u.SystemLibrary = MagicMock(get_engine_version=lambda: "stand-in"); u.ScopedSlowTask = MagicMock(); u.BlueprintEditorLibrary = MagicMock(); u.get_default_object = lambda c: Bag("walk"); u.log = u.log_warning = u.log_error = lambda t: None
 u.EditorDialog = types.SimpleNamespace(show_message=lambda *a: told.append(a[1])); told = []

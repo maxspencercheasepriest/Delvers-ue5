@@ -9,9 +9,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); TEX = HERE + "/Textures/"; sy
 import relief as RL, sheen as SH
 pi, sin, cos = math.pi, math.sin, math.cos
 #        metres per tile, metal, glow, tint
-MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "TileWhite": (2, 0, 0), "TileGreen": (2, 0, 0), "TileFloor": (2, 0, 0), "Enamel": (2, 0, 0), "CarriageWood": (2, 0, 0), "Notices": (1, 0, 0), "Posters": (1, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
+MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "TileWhite": (2, 0, 0), "TileGreen": (2, 0, 0), "TileFloor": (2, 0, 0), "Enamel": (2, 0, 0), "CarriageWood": (2, 0, 0), "Notices": (1, 0, 0), "Scraps": (1, 0, 0), "Posters": (1, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
         "Cobble": (2, 0, 0), "Flesh": (2, 0, 0), "Growth": (2, 0, 0), "Earth": (2, 0, 0), "BoneWeb": (2, 0, 0), "BrickFlesh": (2, 0, 0), "IchorRock": (2, 0, 0), "Iron": (1, .35, 0), "Cloth": (2, 0, 0),
-        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "SewerWater": (4, 0, 0), "DeepWater": (4, 0, 0), "RiverWater": (4, 0, 0), "MineRock": (3.5, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "SacCore": (3, 0, 1.5), "SacSkin": (3, 0, .1), "HeartFlesh": (2.4, 0, .04), "BadVein": (0, 0, 0), "HeartVein": (0, 0, 0), "Gut": (1.6, 0, 0), "Pus": (0, 0, 0), "Slime": (0, 0, 0), "OozeDark": (1.2, 0, 0), "OozeHot": (1.2, 0, 1.), "FxPlume": (0, 0, 0), "FxSteam": (0, 0, 0), "FxMist": (0, 0, 0), "FxCeiling": (0, 0, 0), "FxAsh": (0, 0, 0), "FxEmber": (0, 0, 0), "FxDrip4": (0, 0, 0), "FxDrip40": (0, 0, 0), "FxMoth": (0, 0, 0), "FxMote": (0, 0, 0), "FxSpore": (0, 0, 0), "FxLeak": (0, 0, 0), "FxJet": (0, 0, 0), "FxPuddle": (0, 0, 0), "FxPool": (0, 0, 0), "FxVent": (0, 0, 0), "FxFall": (0, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6), "FxBurst": (0, 0, 0),
+        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Bulb": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "SewerWater": (4, 0, 0), "DeepWater": (4, 0, 0), "RiverWater": (4, 0, 0), "MineRock": (3.5, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "SacCore": (3, 0, 1.5), "SacSkin": (3, 0, .1), "HeartFlesh": (2.4, 0, .04), "BadVein": (0, 0, 0), "HeartVein": (0, 0, 0), "Gut": (1.6, 0, 0), "Pus": (0, 0, 0), "Slime": (0, 0, 0), "OozeDark": (1.2, 0, 0), "OozeHot": (1.2, 0, 1.), "FxPlume": (0, 0, 0), "FxSteam": (0, 0, 0), "FxMist": (0, 0, 0), "FxCeiling": (0, 0, 0), "FxAsh": (0, 0, 0), "FxEmber": (0, 0, 0), "FxDrip4": (0, 0, 0), "FxDrip40": (0, 0, 0), "FxMoth": (0, 0, 0), "FxMote": (0, 0, 0), "FxSpore": (0, 0, 0), "FxLeak": (0, 0, 0), "FxJet": (0, 0, 0), "FxPuddle": (0, 0, 0), "FxPool": (0, 0, 0), "FxVent": (0, 0, 0), "FxFall": (0, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6), "FxBurst": (0, 0, 0),
         "BlightFlesh": (1.7, 0, 0), "BlightSkin": (1.9, 0, 0), "BlightVein": (0, 0, 0), "BlightMucus": (0, 0, 0),
         "Blued": (.25, .9, 0), "Bright": (.25, .95, 0), "OldBrass": (.25, .9, 0), "GunWood": (.35, 0, 0), "RifleArt": (1, .35, 0), "Vial": (1, 0, 1.1), "Walnut": (.35, 0, 0), "Gunmetal": (.3, .85, 0), "Brass": (.3, .85, 0)}
 
@@ -86,12 +86,15 @@ def _material(n):
     m = bpy.data.materials.new("M_" + n); m.use_nodes = True; t = m.node_tree; b = next(x for x in t.nodes if x.type == "BSDF_PRINCIPLED"); L = t.links.new
     _, metal, glow = MATS[n]; b.inputs["Metallic"].default_value = metal
     flat = {"Lamp": ((1, .36, .085), .5), "Gilt": ((.50, .33, .12), .38), "Water": ((.006, .007, .007), .035), "Paper": ((.20, .165, .11), .85), "Dark": ((.004, .004, .005), .9), "BadVein": ((.105, .030, .098), .15), "HeartVein": ((.105, .030, .098), .15), "Pus": ((.42, .32, .11), .16), "Slime": ((.17, .15, .045), .05)}
+    if n == "Bulb":  # how brightly each burns is worked out in mesh(), --t seconds in
+        import lamps as LA; c = [v ** 1.25 for v in LA.LOOKS["Gold"]]; b.inputs["Base Color"].default_value = (.05, .04, .03, 1); b.inputs["Roughness"].default_value = .15; b.inputs["Emission Strength"].default_value = 1.5 * LA.glows("Gold")
+        a, q = t.nodes.new("ShaderNodeAttribute"), t.nodes.new("ShaderNodeVectorMath"); a.attribute_name = "Burn"; q.operation = "MULTIPLY"; q.inputs[1].default_value = c; L(a.outputs["Vector"], q.inputs[0]); L(q.outputs[0], b.inputs["Emission Color"]); return m
     if n in flat:
         c, r = flat[n]; b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = r
         if glow: b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = glow
         return m
     def img(k, cs):
-        i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TEX}T_{n}Wide_{k}.jpg" if n in RL.WIDE else f"{TEX}T_{n}_{k}.jpg" if n == "Notices" else f"{TEX}T_{BORROWS.get(n, n)}_{k}.png", check_existing=True); i.image.colorspace_settings.name = cs; return i
+        i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TEX}T_{n}Wide_{k}.jpg" if n in RL.WIDE else f"{TEX}T_{n}_{k}.jpg" if n in ("Notices", "Scraps") else f"{TEX}T_{BORROWS.get(n, n)}_{k}.png", check_existing=True); i.image.colorspace_settings.name = cs; return i
     if n in ("SacCore", "SacSkin"):  # a see-through skin round a soft glow that is gone by its edge: the same sums as build_lantern_row.yolk and skin
         import importlib.util; q = importlib.util.spec_from_file_location("cave_life", HERE + "/../Content/Python/cave_life.py"); CL = importlib.util.module_from_spec(q); q.loader.exec_module(CL)
         node = lambda k, **v: (lambda x: [setattr(x, a, w) for a, w in v.items()] and x or x)(t.nodes.new("ShaderNode" + k))
@@ -144,7 +147,7 @@ def _material(n):
     if glow: L(mx.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = glow
     return m
 
-ROUND = {"Iron", "Stone", "Brass", "Planks", "Plate", "Gilt", "Ashlar", "MossStone", "GreatStone", "Brick", "Enamel", "Lamp", "TileWhite", "CarriageWood", "Canvas"}
+ROUND = {"Iron", "Stone", "Brass", "Planks", "Plate", "Gilt", "Ashlar", "MossStone", "GreatStone", "Brick", "Enamel", "Lamp", "Bulb", "TileWhite", "CarriageWood", "Canvas"}
 def rounder(n, r, mat):
     """How many sides something round gets: enough that you don't see corners on it. Square and six-sided things stay as they are."""
     return max(n, min(28, 10 + int(r * 110))) if n >= 8 and r > .02 and mat in ROUND else n
@@ -411,12 +414,18 @@ class P:
                     if turned: q = q[::-1]  # grain runs along the length
                     q = (q[0] / T, q[1] / T)
                 uv[li].uv = q; v = sh[k] if isinstance(sh, list) else sh
+                if isinstance(v, tuple) and len(v) == 3: col[li].color = (*v, way); continue  # (how a bulb burns: lamps.py)
                 if isinstance(v, tuple) and len(v) == 4: col[li].color = v; continue  # (the corruption's own tint, and how far it moves)
                 g = v[1] if isinstance(v, tuple) else None; v = min(1, (v if g is None else v[0]) * .8); col[li].color = (v, v if g is None else g, v, way)  # (a pair is brightness, and how much flesh there is in the rock)
         me.validate(); me.update()
         if any(s.sm):  # join the faces up so curves shade smoothly, but keep real corners crisp
             b = bmesh.new(); b.from_mesh(me); bmesh.ops.remove_doubles(b, verts=b.verts, dist=min(2e-4, s.sheet * .2)); b.to_mesh(me); b.free(); me.set_sharp_from_angle(angle=math.radians(38)); me.update()
-        s.trim(me); round_off(me); return me
+        s.trim(me); round_off(me); burning(me) if _preview and "Bulb" in names else None; return me
+
+def burning(me):
+    """How each bulb burns at one moment (--t), for pictures."""
+    import numpy as np; sys.path.append(HERE + "/../Scripts"); import stir_sums
+    n = len(me.loops); c = np.zeros(n * 4, np.float32); me.color_attributes["Col"].data.foreach_get("color", c); me.attributes.new("Burn", "FLOAT_VECTOR", "CORNER").data.foreach_set("vector", stir_sums.Sums()("BULB_BURN", S=c.reshape(-1, 4)[:, :3], T=opt("--t", .3)).ravel())
 
 def round_off(me):
     """Lights the edges of boxes as if they were round."""
@@ -888,8 +897,6 @@ def Bed_Iron(p):
 def Suitcase_Open(p):
     p.box((0, 0, .08), (.7, .45, .15), "Planks", bev=.03); p.box((0, .0, .16), (.62, .38, .02), "Cloth"); p.box((0, .33, .24), (.7, .06, .45), "Planks", (-24, 0, 0), .025); p.box((.3, -.5, .03), (.42, .3, .05), "Cloth", (0, 4, 35), .02, wob=.012); p.box((-.4, -.45, .03), (.35, .22, .05), "Paper", (3, 0, -20), .02, wob=.012)
 @piece
-def Papers(p): [p.box((p.rnd.gauss(0, .55), p.rnd.gauss(0, .45), .006 + i * .0008), (.21, .297, .002), "Paper", (p.rnd.uniform(-3, 3), p.rnd.uniform(-3, 3), p.rnd.uniform(0, 180)), .0005) for i in range(26)]
-@piece
 def Wardrobe(p): p.box((0, 0, 1), (1.2, .55, 2), "Panel", bev=.02); p.box((0, 0, 2.04), (1.32, .64, .1), "Planks", bev=.03); p.box((0, 0, .06), (1.28, .6, .14), "Planks", bev=.02)
 @piece
 def Pram(p):
@@ -1105,7 +1112,7 @@ def Growth_Root_D(p):
     strand(p, (.7, -.45, .02), (-.3, .45, 6.8), .34, .05, 0, r, .3, .5, 4); blob(p, (.45, -.3, 1.2), .5, 1.5); blob(p, (.0, -.2, 4.1), .55, 1.4)
     for i in range(4): strand(p, (r.uniform(-.3, .7), -.4, .3), (r.uniform(-1.8, 2.4), -.5 - r.uniform(0, 1.6), .02), .18, .05, -.1, r, .5, .15, 1)
     own = random.Random(8); guts(p, (.3, -.3, 3.4), .3, .055, 3, own, .7)
-GROWTHS = {"Growth_Root": ("", "_B", "_C", "_D"), "Growth_Facade": ("", "_B", "_C"), "Ooze_Pool": ("", "_B", "_C")}
+GROWTHS = {"Growth_Root": ("", "_B", "_C", "_D"), "Growth_Facade": ("", "_B", "_C"), "Ooze_Pool": ("", "_B", "_C"), "Papers": ("", "_B", "_C", "_D", "_E", "_F")}
 def vary(P):
     """No two neighbours alike: gives every growth and puddle in a layout one of its shapes, and a size of its own. Where it stands decides, so it stays put."""
     last = {}
@@ -2530,8 +2537,9 @@ import range_kit; range_kit.add(sys.modules[__name__])  # and the shooting galle
 import ornament_kit; ornament_kit.add(sys.modules[__name__])  # the trimmings the fronts of the houses wear
 import damage_kit; damage_kit.add(sys.modules[__name__])  # brickwork that has come away
 import blight_kit; blight_kit.add(sys.modules[__name__])  # the corruption, eating what it can reach
+import scraps_kit; scraps_kit.add(sys.modules[__name__])  # loose paper, every sheet its own
 import litter_kit; litter_kit.add(sys.modules[__name__])  # what lies about underfoot, everywhere
-import traces_kit; traces_kit.add(sys.modules[__name__])  # what the people left on the walls, the furniture and the floor
+import remains_kit, traces_kit; traces_kit.add(sys.modules[__name__])  # what the people left on the walls, the furniture and the floor
 import places_kit; places_kit.add(sys.modules[__name__])  # what each district has of its own, and what stands in its open floors
 import stir_kit; stir_kit.add(sys.modules[__name__])  # and what moves by itself: moths, drops, steam
 def _skins(n):
