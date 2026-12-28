@@ -2085,12 +2085,45 @@ def swaying_gilt():
     EAL.save_loaded_asset(m)
 
 
+def bulbs():
+    """The bare bulbs of the Theatre. What is painted on each one says how it burns: see bulb() in lamps.py."""
+    E, P = unreal, unreal.MaterialProperty
+    look = "Lamp_Gold" if lamps.ON else "Lamp"
+    def lit(flickers):
+        m = new_material("MI_Bulb")
+        def add(cls, x, y, **props):
+            e = MEL.create_material_expression(m, cls, x, y)
+            for k, v in props.items():
+                e.set_editor_property(k, v)
+            return e
+        def give(e, to):
+            if not MEL.connect_material_property(e, "", to):
+                raise RuntimeError("could not join the bulbs' " + str(to))
+        tint, _, _, glow = FLAT[look]
+        shine = add(E.MaterialExpressionConstant3Vector, -900, 0, constant=unreal.LinearColor(*(v * glow for v in tint), 1))
+        if flickers:
+            paint = add(E.MaterialExpressionVertexColor, -900, 200)
+            burn = own_code(m, lamps.BULB_BURN, 3, dict(S=paint, T=add(E.MaterialExpressionTime, -900, 400)), -600, 200)
+            both = add(E.MaterialExpressionMultiply, -300, 100)
+            for e, into in ((shine, "A"), (burn, "B")):
+                if not MEL.connect_material_expressions(e, "", both, into):
+                    raise RuntimeError("could not join how the bulbs burn")
+            shine = both
+        give(shine, P.MP_EMISSIVE_COLOR)
+        give(add(E.MaterialExpressionConstant3Vector, -600, -200, constant=unreal.LinearColor(.05, .04, .03, 1)), P.MP_BASE_COLOR)   # smoked glass, which is all you see of a dead one
+        give(add(E.MaterialExpressionConstant, -600, 500, r=.15), P.MP_ROUGHNESS)
+        sound(m)
+        EAL.save_loaded_asset(m)
+        return m
+    attempt("Bulbs that flicker", lit, True) or lit(False)             # without it they all burn
+
+
 def kit_materials():
     instances(*masters())
 
 
 #        everything drawn before the models come in: (which lot, (what to call it if it fails, what makes it))
-MATERIALS = [("kit", ("The kit's materials", kit_materials), ("Gilt that sways", swaying_gilt)), ("cave", ("The cave's materials", cave_materials)), ("blight", ("The corruption's materials", blight_materials)), ("glass", ("Broken glass", broken_materials)), ("impacts", ("What bullets do to things", impact_materials)), ("screen", ("The display's materials", screen_materials))]
+MATERIALS = [("kit", ("The kit's materials", kit_materials), ("Gilt that sways", swaying_gilt)), ("bulbs", ("The Theatre's bulbs", bulbs)), ("cave", ("The cave's materials", cave_materials)), ("blight", ("The corruption's materials", blight_materials)), ("glass", ("Broken glass", broken_materials)), ("impacts", ("What bullets do to things", impact_materials)), ("screen", ("The display's materials", screen_materials))]
 
 
 def models():
@@ -2140,6 +2173,7 @@ def meshes():
         EAL.save_loaded_asset(mesh)
         done(got, os.path.join(ART, folder, f))
     part("guns", ("The guns' metal", plain_guns), key=unchanged.key([plain_guns], and_=[mark(os.path.join(ART, "Weapons", f)) for d, f in models() if d == "Weapons"]))
+    part("rooms", ("What bounced light knows of the great buildings", well_covered), key=unchanged.key([well_covered], and_=[lamps.ONE_PIECE] + [mark(os.path.join(ART, "Meshes", f"SM_{n}.fbx")) for n in lamps.ONE_PIECE]))
     if failed:
         raise RuntimeError(f"{len(failed)} models did not import: " + ", ".join(failed[:8]))
     b = EAL.load_asset(f"{KIT}/Meshes/SM_Balcony").get_bounds()  # 3.9 m wide, and sticks out to +Y
@@ -2159,6 +2193,19 @@ def plain_guns():
             if n.get_editor_property("enabled"):
                 n.set_editor_property("enabled", False)
                 mesh.set_editor_property("nanite_settings", n)
+                EAL.save_loaded_asset(mesh)
+
+
+def well_covered():
+    """Lumen keeps a rough picture of every model, taken from a dozen sides, to bounce light off and to see in puddles. That is too few for a building that is all one model: what is missed gives no light back and is black in a reflection."""
+    tool = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    for n in lamps.ONE_PIECE:
+        mesh = EAL.load_asset(f"{KIT}/Meshes/SM_{n}")
+        if mesh:
+            b = tool.get_lod_build_settings(mesh, 0)
+            if b.get_editor_property("max_lumen_mesh_cards") != lamps.SIDES:
+                b.set_editor_property("max_lumen_mesh_cards", lamps.SIDES)
+                tool.set_lod_build_settings(mesh, 0, b)
                 EAL.save_loaded_asset(mesh)
 
 
@@ -2216,16 +2263,21 @@ UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Ope
 REACH, FILL = 6., 1.4
 # Underground a dozen halls full of lamps meet the same way: at a reach of 12, 23 lamps with shadows lit an average spot and up to 50 the worst, and every one of them is worked out for
 # every dot on the screen. At 4 it is about 10, and you can't see where one stops. Two halls have so many that theirs reach a little less. Scripts/test_lamps.py counts them.
-BELOW, CROWDED, FILL_BELOW = 4., {"Infirmary": 3., "Theatre": 3.}, 1.15
+BELOW, CROWDED, FILL_BELOW = 4., {"Infirmary": 3., "Theatre": 3.}, 1.25
+# Lamps without shadows shine through walls. The soft light that stands in for all that bounces about used to reach 90 m, and a third of the light in an ordinary room was its, come in through
+# solid brick. It stops where it is faint, and never goes further than SOFT_FAR, m. A little lamp in a little room keeps to the room, or nearly.
+SOFT_REACH, SOFT_FAR, SMALL = 1., 40., 1.5
 
 
 def lamp_reach(what, w, at, below):
     """How far a lamp lights, cm. what: its kind. w: how strong. at: where it is, m. below: in the Delve and not on the surface."""
     k = REACH
-    if what == "Ambient" or below and what in ("Cave", "Moon"):        # the soft light that stands in for all that bounces about has no shadows, and is meant to go a long way
+    if below and what in ("Ambient", "Cave"):
+        return 100. * max(6., min(SOFT_FAR, (w * SOFT_REACH) ** .5))
+    if what in ("Ambient", "Moon"):                                    # on the surface there are hardly any walls for it to come through
         k = 12.
     elif below:
-        k = CROWDED.get(districts.of(*at), BELOW)
+        k = SMALL if w < 60 else CROWDED.get(districts.of(*at), BELOW)
     return 950. if what == "Range" else 100. * max(6., min(90., (w * k) ** .5))   # the shooting gallery's lamps stay inside its walls
 
 
@@ -2347,6 +2399,10 @@ def put_down(spawn, layout, line):
         c.set_editor_property("source_radius", float(q[9]))
         c.set_editor_property("attenuation_radius", lamp_reach(q[1], w, here, layout == "lantern_row"))
         c.set_editor_property("cast_shadows", q[1] not in ("Ambient", "Cave") and w >= 60)
+        c.set_editor_property("use_inverse_squared_falloff", True)     # twice as far, a quarter as bright, as light really is: candles and candelas agree
+        if q[1] in ("Lamp", "Inside", "Fire") and w >= 60:             # the dark line under whatever stands on the floor, even what is too small to have a shadow of its own
+            for k, v in lamps.CONTACT.items():
+                c.set_editor_property(k, v)
         if q[1] not in ("Ambient", "Cave") and w < 1000:  # far-off lamps fade out, to keep the frame rate up
             c.set_editor_property("max_draw_distance", 7000. if w >= 60 else 4000.)
             c.set_editor_property("max_distance_fade_range", 1200.)
