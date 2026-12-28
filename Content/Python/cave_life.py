@@ -2,6 +2,8 @@
 build_lantern_row.py draws, and by the lights, which are turned up and down here while you play. Plain numbers, no Unreal, except Lights."""
 import math
 
+import breath
+
 BEAT, WAVE = 15., 26000.                                               # seconds between swells, and how far apart they are (cm) as they travel along the cave
 REST, SHARP = .10, 5.                                                  # how bright it is between swells, and how sudden they are
 
@@ -152,10 +154,11 @@ class Beat:
 
 
 class Lights:
-    """The big lights by the ichor sacs, swelling with them."""
+    """The big lights by the ichor sacs, swelling with them, and the ones in the hanging organs."""
     def __init__(self, world, unreal):
         self.time = lambda: unreal.GameplayStatics.get_time_seconds(world)
         self.all = [(a.point_light_component, a.get_actor_location().x, a.point_light_component.get_editor_property("intensity")) for a in unreal.GameplayStatics.get_all_actors_with_tag(world, "CaveLight")]
+        self.organs = [(a.point_light_component, a.get_actor_location(), a.point_light_component.get_editor_property("intensity")) for a in unreal.GameplayStatics.get_all_actors_with_tag(world, "OrganLight")]
         self.next = 0.
 
     def tick(self):
@@ -165,3 +168,5 @@ class Lights:
         self.next = t + .05
         for c, x, full in self.all:
             c.set_intensity(full * swell(x, t))
+        for c, at, full in self.organs:                                # and those in the hanging organs, with their beat
+            c.set_intensity(full * (breath.DIM + (1. - breath.DIM) * breath.beat(at.x, at.y, t)))

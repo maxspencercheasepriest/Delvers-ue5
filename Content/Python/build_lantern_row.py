@@ -13,6 +13,7 @@ import unreal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bodies
 import crowd
+import breath as BR
 import cave_life as CL
 import wading as WD
 import districts
@@ -30,6 +31,7 @@ import panes
 import quests
 import lamps
 import relief
+import sheen
 import stir
 import train
 import unchanged
@@ -448,18 +450,29 @@ def masters():
             return e
         MEL.connect_material_expressions(shade(*relief.STAIN, 2300), "", stain, "B")
         MEL.connect_material_expressions(param(m, E.MaterialExpressionScalarParameter, "Grime", 0., 2500), "", stain, "Alpha")
-        base, bumps, rough = mul(m, tex["B"], stain, 100), (tex["N"], "RGB"), (tex["R"], "R")
+        # how it answers light: sheen.py has a line for each surface
+        told = {k: param(m, E.MaterialExpressionScalarParameter, k, v, 3300 + i * 100) for i, (k, v) in enumerate(dict(DullBy=1., DullTo=0., Glint=.5, Bumps=1., Film=.6, Rusts=0., Bare=1.).items())}
+        only = MEL.create_material_expression(m, E.MaterialExpressionComponentMask, -800, 2700)
+        for k in "rgba":
+            only.set_editor_property(k, k == "r")
+        MEL.connect_material_expressions(tex["R"], "", only, "")
+        dull = own_code(m, sheen.DULL, 1, dict(R=only, DullBy=told["DullBy"], DullTo=told["DullTo"]), -650, 2700)
+        lean = own_code(m, sheen.LEAN, 3, dict(N=tex["N"], Bumps=told["Bumps"]), -650, 2600)
+        base, bumps, rough = mul(m, tex["B"], stain, 100), (lean, ""), (dull, "")
+        glint, metals = (told["Glint"], ""), param(m, E.MaterialExpressionScalarParameter, "Metallic", 0., 800)
+        none = MEL.create_material_expression(m, E.MaterialExpressionConstant, -800, 4100)
+        gone = none
         if worn:
             def years(code, kind, at, names, **into):
                 return own_code(m, weather.code(code), kind, dict({k: age[k] for k in names}, **into), -700, at)
-            only = MEL.create_material_expression(m, E.MaterialExpressionComponentMask, -800, 2700)
-            for k in "rgba":
-                only.set_editor_property(k, k == "r")
-            MEL.connect_material_expressions(tex["R"], "", only, "")
             clean = (base, ""), bumps, rough
             base, bumps, rough = (years(weather.COLOUR, 3, 2800, ("Takes", "A", "J", "E", "C", "L", "M", "Raw", "Bleed", "U"), B=base),
-                                  (years(weather.BUMPS, 3, 2900, "AJECLU", B=tex["N"]), ""), (years(weather.ROUGH, 1, 3000, "AJECU", R=only), ""))
+                                  (years(weather.BUMPS, 3, 2900, "AJECLU", B=lean), ""), (years(weather.ROUGH, 1, 3000, "AJECU", R=dull, Film=told["Film"]), ""))
             base, bumps, rough = spared(m, base, "", *clean[0], 2800), (spared(m, *bumps, *clean[1], 2900), ""), (spared(m, *rough, *clean[2], 3000), "")
+            gone = spared(m, own_code(m, "return E.z;", 1, dict(E=age["E"]), -700, 3100), "", none, "", 3100)
+            wet = own_code(m, sheen.GLINT, 1, dict(Glint=told["Glint"], J=age["J"], W=own_code(m, "return E.y;", 1, dict(E=age["E"]), -850, 3200), Film=told["Film"]), -700, 3200)
+            glint = spared(m, wet, "", *glint, 3200), ""
+        bare = own_code(m, sheen.BARE, 1, dict(Metallic=metals, Rusts=told["Rusts"], Bare=told["Bare"], R=dull, Rust=gone), -550, 3150)
         base = mul(m, mul(m, base, paint, 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
         MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
         bumps = grained(m, bumps, where, face)
@@ -467,7 +480,8 @@ def masters():
         if metal:                                                      # streaked highlights: see BRUSHED in relief.py
             MEL.connect_material_property(param(m, E.MaterialExpressionScalarParameter, "Brushed", 0., 1300), "", P.MP_ANISOTROPY)
         MEL.connect_material_property(*rough, P.MP_ROUGHNESS)
-        MEL.connect_material_property(param(m, E.MaterialExpressionScalarParameter, "Metallic", 0., 800), "", P.MP_METALLIC)
+        MEL.connect_material_property(*glint, P.MP_SPECULAR)
+        MEL.connect_material_property(bare, "", P.MP_METALLIC)
         MEL.connect_material_property(mul(m, base, param(m, E.MaterialExpressionScalarParameter, "Glow", 0., 900), 900), "", P.MP_EMISSIVE_COLOR)
         if sway:
             swinging(m)
@@ -623,7 +637,7 @@ float a = smoothstep(.30, .70, G + (.08 - r.r) * 2.);
 return float4(lerp(r, f, a) * S, a);"""
 ROCK_NORMAL = """float3 w = pow(abs(N), 4.); w /= dot(w, 1.);
 float2 x = lerp(Rx.xy, Fx.xy, H), y = lerp(Ry.xy, Fy.xy, H), z = lerp(Rz.xy, Fz.xy, H);
-return normalize(N + float3(0., x) * w.x + float3(y.x, 0., y.y) * w.y + float3(z, 0.) * w.z);"""
+return normalize(N + (float3(0., x) * w.x + float3(y.x, 0., y.y) * w.y + float3(z, 0.) * w.z) * lerp(%r, %r, H));""" % sheen.MINE[1:]
 
 
 def cave_materials():
@@ -793,20 +807,29 @@ def cave_materials():
         MEL.connect_material_property(num(m, rough), "", P.MP_ROUGHNESS)
         MEL.connect_material_property(two(m, MUL, c, light), "", P.MP_EMISSIVE_COLOR)
         finish(m)
-    def throb(name, look, far, heart, light):
-        """The heart swells with each beat. Everything else stands a little full and tightens just after, later the farther off it is. cave_life.thump is the curve."""
+    def throb(name, look, far, heart, light, whole=True):
+        """The heart swells with each beat. Everything else stands a little full and tightens just after, later the farther off it is. cave_life.thump is the curve.
+        whole: False for one that neither breathes nor lets light in, if Unreal won't have that."""
         m = new_material("MI_Live" + name)
+        m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
         if isinstance(look, str):
             b, n, r = (picture(m, f"T_{look}_{k}", s, uv(m)) for k, s in (("B", S.SAMPLERTYPE_COLOR), ("N", S.SAMPLERTYPE_NORMAL), ("R", S.SAMPLERTYPE_MASKS)))
             base = two(m, MUL, b, add(m, E.MaterialExpressionVertexColor))
-            MEL.connect_material_property(n, "RGB", P.MP_NORMAL)
-            MEL.connect_material_property(r, "R", P.MP_ROUGHNESS)
+            MEL.connect_material_property(custom(m, BR.DENT, 3, N=n), "", P.MP_NORMAL)
+            MEL.connect_material_property(custom(m, BR.DULL % BR.WET[name], 1, K=r), "", P.MP_ROUGHNESS)
+            MEL.connect_material_property(num(m, BR.GLINT), "", P.MP_SPECULAR)
         else:
             base = add(m, E.MaterialExpressionConstant3Vector, constant=T(*look, 1))
             MEL.connect_material_property(num(m, .15), "", P.MP_ROUGHNESS)
         if name == "Growth":                                           # patches of it have gone nearly black
             old = custom(m, GONE_DARK, 1, P=add(m, E.MaterialExpressionWorldPosition))
             base = custom(m, "return C * lerp(float3(1., 1., 1.), float3(%s, %s, %s), D);" % CL.GONE, 3, C=base, D=old)
+        if name == "Growth" and whole:
+            base = custom(m, BR.FLUSHED, 3, C=base, F=custom(m, BR.sums("FILLED"), 1, P=add(m, E.MaterialExpressionWorldPosition), T=clock(m)))
+        if whole and name in ("Growth", "HeartFlesh"):                 # light sinks into it
+            if not fleshy(m):
+                MEL.connect_material_property(two(m, MUL, base, add(m, E.MaterialExpressionConstant3Vector, constant=T(1.6, .55, .40, 1))), "", P.MP_SUBSURFACE_COLOR)
+            MEL.connect_material_property(custom(m, BR.SHOWS, 1, D=old if name == "Growth" else 0.), "", P.MP_OPACITY)
         MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
         if light:
             MEL.connect_material_property(two(m, MUL, base, light), "", P.MP_EMISSIVE_COLOR)
@@ -819,8 +842,19 @@ def cave_materials():
         if not heart:                                                  # near the heart they answer three times as hard
             close = one(m, E.MaterialExpressionSaturate, two(m, SUB, 1., two(m, MUL, d, 1. / CL.NEAR)))
             s = two(m, MUL, one(m, E.MaterialExpressionOneMinus, s), two(m, ADD, two(m, MUL, close, 2.), 1.))
-        MEL.connect_material_property(two(m, MUL, add(m, E.MaterialExpressionVertexNormalWS), two(m, MUL, s, far)), "", P.MP_WORLD_POSITION_OFFSET)
-        finish(m)
+        move = two(m, MUL, add(m, E.MaterialExpressionVertexNormalWS), two(m, MUL, s, far))
+        if whole and not heart:                                        # and the growths breathe, each in its own time. Only the ones put_down says are alive
+            alive = add(m, E.MaterialExpressionScalarParameter, parameter_name="Alive", default_value=0., use_custom_primitive_data=True, primitive_data_index=BR.ALIVE_AT)
+            move = two(m, ADD, move, custom(m, BR.sums("GROWTH_MOVE"), 3, P=add(m, E.MaterialExpressionWorldPosition), N=add(m, E.MaterialExpressionVertexNormalWS), T=clock(m), MORE=1. if name == "Growth" else BR.VEIN, ALIVE=alive))
+        MEL.connect_material_property(move, "", P.MP_WORLD_POSITION_OFFSET)
+        sound(m)
+        EAL.save_loaded_asset(m)
+    def throb_or_plain(*q):
+        try:
+            throb(*q)
+        except Exception:
+            unreal.log_warning("Kit: this growth doesn't breathe: " + traceback.format_exc())
+            throb(*q, whole=False)
     def custom(m, code, kind, **into):
         """A few lines of the graphics card's own language, for sums that would take a hundred boxes."""
         names = []
@@ -907,7 +941,7 @@ def cave_materials():
         some = one(m, E.MaterialExpressionComponentMask, c, r=False, g=False, b=False, a=True)
         MEL.connect_material_property(one(m, E.MaterialExpressionComponentMask, c, r=True, g=True, b=True, a=False), "", P.MP_BASE_COLOR)
         MEL.connect_material_property(custom(m, ROCK_NORMAL, 3, N=n, H=some, **name("R", rn), **name("F", fn)), "", P.MP_NORMAL)
-        MEL.connect_material_property(custom(m, "float3 w = pow(abs(N), 4.); w /= dot(w, 1.); return lerp(dot(w, float3(Rx.r, Ry.r, Rz.r)), .36, H);", 1, N=n, H=some, **name("R", rough)), "", P.MP_ROUGHNESS)
+        MEL.connect_material_property(custom(m, "float3 w = pow(abs(N), 4.); w /= dot(w, 1.); return lerp(saturate(dot(w, float3(Rx.r, Ry.r, Rz.r)) + %r), .22 + .30 * Rx.r, H);" % sheen.MINE[0], 1, N=n, H=some, **name("R", rough)), "", P.MP_ROUGHNESS)
         if deep:
             sound(m)
         finish(m)
@@ -923,7 +957,7 @@ def cave_materials():
     attempt("The glow inside the sacs", yolk)
     attempt("The skin of the sacs", skin)
     for n, q in CL.THROB.items():
-        attempt("Throbbing: " + n, throb, n, *q)
+        attempt("Throbbing: " + n, throb_or_plain, n, *q)
     attempt("Oozing ichor", ooze, "OozeDark", (.30, .34, .55), .0, .035)
     attempt("Glowing ooze", ooze, "OozeHot", (1.6, .42, .10), .35, .05)
     for n, q in CL.SMOKE.items():
@@ -1031,6 +1065,38 @@ def filled(code, **numbers):
     return code
 
 
+def flesh_profile():
+    """How light spreads about inside flesh before it comes out again: red a couple of centimetres, green and blue hardly at all. One for everything fleshy."""
+    path = f"{KIT}/Materials/SP_Flesh"
+    p = EAL.load_asset(path) if EAL.does_asset_exist(path) else tools.create_asset("SP_Flesh", KIT + "/Materials", unreal.SubsurfaceProfile, unreal.SubsurfaceProfileFactory())
+    if not p:
+        raise RuntimeError("the flesh's subsurface profile could not be made")
+    s, F = p.get_editor_property("settings"), BR.FLESH
+    for k, v in dict(enable_burley=True, enable_mean_free_path=True, surface_albedo=unreal.LinearColor(*F["LOOKS"], 1.), mean_free_path_color=unreal.LinearColor(*F["REACH"], 1.), mean_free_path_distance=F["FAR"],
+                     world_unit_scale=1., transmission_tint_color=unreal.LinearColor(1., .30, .16, 1.)).items():
+        try:
+            s.set_editor_property(k, v)
+        except Exception as wrong:                                     # its own idea of that one will do
+            unreal.log_warning(f"Kit: the flesh's {k} is Unreal's own: {wrong}")
+    p.set_editor_property("settings", s)
+    EAL.save_loaded_asset(p)
+    MADE.append(path)
+    return p
+
+
+def fleshy(m):
+    """Makes a material let light sink in. True if it could be given the good way; otherwise it has Unreal's simpler one, which wants a colour of its own."""
+    try:
+        p = flesh_profile()
+        m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_SUBSURFACE_PROFILE)
+        m.set_editor_property("subsurface_profile", p)
+        return True
+    except Exception:
+        unreal.log_warning("Kit: light sinks into the flesh the simple way: " + traceback.format_exc())
+        m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_SUBSURFACE)
+        return False
+
+
 def blight_materials():
     """The corruption that Art/blight_kit.py grows over the city. The colour of each corner is its tint; its alpha is how far it moves, how far it hangs, or how brightly it is lit."""
     P, E, S, T = unreal.MaterialProperty, unreal, unreal.MaterialSamplerType, unreal.LinearColor
@@ -1048,7 +1114,7 @@ def blight_materials():
             join(add(m, E.MaterialExpressionConstant, r=float(q)) if isinstance(q, (int, float)) else q, out, e, into)
         return e
     gather = [None]                                                    # the box that takes everything the flesh is made of, because Python has no name of its own for the height
-    NAMES = {P.MP_BASE_COLOR: "BaseColor", P.MP_NORMAL: "Normal", P.MP_ROUGHNESS: "Roughness", P.MP_SUBSURFACE_COLOR: "SubsurfaceColor", P.MP_OPACITY: "Opacity", P.MP_WORLD_POSITION_OFFSET: "WorldPositionOffset"}
+    NAMES = {P.MP_BASE_COLOR: "BaseColor", P.MP_NORMAL: "Normal", P.MP_ROUGHNESS: "Roughness", P.MP_SPECULAR: "Specular", P.MP_SUBSURFACE_COLOR: "SubsurfaceColor", P.MP_OPACITY: "Opacity", P.MP_WORLD_POSITION_OFFSET: "WorldPositionOffset"}
     def give(e, out, into):
         if gather[0]:
             if not MEL.connect_material_expressions(e, out, gather[0], NAMES.get(into, into)):
@@ -1072,22 +1138,31 @@ def blight_materials():
     def end(m):
         sound(m)
         EAL.save_loaded_asset(m)
+    alive = lambda m: add(m, E.MaterialExpressionScalarParameter, parameter_name="Alive", default_value=0., use_custom_primitive_data=True, primitive_data_index=BR.ALIVE_AT)
+    def beating(m, move=None):
+        """Lets what hangs in an organ beat with it. move: how it moves besides. put_down says which pieces are organs."""
+        beat = code(m, BR.sums("ORGAN_MOVE"), 3, P=here(m), A=add(m, E.MaterialExpressionActorPositionWS), T=clock(m), ALIVE=alive(m))
+        give(two(m, ADD, beat, move) if move else beat, "", P.MP_WORLD_POSITION_OFFSET)
     def tighten(m):
-        """Draws the flesh in and lets it out again, in slow waves."""
+        """Fills out with each breath, and draws in, in slow waves. How far is in the alpha."""
         wave = code(m, filled(CLENCHED, APART=CL.CLENCH[2], EVERY=CL.CLENCH[1], SHARP=CL.CLENCH[3]), 1, P=here(m), T=clock(m))
-        by = two(m, MUL, two(m, MUL, two(m, SUB, CL.REST_AT, wave), CL.CLENCH[0]), tint(m), ob="A")
-        give(two(m, MUL, add(m, E.MaterialExpressionVertexNormalWS), by), "", P.MP_WORLD_POSITION_OFFSET)
+        breath = code(m, BR.sums("FILLED"), 1, P=here(m), T=clock(m))
+        by = two(m, MUL, two(m, ADD, two(m, MUL, two(m, SUB, CL.REST_AT, wave), CL.CLENCH[0]), two(m, MUL, breath, BR.WALL)), tint(m), ob="A")
+        beating(m, two(m, MUL, add(m, E.MaterialExpressionVertexNormalWS), by))
 
     def flesh(folds):
         """Wet and opaque, with light getting a little way into it. folds: whether its cords and hollows are really there, or only drawn on."""
         m = begin("BlightFlesh", "MSM_SUBSURFACE", enable_tessellation=folds, use_material_attributes=folds)
+        good = fleshy(m)
         gather[0] = add(m, E.MaterialExpressionMakeMaterialAttributes) if folds else None
-        base = two(m, MUL, picture(m, "Growth", "B"), tint(m), "RGB")
+        base = code(m, BR.FLUSHED, 3, C=two(m, MUL, picture(m, "Growth", "B"), tint(m), "RGB"), F=code(m, BR.sums("FILLED"), 1, P=here(m), T=clock(m)))
         give(base, "", P.MP_BASE_COLOR)
-        give(picture(m, "Growth", "N"), "RGB", P.MP_NORMAL)
-        give(two(m, MUL, picture(m, "Growth", "R"), .75, "R"), "", P.MP_ROUGHNESS)
-        give(two(m, MUL, base, colour(m, (1.6, .55, .40))), "", P.MP_SUBSURFACE_COLOR)
-        give(number(m, .45), "", P.MP_OPACITY)
+        give(code(m, BR.DENT, 3, N=picture(m, "Growth", "N")), "", P.MP_NORMAL)
+        give(code(m, BR.DULL % BR.WET["Growth"], 1, K=picture(m, "Growth", "R")), "", P.MP_ROUGHNESS)
+        give(number(m, BR.GLINT), "", P.MP_SPECULAR)
+        if not good:
+            give(two(m, MUL, base, colour(m, (1.6, .55, .40))), "", P.MP_SUBSURFACE_COLOR)
+        give(code(m, BR.SHOWS, 1, D=code(m, "return 1. - smoothstep(.05, .20, C.r);", 1, C=tint(m))), "", P.MP_OPACITY)   # (what is tinted nearly black)
         tighten(m)
         if folds:
             s = unreal.DisplacementScaling()
@@ -1118,8 +1193,8 @@ def blight_materials():
         base = two(m, MUL, picture(m, "Growth", "B"), tint(m), "RGB")
         give(base, "", P.MP_BASE_COLOR)
         give(picture(m, "SacSkin", "N"), "RGB", P.MP_NORMAL)
-        give(number(m, .16), "", P.MP_ROUGHNESS)
-        give(two(m, MUL, base, colour(m, (2.4, 1.0, .70))), "", P.MP_SUBSURFACE_COLOR)
+        give(code(m, BR.DULL % BR.WET["SacSkin"], 1, K=picture(m, "SacSkin", "R")), "", P.MP_ROUGHNESS)
+        give(code(m, BR.THROUGH_SKIN, 3, K=picture(m, "SacSkin", "R"), C=base), "", P.MP_SUBSURFACE_COLOR)
         thick = two(m, ADD, picture(m, "SacSkin", "R"), .58, "R")
         grain = code(m, "return saturate(.5 + A - frac(52.9829189 * frac(dot(Parameters.SvPosition.xy + 5.588238 * View.StateFrameIndexMod8, float2(.06711056, .00583715)))));", 1, A=thick)
         give(grain, "", P.MP_OPACITY_MASK)
@@ -1133,6 +1208,7 @@ def blight_materials():
         give(two(m, MUL, tint(m), .22), "", P.MP_BASE_COLOR)
         give(number(m, .18), "", P.MP_ROUGHNESS)
         give(two(m, MUL, tint(m), two(m, MUL, two(m, MUL, run, tint(m), ob="A"), CL.RUN[4])), "", P.MP_EMISSIVE_COLOR)
+        beating(m, two(m, MUL, add(m, E.MaterialExpressionVertexNormalWS), two(m, MUL, two(m, MUL, run, tint(m), ob="A"), BR.SWELL)))   # it swells as the light goes by
         end(m)
 
     def mucus():
@@ -1142,7 +1218,7 @@ def blight_materials():
         give(two(m, MUL, tint(m), .8), "", P.MP_SUBSURFACE_COLOR)
         give(number(m, .25), "", P.MP_OPACITY)
         give(number(m, .05), "", P.MP_ROUGHNESS)
-        give(code(m, "return float3(0., 0., -LONG * A * (.5 + .5 * sin(6.2831853 * T / EVERY + P.x * .031 + P.y * .023)));".replace("LONG", str(CL.HANG[0])).replace("EVERY", str(CL.HANG[1])), 3, A=code(m, "return C.a;", 1, C=whole(m)), T=clock(m), P=here(m)), "", P.MP_WORLD_POSITION_OFFSET)
+        beating(m, code(m, "return float3(0., 0., -LONG * A * (.5 + .5 * sin(6.2831853 * T / EVERY + P.x * .031 + P.y * .023)));".replace("LONG", str(CL.HANG[0])).replace("EVERY", str(CL.HANG[1])), 3, A=code(m, "return C.a;", 1, C=whole(m)), T=clock(m), P=here(m)))
         end(m)
 
     def organ():
@@ -1937,7 +2013,11 @@ def instances(m, f, g, d=None, w=None, streaked=None):
         for k in "BNR":
             MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Textures/{relief.picture(BORROWS.get(n, n), k)}"))
         numbers, small = relief.fine(n)
-        for k, v in {**relief.laid(n, ACROSS.get(n, 0.)), **numbers}.items():      # these always come from relief.py
+        numbers.update(sheen.looks(n, BORROWS.get(n)))
+        if n in sheen.RUSTS:
+            metal = sheen.RUSTS[n][0]
+            numbers["Metallic"] = metal
+        for k, v in {**relief.laid(n, ACROSS.get(n, 0.)), **numbers}.items():      # these always come from relief.py and sheen.py
             MEL.set_material_instance_scalar_parameter_value(i, k, v)
         MEL.set_material_instance_texture_parameter_value(i, "Micro", EAL.load_asset(f"{KIT}/Textures/{small}"))
         for k, v in weather.looks(n).items():                          # and these from weather.py
@@ -2210,6 +2290,10 @@ def put_down(spawn, layout, line):
                 c.set_editor_property("cast_shadow", False)
             if q[1].startswith(("Growth_", "St_Growth", "Te_Growth", "In_Growth", "Ga_Growth", "Do_Growth", "Go_Growth", "Th_Growth", "Heart_", "Cave_Trunks")):  # these throb: only up close, and without their shadows being drawn again every frame
                 still(c, CL.THROB_FAR)
+                if not q[1].startswith(("Heart_", "Cave_")):           # the great heart has a beat of its own, and the trunks hold the cave up
+                    c.set_default_custom_primitive_data_float(BR.ALIVE_AT, 1.)
+            if q[1].startswith("Blight_Organ"):
+                c.set_default_custom_primitive_data_float(BR.ALIVE_AT, 1.)
             if stir.swayed(q[1]):
                 attempt("What sways in the wind", sways, c, q[1], at, float(q[5]))
             if q[1] == "Ground_Puddle":  # rings where drops land
@@ -2257,7 +2341,8 @@ def put_down(spawn, layout, line):
             a.set_editor_property("tags", ["KitBuilt", "CaveLight"])
         if q[1] in ("Growth", "Organ", "Ambient", "Cave"):  # a glow with no lamp to be seen: without this, water and wet stone show it as a pale disc
             c.set_editor_property("specular_scale", .10 if q[1] in ("Growth", "Organ") else 0.)
-        if q[1] == "Organ":
+        if q[1] == "Organ":                                            # cave_life.py makes these beat
+            a.set_editor_property("tags", ["KitBuilt", "OrganLight"])
             attempt("The organs' shadows on the walls", organ_light, c)
         if q[1] in ("Ambient", "Cave"):  # stands in for bounced light, so it must not light the fog or leave highlights
             c.set_editor_property("intensity", bright * .29 * .45 * (FILL_BELOW if layout == "lantern_row" else FILL))
