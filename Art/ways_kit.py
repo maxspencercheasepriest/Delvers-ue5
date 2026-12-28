@@ -291,6 +291,36 @@ def add(k):
                 for sd in (-1, 1): m_ = (c + e) / 2 + s * sd * (wide + .14); p.box(V((m_.x, m_.y, g + .14)), ((b - a) + .1, .28, .34), "Stone", (0, 0, angle), .03, shade=.8); f = lambda v: V((v.x, v.y, g + .3)) + s * sd * (wide + .14); rail(p, [f(c), f(e)], .8)
                 rail(p, [V((c.x, c.y, g + .3)) - d * .14 + s * sd * (wide + .14) for sd in (-1, 1)], .8)
 
+    def swallowed(p, w, o, s0, stop, steps, soft):
+        """The skin of the Gullet, three times as fine as what stands in it. Somebody built this as a tunnel once: where the flesh is torn or hasn't closed yet, the old
+        brick lining is behind it, still a true arch. The flesh is the same shape as gullet() makes, and only draws back from the brick."""
+        n, u, T = 90, V((0, 0, 1)), k.MATS["Brick"][0]; more = steps * 3; tints = k.blight_kit; rows = []; sm = lambda t: k.smooth01(max(0., min(1., t)))
+        for i in range(more + 1):
+            s = s0 + (stop - s0) * i / more; c, wide, high, d = w.at(s); e = V((-d.y, d.x, 0)); f = soft(s); fold = abs(sin(pi * s / 1.35)) ** .6; pinch = f * (1 - k.smooth01(abs((s + 6) % 19 - 9.5) / 1.5)) if wide < 2.4 else 0.; row = []
+            for j in range(n):
+                t = 2 * pi * j / n; a, b = cos(t), sin(t); m = c + V((a * 2, b * 2, s * .5)); g = 1 + (.10 + .06 * f) * N(V((a * 1.6 + s * .5, b * 1.6, s * .4))) + .13 * f * (fold - .5) + .07 * f * N(m * 1.7) - .12 * pinch; arc = a * wide * 1.3, (b * high * 1.1 if b > 0 else 0)
+                q = V((arc[0] + s * .3, arc[1], s)); torn = .8 * N(q * .40 + V((5, 0, 0))) + .22 * N(q * 1.0) + .04 * N(q * 3.); near = sm((torn + .24) / .26); hole = sm((torn - .02) / .16) * sm((b - .05) / .12) * sm((f - .25) / .4) * (1 - pinch); lip = sm((torn + .14) / .16) * (1 - hole) * sm(b * 4) * f
+                fine = f * (.020 * N(q * 2.1) + .006 * N(q * 6.)); cord = f * sm(b * 5) * .045 * max(0, 1 - abs(N(q * .8 + V((0, 9, 0)))) / .10) ** 1.2   # veins that stand out of it, on a finer scale than the ropes
+                def at(g): return c - o + (e * (a * wide * g) + u * (.25 + (high - .25) * b ** .8 * g) if b >= 0 else e * (a * wide * g * .98) + u * (.25 * (1 + b) ** 1.5 + .03 * N(V((a * 3, s, 1)))))
+                if f > .02 and b > 0: z = sm(b * 5) * f; flat = 1.012 - .10 / wide; g = g + (min(g, flat) - g) * z; g += (flat - g) * near * z; g += (.19 * hole - .035 * lip) / wide - (fine + cord) * 1.8 / wide * (1 - hole)
+                z = N(q * .23 + V((0, 0, 40))) * .9 + .4 * N(q * .9); dark = sm((z - .04) / .34); hot = sm((N(q * .5 + V((30, 0, 0))) - .12) / .3) * (1 - dark); ill = sm(N(q * .34 + V((0, 60, 0))) * 2.4) * .8
+                h = [x + (y - x) * dark for x, y in zip(tints.LIVER, tints.TAR)]; h = [x + (y - x) * hot * .8 for x, y in zip(h, tints.RAW)]; h = [x + (y - x) * ill * (1 - .6 * dark) for x, y in zip(h, tints.BRUISE)]; h = [x + (y - x) * min(1, cord * 9) * .6 for x, y in zip(h, tints.SINEW)]; h = [min(1, x * 2.1 * (1 - .55 * lip) * (.8 if b < 0 else 1)) for x in h]
+                row.append((at(g), at(1.012), hole, (*h, sm(b * 3) * (1 - hole) * (1 - lip) * f), t))
+            rows.append((row, s, f, c - o + u * high * .45, wide, high))
+        for (A, s, f, ca, wide, high), (B, s_, f_, cb, *_) in zip(rows, rows[1:]):
+            m = (ca + cb) / 2; r = p.rnd
+            for j in range(n):
+                h = (j + 1) % n; q = [A[j], A[h], B[h], B[j]]; hole = [v[2] for v in q]; under = j >= n / 2; v = [v[0] for v in q]; c = sum(v, V((0, 0, 0))) / 4; alive = (f + f_) / 2 > .5 + .35 * N(V((j / 3 * .5, s * .6, 7))); g = 2 * pi * (wide + high) / 4
+                if alive and min(hole) < .97: p.face(v, "BlightFlesh", [x[3] for x in q], True, [(j_ / n * g / 3.4, t / 3.4) for t, j_ in ((s, j), (s, j + 1), (s_, j + 1), (s_, j))], out=c * 2 - m, both=False)
+                elif not alive: L = 3; p.face(v, "Earth" if under or N(V((j * .3, s * 2, 3))) > .35 else "CaveRock", [min(1, max(.15, (.5 + .4 * N((x + o) * .7)) * (.7 if under else 1))) for x in v], True, [(t / L * 1.4, j_ / n * g / L * 1.4) for t, j_ in ((s, j), (s, j + 1), (s_, j + 1), (s_, j))], out=c * 2 - m, both=False)
+                if max(hole) > .02: v = [x[1] for x in q]; c = sum(v, V((0, 0, 0))) / 4; p.face(v, "Brick", [max(.2, .95 * x[2] ** .5 * (.8 + .3 * N(x[1] + o))) for x in q], True, [(t / T, j_ / n * g / T) for t, j_ in ((s, j), (s, j + 1), (s_, j + 1), (s_, j))], out=c * 2 - m, both=False)
+        lo, hi = w.span("belly")[0][0], w.span("belly")[-1][1]; lo, hi = lo - 1.5, hi + 2.5; S = [s for s in (s0 + i * .74 for i in range(int((stop - s0) / .74) + 1)) if lo < s < hi]   # the line it was laid for: sleepers and rails, half taken in
+        def on(s, v, z): c, _, _, d = w.at(s); return c - o + V((-d.y, d.x, 0)) * v + u * z
+        for i, s in enumerate(S):
+            if p.rnd.random() < .82: p.box(on(s, 1.55, .0 + .025 * N(V((s, 0, 0)))), (.24, 2.3, .13), "Planks", (p.rnd.uniform(-3, 3), p.rnd.uniform(-2, 2), w.heading(s) + p.rnd.uniform(-7, 7)), .012, shade=p.rnd.uniform(.25, .5))
+        if len(S) > 3:
+            for q in (-.72, .72): p.tube([on(S[0] + (S[-1] - S[0]) * i / 40, 1.55 + q + .10 * N(V((i * .16, q, 5))), .085 + .10 * N(V((i * .13, q * 9, 1)))) for i in range(41)], .042, "Iron", 6, .6)
+
     def gullet(p, w, o, s0, s1):
         """A length of the Gullet: dug at both ends, and in between not dug at all. Or of the Robbers' Cut, which is all dug, or of the Cleft, which nobody dug."""
         r = p.rnd; u = V((0, 0, 1)); rock = w is WAYS["Cleft"]; n = 48 if rock else 30; spots = [a for a, b in w.span("pit")]; stop = min([s1] + spots); steps = max(2, round((stop - s0) / .45)); rings = []
@@ -305,17 +335,19 @@ def add(k):
                 else: v = e * (a * wide * g * .98) + u * (.25 * (1 + b) ** 1.5 + .03 * N(V((a * 3, s, 1))))
                 q.append(c - o + v)
             rings.append((q, c - o + u * high * .45, s, f, pinch))
-        round_ = lambda R: sum((R[j] - R[j - 1]).length for j in range(n)) if rock else 9.
-        for (A, ca, s, f, _), (B, cb, s_, f_, _) in zip(rings, rings[1:]):
-            ga, gb = round_(A), round_(B)
-            for j in range(n):
-                h = (j + 1) % n; q = [A[j], A[h], B[h], B[j]]; m = (ca + cb) / 2; c = sum(q, V((0, 0, 0))) / 4; under = j >= n / 2; mat = "CaveFlesh" if (f + f_) / 2 > .5 + .35 * N(V((j * .5, s * .6, 7))) else ("Earth" if under or r.random() < .1 else "CaveRock")
-                L = 9 if mat == "CaveFlesh" else 3; p.face(q, mat, [min(1, max(.15, (.5 + .4 * N((v + o) * .7)) * (.7 if under else 1))) for v in q], True, [(t / L * 1.4, i / n * g / L * 1.4) for t, i, g in ((s, j, ga), (s, j + 1, ga), (s_, j + 1, gb), (s_, j, gb))], out=c * 2 - m, both=False)
+        if w is WAYS["Gullet"]: swallowed(p, w, o, s0, stop, steps, soft)
+        else:
+            round_ = lambda R: sum((R[j] - R[j - 1]).length for j in range(n)) if rock else 9.
+            for (A, ca, s, f, _), (B, cb, s_, f_, _) in zip(rings, rings[1:]):
+                ga, gb = round_(A), round_(B)
+                for j in range(n):
+                    h = (j + 1) % n; q = [A[j], A[h], B[h], B[j]]; m = (ca + cb) / 2; c = sum(q, V((0, 0, 0))) / 4; under = j >= n / 2; mat = "CaveFlesh" if (f + f_) / 2 > .5 + .35 * N(V((j * .5, s * .6, 7))) else ("Earth" if under or r.random() < .1 else "CaveRock")
+                    L = 9 if mat == "CaveFlesh" else 3; p.face(q, mat, [min(1, max(.15, (.5 + .4 * N((v + o) * .7)) * (.7 if under else 1))) for v in q], True, [(t / L * 1.4, i / n * g / L * 1.4) for t, i, g in ((s, j, ga), (s, j + 1, ga), (s_, j + 1, gb), (s_, j, gb))], out=c * 2 - m, both=False)
         def vein(path, thick, seed):  # a living cord: it wanders, swells, and thins away at both ends
             line = k.curve(path, .12); m = len(line) - 1
             heart = lambda q: min((c for _, c, *_ in rings), key=lambda c: (c - q).length); deep = lambda i: .22 * max(0, 1 - min(i, m - i) / 7) ** 1.5
             line = [q + (q - heart(q)).normalized() * deep(i) + V([.07 * N(V((i * .13, seed, h))) + .04 * N(V((i * .41, seed, h + 9))) for h in (0, 20, 40)]) for i, q in enumerate(line)]  # its ends go into the wall
-            p.tube(line, [thick * (.35 + .65 * min(1, i / 9, (m - i) / 9)) * (1 + .7 * N(V((i * .16, seed, 77)))) for i in range(m + 1)], "CaveVein", 8, .5)
+            p.tube(line, [thick * (.35 + .65 * min(1, i / 9, (m - i) / 9)) * (1 + .7 * N(V((i * .16, seed, 77)))) for i in range(m + 1)], "CaveVein", 12 if w is WAYS["Gullet"] else 8, .26 if w is WAYS["Gullet"] else .5)
         if stop < s1:  # and where the arch opens into the pit
             q, c, *_ = rings[-1]; d = w.at(stop)[3]; m = c - u * .3; wider = [m + (v - m) * 1.25 - d * .06 for v in q]
             for j in range(n): h = (j + 1) % n; p.face([q[j], q[h], wider[h], wider[j]], "Earth", .4, out=c - d * 9, both=False)

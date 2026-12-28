@@ -8,7 +8,7 @@ GROUND = {"Wood": ("Planks", "Panel", "Walnut", "CarriageWood", "GunWood"),
           "Earth": ("Earth", "MineRock", "IchorRock"),
           "Tile": ("TileWhite", "TileGreen", "TileFloor", "Enamel"),
           "Cloth": ("Cloth", "Canvas", "Paper", "Posters"),
-          "Flesh": ("Flesh", "Growth", "BoneWeb", "CaveFlesh", "CaveSac", "CaveVein", "SacSkin", "SacCore", "HeartFlesh", "HeartVein", "BadVein", "Gut", "Pus", "Slime", "OozeDark", "OozeHot"),
+          "Flesh": ("Flesh", "Growth", "BlightFlesh", "BlightVein", "BoneWeb", "CaveFlesh", "CaveSac", "CaveVein", "SacSkin", "SacCore", "HeartFlesh", "HeartVein", "BadVein", "Gut", "Pus", "Slime", "OozeDark", "OozeHot"),
           "Water": ("Water", "SewerWater", "DeepWater", "RiverWater", "IchorFluid")}
 IS = {m: g for g, all_ in GROUND.items() for m in all_}
 SOUND = {"Stone": "Step_%d", "Water": "Wade_%d"}                       # the ones that aren't Step_<ground>_%d
