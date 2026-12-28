@@ -13,7 +13,14 @@ MARK = {"dirt": "splash", "breaks": "cover", "colour": "float3 lime", "roughness
 g = T.go(); ms = g("M_Kit"), g("M_KitDeep")
 ok("nothing went wrong", not B.WRONG); print("   ", *B.WRONG)
 ok("both materials have it all", all(len(boxes(m, w)) == 1 for m in ms for w in MARK.values()))
-ok("colour, bumps and roughness come out of it", all(boxes(m, MARK["bumps"])[0] is m.into["MP_NORMAL"] and boxes(m, MARK["roughness"])[0] is m.into["MP_ROUGHNESS"] for m in ms))
+ends = lambda m: [m.into["MP_NORMAL"], m.into["MP_ROUGHNESS"]]
+ok("bumps and roughness come out of it", all([q.into["Default"] for q in ends(m)] == [boxes(m, MARK[k])[0] for k in ("bumps", "roughness")] for m in ms))
+def leads(b, seen):                                                    # everything a box hangs on, at Low
+    for k, q in b.into.items():
+        if q not in seen and not (b.kind.endswith("QualitySwitch") and k == "Default"): seen.append(q); leads(q, seen)
+    return seen
+low = [leads(types.SimpleNamespace(kind="", into={k: v for k, v in m.into.items() if k != "boxes"}), []) for m in ms]
+ok("at Low none of it is worked out, and the picture is still there", all(not any(b in q for w in MARK.values() for b in boxes(m, w)) and any("TextureSampleParameter" in b.kind for b in q) for m, q in zip(ms, low)))
 ok("everything the sums name goes in", all(set(re.findall(r"\b(?:A|D1|D2|S1|S2|S3|S4|P|N|L|M|G|Takes|Q|E|Chips|Lime|C|J|U|Raw|Bleed|B|R|T|W|K|Far)\b", re.sub(r"\.[a-z]+\b", "", b.p["code"]))) - {"T"} <= set(b.into) | {"D", "S"} for m in ms for w in [*MARK.values(), "SIZE", "TSampler"] for b in boxes(m, w)))
 told = {b.p["parameter_name"]: b.p["primitive_data_index"] for b in ms[0].into["boxes"] if b.p.get("use_custom_primitive_data")}
 ok("each asks for the piece's own numbers in the right place, and Unreal has room for them", told == W.AT and max(told.values()) + 4 <= W.FLOATS <= 36)
