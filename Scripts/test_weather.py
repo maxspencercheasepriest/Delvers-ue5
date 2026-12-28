@@ -9,7 +9,7 @@ import weather as W
 bad = [0]
 def ok(name, good): bad[0] += not good; print(("ok    " if good else "FAIL  ") + name)
 boxes = lambda m, word: [b for b in m.into["boxes"] if "Custom" in b.kind and word in b.p["code"]]
-MARK = {"dirt": "splash", "breaks": "cover", "colour": "float3 lime", "roughness": ".045", "bumps": "normalize(n +"}
+MARK = {"dirt": "splash", "breaks": "cover", "colour": "float3 lime", "roughness": ".045", "bumps": "normalize(n +", "wear": "lichen"}
 g = T.go(); ms = g("M_Kit"), g("M_KitDeep"), g("M_KitMetal")
 ok("nothing went wrong", not B.WRONG); print("   ", *B.WRONG)
 ok("both materials have it all", all(len(boxes(m, w)) == 1 for m in ms for w in MARK.values()))
@@ -21,12 +21,13 @@ def leads(b, seen):                                                    # everyth
     return seen
 low = [leads(types.SimpleNamespace(kind="", into={k: v for k, v in m.into.items() if k != "boxes"}), []) for m in ms]
 ok("at Low none of it is worked out, and the picture is still there", all(not any(b in q for w in MARK.values() for b in boxes(m, w)) and any("TextureSampleParameter" in b.kind for b in q) for m, q in zip(ms, low)))
-ok("everything the sums name goes in", all(set(re.findall(r"\b(?:A|D1|D2|S1|S2|S3|S4|P|N|L|M|G|Takes|Q|E|Chips|Lime|C|J|U|Raw|Bleed|B|R|T|W|K|Far)\b", re.sub(r"\.[a-z]+\b", "", b.p["code"]))) - {"T"} <= set(b.into) | {"D", "S"} for m in ms for w in [*MARK.values(), "SIZE", "TSampler"] for b in boxes(m, w)))
+ok("everything the sums name goes in", all(set(re.findall(r"\b(?:A|D1|D2|S1|S2|S3|S4|P|N|L|M|G|Takes|Q|E|Chips|Lime|C|J|U|Raw|Bleed|B|R|T|W|K|Far|X|Settled|Under|Kind|Much)\b", re.sub(r"\.[a-z]+\b", "", b.p["code"]))) - {"T"} <= set(b.into) | {"D", "S"} for m in ms for w in [*MARK.values(), "SIZE", "TSampler"] for b in boxes(m, w)))
 told = {b.p["parameter_name"]: b.p["primitive_data_index"] for b in ms[0].into["boxes"] if b.p.get("use_custom_primitive_data")}
 ok("each asks for the piece's own numbers in the right place, and Unreal has room for them", told == W.AT and max(told.values()) + 4 <= W.FLOATS <= 36)
 ok("the numbers are written into the sums", not any(re.search(r"\b(SQUARE|DELVE|SIZE|LOW|HIGH|WIDE|AGE)\b", b.p["code"]) for m in ms for b in m.into["boxes"] if "Custom" in b.kind))
 ok("few pictures: two more than before, and one of close-up grain, and Unreal takes 16", all(sum("Texture" in b.kind and "Coordinate" not in b.kind for b in m.into["boxes"]) <= 8 for m in ms))
 ok("every surface is told how it ages", all(g("MI_" + n).p["Lime"] == W.looks(n)["Lime"] and "Takes" in g("MI_" + n).p for n in B.TEXTURED))
+ok("each material wears its own way, and every way is used", {v[0] for v in W.OWN.values()} == set(W.KINDS) and all(g("MI_" + n).p["Kind"] == W.KINDS[v[0]] for n, v in W.OWN.items() if n in B.TEXTURED))
 ok("what you carry and wear stays clean", not any(any(W.looks(n)["Takes"]) for n in ("GunWood", "Leather", "Skin", "Blued", "Brass")))
 was = Mel.recompile_material
 Mel.recompile_material = staticmethod(lambda m: ["no"] if boxes(m, MARK["dirt"]) else was(m)); g = T.go(); Mel.recompile_material = staticmethod(was)

@@ -134,8 +134,8 @@ float lum = dot(B, float3(.3, .6, .1));
 float3 c = lerp(B * (dot(Takes, float4(1., 1., 1., 1.)) > 0. ? 1.34 : 1.), Raw * (.12 + .3 * M.r + 5. * lum) * (1. - J * .8), C.x * .7);
 float3 lime = float3(.235, .195, .140) * (.45 + .85 * L.r) * (.88 + .24 * M.g) * (1. - .5 * smoothstep(.80, .84, M.b));
 c = lerp(c, lime, C.y) * (1. - saturate(C.y * (1. - C.y) * 4.) * .6);
-c = lerp(c, Bare * (.35 + 4.5 * lum + .25 * M.r), X.z * (1. - C.y));
-c = lerp(c, Pale * (.55 + 3. * lum + .3 * M.r), X.x * (1. - C.y));
+c = lerp(c, Under * (.35 + 4.5 * lum + .25 * M.r), X.z * (1. - C.y));
+c = lerp(c, Settled * (.55 + 3. * lum + .3 * M.r), X.x * (1. - C.y));
 c *= 1. - X.y * (1. - C.y);
 float yellow = C.y * smoothstep(.30, .85, L.r), crack = C.y * saturate(1. - abs(M.b - .62) * 70.) * smoothstep(.4, .7, L.a);
 c *= lerp(float3(1., 1., 1.), float3(.86, .70, .46), yellow * .7) * (1. - crack * .6);
@@ -150,12 +150,13 @@ c = lerp(c, float3(.085, .066, .042) * (.6 + .8 * M.r), silt * .45);
 float murk = deep * smoothstep(.78, 1., E.y);
 c = lerp(c * lerp(1., .62, deep), lerp(float3(.012, .012, .008), float3(.020, .004, .008), saturate(E.w * 1.4)), murk * .78);
 return lerp(c, lum * float3(.26, .08, .17) + float3(.007, .0015, .005), E.w * .88);"""
+# a puddle is a mirror only where no scum lies on it. Film: whether water lies on it and shines, or soaks in and only darkens it (sheen.py)
 ROUGH = """if (A.x < .5) return R;
 float r = saturate(lerp(R, .93, max(C.x, C.y)) + X.w * (1. - C.y));
 r = lerp(r, max(r, .88), max(E.x * .7, E.z));
-r = lerp(r, .36, saturate(E.y * 1.35) * .75 * (1. - E.z * .6));
+r = lerp(r, lerp(r * .93, .17, Film), saturate(E.y * 1.6) * .85 * (1. - E.z * .6));
 r = lerp(r, .30, E.w * .7);
-return lerp(r, .045, saturate((E.y + J * .22 - .70) * 4.5) * step(.3, U));"""
+return lerp(r, .045 + .11 * smoothstep(.55, .85, M.a * .7 + M.r * .3), saturate((E.y + J * .22 - .70) * 4.5) * step(.3, U));"""
 # U: how far it faces up
 BUMPS = """if (A.x < .5) return B;
 float deep = saturate((E.y + J * .22 - .70) * 4.5) * step(.3, U);
@@ -174,7 +175,7 @@ def looks(surface):
     """What a surface's material is told: name: a number or a colour."""
     takes, chips, raw = TAKES.get(surface, NONE)
     kind, much, pale, bare = OWN.get(surface, (None, 0., (0., 0., 0.), (0., 0., 0.)))
-    return {"Kind": KINDS.get(kind, 0.), "Much": much, "Pale": pale + (1.,), "Bare": bare + (1.,), "Takes": takes, "Chips": chips, "Lime": LIMED.get(surface, 0.), "Raw": raw + (1.,), "Bleed": (RUST if surface in METAL else MOSS) + (1.,)}
+    return {"Kind": KINDS.get(kind, 0.), "Much": much, "Settled": pale + (1.,), "Under": bare + (1.,), "Takes": takes, "Chips": chips, "Lime": LIMED.get(surface, 0.), "Raw": raw + (1.,), "Bleed": (RUST if surface in METAL else MOSS) + (1.,)}
 
 
 def read(path):

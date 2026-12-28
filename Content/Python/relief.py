@@ -27,13 +27,14 @@ def picture(name, k):
 
 
 # The grain you only see close up (pictures from Art/micro_art.py), on top of a surface's own bumps. It costs one look-up, and melts away by itself a few metres off.
+# Keep it faint: these pictures are steep (Grit leans 40 degrees on average), and much more than this makes everything look hammered.
 #        surface          which picture, how wide one of it is (m), how much of it, and how wide the surface's own picture is (m)
-MICRO = {**{n: ("Grit", .32, .42, w) for n, w in {"Brick": 16 / 3, "Cobble": 8., "Stone": 8., "Slate": 8., "Ashlar": 8., "MossStone": 8., "GreatStone": 12., "Earth": 8., "BrickFlesh": 8.}.items()},
-         **{n: ("Glaze", .20, .22, w) for n, w in {"TileWhite": 8., "TileGreen": 8., "TileFloor": 8., "Enamel": 2.}.items()},
-         **{n: ("Grain", .24, .38, w) for n, w in {"Planks": 8., "Panel": 2., "CarriageWood": 2., "GunWood": .35, "Walnut": .35}.items()},
-         **{n: ("Weave", .07, .40, w) for n, w in {"Cloth": 2., "Canvas": 2.}.items()},
-         **{n: ("Brushed", .16, .34, w) for n, w in {"Iron": 4., "Plate": 8., "Corrugated": 8.}.items()},
-         **{n: ("Brushed", .07, .22, w) for n, w in {"Blued": .25, "Bright": .25, "OldBrass": .25, "Gunmetal": .3, "Brass": .3}.items()}}
+MICRO = {**{n: ("Grit", .32, .13, w) for n, w in {"Brick": 16 / 3, "Cobble": 8., "Stone": 8., "Slate": 8., "Ashlar": 8., "MossStone": 8., "GreatStone": 12., "Earth": 8., "BrickFlesh": 8.}.items()},
+         **{n: ("Glaze", .20, .06, w) for n, w in {"TileWhite": 8., "TileGreen": 8., "TileFloor": 8., "Enamel": 2.}.items()},
+         **{n: ("Grain", .24, .16, w) for n, w in {"Planks": 8., "Panel": 2., "CarriageWood": 2., "GunWood": .35, "Walnut": .35}.items()},
+         **{n: ("Weave", .07, .18, w) for n, w in {"Cloth": 2., "Canvas": 2.}.items()},
+         **{n: ("Brushed", .16, .13, w) for n, w in {"Iron": 4., "Plate": 8., "Corrugated": 8.}.items()},
+         **{n: ("Brushed", .07, .12, w) for n, w in {"Blued": .25, "Bright": .25, "OldBrass": .25, "Gunmetal": .3, "Brass": .3}.items()}}
 # Metal that has been drawn, rolled or filed one way, so that a light on it stretches out into a streak instead of a round spot: how much, 0 to 1.
 # Unreal can only do the streak itself on models that are not Nanite, which is why the guns aren't; on the rest the scratches above have to do it.
 BRUSHED = {"Blued": .55, "Bright": .7, "OldBrass": .5, "Gunmetal": .55, "Brass": .5, "Iron": .3, "Plate": .4, "Corrugated": .4}
