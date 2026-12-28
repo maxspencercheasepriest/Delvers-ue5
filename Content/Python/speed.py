@@ -4,6 +4,7 @@ import glob
 import os
 
 import districts
+import lamps
 
 WATCH, WAIT = 3., 2.5                                                  # seconds: counting frames, and giving Unreal time to write
 ASKED = ("r.FidelityFX.FSR.Enabled", "r.XeSS.Enabled", "r.NGX.DLSS.Enable", "r.ScreenPercentage", "sg.ShadowQuality", "sg.GlobalIlluminationQuality", "sg.ReflectionQuality", "sg.AntiAliasingQuality", "sg.EffectsQuality", "sg.PostProcessQuality", "sg.ShadingQuality",
@@ -49,6 +50,7 @@ class Speed:
         os.makedirs(self.saved, exist_ok=True)
         with open(os.path.join(self.saved, "FrameRate.txt"), "a") as f:
             f.write("\nVersion %d, %s at %.0f %.0f %.0f. Drawn: %s\n%.0f frames a second, %.0f at the slowest. Window %d x %d\n" % (self.version, where, *at, drawn, rate, slow, *size[:2]))
+            f.write("Lamps by district (lamps.py): %s\n" % ("on" if lamps.ON else "off"))
             f.write(", ".join("%s %g" % (n, S.get_console_variable_float_value(n)) for n in ASKED) + "\n")
         self.from_, self.left = self.log(), WAIT
         S.execute_console_command(self.world, "r.ProfileGPU.ShowUI 0", pc)

@@ -1,7 +1,7 @@
 """The Delvers architectural kit. Every piece sits on a 4 m grid, 4 m storeys, origin at the bottom centre of its
 front face, facing -Y in Blender. Shading is textures times vertex colour only, so it carries over to Unreal.
   python3 Art/kit.py export            write Art/Meshes/SM_*.fbx and placements for Unreal
-  python3 Art/kit.py render out.png    render Lantern Row      (options: --cam NAME --w 1280 --spp 48)
+  python3 Art/kit.py render out.png    render Lantern Row      (options: --cam NAME --w 1280 --spp 48 --near 90 --old)
   python3 Art/kit.py sheet out.png     render every piece on one sheet"""
 import bpy, bmesh, math, mathutils.noise, os, random, sys
 from mathutils import Vector as V, Matrix, Euler
@@ -2416,7 +2416,13 @@ def setup(sc, w, h, spp):
 def camera(sc, at, to, lens):
     cd = bpy.data.cameras.new("c"); cd.lens = lens; cd.clip_end = 400; o = bpy.data.objects.new("c", cd); sc.collection.objects.link(o); o.location = at; o.rotation_euler = (V(to) - V(at)).to_track_quat("-Z", "Y").to_euler(); sc.camera = o; bpy.context.view_layer.update(); return o
 HAZE = (.0085, .0095, .0095)
-def grade(exr, out, cam, lights, fog=True, exposure=1.):
+def graded(c, place):
+    """What build_lantern_row.py asks of Unreal for a district's picture (lamps.py), near enough: tints for the dark and the bright parts, then colourfulness and contrast round mid grey."""
+    import numpy as np, lamps as LA
+    g = LA.grade(place); lum = (c @ np.array((.2126, .7152, .0722), np.float32))[..., None]; step = lambda a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((lum - a) / (b - a), 0, 1))
+    c = np.maximum(lum + (c - lum) * g["color_saturation"][3], 0); c = .18 * (c / .18) ** g["color_contrast"][3]; dark, bright = 1 - step(0, .09), step(.5, 1.)
+    return c * (dark * np.array(g["color_gain_shadows"][:3]) + bright * np.array(g["color_gain_highlights"][:3]) + (1 - dark - bright)).astype(np.float32)
+def grade(exr, out, cam, lights, fog=True, exposure=1., place=None):
     """Fog, lamp halos, bloom and grade. Unreal does these with height fog, bloom and a post-process volume."""
     import numpy as np, cv2, OpenEXR
     with OpenEXR.File(exr) as f:
@@ -2437,9 +2443,9 @@ def grade(exr, out, cam, lights, fog=True, exposure=1.):
             if kind in ("Ambient", "Moon", "Cave"): continue
             q = M @ V((x, y, zz)); d = -q.z
             if d < 1.2: continue
-            u, v = q.x / d * sx, -q.y / d * sx; rr = np.sqrt((X - u) ** 2 + (Y - v) ** 2) * d / sx; vis = np.clip((z - d) / 2.5 + 1, 0, 1); a = w ** .72 * .00062 * np.exp(-d / 75) * (.55 + .9 * n) / (.10 + rr ** 1.55); a = np.minimum(a, .45) * vis * (.35 if kind == "Window" else 1); c += a[..., None] * np.array(col, np.float32)
-    s = Wd / 1280; b = np.maximum(c - .8, 0); b = np.minimum(b, 12); c = c + .10 * cv2.GaussianBlur(b, (0, 0), 4 * s) + .10 * cv2.GaussianBlur(b, (0, 0), 16 * s) + .07 * cv2.GaussianBlur(b, (0, 0), 55 * s)
-    X, Y = np.meshgrid(np.linspace(-1, 1, Wd), np.linspace(-1, 1, H)); c = c * (1 - .28 * (X * X * .8 + Y * Y * .7))[..., None] * exposure
+            u, v = q.x / d * sx, -q.y / d * sx; rr = np.sqrt((X - u) ** 2 + (Y - v) ** 2) * d / sx; vis = np.clip((z - d) / 2.5 + 1, 0, 1); a = w ** .72 * .00062 * np.exp(-d / 75) * (.55 + .9 * n) / (.10 + rr ** 1.55); a = np.minimum(a, .45) * vis * (.35 if kind == "Window" else 1 if place is None else .8 if kind == "Lamp" else .55 if kind == "Inside" else 1); c += a[..., None] * np.array(col, np.float32)
+    s = Wd / 1280; b = np.maximum(c - .8, 0); b = np.minimum(b, 12) * (1 if place is None else .63); c = c + .10 * cv2.GaussianBlur(b, (0, 0), 4 * s) + .10 * cv2.GaussianBlur(b, (0, 0), 16 * s) + .07 * cv2.GaussianBlur(b, (0, 0), 55 * s)
+    X, Y = np.meshgrid(np.linspace(-1, 1, Wd), np.linspace(-1, 1, H)); c = c if place is None else graded(c, place); c = c * (1 - (.28 if place is None else .16) * (X * X * .8 + Y * Y * .7))[..., None] * exposure
     c = np.clip(c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14), 0, 1); c = np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 1e-6, 1) ** (1 / 2.4) - .055); c += np.random.default_rng(1).normal(0, .008, c.shape)
     cv2.imwrite(out, (np.clip(c, 0, 1)[..., ::-1] * 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
 def opt(k, d): return type(d)(sys.argv[sys.argv.index(k) + 1]) if k in sys.argv else d
@@ -2448,14 +2454,26 @@ def district(n):
 def cave_glow(x):
     """How far the ichor has swelled at x, --t seconds in."""
     sys.path.insert(0, HERE + "/../Content/Python"); import cave_life; return cave_life.swell(x * 100, opt("--t", .3))
+INDOORS = ("Ichor_Ceiling", "Ichor_Sconce", "Ichor_Portable", "Ichor_Stand", "Ichor_Tank", "Ichor_Case", "Chandelier", "Th_Chandelier", "In_Lamp")   # as in build_lantern_row.py
+def lamp_glass(look):
+    import lamps as LA; m = bpy.data.materials.get("M_Lamp_" + look)
+    if not m: m = material("Lamp").copy(); m.name = "M_Lamp_" + look; b = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"); c = tuple(v ** 1.25 for v in LA.LOOKS[look]); b.inputs["Base Color"].default_value = b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = 1.5 * LA.glows(look)
+    return m
 def render_street(out):
     global HAZE
     _preview.append(1)
     LR = district(opt("--map", "lantern_row")); HAZE = getattr(LR, "FOG", HAZE); _eye[:] = LR.CAMS[opt("--cam", "street")][:2]
-    sc = scene(); w = opt("--w", 1280); setup(sc, w, w * 9 // 16, opt("--spp", 48)); sky = getattr(LR, "SKY", None); bg = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND"); bg.inputs[0].default_value = (*sky, 1) if sky else bg.inputs[0].default_value; [place(*q, sc.collection) for q in LR.P]
-    for x, y, z, c, pw, r, kind in LR.L:
+    sc = scene(); w = opt("--w", 1280); setup(sc, w, w * 9 // 16, opt("--spp", 48)); sky = getattr(LR, "SKY", None); bg = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND"); bg.inputs[0].default_value = (*sky, 1) if sky else bg.inputs[0].default_value
+    import lamps as LA, districts; near, at = opt("--near", 0.), LR.CAMS[opt("--cam", "street")][0]; lit = LA.ON and "--old" not in sys.argv and opt("--map", "lantern_row") == "lantern_row"   # --near 90: only what is within 90 m, or the whole city won't fit in memory. --old: before lamps.py
+    P = [q for q in LR.P if not near or math.dist(q[1:4], at) < near and not q[0].startswith("Cave_")]; Ls = [q for q in LR.L if not near or math.dist(q[:3], at) < near]
+    for q in P:
+        o = place(*q, sc.collection); look = LA.glass(q[1], -q[2], q[3], q[0] in INDOORS) if lit else None
+        for i, m in enumerate(o.data.materials) if look else ():
+            if m and m.name == "M_Lamp": o.material_slots[i].link = "OBJECT"; o.material_slots[i].material = lamp_glass(look)
+    if lit: Ls = [(x, y, z, *LA.look(kind, x, -y, z, tuple(map(float, c)), pw), r, kind) for x, y, z, c, pw, r, kind in Ls] + [(x, -y, z, LA.WATERY, LA.WATER_CD / .29 * .9, 1.5, "Ambient") for x, y, z in LA.SHIMMER if math.dist((x, -y, z), at) < (near or 999)]
+    for x, y, z, c, pw, r, kind in Ls:
         d = bpy.data.lights.new("l", "POINT"); d.color = c; d.energy = pw * 1.5 * (cave_glow(x) if kind == "Cave" else 1); d.shadow_soft_size = r; o = bpy.data.objects.new("l", d); o.location = (x, y, z); sc.collection.objects.link(o)
-    cam = camera(sc, *LR.CAMS[opt("--cam", "street")]); sc.render.filepath = "/tmp/delvers.exr"; bpy.ops.render.render(write_still=True); grade("/tmp/delvers.exr", out, cam, LR.L, exposure=opt("--ev", 2.0))
+    cam = camera(sc, *LR.CAMS[opt("--cam", "street")]); sc.render.filepath = "/tmp/delvers.exr"; bpy.ops.render.render(write_still=True); grade("/tmp/delvers.exr", out, cam, Ls, exposure=opt("--ev", 2.0), place=LA.zone(at[0], -at[1], at[2]) if lit else None)
 def render_sheet(out):
     ONLY = set(opt("--only", "").split(",")) - {""}
     sc = scene(); w = opt("--w", 1800); setup(sc, w, w * 9 // 16, opt("--spp", 32)); skip = {"Cathedral_Front", "Headframe"}; x = y = 0.; row = 0.; xs = []

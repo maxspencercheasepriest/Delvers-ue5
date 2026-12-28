@@ -27,6 +27,7 @@ import loot
 import menu_layout as ML
 import panes
 import quests
+import lamps
 import relief
 import train
 import unchanged
@@ -46,6 +47,10 @@ ACROSS = {"GreatStone": 1 / 1200., "Ashlar": 1 / 800., "MossStone": 1 / 800.}  #
 FLAT = {"Lamp": ((1, .36, .085), .5, 0, 6), "Gilt": ((.50, .33, .12), .38, 1, 0), "Water": ((.006, .007, .007), .035, 0, 0), "Paper": ((.20, .165, .11), .85, 0, 0), "Dark": ((.004, .004, .005), .9, 0, 0),
         "BadVein": ((.105, .030, .098), .15, 0, 0), "HeartVein": ((.105, .030, .098), .15, 0, 0), "Pus": ((.42, .32, .11), .16, 0, 0), "Slime": ((.17, .15, .045), .05, 0, 0)}
 
+FLAT["Lamp"] = (FLAT["Lamp"][0], .5, 0, lamps.GLOW if lamps.ON else 6)
+for _n, _c in lamps.LOOKS.items():                                     # the glass of every colour of lamp
+    if _n != "Amber":
+        FLAT["Lamp_" + _n] = (tuple(v ** 1.25 for v in _c), .5, 0, lamps.glows(_n))
 OLD_GLOW = {"MI_Lamp": 22, "MI_Window": 10.8}
 
 WRONG = []  # what failed while building, in words, with where it happened
@@ -1619,6 +1624,17 @@ def spare(spawn):
     a.set_editor_property("tags", ["KitBuilt", "Spare"])
 
 
+INDOORS = ("Ichor_Ceiling", "Ichor_Sconce", "Ichor_Portable", "Ichor_Stand", "Ichor_Tank", "Ichor_Case", "Chandelier", "Th_Chandelier", "In_Lamp")   # lamps whose light is an "Inside" one
+
+
+def reglaze(c, pale):
+    """Gives a model's lamp glass the colour of its light."""
+    for i in range(c.get_num_materials()):
+        m = c.get_material(i)
+        if m and str(m.get_name()) == "MI_Lamp":
+            c.set_material(i, EAL.load_asset(f"{KIT}/Materials/MI_Lamp_{pale}"))
+
+
 def put_down(spawn, layout, line):
     """One line of a map: a model, a lamp or an edge."""
     plane = EAL.load_asset("/Engine/BasicShapes/Plane")
@@ -1681,19 +1697,31 @@ def put_down(spawn, layout, line):
                 own_collision(c)
                 c.set_collision_response_to_channel(unreal.CollisionChannel.ECC_PAWN, unreal.CollisionResponseType.ECR_IGNORE)
             a.set_actor_scale3d(unreal.Vector(*[float(q[6]) * SCALE] * 3))
+            pale = lamps.glass(at.x / 100., at.y / 100., at.z / 100., q[1] in INDOORS) if layout == "lantern_row" else None
+            if pale:
+                attempt("The colour of the lamps' glass", reglaze, c, pale)
     else:
         a = spawn(unreal.PointLight, at, None, "Light_" + q[1], "Lighting")
-        c, w = a.point_light_component, float(q[8])
+        c, w, tags = a.point_light_component, float(q[8]), ["KitBuilt"]
+        colour, bright = tuple(float(v) for v in q[5:8]), w            # w, its strength in the layout, still settles its shadows and reach
+        here = (at.x / 100., at.y / 100., at.z / 100.)
+        if layout == "lantern_row":
+            colour, bright = lamps.look(q[1], *here, colour, w)
+        mood = lamps.mood(q[1], *here)
+        if mood:                                                       # lamps.Living makes these waver
+            a.set_editor_property("tags", tags + ["Flicker", mood])
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
         c.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
-        c.set_editor_property("intensity", w * .29)
-        c.set_editor_property("light_color", unreal.Color(r=srgb(q[5]), g=srgb(q[6]), b=srgb(q[7]), a=255))
+        c.set_editor_property("intensity", bright * .29)
+        c.set_editor_property("light_color", unreal.Color(r=srgb(colour[0]), g=srgb(colour[1]), b=srgb(colour[2]), a=255))
         c.set_editor_property("source_radius", float(q[9]))
-        c.set_editor_property("attenuation_radius", lamp_reach(q[1], w, (at.x / 100., at.y / 100., at.z / 100.), layout == "lantern_row"))
+        c.set_editor_property("attenuation_radius", lamp_reach(q[1], w, here, layout == "lantern_row"))
         c.set_editor_property("cast_shadows", q[1] not in ("Ambient", "Cave") and w >= 60)
         if q[1] not in ("Ambient", "Cave") and w < 1000:  # far-off lamps fade out, to keep the frame rate up
             c.set_editor_property("max_draw_distance", 7000. if w >= 60 else 4000.)
             c.set_editor_property("max_distance_fade_range", 1200.)
+        if lamps.ON and q[1] in ("Lamp", "Inside"):                    # less of a ball of glowing air round each one
+            c.set_editor_property("volumetric_scattering_intensity", .8 if q[1] == "Lamp" else .55)
         if q[1] == "Range":  # gallery.py puts them out while nobody is near
             a.set_editor_property("tags", ["KitBuilt", "RangeLamp", "Lamps"])
         if q[1] == "Cave":  # cave_life.py makes these swell and die with the sacs beside them
@@ -1701,7 +1729,7 @@ def put_down(spawn, layout, line):
         if q[1] in ("Growth", "Ambient", "Cave"):  # a glow with no lamp to be seen: without this, water and wet stone show it as a pale disc
             c.set_editor_property("specular_scale", .10 if q[1] == "Growth" else 0.)
         if q[1] in ("Ambient", "Cave"):  # stands in for bounced light, so it must not light the fog or leave highlights
-            c.set_editor_property("intensity", w * .29 * .45 * (FILL_BELOW if layout == "lantern_row" else FILL))
+            c.set_editor_property("intensity", bright * .29 * .45 * (FILL_BELOW if layout == "lantern_row" else FILL))
             c.set_editor_property("volumetric_scattering_intensity", 0.)
             c.set_editor_property("source_radius", 600.)
     if layout == "lantern_row" and q[0] in ("mesh", "light") and q[1] not in ("Ooze_City", "Fx_Drips"):  # districts.py draws only the parts of the city you are near (those two are spread over all of it)
@@ -1713,11 +1741,11 @@ def air(spawn, daylight):
     """The fog, the daylight and the picture's grade."""
     fog = spawn(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), None, "Fog", "Lighting").component
     # Unreal's fog glows pale blue by default. Ours has no light of its own: it only shows where a lamp catches it.
-    for k, v in dict(fog_density=.02 if daylight else .032, fog_height_falloff=.12, fog_inscattering_luminance=unreal.LinearColor(.0012, .0015, .0022, 1), directional_inscattering_luminance=unreal.LinearColor(0, 0, 0, 1),
+    for k, v in dict(fog_density=.02 if daylight else lamps.HAZE if lamps.ON else .032, fog_height_falloff=.12, fog_inscattering_luminance=unreal.LinearColor(.0012, .0015, .0022, 1), directional_inscattering_luminance=unreal.LinearColor(0, 0, 0, 1),
                      sky_atmosphere_ambient_contribution_color_scale=unreal.LinearColor(0, 0, 0, 1), enable_volumetric_fog=True, volumetric_fog_extinction_scale=.6, volumetric_fog_scattering_distribution=.35).items():
         fog.set_editor_property(k, v)
     if not daylight:  # the cave's air is thick and faintly red, so the far walls sink into it
-        fog.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(.0045, .0022, .0018, 1))
+        fog.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(*((.0036, .0024, .0023) if lamps.ON else (.0045, .0022, .0018)), 1))
     def dusk():  # overcast dusk: grey haze, soft light from the painted sky, a weak low sun behind the cloud
         fog.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(.030, .034, .040, 1))
         fog.set_editor_property("fog_max_opacity", .75)
@@ -1735,10 +1763,50 @@ def air(spawn, daylight):
     pp = spawn(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), None, "Grade", "Lighting")
     pp.set_editor_property("unbound", True)
     s = pp.get_editor_property("settings")
-    for k, v in dict(auto_exposure_min_brightness=0., auto_exposure_max_brightness=0., auto_exposure_bias=-1., bloom_intensity=.35, vignette_intensity=.5, film_grain_intensity=.15).items():
+    look = dict(auto_exposure_min_brightness=0., auto_exposure_max_brightness=0., bloom_intensity=.35, vignette_intensity=.5, film_grain_intensity=.15)
+    if lamps.ON:
+        look = {**lamps.LENS, **{k: unreal.Vector4(*v) for k, v in lamps.grade(None).items()}}
+    for k, v in dict(look, auto_exposure_bias=-1.).items():
         s.set_editor_property("override_" + k, True)
         s.set_editor_property(k, v)
     pp.set_editor_property("settings", s)
+
+
+def graded(spawn):
+    """One picture for each district, all of them turned down to nothing. lamps.Living turns up the one you are in."""
+    for n in lamps.GRADES if lamps.ON else ():
+        pp = spawn(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), None, "Grade " + n, "Lighting")
+        pp.set_editor_property("tags", ["KitBuilt", "Grade:" + n])
+        for k, v in dict(unbound=True, priority=1., blend_weight=0.).items():
+            pp.set_editor_property(k, v)
+        s = pp.get_editor_property("settings")
+        for k, v in lamps.grade(n).items():
+            s.set_editor_property("override_" + k, True)
+            s.set_editor_property(k, unreal.Vector4(*v))
+        pp.set_editor_property("settings", s)
+
+
+def misty_places(spawn):
+    """Mist that lies in the low and wet places. Unreal's own fog balls are 5 m from middle to edge."""
+    for x, y, z, wide, thick in lamps.MIST if lamps.ON else ():
+        a = spawn(unreal.LocalFogVolume, unreal.Vector(x * 100., y * 100., z * 100.), None, "Mist", "Lighting")
+        a.set_actor_scale3d(unreal.Vector(*[wide / 5.] * 3))
+        a.set_editor_property("tags", ["KitBuilt", "District:" + districts.of(x, y, z)])
+        c = a.get_editor_property("local_fog_volume_volume")
+        for k, v in dict(radial_fog_extinction=thick * 2., height_fog_extinction=thick * 2., fog_phase_g=.3, fog_albedo=unreal.LinearColor(.80, .90, .95, 1), fog_emissive=unreal.LinearColor(0, 0, 0, 1)).items():
+            c.set_editor_property(k, v)
+
+
+def shimmer(spawn):
+    """Cool light off the water."""
+    for x, y, z in lamps.SHIMMER if lamps.ON else ():
+        a = spawn(unreal.PointLight, unreal.Vector(x * 100., y * 100., z * 100.), None, "Light off the water", "Lighting")
+        a.set_editor_property("tags", ["KitBuilt", "Flicker", "Ripple", "District:" + districts.of(x, y, z)])
+        c = a.point_light_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=lamps.WATER_CD, light_color=unreal.Color(*[srgb(v) for v in lamps.WATERY], a=255), attenuation_radius=lamps.WATER_FAR * 100., source_radius=150.,
+                         cast_shadows=False, specular_scale=0., volumetric_scattering_intensity=.3, max_draw_distance=4500., max_distance_fade_range=1000.).items():
+            c.set_editor_property(k, v)
 
 
 def you(spawn, start, facing):
@@ -1749,7 +1817,7 @@ def you(spawn, start, facing):
 
 #        what is in both maps, and in each, besides what its .tsv lays down: (what to call it if it fails, what puts it there)
 SECTIONS = {"both": [("The guns and display", held), ("What is on your belt", bag)],
-            "lantern_row": [("What hunts you", hollowed), ("The things people want", asked), ("The things that move about", about), ("The weapons lying about", lying), ("The train", railway), ("The lifts", cages)],
+            "lantern_row": [("What hunts you", hollowed), ("The things people want", asked), ("The things that move about", about), ("The weapons lying about", lying), ("The train", railway), ("The lifts", cages), ("The pictures of the districts", graded), ("The mist", misty_places), ("The light off the water", shimmer)],
             "surface": [("The people in the square", people), ("The women in the shops and the square", women), ("The mystic", mystic), ("The outfitter's windows", shown), ("The targets in the gallery", targets), ("The Delver in the gallery", runner)]}
 
 

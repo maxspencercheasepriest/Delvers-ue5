@@ -28,6 +28,7 @@ class Bag:
         if k.endswith("component") or k in ("decal", "component"): return s.p.setdefault(k, Bag(k))
         if k == "get_bounds": return lambda: types.SimpleNamespace(box_extent=V(195., 0, 0), origin=V(0, 1., 0))
         if k == "get_num_materials": return lambda: 1
+        if k == "get_material": return lambda i: Bag("MI_Lamp")
         return lambda *a, **q: s.did.append((k, a, q)) or s.name
 class V:
     def __init__(s, x=0., y=0., z=0., *q, **k): s.x, s.y, s.z, s.k = float(x), float(y), float(z), (q, sorted(k.items()))
@@ -72,7 +73,7 @@ class Actors:
 class U(types.ModuleType):
     def __getattr__(s, k):
         if k.startswith("__"): raise AttributeError(k)
-        if k in ("Vector", "Rotator", "LinearColor", "Color"): return V
+        if k in ("Vector", "Vector4", "Rotator", "LinearColor", "Color"): return V
         if k.endswith(("Actor", "Volume", "Light", "Fog", "Start")) or k.startswith("MaterialExpression") or k == "Character": return k
         if k in ("CustomInput", "AssetImportTask", "FbxImportUI", "Material", "SoundAttenuation", "Key"): return lambda: Bag(k)
         if k.endswith("Factory") or k.endswith("FactoryNew"): return lambda: Bag(k)
