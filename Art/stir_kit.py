@@ -21,6 +21,31 @@ def add(k):
     @piece
     def Fx_Jet(p): r = (stir.JET["FAR"] + stir.JET["SIZE1"]) / 100; specks(p, "FxJet", stir.JET["MANY"], (-.6, -.9, -.5), (r, .9, 1.3))
     @piece
+    def Fx_Vent(p): r = (stir.VENT["LEAN"] + stir.VENT["SIZE1"]) / 100; specks(p, "FxVent", stir.VENT["MANY"], (-r, -r, -.2), (r, r, (stir.VENT["RISE"] + stir.VENT["SIZE1"]) / 100))
+    @piece
+    def Fx_Fall(p): r = (stir.FALL["POOL"] + 45) / 100; specks(p, "FxFall", stir.FALL["MANY"] * (stir.FALL["BEADS"] + 1), (-r, -r, 0), (r, r, stir.FALL["HIGHEST"] / 100 + .3))
+    @piece
+    def Street_Grate(p):
+        """An iron grate over the works under the street, 1.24 by .74 m, standing a finger's breadth out of the paving. Nothing under it but the dark."""
+        a, b, h = .62, .37, .016; p.box((0, 0, .004), (2 * a - .04, 2 * b - .04, .003), "Dark", bev=0)
+        for q in (-1, 1): p.box((0, q * (b - .035), h / 2), (2 * a, .07, h), "Iron", bev=.004); p.box((q * (a - .035), 0, h / 2), (.07, 2 * b - .14, h), "Iron", bev=.004); [p.lathe((q * (a - .035), s * (b - .035), h), [(0, .006), (.010, .005), (.014, 0)], "Iron", 8) for s in (-1, 1)]
+        n = 15
+        for i in range(n):
+            x = -a + .07 + (i + .5) * (2 * a - .14) / n; gone = i in (9,)   # one bar has rusted through
+            for y0, y1 in (((-b + .07, -.05), (.12, b - .07)) if gone else ((-b + .07, b - .07),)): p.box((x, (y0 + y1) / 2, h / 2), (.024, y1 - y0, h * .8), "Iron", bev=.002)
+        p.box((0, 0, h / 2), (2 * a - .14, .03, h * .6), "Iron", bev=.002)
+    def film(p, wide, mat):
+        n, m = 48, 8; wob = [wide * (1 + .16 * math.sin(2 * math.pi * i / n * 2 + 2) + .10 * math.sin(2 * math.pi * i / n * 3 + 1) + .07 * math.sin(2 * math.pi * i / n * 7)) for i in range(n)]; at = lambda i, j: (wob[i % n] * math.cos(2 * math.pi * i / n) * j / m, wob[i % n] * math.sin(2 * math.pi * i / n) * j / m, .008); deep = lambda j: (1 - (j / m) ** 2) ** .8
+        for i in range(n):
+            for j in range(m):
+                q, s = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)], [deep(j), deep(j + 1), deep(j + 1), deep(j)]
+                if j == 0: q, s = q[:3], s[:3]
+                p.face(q, mat, s, True, uv=[(x, y) for x, y, _ in q], both=False)
+    @piece
+    def Fall_Pool(p):
+        """The pool where the cavern's ceiling drips, two metres across."""
+        film(p, .98, "FxPool")
+    @piece
     def Leak_Puddle(p):
         """The wet under a leak, about a metre across. How deep it is, is in its brightness: nothing at the edge."""
         n, m = 40, 7; wob = [.42 + .10 * math.sin(2 * math.pi * i / n * 2 + 1) + .07 * math.sin(2 * math.pi * i / n * 5 + 2) + .035 * math.sin(2 * math.pi * i / n * 9) for i in range(n)]; at = lambda i, j: (wob[i % n] * math.cos(2 * math.pi * i / n) * j / m, wob[i % n] * math.sin(2 * math.pi * i / n) * j / m, .008); deep = lambda j: (1 - (j / m) ** 2) ** .8
