@@ -314,7 +314,7 @@ def masters():
         MEL.connect_material_expressions(a, "", e, "A")
         MEL.connect_material_expressions(b, "", e, "B")
         return e
-    def textured(name, deep=False):
+    def textured(name, deep=False, metal=False):
         m = new_material(name)
         S = unreal.MaterialSamplerType
         tex = {}
@@ -388,15 +388,42 @@ def masters():
         MEL.connect_material_expressions(param(m, E.MaterialExpressionScalarParameter, "Grime", 0., 2500), "", stain, "Alpha")
         base = mul(m, mul(m, mul(m, tex["B"], stain, 100), paint, 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
         MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
-        MEL.connect_material_property(tex["N"], "RGB", P.MP_NORMAL)
+        bumps = grained(m, tex["N"], where, face)                      # a step may be put in after this one, on the bumps, or before the vertex colour, on the picture
+        MEL.connect_material_property(bumps, "", P.MP_NORMAL)
+        if metal:                                                      # streaked highlights: see BRUSHED in relief.py
+            MEL.connect_material_property(param(m, E.MaterialExpressionScalarParameter, "Brushed", 0., 1300), "", P.MP_ANISOTROPY)
         MEL.connect_material_property(tex["R"], "R", P.MP_ROUGHNESS)
         MEL.connect_material_property(param(m, E.MaterialExpressionScalarParameter, "Metallic", 0., 800), "", P.MP_METALLIC)
         MEL.connect_material_property(mul(m, base, param(m, E.MaterialExpressionScalarParameter, "Glow", 0., 900), 900), "", P.MP_EMISSIVE_COLOR)
-        if deep:
+        if deep or metal:
             sound(m)
         MEL.recompile_material(m)
         return m
+    def grained(m, bumps, where, face):
+        """The grain you see close up, on top of a surface's own bumps: see MICRO in relief.py."""
+        def pair(cls, a, b, y):
+            e = MEL.create_material_expression(m, cls, -500, y)
+            for q, n in ((a, "A"), (b, "B")):
+                MEL.connect_material_expressions(q, "", e, n)
+            return e
+        times, zoom = E.MaterialExpressionMultiply, param(m, E.MaterialExpressionScalarParameter, "MicroZoom", 1., 2700)
+        e = MEL.create_material_expression(m, E.MaterialExpressionTextureSampleParameter2D, -900, 2800)
+        for k, v in dict(parameter_name="Micro", texture=EAL.load_asset(f"{KIT}/Textures/T_MicroGrit_N"), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL).items():
+            e.set_editor_property(k, v)
+        MEL.connect_material_expressions(pair(times, where, zoom, 2700), "", e, "")
+        try:
+            whole_mips(m, [e], pair(times, face, zoom, 2900))
+        except Exception:
+            e.set_editor_property("mip_value_mode", unreal.TextureMipValueMode.TMVM_NONE)
+        lean = MEL.create_material_expression(m, E.MaterialExpressionConstant3Vector, -900, 3000)      # only which way it leans, or the bumps under it would go flat
+        lean.set_editor_property("constant", unreal.LinearColor(1, 1, 0, 0))
+        much = pair(times, lean, param(m, E.MaterialExpressionScalarParameter, "MicroMuch", 0., 3100), 3000)
+        add = MEL.create_material_expression(m, E.MaterialExpressionAdd, -300, 2800)
+        MEL.connect_material_expressions(bumps, "RGB", add, "A")
+        MEL.connect_material_expressions(pair(times, e, much, 2800), "", add, "B")
+        return add
     m = textured("M_Kit")
+    metal = attempt("The streaks on brushed metal", textured, "M_KitMetal", False, True)               # without it metal shines as it used to
     d = attempt("The depth in brick and stone", textured, "M_KitDeep", True)  # without it they are flat, as they used to be
     f = new_material("M_KitFlat")
     c = param(f, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), 0)
@@ -425,9 +452,10 @@ def masters():
     EAL.save_loaded_asset(g)
     EAL.save_loaded_asset(m)
     EAL.save_loaded_asset(f)
-    if d:
-        EAL.save_loaded_asset(d)
-    return m, f, g, d
+    for q in (d, metal):
+        if q:
+            EAL.save_loaded_asset(q)
+    return m, f, g, d, metal
 
 
 def join(a, out, b, into):
@@ -1451,7 +1479,7 @@ def bag(spawn):
             c.set_editor_property(k, v)
 
 
-def instances(m, f, g, d=None):
+def instances(m, f, g, d=None, streaked=None):
     def make(name, parent, scalars, tint=None):
         path = f"{KIT}/Materials/{name}"
         MADE.append(path)
@@ -1472,8 +1500,12 @@ def instances(m, f, g, d=None):
         i = make("MI_" + n, m, {"Metallic": metal, "Glow": glow, "Across": ACROSS.get(n, 0.)})
         for k in "BNR":
             MEL.set_material_instance_texture_parameter_value(i, k, EAL.load_asset(f"{KIT}/Textures/{relief.picture(BORROWS.get(n, n), k)}"))
-        for k, v in relief.laid(n, ACROSS.get(n, 0.)).items():         # these always come from relief.py
+        numbers, small = relief.fine(n)
+        for k, v in {**relief.laid(n, ACROSS.get(n, 0.)), **numbers}.items():      # these always come from relief.py
             MEL.set_material_instance_scalar_parameter_value(i, k, v)
+        MEL.set_material_instance_texture_parameter_value(i, "Micro", EAL.load_asset(f"{KIT}/Textures/{small}"))
+        if n in relief.BRUSHED and i.get_editor_property("parent") != (streaked or m):
+            MEL.set_material_instance_parent(i, streaked or m)
         if n in relief.DEEP:
             wide, deep, _ = relief.DEEP[n]
             if i.get_editor_property("parent") != (d or m):
@@ -1545,6 +1577,7 @@ def meshes():
         mesh.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         EAL.save_loaded_asset(mesh)
         done(got, os.path.join(ART, folder, f))
+    part("guns", ("The guns' metal", plain_guns), key=unchanged.key([plain_guns], and_=[mark(os.path.join(ART, "Weapons", f)) for d, f in models() if d == "Weapons"]))
     if failed:
         raise RuntimeError(f"{len(failed)} models did not import: " + ", ".join(failed[:8]))
     b = EAL.load_asset(f"{KIT}/Meshes/SM_Balcony").get_bounds()  # 3.9 m wide, and sticks out to +Y
@@ -1553,6 +1586,18 @@ def meshes():
         SCALE = 1.
     if b.origin.y < 0:
         raise RuntimeError(f"The models came in facing the wrong way (balcony centre {b.origin}, half size {b.box_extent}).")
+
+
+def plain_guns():
+    """Takes the guns out of Nanite, which can't draw the streaks on brushed metal. They are small and there are never many."""
+    for d, f in models():
+        mesh = EAL.load_asset(f"{KIT}/Meshes/{f[:-4]}") if d == "Weapons" else None
+        if mesh:
+            n = mesh.get_editor_property("nanite_settings")
+            if n.get_editor_property("enabled"):
+                n.set_editor_property("enabled", False)
+                mesh.set_editor_property("nanite_settings", n)
+                EAL.save_loaded_asset(mesh)
 
 
 def srgb(v):

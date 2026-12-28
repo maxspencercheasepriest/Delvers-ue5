@@ -101,7 +101,10 @@ def _material(n):
     vc = t.nodes.new("ShaderNodeVertexColor"); vc.layer_name = "Col"; mx = t.nodes.new("ShaderNodeVectorMath"); mx.operation = "MULTIPLY"
     L(B.outputs[0], mx.inputs[0]); L(vc.outputs[0], mx.inputs[1]); L(mx.outputs[0], b.inputs["Base Color"]); L(R.outputs[0], b.inputs["Roughness"])
     s = t.nodes.new("ShaderNodeSeparateColor"); inv = t.nodes.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1; c = t.nodes.new("ShaderNodeCombineColor"); nm = t.nodes.new("ShaderNodeNormalMap")
-    L(N.outputs[0], s.inputs[0]); L(s.outputs[0], c.inputs[0]); L(s.outputs[1], inv.inputs[1]); L(inv.outputs[0], c.inputs[1]); L(s.outputs[2], c.inputs[2]); L(c.outputs[0], nm.inputs["Color"]); L(nm.outputs[0], b.inputs["Normal"])
+    L(N.outputs[0], s.inputs[0]); L(s.outputs[0], c.inputs[0]); L(s.outputs[1], inv.inputs[1]); L(inv.outputs[0], c.inputs[1]); L(s.outputs[2], c.inputs[2]); out = c.outputs[0]
+    if n in RL.MICRO:  # the grain you see close up
+        num, pic = RL.fine(n); uv = t.nodes.new("ShaderNodeVectorMath"); uv.operation = "SCALE"; uv.inputs["Scale"].default_value = num["MicroZoom"]; L(run if run else t.nodes.new("ShaderNodeUVMap").outputs[0], uv.inputs[0]); g = t.nodes.new("ShaderNodeTexImage"); g.image = bpy.data.images.load(TEX + pic + ".png", check_existing=True); g.image.colorspace_settings.name = "Non-Color"; L(uv.outputs[0], g.inputs[0]); q = num["MicroMuch"]; ma = t.nodes.new("ShaderNodeVectorMath"); ma.operation = "MULTIPLY_ADD"; L(g.outputs[0], ma.inputs[0]); ma.inputs[1].default_value = (q, -q, 0); L(out, ma.inputs[2]); ad = t.nodes.new("ShaderNodeVectorMath"); L(ma.outputs[0], ad.inputs[0]); ad.inputs[1].default_value = (-q / 2, q / 2, 0); out = ad.outputs[0]
+    L(out, nm.inputs["Color"]); L(nm.outputs[0], b.inputs["Normal"])
     if src == "Pane":  # dirty glass you can see through: thicker grime where the texture is lighter
         bw = t.nodes.new("ShaderNodeRGBToBW"); mr = t.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value = .008; mr.inputs[2].default_value = .09; mr.inputs[3].default_value = .10; mr.inputs[4].default_value = .62; L(B.outputs[0], bw.inputs[0]); L(bw.outputs[0], mr.inputs[0]); L(mr.outputs[0], b.inputs["Alpha"])
     if n in ("Growth", "CaveVein", "HeartFlesh", "Gut"): b.inputs["Coat Weight"].default_value = .3; b.inputs["Coat Roughness"].default_value = .2
@@ -119,7 +122,7 @@ try: SEAMS = {n: [tuple(q) for q in v] for n, v in json.load(open(HERE + "/seams
 except FileNotFoundError: SEAMS = {}
 HARD = {"Brick", "Stone", "Ashlar", "MossStone", "GreatStone", "Slate", "Planks", "Panel", "Iron", "Plate", "Gilt", "OldBrass", "Gunmetal", "Enamel", "CarriageWood", "Corrugated", "TileWhite", "TileGreen", "TileFloor", "Paper"}
 SOFT = {"Growth", "CaveVein", "HeartFlesh", "Gut", "CaveFlesh"}
-def bevel(least): """How far the edges of something this thick are cut back, m."""; return min(.045, least * .14)
+def bevel(least): """How far the edges of something this thick are cut back, m."""; return min(.055, least * .17)
 def outline(prof, flat_start=True, flat_end=True, least=.04):
     """A turned shape's outline, [(radius, height)], with its sharp outside corners cut off, and which way each stretch is lit at its two ends."""
     d = lambda a, b: (lambda x, y: (x / (math.hypot(x, y) or 1), y / (math.hypot(x, y) or 1), math.hypot(x, y)))(b[0] - a[0], b[1] - a[1]); n = len(prof); out, cut = [], set()
@@ -138,7 +141,7 @@ def outline(prof, flat_start=True, flat_end=True, least=.04):
             else: k = (o[0] + w[0], o[1] + w[1]); h = math.hypot(*k); e.append((k[0] / h, k[1] / h))
         lit.append(e)
     return out, lit
-RUNS_ON = {"Brick", "Cobble", "Stone", "Slate", "Planks", "Earth", "IchorRock", "BrickFlesh", "BoneWeb", "Corrugated", "Iron", "Plate", "Ashlar", "MossStone", "GreatStone"}
+RUNS_ON = {"Brick", "Cobble", "Stone", "Slate", "Planks", "Earth", "IchorRock", "BrickFlesh", "BoneWeb", "Corrugated", "Iron", "Plate", "Ashlar", "MossStone", "GreatStone", "TileWhite", "TileGreen", "TileFloor"}
 class P:
     """Collects faces for one piece."""
     sheet = .001
