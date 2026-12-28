@@ -284,6 +284,14 @@ def whole_mips(m, pictures, still):
                 raise RuntimeError(f"no {k} pin among {pins}")
 
 
+def spared(m, full, out, plain, plain_out, at):
+    """One thing at most settings, and a plainer one at Low, where the first then costs nothing. (Unreal goes by r.MaterialQualityLevel, which the effects setting moves.)"""
+    e = MEL.create_material_expression(m, unreal.MaterialExpressionQualitySwitch, -450, at)
+    if not MEL.connect_material_expressions(full, out, e, "Default") or not MEL.connect_material_expressions(plain, plain_out, e, "Low"):
+        raise RuntimeError("could not join the plainer look for Low")
+    return e
+
+
 def aged(m, rough, param):
     """What the years have done to each dot (weather.py): the boxes its colour, bumps and roughness are then worked out from, by the names they go by there."""
     E = unreal
@@ -331,7 +339,7 @@ def sunk(m, where, param, age=None):
     MEL.connect_material_expressions(MEL.create_material_expression(m, E.MaterialExpressionCameraVectorWS, -2200, 1400), "", see, "")
     deep = param(m, E.MaterialExpressionScalarParameter, "Deep", 0., 1800)
     if age:                                                            # plaster fills the joints, and broken bricks go in deeper
-        deep = own_code(m, "return Deep * (1. - C.y) * (1. + 1.1 * C.x);", 1, dict(Deep=deep, C=age["C"]), -1900, 1800)
+        deep = spared(m, own_code(m, "return Deep * (1. - C.y) * (1. + 1.1 * C.x);", 1, dict(Deep=deep, C=age["C"]), -1900, 1800), "", deep, "", 1850)
     return own_code(m, relief.code(relief.MARCH), 2, dict(U=where, V=see, H=heights(m, "Brick"), Far=MEL.create_material_expression(m, E.MaterialExpressionPixelDepth, -2000, 1550),
                                                           Wide=param(m, E.MaterialExpressionScalarParameter, "Wide", 200., 1700), Deep=deep))
 
@@ -442,8 +450,10 @@ def masters():
             for k in "rgba":
                 only.set_editor_property(k, k == "r")
             MEL.connect_material_expressions(tex["R"], "", only, "")
+            clean = (base, ""), bumps, rough
             base, bumps, rough = (years(weather.COLOUR, 3, 2800, ("Takes", "A", "J", "E", "C", "L", "M", "Raw", "Bleed", "U"), B=base),
                                   (years(weather.BUMPS, 3, 2900, "AJECLU", B=tex["N"]), ""), (years(weather.ROUGH, 1, 3000, "AJECU", R=only), ""))
+            base, bumps, rough = spared(m, base, "", *clean[0], 2800), (spared(m, *bumps, *clean[1], 2900), ""), (spared(m, *rough, *clean[2], 3000), "")
         base = mul(m, mul(m, base, paint, 0), param(m, E.MaterialExpressionVectorParameter, "Tint", unreal.LinearColor(1, 1, 1, 1), -350), -100)
         MEL.connect_material_property(base, "", P.MP_BASE_COLOR)
         MEL.connect_material_property(*bumps, P.MP_NORMAL)
