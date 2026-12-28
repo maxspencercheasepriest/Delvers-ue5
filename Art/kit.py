@@ -6,7 +6,7 @@ front face, facing -Y in Blender. Shading is textures times vertex colour only, 
 import bpy, bmesh, json, math, mathutils.noise, os, random, sys
 from mathutils import Vector as V, Matrix, Euler
 HERE = os.path.dirname(os.path.abspath(__file__)); TEX = HERE + "/Textures/"; sys.path.append(HERE + "/../Content/Python")
-import relief as RL
+import relief as RL, sheen as SH
 pi, sin, cos = math.pi, math.sin, math.cos
 #        metres per tile, metal, glow, tint
 MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "TileWhite": (2, 0, 0), "TileGreen": (2, 0, 0), "TileFloor": (2, 0, 0), "Enamel": (2, 0, 0), "CarriageWood": (2, 0, 0), "Notices": (1, 0, 0), "Posters": (1, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
@@ -44,9 +44,13 @@ def fx_material(n):
             c = N("CombineXYZ"); L(math_("ADD", math_("MULTIPLY", xyz.outputs[0], size[0] * k), math_("MULTIPLY", inf.outputs["Random"], o)), c.inputs[0]); L(math_("ADD", math_("MULTIPLY", xyz.outputs[1], size[1] * k), o), c.inputs[1]); i = N("TexImage"); i.image = bpy.data.images.load(TEX + "T_FxCloud_R.png", check_existing=True); i.image.colorspace_settings.name = "Non-Color"; L(c.outputs[0], i.inputs[0]); return i.outputs[0]
         edge = lambda q: math_("MULTIPLY", math_("MULTIPLY", q, math_("SUBTRACT", 1., q)), 4., True); a = math_("SUBTRACT", math_("MULTIPLY", math_("MULTIPLY", cloud(1, 7.3), cloud(2.3, 3.1)), 2.7), .16, True); a = math_("MULTIPLY", math_("MULTIPLY", a, math_("POWER", edge(xyz.outputs[0]), 1.4)), math_("MULTIPLY", math_("POWER", edge(xyz.outputs[1]), 1.1), strong)); d = N("BsdfTranslucent"); d2 = N("BsdfDiffuse"); mx0 = N("MixShader"); [setattr(q.inputs["Color"], "default_value", (*tint, 1)) for q in (d, d2)]; L(d.outputs[0], mx0.inputs[1]); L(d2.outputs[0], mx0.inputs[2]); e = N("Emission"); e.inputs[0].default_value = (*tint, 1); e.inputs[1].default_value = own; s = N("AddShader"); L(mx0.outputs[0], s.inputs[0]); L(e.outputs[0], s.inputs[1]); tr = N("BsdfTransparent"); mx = N("MixShader"); L(a, mx.inputs[0]); L(tr.outputs[0], mx.inputs[1]); L(s.outputs[0], mx.inputs[2]); L(mx.outputs[0], next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL").inputs["Surface"]); return m
     c, e, r = {"FxAsh": ((.30, .28, .27), .02, .9), "FxEmber": ((1, .25, .05), 5, .8)}.get(n, ((.32, .055, .010), .35, .08)); b.inputs["Base Color"].default_value = b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = e; b.inputs["Roughness"].default_value = r; return m
+def soak(b, much):
+    """Lets light into a material as far as breath.py says it gets into flesh."""
+    import breath as BR
+    b.inputs["Subsurface Weight"].default_value = much; b.inputs["Subsurface Radius"].default_value = BR.FLESH["REACH"]; b.inputs["Subsurface Scale"].default_value = BR.FLESH["FAR"] / 100
 def blight_material(n):
-    """The corruption's four materials, stopped at one moment. In Unreal: blight_materials() in build_lantern_row.py, with the numbers in cave_life.py."""
-    import cave_life as CL
+    """The corruption's four materials, stopped at one moment. In Unreal: blight_materials() in build_lantern_row.py, with the numbers in cave_life.py and breath.py."""
+    import breath as BR, cave_life as CL
     m = bpy.data.materials.new("M_" + n); m.use_nodes = True; t = m.node_tree; b = next(x for x in t.nodes if x.type == "BSDF_PRINCIPLED"); L = t.links.new; N = lambda k, **v: (lambda x: [setattr(x, a, w) for a, w in v.items()] and x or x)(t.nodes.new("ShaderNode" + k)); vc = N("VertexColor", layer_name="Col")
     def img(q, cs): i = N("TexImage"); i.image = bpy.data.images.load(TEX + q, check_existing=True); i.image.colorspace_settings.name = cs; return i.outputs[0]
     def sum_(op, a, c=0.):
@@ -55,9 +59,12 @@ def blight_material(n):
         uv, xyz = N("UVMap"), N("SeparateXYZ"); L(uv.outputs[0], xyz.inputs[0]); q = sum_("FRACT", sum_("ADD", sum_("DIVIDE", xyz.outputs[1], CL.RUN[0]), .35)); glow = sum_("ADD", sum_("MULTIPLY", sum_("POWER", q, CL.RUN[2]), 1 - CL.RUN[3]), CL.RUN[3]); dim = N("VectorMath", operation="SCALE"); dim.inputs["Scale"].default_value = .22
         L(vc.outputs[0], dim.inputs[0]); L(dim.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .18; L(vc.outputs[0], b.inputs["Emission Color"]); L(sum_("MULTIPLY", sum_("MULTIPLY", glow, vc.outputs["Alpha"]), CL.RUN[4]), b.inputs["Emission Strength"]); return m
     if n == "BlightMucus": L(vc.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .06; b.inputs["Transmission Weight"].default_value = .75; b.inputs["IOR"].default_value = 1.36; return m
-    pic = "T_Growth_" if n == "BlightFlesh" else "T_SacSkin_"; mx = N("VectorMath", operation="MULTIPLY"); L(img("T_Growth_B.png", "sRGB"), mx.inputs[0]); L(vc.outputs[0], mx.inputs[1]); L(mx.outputs[0], b.inputs["Base Color"]); L(sum_("MULTIPLY", img(pic + "R.png", "Non-Color"), .75), b.inputs["Roughness"]); nm = N("NormalMap"); L(img(pic + "N.png", "Non-Color"), nm.inputs["Color"]); L(nm.outputs[0], b.inputs["Normal"])
-    b.inputs["Subsurface Weight"].default_value = .6 if n == "BlightFlesh" else .9; b.inputs["Subsurface Radius"].default_value = (.06, .018, .010) if n == "BlightFlesh" else (.12, .04, .02); b.inputs["Coat Weight"].default_value = .35; b.inputs["Coat Roughness"].default_value = .12
-    if n == "BlightSkin": L(sum_("MINIMUM", sum_("ADD", img(pic + "R.png", "Non-Color"), .58), .97), b.inputs["Alpha"])
+    pic = "T_Growth_" if n == "BlightFlesh" else "T_SacSkin_"; mx = N("VectorMath", operation="MULTIPLY"); L(img("T_Growth_B.png", "sRGB"), mx.inputs[0]); L(vc.outputs[0], mx.inputs[1]); L(mx.outputs[0], b.inputs["Base Color"]); R = img(pic + "R.png", "Non-Color"); wet = BR.WET[pic[2:-1]]; L(sum_("ADD", sum_("MULTIPLY", R, wet[0]), wet[1]), b.inputs["Roughness"]); nm = N("NormalMap"); L(img(pic + "N.png", "Non-Color"), nm.inputs["Color"]); nm.inputs["Strength"].default_value = BR.BUMPS; L(nm.outputs[0], b.inputs["Normal"])
+    soak(b, BR.FLESH["SHOWS"] if n == "BlightFlesh" else 0.); b.inputs["Coat Weight"].default_value = .35; b.inputs["Coat Roughness"].default_value = .12
+    if n == "BlightSkin":  # what comes through it from behind: THROUGH_SKIN
+        c = N("CombineColor"); [L(sum_("MULTIPLY", sum_("EXPONENT", sum_("MULTIPLY", sum_("ADD", sum_("MULTIPLY", R, BR.SKIN["VEINS"]), BR.SKIN["THIN"]), -k)), BR.SKIN["LIGHT"]), c.inputs[i]) for i, k in enumerate(BR.SKIN["TAKES"])]
+        tr, both, out = N("BsdfTranslucent"), N("AddShader"), next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL"); see, mix = N("BsdfTransparent"), N("MixShader"); L(c.outputs[0], tr.inputs[0]); L(b.outputs[0], both.inputs[0]); L(tr.outputs[0], both.inputs[1])
+        L(sum_("MINIMUM", sum_("ADD", R, .58), .97), mix.inputs[0]); L(see.outputs[0], mix.inputs[1]); L(both.outputs[0], mix.inputs[2]); L(mix.outputs[0], out.inputs[0])
     return m
 def _material(n):
     m = bpy.data.materials.get("M_" + n)
@@ -116,9 +123,10 @@ def _material(n):
     B, N, R = img("B", "sRGB"), img("N", "Non-Color"), img("R", "Non-Color")
     if run: [L(run, q.inputs[0]) for q in (B, N, R)]
     vc = t.nodes.new("ShaderNodeVertexColor"); vc.layer_name = "Col"; mx = t.nodes.new("ShaderNodeVectorMath"); mx.operation = "MULTIPLY"
-    L(B.outputs[0], mx.inputs[0]); L(vc.outputs[0], mx.inputs[1]); L(mx.outputs[0], b.inputs["Base Color"]); L(R.outputs[0], b.inputs["Roughness"])
+    L(B.outputs[0], mx.inputs[0]); L(vc.outputs[0], mx.inputs[1]); L(mx.outputs[0], b.inputs["Base Color"]); look = SH.looks(n, BORROWS.get(n)); dl = t.nodes.new("ShaderNodeMath"); dl.operation = "MULTIPLY_ADD"; dl.use_clamp = True; L(R.outputs[0], dl.inputs[0]); dl.inputs[1].default_value, dl.inputs[2].default_value = look["DullBy"], look["DullTo"]; L(dl.outputs[0], b.inputs["Roughness"]); b.inputs["Specular IOR Level"].default_value = look["Glint"]
+    if n in SH.RUSTS: me = t.nodes.new("ShaderNodeMapRange"); me.interpolation_type = "SMOOTHSTEP"; me.inputs[1].default_value, me.inputs[2].default_value, me.inputs[3].default_value, me.inputs[4].default_value = look["Bare"] - .07, look["Bare"] + .07, SH.RUSTS[n][0], 0.; L(dl.outputs[0], me.inputs[0]); L(me.outputs[0], b.inputs["Metallic"])
     s = t.nodes.new("ShaderNodeSeparateColor"); inv = t.nodes.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1; c = t.nodes.new("ShaderNodeCombineColor"); nm = t.nodes.new("ShaderNodeNormalMap")
-    L(N.outputs[0], s.inputs[0]); L(s.outputs[0], c.inputs[0]); L(s.outputs[1], inv.inputs[1]); L(inv.outputs[0], c.inputs[1]); L(s.outputs[2], c.inputs[2]); out = c.outputs[0]
+    L(N.outputs[0], s.inputs[0]); L(s.outputs[0], c.inputs[0]); L(s.outputs[1], inv.inputs[1]); L(inv.outputs[0], c.inputs[1]); L(s.outputs[2], c.inputs[2]); fl = t.nodes.new("ShaderNodeMix"); fl.data_type = "VECTOR"; fl.clamp_factor = True; fl.inputs[0].default_value = look["Bumps"]; fl.inputs[4].default_value = (.5, .5, 1.); L(c.outputs[0], fl.inputs[5]); out = fl.outputs[1]
     if n in RL.MICRO:  # the grain you see close up
         num, pic = RL.fine(n); uv = t.nodes.new("ShaderNodeVectorMath"); uv.operation = "SCALE"; uv.inputs["Scale"].default_value = num["MicroZoom"]; L(run if run else t.nodes.new("ShaderNodeUVMap").outputs[0], uv.inputs[0]); g = t.nodes.new("ShaderNodeTexImage"); g.image = bpy.data.images.load(TEX + pic + ".png", check_existing=True); g.image.colorspace_settings.name = "Non-Color"; L(uv.outputs[0], g.inputs[0]); q = num["MicroMuch"]; ma = t.nodes.new("ShaderNodeVectorMath"); ma.operation = "MULTIPLY_ADD"; L(g.outputs[0], ma.inputs[0]); ma.inputs[1].default_value = (q, -q, 0); L(out, ma.inputs[2]); ad = t.nodes.new("ShaderNodeVectorMath"); L(ma.outputs[0], ad.inputs[0]); ad.inputs[1].default_value = (-q / 2, q / 2, 0); out = ad.outputs[0]
     L(out, nm.inputs["Color"]); L(nm.outputs[0], b.inputs["Normal"])
@@ -130,6 +138,8 @@ def _material(n):
         x = t.nodes.new("ShaderNodeSeparateXYZ"); L(t.nodes.new("ShaderNodeNewGeometry").outputs["Position"], x.inputs[0]); x, y, z = x.outputs[0], m_("MULTIPLY", x.outputs[1], -1.), x.outputs[2]; S_ = lambda *a: m_("SINE", m_("ADD", *a)); M_ = lambda a, c: m_("MULTIPLY", a, c)
         q = m_("ADD", M_(m_("ADD", S_(M_(x, .9), M_(m_("SINE", M_(y, .55)), 1.7)), S_(m_("ADD", M_(y, .8), M_(z, 1.1)), M_(m_("SINE", M_(x, .6)), 1.3))), .25), .5); e = t.nodes.new("ShaderNodeMapRange"); e.interpolation_type = "SMOOTHSTEP"; e.inputs[1].default_value = .35; e.inputs[2].default_value = .65; L(q, e.inputs[0])
         g = t.nodes.new("ShaderNodeMix"); g.data_type = "VECTOR"; g.inputs[4].default_value = (1, 1, 1); g.inputs[5].default_value = CL.GONE; L(e.outputs[0], g.inputs[0]); j = t.nodes.new("ShaderNodeVectorMath"); j.operation = "MULTIPLY"; L(mx.outputs[0], j.inputs[0]); L(g.outputs[1], j.inputs[1]); L(j.outputs[0], b.inputs["Base Color"])
+        import breath as BR  # light sinks into it, but hardly into the black patches
+        soak(b, BR.FLESH["SHOWS"]); L(m_("MULTIPLY", m_("SUBTRACT", 1., M_(e.outputs[0], 1. - BR.FLESH["BLACK"])), BR.FLESH["SHOWS"]), b.inputs["Subsurface Weight"])
     if n in ("Growth", "CaveVein", "HeartFlesh", "Gut"): b.inputs["Coat Weight"].default_value = .3; b.inputs["Coat Roughness"].default_value = .2
     if glow: L(mx.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = glow
     return m

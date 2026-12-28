@@ -5,7 +5,7 @@ The part that draws is C++, made with clang++. It shows what the sums do, not ex
 import math, os, re, subprocess, sys, tempfile
 import cv2, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + "/../Content/Python"]
-import read_fbx as R, relief, rooms, weather as W, weather_map as M
+import read_fbx as R, relief, rooms, sheen, weather as W, weather_map as M
 f32 = np.float32
 ACROSS = {"GreatStone": 1 / 1200., "Ashlar": 1 / 800., "MossStone": 1 / 800.}
 METAL = {"Plate": .6, "Corrugated": .6, "Iron": .35, "Gilt": 1}
@@ -30,6 +30,7 @@ typedef float float2 __attribute__((ext_vector_type(2))); typedef float float3 _
 typedef float3 f3; static inline float2 mk2(float a, float b) { float2 r; r.x = a; r.y = b; return r; }
 static inline float3 mk3(float a, float b, float c) { float3 r; r.x = a; r.y = b; r.z = c; return r; }
 static inline float4 mk4(float a, float b, float c, float d) { float4 r; r.x = a; r.y = b; r.z = c; r.w = d; return r; }
+static inline float3 mk3(float2 a, float b) { return mk3(a.x, a.y, b); } static inline float clamp(float a, float b, float c) { return a < b ? b : a > c ? c : a; }
 #define float2(...) mk2(__VA_ARGS__)
 #define float3(...) mk3(__VA_ARGS__)
 #define float4(...) mk4(__VA_ARGS__)
@@ -55,14 +56,18 @@ static float Meets(Tex T, float2 W, float4 A, float4 Q, float3 P, float Far) { M
 static float4 Aged(float4 A, float4 D1, float4 D2, float4 S1, float4 S2, float4 S3, float4 S4, float3 P, float3 N, float4 L, float4 M, float G, float4 Takes) { AGED_ }
 static float2 Broken(float4 A, float4 Q, float3 P, float3 N, float4 L, float4 M, float4 E, float Chips, float Lime) { BROKEN_ }
 static float3 Colour(float4 Takes, float4 A, float3 B, float J, float4 E, float2 C, float4 L, float4 M, float3 Raw, float3 Bleed, float U) { COLOUR_ }
-static float Rough(float4 A, float R, float J, float4 E, float2 C, float U) { ROUGH_ }
+static float Rough(float4 A, float R, float J, float4 E, float2 C, float U, float Film) { ROUGH_ }
+static float Dull(float R, float DullBy, float DullTo) { DULL_ }
+static float Bare_(float Metallic, float Rusts, float Bare, float R, float Rust) { BARE_ }
+static float Glint_(float Glint, float J, float W, float Film) { GLINT_ }
+static float3 Lean(float3 N, float Bumps) { LEAN_ }
 static float3 Bumps(float4 A, float3 B, float J, float4 E, float2 C, float4 L, float U) { BUMPS_ }
 static float2 March(float2 U, float3 V, Tex H, float Far, float Wide, float Deep) { MARCH_ }
 static float3 Room(float2 U, float3 V, float3 S, float3 O, float Far, float Dirt) { ROOM_ }
-struct Mat { int tex, big; float zoom, across, grime, wide, deep, metal, rough, glow; float col[3]; float takes[4], chips, raw[3], bleed[3], hollow, lime; };
+struct Mat { int tex, big; float zoom, across, grime, wide, deep, metal, rough, glow; float col[3]; float takes[4], chips, raw[3], bleed[3], hollow, lime, dullby, dullto, glint, bumps, film, rusts, bare, microzoom, micromuch; };
 struct Tri { float3 a, e1, e2; int id; };
 struct Node { float3 lo, hi; int l, r, a, n; };
-std::vector<Tri> T; std::vector<Node> B; struct Vert { float n[3], uv[2], c[4]; }; std::vector<Vert> VV; std::vector<int> mat, inst; struct Inst { float at[3], c, s, k, v[FLOATS]; }; std::vector<Inst> I; std::vector<Mat> MM; Pic pics[64][4], weather, ground, grime; struct Lamp { float p[3], c[3], reach; int shadow; }; std::vector<Lamp> LL;
+std::vector<Tri> T; std::vector<Node> B; struct Vert { float n[3], uv[2], c[4]; }; std::vector<Vert> VV; std::vector<int> mat, inst; struct Inst { float at[3], c, s, k, v[FLOATS]; }; std::vector<Inst> I; std::vector<Mat> MM; Pic pics[96][4], weather, ground, grime; struct Lamp { float p[3], c[3], reach; int shadow; }; std::vector<Lamp> LL;
 int build(int a, int n) { int me = B.size(); B.push_back({}); float3 lo = mk3(1e9, 1e9, 1e9), hi = -lo, cl = lo, ch = hi; for (int i = a; i < a + n; i++) { float3 p[3] = {T[i].a, T[i].a + T[i].e1, T[i].a + T[i].e2}; float3 m = (p[0] + p[1] + p[2]) / 3; for (int k = 0; k < 3; k++) { for (auto &q : p) { lo[k] = min(lo[k], q[k]); hi[k] = max(hi[k], q[k]); } cl[k] = min(cl[k], m[k]); ch[k] = max(ch[k], m[k]); } }
   Node o{lo, hi, -1, -1, a, n}; if (n > 4) { float3 d = ch - cl; int k = d.x > d.y && d.x > d.z ? 0 : d.y > d.z ? 1 : 2; std::nth_element(T.begin() + a, T.begin() + a + n / 2, T.begin() + a + n, [k](const Tri &x, const Tri &y) { return 3 * x.a[k] + x.e1[k] + x.e2[k] < 3 * y.a[k] + y.e1[k] + y.e2[k]; }); o.l = build(a, n / 2); o.r = build(a + n / 2, n - n / 2); } B[me] = o; return me; }
 bool hit(float3 o, float3 d, float &t, int &id, float &u, float &v, bool any, bool cull) { float3 q = mk3(1 / d.x, 1 / d.y, 1 / d.z); int st[96], n = 0; st[n++] = 0; bool got = false; while (n) { const Node &b = B[st[--n]]; float3 x = (b.lo - o) * q, y = (b.hi - o) * q; float a = max(max(min(x.x, y.x), min(x.y, y.y)), max(min(x.z, y.z), 0.f)), z = min(min(max(x.x, y.x), max(x.y, y.y)), min(max(x.z, y.z), t)); if (a > z) continue;
@@ -75,7 +80,7 @@ int main(int c, char **v) { std::string d = v[1]; int WW = atoi(v[2]), HH = atoi
   float3 look = normalize(to - eye0), side = normalize(cross(look, mk3(0, 0, 1))), up = cross(side, look); std::vector<float> out(3 * (size_t)WW * HH); std::atomic<int> row{0};
   auto work = [&] { for (int y; (y = row++) < HH;) for (int x = 0; x < WW; x++) { float k = wide / WW; float3 D = normalize(look + side * ((x + .5f - WW * .5f) * k) + up * ((HH * .5f - y - .5f) * k)); std::function<f3(f3, f3, int)> shade = [&](f3 eye, f3 D, int turn) -> f3 { float t = 200; int id = -1; float u, V; float3 col = mk3(0, 0, 0); 
     if (hit(eye, D, t, id, u, V, false, true)) { const Mat &m = MM[mat[id]]; const Inst &J = I[inst[id]]; const Vert *q = &VV[3 * id]; float w0 = 1 - u - V; float3 N = mk3(0, 0, 0), vc = mk3(0, 0, 0); float2 uv = mk2(0, 0); for (int i = 0; i < 3; i++) { float b = i == 0 ? w0 : i == 1 ? u : V; N += mk3(q[i].n[0], q[i].n[1], q[i].n[2]) * b; vc += mk3(q[i].c[0], q[i].c[1], q[i].c[2]) * b; uv += mk2(q[i].uv[0], q[i].uv[1]) * b; } N = normalize(N); float3 P = eye + D * t, Vw = -D, face = N; float far = t * dot(D, look) * 100;
-      float3 base = mk3(m.col[0], m.col[1], m.col[2]); float ro = m.rough; float3 n = N; bool room = m.glow < 0; float3 inside = mk3(0, 0, 0);
+      float3 base = mk3(m.col[0], m.col[1], m.col[2]); float ro = m.rough; float3 n = N; float gl = .5f, me = m.metal; bool room = m.glow < 0; float3 inside = mk3(0, 0, 0);
       if (m.tex >= 0) { // the way the picture runs across the triangle
         const float *p = &pos[9 * id]; float3 e1 = mk3(p[3] - p[0], p[4] - p[1], p[5] - p[2]), e2 = mk3(p[6] - p[0], p[7] - p[1], p[8] - p[2]); float du1 = q[1].uv[0] - q[0].uv[0], dv1 = q[1].uv[1] - q[0].uv[1], du2 = q[2].uv[0] - q[0].uv[0], dv2 = q[2].uv[1] - q[0].uv[1], r = du1 * dv2 - du2 * dv1; float3 tu = fabsf(r) > 1e-12f ? (e1 * dv2 - e2 * dv1) / r : cross(N, mk3(0, 0, 1)), tv = fabsf(r) > 1e-12f ? (e2 * du1 - e1 * du2) / r : mk3(0, 0, 1); float scale = max(length(tu), .01f); tu = normalize(tu - N * dot(tu, N)); tv = normalize(tv - N * dot(tv, N));
         if (room) { base = mk3(.02, .02, .02); ro = .12; float4 g4 = pics[m.tex][0].at(mk2(uv.x, 1 - uv.y) / GLASS, 2); inside = Room(uv, mk3(dot(Vw, tu), -dot(Vw, tv), dot(Vw, N)), vc, frac(mk3(J.at[0], -J.at[1], J.at[2]) / 37.3f), far, powf(g4.x, 2.2f)); } else {
@@ -84,8 +89,8 @@ int main(int c, char **v) { std::string d = v[1]; int WW = atoi(v[2]), HH = atoi
         float3 W9 = frac(WP / 900.f); float4 L = Look(&weather, W9, WN, far, 1), M = Look(&weather, W9, WN, far, 4); float G = Meets(&ground, frac(mk2(WP.x, WP.y) / GSIZE), A, Q, L_, far); float4 E = Aged(A, four(4), four(8), four(12), four(16), four(20), four(24), L_, WN, L, M, G, mk4(m.takes[0], m.takes[1], m.takes[2], m.takes[3])); float2 C = Broken(A, Q, L_, WN, L, M, E, m.chips, m.lime);
         float3 vt = mk3(dot(Vw, tu), -dot(Vw, tv), dot(Vw, N)); if (m.deep > 0) uv = March(uv, vt, &pics[m.tex][3], far, m.wide, m.deep * (1 - C.y) * (1 + 1.1f * C.x));
         float mip = log2f(max(1.f, t * k * 2048 / (scale / m.zoom) / sqrtf(max(vt.z, .15f)))); float4 b4 = pics[m.tex][0].at(uv, mip), n4 = pics[m.tex][1].at(uv, mip), r4 = pics[m.tex][2].at(uv, mip); float3 b = mk3(powf(b4.x, 2.2f), powf(b4.y, 2.2f), powf(b4.z, 2.2f)), nt = mk3(n4.x, n4.y, n4.z) * 2.f - 1.f; if (m.grime > 0) b *= lerp(.58f, 1.34f, grime.at(mk2(WP.x * .00043f + WP.z * .00026f, WP.y * .00043f - WP.z * .00026f), 0).x);
-        float hol = m.hollow > 0 ? HOLLOW : 0, U = saturate(WN.z); base = Colour(mk4(m.takes[0], m.takes[1], m.takes[2], m.takes[3]), A, b, hol, E, C, L, M, mk3(m.raw[0], m.raw[1], m.raw[2]), mk3(m.bleed[0], m.bleed[1], m.bleed[2]), U); ro = Rough(A, r4.x, hol, E, C, U); nt = Bumps(A, nt, hol, E, C, L, U); n = normalize(tu * nt.x - tv * nt.y + N * nt.z); base *= vc; } }
-      ro = max(ro, .05f); float3 spec0 = lerp(mk3(.04, .04, .04), base, m.metal), dif = base * (1 - m.metal); col = (room ? inside : base * m.glow) + dif * mk3(.010, .012, .015) * (.6f + .4f * n.z); float3 So = P + face * .012f;
+        nt = Lean(nt, m.bumps); float hol = m.hollow > 0 ? HOLLOW : 0, U = saturate(WN.z); base = Colour(mk4(m.takes[0], m.takes[1], m.takes[2], m.takes[3]), A, b, hol, E, C, L, M, mk3(m.raw[0], m.raw[1], m.raw[2]), mk3(m.bleed[0], m.bleed[1], m.bleed[2]), U); float dl_ = Dull(r4.x, m.dullby, m.dullto); ro = Rough(A, dl_, hol, E, C, U, m.film); gl = Glint_(m.glint, hol, E.y, m.film); me = Bare_(m.metal, m.rusts, m.bare, dl_, E.z); nt = Bumps(A, nt, hol, E, C, L, U); if (m.big >= 0 && m.micromuch > 0) { float4 g4 = pics[m.big][1].at(uv * m.microzoom, mip + log2f(max(1.f, m.microzoom))); nt.x += (g4.x * 2 - 1) * m.micromuch; nt.y += (g4.y * 2 - 1) * m.micromuch; } n = normalize(tu * nt.x - tv * nt.y + N * nt.z); base *= vc; } }
+      ro = max(ro, .05f); float3 spec0 = lerp(mk3(.08f * gl, .08f * gl, .08f * gl), base, me), dif = base * (1 - me); col = (room ? inside : base * m.glow) + dif * mk3(.010, .012, .015) * (.6f + .4f * n.z); float3 So = P + face * .012f;
       for (auto &l : LL) { float3 Lv = mk3(l.p[0], l.p[1], l.p[2]) - P; float qd = dot(Lv, Lv); if (qd > l.reach * l.reach) continue; float ds = sqrtf(qd); Lv /= ds; float nl = saturate(dot(n, Lv)); if (nl <= 0 || dot(face, Lv) <= 0) continue; if (l.shadow) { float tt = ds - .45f; int i_; float u_, v_; if (tt > 0 && hit(So, Lv, tt, i_, u_, v_, true, false)) continue; }
         float wn = saturate(1 - powf(ds / l.reach, 4)); float E_ = wn * wn / (qd + .01f); float3 h = normalize(Lv + Vw); float a2 = ro * ro * ro * ro, nh = saturate(dot(n, h)), DD = a2 / (3.1416f * powf(nh * nh * (a2 - 1) + 1, 2)), g = .25f / max(.1f, lerp(nl * saturate(dot(n, Vw)), 1, ro * .5f)), fr = powf(1 - saturate(dot(h, Vw)), 5); float sp = l.shadow ? DD * g : 0; col += (dif / 3.1416f + (spec0 + (1.f - spec0) * fr) * sp) * mk3(l.c[0], l.c[1], l.c[2]) * (nl * E_); }
       if (!turn && ro < .3f) { float3 rd = D - n * (2 * dot(D, n)); if (dot(rd, face) > .02f) { float fr = powf(1 - saturate(dot(n, Vw)), 5); col += (spec0 + (1.f - spec0) * fr) * shade(So, normalize(rd), 1) * (1 - ro / .3f); } } }
@@ -100,7 +105,7 @@ def as_cpp(words):
 
 def program(folder):
     s = CPP
-    for k, v in dict(LOOK_=W.code(W.LOOK), MEETS_=W.code(W.MEETS), AGED_=W.code(W.AGED), BROKEN_=W.code(W.BROKEN), COLOUR_=W.code(W.COLOUR), ROUGH_=W.code(W.ROUGH), BUMPS_=W.code(W.BUMPS), MARCH_=relief.code(relief.MARCH), ROOM_=rooms.code()).items(): s = s.replace("{ " + k + " }", "{ " + as_cpp(v) + " }")
+    for k, v in dict(LOOK_=W.code(W.LOOK), MEETS_=W.code(W.MEETS), AGED_=W.code(W.AGED), BROKEN_=W.code(W.BROKEN), COLOUR_=W.code(W.COLOUR), ROUGH_=W.code(W.ROUGH), DULL_=sheen.DULL, BARE_=sheen.BARE, GLINT_=sheen.GLINT, LEAN_=sheen.LEAN, BUMPS_=W.code(W.BUMPS), MARCH_=relief.code(relief.MARCH), ROOM_=rooms.code()).items(): s = s.replace("{ " + k + " }", "{ " + as_cpp(v) + " }")
     s = s.replace("FLOATS", str(W.FLOATS)).replace("GSIZE", f"{W.GROUND['size'][0]}f").replace("HOLLOW", "r4.y").replace("GLASS", f"{rooms.GLASS}f")
     with open(folder + "/a.cpp", "w") as f: f.write(s)
     subprocess.run(["clang++", "-O3", "-march=native", "-ffast-math", "-w", "-ferror-limit=3", "-std=c++17", "-pthread", "-o", folder + "/a", folder + "/a.cpp"], check=True)
@@ -145,10 +150,10 @@ def shot(out, eye, to, m="lantern_row", w=1280, h=None, ev=1., aged=(1,), reach=
         q = p.out(q)[g["t"]]; n = g["n"]; n = np.stack([n[..., 0] * p.c - n[..., 1] * p.s, n[..., 0] * p.s + n[..., 1] * p.c, n[..., 2]], -1)
         see = [names.setdefault(k, len(names)) for k in g["names"]]; ok = np.array([k not in ("Pane", "SacSkin", "Glass") or k == "Glass" for k in g["names"]])[g["m"]]; pos.append(q[ok].astype(f32)); vert.append(np.concatenate([n, g["uv"], g["col"]], -1)[ok].astype(f32)); mats.append(np.array(see, np.int32)[g["m"]][ok]); insts.append(np.full(ok.sum(), len(info), np.int32)); info.append([*p.at, p.c, p.s, p.k, *v[0]])
     np.concatenate(pos).tofile(d + "/pos"); np.concatenate(vert).tofile(d + "/vert"); np.concatenate(mats).tofile(d + "/mat"); np.concatenate(insts).tofile(d + "/inst"); np.array(info, f32).tofile(d + "/insts")
-    table = np.zeros(len(names), np.dtype([("i", "<i4", 2), ("f", "<f4", 11), ("t", "<f4", 13)])); pics = {}
+    table = np.zeros(len(names), np.dtype([("i", "<i4", 2), ("f", "<f4", 11), ("t", "<f4", 22)])); pics = {}
     for n, i in names.items():
         t = table[i]; look = W.looks(n); b = BORROWS.get(n, n); laid = relief.laid(b, ACROSS.get(b, 0.) ); deep = relief.DEEP.get(n, (2., 0., 1.)); f = FLAT.get(n); have = not f and picture_file(b, "B")
-        t["i"] = [pics.setdefault(b, len(pics)) if have else -1, 0]; col, ro, glow = f or ((.1, .08, .06), .8, 0); t["f"] = [laid["Zoom"], laid["Across"] * 100, laid["Grime"], deep[0] * 100, deep[1], METAL.get(n, 0), ro, glow or {"Window": 4, "CaveSac": 1.6, "Room": -1}.get(n, 0), *col]; t["t"] = [*look["Takes"], look["Chips"], *look["Raw"][:3], *look["Bleed"][:3], float(b in relief.WIDE), look["Lime"]]
+        s, (grain, small) = sheen.looks(n, BORROWS.get(n)), relief.fine(n); t["i"] = [pics.setdefault(b, len(pics)) if have else -1, pics.setdefault(small[2:-2], len(pics)) if have and grain["MicroMuch"] else -1]; col, ro, glow = f or ((.1, .08, .06), .8, 0); t["f"] = [laid["Zoom"], laid["Across"] * 100, laid["Grime"], deep[0] * 100, deep[1], sheen.RUSTS[n][0] if n in sheen.RUSTS else METAL.get(n, 0), ro, glow or {"Window": 4, "CaveSac": 1.6, "Room": -1}.get(n, 0), *col]; t["t"] = [*look["Takes"], look["Chips"], *look["Raw"][:3], *look["Bleed"][:3], float(b in relief.WIDE), look["Lime"], *[s[k] for k in ("DullBy", "DullTo", "Glint", "Bumps", "Film", "Rusts", "Bare")], grain["MicroZoom"], grain["MicroMuch"]]
     table.tofile(d + "/mats"); lamps = []
     for l in open(f"{HERE}/{m}.tsv"):
         if l.startswith("light"):

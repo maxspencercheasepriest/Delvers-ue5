@@ -54,4 +54,21 @@ ok("the flesh has real folds, and moves", "Displacement" in box.into and "WorldP
 ok("the numbers are written into the sums", not any(re.search(r"\b(APART|EVERY|SHARP|SPEED|REST|LONG)\b", b.p["code"]) for n in OWN for b in g(n).into["boxes"] if "Custom" in b.kind))
 was = Mel.recompile_material; Mel.recompile_material = staticmethod(lambda m: ["no"] if m.p.get("enable_tessellation") else was(m)); draw(); Mel.recompile_material = staticmethod(was)
 ok("flat folds instead, if Unreal won't have them", not B.WRONG and not g("BlightFlesh").p["enable_tessellation"] and not g("BlightFlesh").p["use_material_attributes"] and "MP_BASE_COLOR" in g("BlightFlesh").into)
+
+# the breathing: Content/Python/breath.py, run through clang
+import numpy as np, breath as BR; sys.path.insert(0, os.path.join(ROOT, "Scripts")); import stir_sums; S = stir_sums.Sums(); R = np.random.default_rng(5); size = lambda v: np.linalg.norm(v, axis=1)
+P_ = R.uniform((-9e3, -6e4, -3e3), (6e4, 5e4, 2e3), (20000, 3)); N_ = R.normal(size=(20000, 3)); N_ /= size(N_)[:, None]; T_ = R.uniform(0, 3000, (20000, 1)); move = lambda P, N, t, more=1., alive=1.: S("GROWTH_MOVE", P=P, N=N, T=t, MORE=more, ALIVE=alive)
+a = move(P_, N_, T_); ok("the growths breathe, a little", 1. < size(a).max() < 5. and size(a).mean() > .5, "%.1f cm at most, %.1f on average" % (size(a).max(), size(a).mean())); ok("and what isn't alive stays still", not move(P_, N_, T_, 1., 0.).any())
+v = size(move(P_, N_, T_ + .05) - a) / .05; ok("gently", v.max() < 6., "%.1f cm a second at most" % v.max())
+b = move(P_ + N_[:, [1, 2, 0]] * 5., N_, T_); ok("nothing is torn: 5 cm apart stays about 5 cm apart", size(a - b).max() < 1.6, "%.2f cm" % size(a - b).max())
+sunk = ((move(P_, N_, T_, BR.VEIN) - a) * N_).sum(1); ok("the veins never sink into the flesh", sunk.min() > -.02, "%.2f cm" % sunk.min())
+f = S("FILLED", P=P_, T=T_)[:, 0]; ok("full and empty are 0 and 1", 0 <= f.min() < .05 and .95 < f.max() <= 1.001); ok("they are not all in step", .15 < S("FILLED", P=P_, T=40.)[:, 0].std())
+A_ = np.array([list(map(float, o[2:5])) for o in organs]); far = 0.
+for A in A_:
+    for t in R.uniform(0, 3000, 40): q = S("ORGAN_MOVE", P=[A + (100., 0, 0)], A=A, T=t, ALIVE=1.)[0]; far = max(far, abs(q[0] / 100. - BR.ORGAN["BEAT"] * BR.beat(A[0], A[1], t) - BR.ORGAN["FILL"] * math.sin(t * .9 + (A[0] * .00137 + A[1] * .00171) % 1. * 2 * math.pi)))
+ok("the organs beat when their light does", far < 4e-3, "%.4f" % far); ok("and what they hang from stays put", not S("ORGAN_MOVE", P=A_ + (0, 0, BR.ORGAN["GONE"] + 1.), A=A_, T=3., ALIVE=1.).any())
+sp = Mel.made[f"{B.KIT}/Materials/SP_Flesh"] = T.Box("SP_Flesh"); sp.p["settings"] = T.Box("settings"); draw(); flesh = g("BlightFlesh"); ok("light sinks into the flesh the good way", "SUBSURFACE_PROFILE" in str(flesh.p["shading_model"]) and flesh.p.get("subsurface_profile") is sp and sp.p["settings"].p["mean_free_path_distance"] == BR.FLESH["FAR"] and "Opacity" in flesh.into["MP_MATERIAL_ATTRIBUTES"].into)
+was = B.flesh_profile; B.flesh_profile = lambda: 1 / 0; draw(); B.flesh_profile = was; ok("or the simple way, with a colour of its own, if Unreal won't have that", not B.WRONG and "SubsurfaceColor" in g("BlightFlesh").into["MP_MATERIAL_ATTRIBUTES"].into)
+ok("no number is left as a word", not any(re.search(r"\b(EVERY|FILL|SLIDE|LUMP|GULP|APART|TAKES|BEAT|SECOND|NEAR|GONE)\b", BR.sums(n)) for n in BR.NUMBERS))
+B.cave_materials(); L_ = g("LiveGrowth"); ok("the growths' own material moves and lets light in", all(k in L_.into for k in ("MP_WORLD_POSITION_OFFSET", "MP_OPACITY", "MP_SPECULAR")) and not B.WRONG, " ".join(B.WRONG)[-300:])
 sys.exit(bad[0] > 0)
