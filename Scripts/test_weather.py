@@ -10,10 +10,10 @@ bad = [0]
 def ok(name, good): bad[0] += not good; print(("ok    " if good else "FAIL  ") + name)
 boxes = lambda m, word: [b for b in m.into["boxes"] if "Custom" in b.kind and word in b.p["code"]]
 MARK = {"dirt": "splash", "breaks": "cover", "colour": "float3 lime", "roughness": ".045", "bumps": "normalize(n +"}
-g = T.go(); ms = g("M_Kit"), g("M_KitDeep")
+g = T.go(); ms = g("M_Kit"), g("M_KitDeep"), g("M_KitMetal")
 ok("nothing went wrong", not B.WRONG); print("   ", *B.WRONG)
 ok("both materials have it all", all(len(boxes(m, w)) == 1 for m in ms for w in MARK.values()))
-ends = lambda m: [m.into["MP_NORMAL"], m.into["MP_ROUGHNESS"]]
+ends = lambda m: [m.into["MP_NORMAL"].into["Default"].into["A"], m.into["MP_ROUGHNESS"]]   # (the grain you see close up is laid over the bumps last)
 ok("bumps and roughness come out of it", all([q.into["Default"] for q in ends(m)] == [boxes(m, MARK[k])[0] for k in ("bumps", "roughness")] for m in ms))
 def leads(b, seen):                                                    # everything a box hangs on, at Low
     for k, q in b.into.items():
@@ -25,7 +25,7 @@ ok("everything the sums name goes in", all(set(re.findall(r"\b(?:A|D1|D2|S1|S2|S
 told = {b.p["parameter_name"]: b.p["primitive_data_index"] for b in ms[0].into["boxes"] if b.p.get("use_custom_primitive_data")}
 ok("each asks for the piece's own numbers in the right place, and Unreal has room for them", told == W.AT and max(told.values()) + 4 <= W.FLOATS <= 36)
 ok("the numbers are written into the sums", not any(re.search(r"\b(SQUARE|DELVE|SIZE|LOW|HIGH|WIDE|AGE)\b", b.p["code"]) for m in ms for b in m.into["boxes"] if "Custom" in b.kind))
-ok("few pictures: two more than before, and Unreal takes 16", all(sum("Texture" in b.kind and "Coordinate" not in b.kind for b in m.into["boxes"]) <= 7 for m in ms))
+ok("few pictures: two more than before, and one of close-up grain, and Unreal takes 16", all(sum("Texture" in b.kind and "Coordinate" not in b.kind for b in m.into["boxes"]) <= 8 for m in ms))
 ok("every surface is told how it ages", all(g("MI_" + n).p["Lime"] == W.looks(n)["Lime"] and "Takes" in g("MI_" + n).p for n in B.TEXTURED))
 ok("what you carry and wear stays clean", not any(any(W.looks(n)["Takes"]) for n in ("GunWood", "Leather", "Skin", "Blued", "Brass")))
 was = Mel.recompile_material

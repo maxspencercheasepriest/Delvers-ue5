@@ -4,10 +4,11 @@ So bricks stand out from their joints and hide them as you walk past, but no mod
 feet and what a bullet hits stay as they were, and it costs nothing past REACH. (Unreal's own tessellation tears open along hard corners, and these models are full of them.)"""
 
 #        surface        how wide its small picture is (m, as in MATS in Art/kit.py), and how wide the big one Art/wide_art.py makes of it (T_*Wide_*), so that nothing comes round again for that far
-WIDE = {n: (w, 4 * w) for n, w in {"Brick": 4 / 3, "Cobble": 2., "Stone": 2., "Slate": 2., "Planks": 2., "Earth": 2., "IchorRock": 2., "BrickFlesh": 2., "BoneWeb": 2., "Corrugated": 2., "Iron": 1., "Plate": 2.}.items()}
+WIDE = {n: (w, 4 * w) for n, w in {"Brick": 4 / 3, "Cobble": 2., "Stone": 2., "Slate": 2., "Planks": 2., "Earth": 2., "IchorRock": 2., "BrickFlesh": 2., "BoneWeb": 2., "Corrugated": 2., "Iron": 1., "Plate": 2., "TileWhite": 2., "TileGreen": 2., "TileFloor": 2.}.items()}
 #        surface        how wide the picture it is drawn with is (m), how deep the joints go (cm), and how flat its faces are (more than 1 leaves only the joints sunk; the big pictures see to that themselves)
 DEEP = {"Brick": (16 / 3, 1.7, 1.), "Cobble": (8., 4., 1.), "Stone": (8., 2.4, 1.), "Slate": (8., 2.4, 1.), "Planks": (8., 1.2, 1.), "Ashlar": (8., 2.8, 1.2), "MossStone": (8., 3.2, 1.2), "GreatStone": (12., 3.8, 1.2),
-        "Earth": (8., 2.6, 1.), "BrickFlesh": (8., 2.8, 1.), "IchorRock": (8., 3.6, 1.), "CaveRock": (3.5, 6., 1.)}
+        "Earth": (8., 2.6, 1.), "BrickFlesh": (8., 2.8, 1.), "IchorRock": (8., 3.6, 1.), "CaveRock": (3.5, 6., 1.),
+        "TileWhite": (8., .9, 1.), "TileGreen": (8., .9, 1.), "TileFloor": (8., .8, 1.)}
 
 
 STAINED = set(DEEP) - {"IchorRock"} | {"Panel", "Corrugated", "TileWhite", "TileGreen", "TileFloor", "Enamel"}   # what gets slow stains over the whole city (nothing that moves: the stains stay where they are)
@@ -23,6 +24,25 @@ def laid(name, across=0.):
 def picture(name, k):
     """What a surface's picture is called. k: B colour, N bumps, R roughness, H height."""
     return f"T_{name}{'Wide' if name in WIDE else ''}_{k}"
+
+
+# The grain you only see close up (pictures from Art/micro_art.py), on top of a surface's own bumps. It costs one look-up, and melts away by itself a few metres off.
+#        surface          which picture, how wide one of it is (m), how much of it, and how wide the surface's own picture is (m)
+MICRO = {**{n: ("Grit", .32, .42, w) for n, w in {"Brick": 16 / 3, "Cobble": 8., "Stone": 8., "Slate": 8., "Ashlar": 8., "MossStone": 8., "GreatStone": 12., "Earth": 8., "BrickFlesh": 8.}.items()},
+         **{n: ("Glaze", .20, .22, w) for n, w in {"TileWhite": 8., "TileGreen": 8., "TileFloor": 8., "Enamel": 2.}.items()},
+         **{n: ("Grain", .24, .38, w) for n, w in {"Planks": 8., "Panel": 2., "CarriageWood": 2., "GunWood": .35, "Walnut": .35}.items()},
+         **{n: ("Weave", .07, .40, w) for n, w in {"Cloth": 2., "Canvas": 2.}.items()},
+         **{n: ("Brushed", .16, .34, w) for n, w in {"Iron": 4., "Plate": 8., "Corrugated": 8.}.items()},
+         **{n: ("Brushed", .07, .22, w) for n, w in {"Blued": .25, "Bright": .25, "OldBrass": .25, "Gunmetal": .3, "Brass": .3}.items()}}
+# Metal that has been drawn, rolled or filed one way, so that a light on it stretches out into a streak instead of a round spot: how much, 0 to 1.
+# Unreal can only do the streak itself on models that are not Nanite, which is why the guns aren't; on the rest the scratches above have to do it.
+BRUSHED = {"Blued": .55, "Bright": .7, "OldBrass": .5, "Gunmetal": .55, "Brass": .5, "Iron": .3, "Plate": .4, "Corrugated": .4}
+
+
+def fine(name):
+    """What the material needs to know for those two: numbers, and the name of the small picture."""
+    kind, small, much, wide = MICRO.get(name, ("Grit", 1., 0., 1.))
+    return {"MicroZoom": wide / small, "MicroMuch": much, "Brushed": BRUSHED.get(name, 0.)}, f"T_Micro{kind}_N"
 
 
 STRENGTH = 1.               # turns the lot up or down. 0 is off

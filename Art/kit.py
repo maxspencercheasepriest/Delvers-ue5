@@ -3,7 +3,7 @@ front face, facing -Y in Blender. Shading is textures times vertex colour only, 
   python3 Art/kit.py export            write Art/Meshes/SM_*.fbx and placements for Unreal
   python3 Art/kit.py render out.png    render Lantern Row      (options: --cam NAME --w 1280 --spp 48)
   python3 Art/kit.py sheet out.png     render every piece on one sheet"""
-import bpy, bmesh, math, mathutils.noise, os, random, sys
+import bpy, bmesh, json, math, mathutils.noise, os, random, sys
 from mathutils import Vector as V, Matrix, Euler
 HERE = os.path.dirname(os.path.abspath(__file__)); TEX = HERE + "/Textures/"; sys.path.append(HERE + "/../Content/Python")
 import relief as RL
@@ -11,7 +11,7 @@ pi, sin, cos = math.pi, math.sin, math.cos
 #        metres per tile, metal, glow, tint
 MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "TileWhite": (2, 0, 0), "TileGreen": (2, 0, 0), "TileFloor": (2, 0, 0), "Enamel": (2, 0, 0), "CarriageWood": (2, 0, 0), "Posters": (1, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
         "Cobble": (2, 0, 0), "Flesh": (2, 0, 0), "Growth": (2, 0, 0), "Earth": (2, 0, 0), "BoneWeb": (2, 0, 0), "BrickFlesh": (2, 0, 0), "IchorRock": (2, 0, 0), "Iron": (1, .35, 0), "Cloth": (2, 0, 0),
-        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "SewerWater": (4, 0, 0), "DeepWater": (4, 0, 0), "RiverWater": (4, 0, 0), "MineRock": (3.5, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "SacCore": (3, 0, 1.5), "SacSkin": (3, 0, .1), "HeartFlesh": (2.4, 0, .04), "BadVein": (0, 0, 0), "HeartVein": (0, 0, 0), "Gut": (1.6, 0, 0), "Pus": (0, 0, 0), "Slime": (0, 0, 0), "OozeDark": (1.2, 0, 0), "OozeHot": (1.2, 0, 1.), "FxPlume": (0, 0, 0), "FxSteam": (0, 0, 0), "FxMist": (0, 0, 0), "FxCeiling": (0, 0, 0), "FxAsh": (0, 0, 0), "FxEmber": (0, 0, 0), "FxBurst": (0, 0, 0), "FxDrip4": (0, 0, 0), "FxDrip40": (0, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6),
+        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "SewerWater": (4, 0, 0), "DeepWater": (4, 0, 0), "RiverWater": (4, 0, 0), "MineRock": (3.5, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "SacCore": (3, 0, 1.5), "SacSkin": (3, 0, .1), "HeartFlesh": (2.4, 0, .04), "BadVein": (0, 0, 0), "HeartVein": (0, 0, 0), "Gut": (1.6, 0, 0), "Pus": (0, 0, 0), "Slime": (0, 0, 0), "OozeDark": (1.2, 0, 0), "OozeHot": (1.2, 0, 1.), "FxPlume": (0, 0, 0), "FxSteam": (0, 0, 0), "FxMist": (0, 0, 0), "FxCeiling": (0, 0, 0), "FxAsh": (0, 0, 0), "FxEmber": (0, 0, 0), "FxDrip4": (0, 0, 0), "FxDrip40": (0, 0, 0), "FxMoth": (0, 0, 0), "FxMote": (0, 0, 0), "FxSpore": (0, 0, 0), "FxLeak": (0, 0, 0), "FxJet": (0, 0, 0), "FxPuddle": (0, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6), "FxBurst": (0, 0, 0),
         "Blued": (.25, .9, 0), "Bright": (.25, .95, 0), "OldBrass": (.25, .9, 0), "GunWood": (.35, 0, 0), "RifleArt": (1, .35, 0), "Vial": (1, 0, 1.1), "Walnut": (.35, 0, 0), "Gunmetal": (.3, .85, 0), "Brass": (.3, .85, 0)}
 
 def cull(m):
@@ -101,7 +101,10 @@ def _material(n):
     vc = t.nodes.new("ShaderNodeVertexColor"); vc.layer_name = "Col"; mx = t.nodes.new("ShaderNodeVectorMath"); mx.operation = "MULTIPLY"
     L(B.outputs[0], mx.inputs[0]); L(vc.outputs[0], mx.inputs[1]); L(mx.outputs[0], b.inputs["Base Color"]); L(R.outputs[0], b.inputs["Roughness"])
     s = t.nodes.new("ShaderNodeSeparateColor"); inv = t.nodes.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1; c = t.nodes.new("ShaderNodeCombineColor"); nm = t.nodes.new("ShaderNodeNormalMap")
-    L(N.outputs[0], s.inputs[0]); L(s.outputs[0], c.inputs[0]); L(s.outputs[1], inv.inputs[1]); L(inv.outputs[0], c.inputs[1]); L(s.outputs[2], c.inputs[2]); L(c.outputs[0], nm.inputs["Color"]); L(nm.outputs[0], b.inputs["Normal"])
+    L(N.outputs[0], s.inputs[0]); L(s.outputs[0], c.inputs[0]); L(s.outputs[1], inv.inputs[1]); L(inv.outputs[0], c.inputs[1]); L(s.outputs[2], c.inputs[2]); out = c.outputs[0]
+    if n in RL.MICRO:  # the grain you see close up
+        num, pic = RL.fine(n); uv = t.nodes.new("ShaderNodeVectorMath"); uv.operation = "SCALE"; uv.inputs["Scale"].default_value = num["MicroZoom"]; L(run if run else t.nodes.new("ShaderNodeUVMap").outputs[0], uv.inputs[0]); g = t.nodes.new("ShaderNodeTexImage"); g.image = bpy.data.images.load(TEX + pic + ".png", check_existing=True); g.image.colorspace_settings.name = "Non-Color"; L(uv.outputs[0], g.inputs[0]); q = num["MicroMuch"]; ma = t.nodes.new("ShaderNodeVectorMath"); ma.operation = "MULTIPLY_ADD"; L(g.outputs[0], ma.inputs[0]); ma.inputs[1].default_value = (q, -q, 0); L(out, ma.inputs[2]); ad = t.nodes.new("ShaderNodeVectorMath"); L(ma.outputs[0], ad.inputs[0]); ad.inputs[1].default_value = (-q / 2, q / 2, 0); out = ad.outputs[0]
+    L(out, nm.inputs["Color"]); L(nm.outputs[0], b.inputs["Normal"])
     if src == "Pane":  # dirty glass you can see through: thicker grime where the texture is lighter
         bw = t.nodes.new("ShaderNodeRGBToBW"); mr = t.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value = .008; mr.inputs[2].default_value = .09; mr.inputs[3].default_value = .10; mr.inputs[4].default_value = .62; L(B.outputs[0], bw.inputs[0]); L(bw.outputs[0], mr.inputs[0]); L(mr.outputs[0], b.inputs["Alpha"])
     if n in ("Growth", "CaveVein", "HeartFlesh", "Gut"): b.inputs["Coat Weight"].default_value = .3; b.inputs["Coat Roughness"].default_value = .2
@@ -115,11 +118,34 @@ def rounder(n, r, mat):
 def facing(ax, own, mat):
     """Which way a face looks, for the material to know how to run its picture on from piece to piece: see WHICH in build_lantern_row.py."""
     return 1. if own or mat not in RUNS_ON else (.5, 1., 0.)[ax]
-RUNS_ON = {"Brick", "Cobble", "Stone", "Slate", "Planks", "Earth", "IchorRock", "BrickFlesh", "BoneWeb", "Corrugated", "Iron", "Plate", "Ashlar", "MossStone", "GreatStone"}
+try: SEAMS = {n: [tuple(q) for q in v] for n, v in json.load(open(HERE + "/seams.json")).items()}   # where pieces meet flush: see seams.py
+except FileNotFoundError: SEAMS = {}
+HARD = {"Brick", "Stone", "Ashlar", "MossStone", "GreatStone", "Slate", "Planks", "Panel", "Iron", "Plate", "Gilt", "OldBrass", "Gunmetal", "Enamel", "CarriageWood", "Corrugated", "TileWhite", "TileGreen", "TileFloor", "Paper"}
+SOFT = {"Growth", "CaveVein", "HeartFlesh", "Gut", "CaveFlesh"}
+def bevel(least): """How far the edges of something this thick are cut back, m."""; return min(.055, least * .17)
+def outline(prof, flat_start=True, flat_end=True, least=.04):
+    """A turned shape's outline, [(radius, height)], with its sharp outside corners cut off, and which way each stretch is lit at its two ends."""
+    d = lambda a, b: (lambda x, y: (x / (math.hypot(x, y) or 1), y / (math.hypot(x, y) or 1), math.hypot(x, y)))(b[0] - a[0], b[1] - a[1]); n = len(prof); out, cut = [], set()
+    for i, q in enumerate(prof):
+        a = d(prof[i - 1], q) if i else (1, 0, 1) if flat_start else None; b = d(q, prof[i + 1]) if i < n - 1 else (-1, 0, 1) if flat_end else None
+        c = min(.02, q[0] * .2, *(k[2] * .3 for k in (a, b) if k)) if a and b else 0
+        if c >= .004 and q[0] > least and a[0] * b[1] - a[1] * b[0] > .7: out.append((q[0] - a[0] * c, q[1] - a[1] * c)); cut.add(len(out) - 1); out.append((q[0] + b[0] * c, q[1] + b[1] * c))
+        else: out.append(q)
+    way = [(lambda k: (k[1], -k[0]))(d(a, b)) for a, b in zip(out, out[1:])]; lit = []
+    for i, w in enumerate(way):
+        e = []
+        for j, end in ((i - 1, 0), (i + 1, 1)):
+            o = way[j] if 0 <= j < len(way) else None
+            if i in cut: e.append(o or ((0, 1) if end else (0, -1)))
+            elif o is None or j in cut or o[0] * w[0] + o[1] * w[1] < .79: e.append(w)
+            else: k = (o[0] + w[0], o[1] + w[1]); h = math.hypot(*k); e.append((k[0] / h, k[1] / h))
+        lit.append(e)
+    return out, lit
+RUNS_ON = {"Brick", "Cobble", "Stone", "Slate", "Planks", "Earth", "IchorRock", "BrickFlesh", "BoneWeb", "Corrugated", "Iron", "Plate", "Ashlar", "MossStone", "GreatStone", "TileWhite", "TileGreen", "TileFloor"}
 class P:
     """Collects faces for one piece."""
     sheet = .001
-    def __init__(s, name): s.clear = name.endswith("_Clear"); s.name, s.v, s.f, s.m, s.c, s.sm, s.uv, s.rnd = name, [], [], [], [], [], [], random.Random(name); s.lean = {}; s.ropes, s.fine = [], []
+    def __init__(s, name): s.clear = name.endswith("_Clear"); s.name, s.v, s.f, s.m, s.c, s.sm, s.uv, s.rnd = name, [], [], [], [], [], [], random.Random(name); s.lean = {}; s.held = {}; s.letters = set(); s.seams = SEAMS.get(name, ()); s.soft = name in MELT; s.ropes, s.fine = [], []
     def big(s):
         """The stone for large plain surfaces: great blocks for the cathedral, mossy below ground and by the water, pale everywhere else."""
         n = s.name; return "GreatStone" if n.startswith(("Minster", "Cathedral")) else "MossStone" if n.startswith(("Canal", "Tunnel", "Delve", "Shaft", "Cut_", "Pend", "Viaduct", "Arch_")) else "Ashlar"
@@ -138,55 +164,95 @@ class P:
         if len(pts) == 4 and both is not False and out is None: s._add(pts, mat, shade, smooth, uv)
         if (both is None and out is None and mat != "Pane") or both:
             d = n.normalized() * -s.sheet if n.length > 1e-12 else V((0, 0, 0)); s._add([q + d for q in pts][::-1], mat, shade[::-1] if isinstance(shade, list) else shade, smooth, uv[::-1] if uv else uv)
+    def light(s, i, ns):
+        """The way each corner of face i is lit. Kept with how the face lay at the time, so that it follows if the piece is turned afterwards."""
+        if s.soft: return
+        s.held[i] = f = s.lie(i)
+        if f is not None: n = f.col[2]; s.lean[i] = [q if q is not None and q.dot(n) > .2 else n for q in ns]     # (one that would look away from its own face is lit flat)
+    def lie(s, i):
+        q = [s.v[k] for k in s.f[i]]; x = max((b - a for a, b in zip(q, q[1:] + q[:1])), key=lambda d: d.length); n = V((0, 0, 0)); c = sum(q, V((0, 0, 0))) / len(q)
+        for a, b in zip(q, q[1:] + q[:1]): n += (a - c).cross(b - c)
+        if n.length < 1e-14 or x.length < 1e-9: return None
+        n.normalize(); x = (x - n * x.dot(n)).normalized(); return Matrix((x, n.cross(x), n)).transposed()
+    def lit(s, i):
+        a, b = s.held.get(i), s.lie(i)
+        if a is None or b is None: return s.lean[i]
+        M = b @ a.transposed(); return [M @ V(q) if q else None for q in s.lean[i]]
     def _sheet(s, pts, mat, shade, smooth, uv):
         d = (pts[1] - pts[0]).cross(pts[2] - pts[0]); d = d.normalized() * -s.sheet if d.length > 1e-12 else d; s._add(pts, mat, shade, smooth, uv); s._add([q + d for q in pts][::-1], mat, shade, smooth, uv[::-1] if uv else uv)
     def _add(s, pts, mat, shade, smooth, uv):
         i = len(s.v); s.v += [V(p) for p in pts]; s.f.append(tuple(range(i, i + len(pts)))); s.m.append(mat); s.c.append(shade); s.sm.append(smooth); s.uv.append(uv)
     def box(s, c, d, mat, rot=(0, 0, 0), bev=.012, shade=None, wob=0.):
         """Bevelled box. c centre, d full size, rot degrees. Its edges are lit as if they were round: see round_off()."""
-        shade = shade if shade is not None else s.rnd.uniform(.8, 1.15); R = Euler([math.radians(a) for a in rot]).to_matrix(); c = V(c); h = [max(x / 2, .001) for x in d]; b = min(max(bev, min(.026, min(d) * .13)) if min(d) > .05 else bev, min(h) * .45); first = len(s.f); flat = {}
-        J = {k: V([s.rnd.uniform(-wob, wob) for _ in range(3)]) for k in range(8)}
-        def p(x, y, z, a):  # corner sign and which axis is at full extent
-            q = [x * (h[0] - (0 if a == 0 else b)), y * (h[1] - (0 if a == 1 else b)), z * (h[2] - (0 if a == 2 else b))]; return c + R @ (V(q) + J[(x > 0) + 2 * (y > 0) + 4 * (z > 0)])
-        S = (-1, 1)
+        shade = shade if shade is not None else s.rnd.uniform(.8, 1.15); R = Euler([math.radians(a) for a in rot]).to_matrix(); c = V(c); h = [max(x / 2, .001) for x in d]; b = min(max(bev, bevel(min(d))), min(h) * .45)
+        J = {k: V([s.rnd.uniform(-wob, wob) for _ in range(3)]) for k in range(8)}; S = (-1, 1)
+        cut = {(a, g): 0. if not any(rot) and any(a == q[0] and g == q[1] and abs(c[a] + g * h[a] - q[2]) < .03 for q in s.seams) else b for a in range(3) for g in S}   # square where the next piece carries on
+        def p(k, a):  # corner sign and which axis is at full extent
+            q = [k[i] * (h[i] - (0 if a == i else cut[i, k[i]])) for i in range(3)]; return c + R @ (V(q) + J[(k[0] > 0) + 2 * (k[1] > 0) + 4 * (k[2] > 0)])
+        flat = {(a, g): R @ V([float(g) * (i == a) for i in range(3)]) for a in range(3) for g in S}   # every corner is lit like the big face it touches, so light rolls over the edge instead of breaking on it
+        def put(q, own, k):
+            if (q[1] - q[0]).cross(q[2] - q[0]).length + (q[2] - q[0]).cross(q[-1] - q[0]).length < 1e-10: return
+            s.face(q, mat, k, out=c); i = len(s.f) - 1; s.light(i, [own[min(range(len(q)), key=lambda j: (q[j] - s.v[v]).length)] for v in s.f[i]])
         for a in range(3):
             u, w = (a + 1) % 3, (a + 2) % 3
             for sg in S:
                 q = []
-                for su, sw in ((-1, -1), (1, -1), (1, 1), (-1, 1)): k = [0, 0, 0]; k[a] = sg; k[u] = su; k[w] = sw; q.append(p(*k, a))
-                nf = (q[1] - q[0]).cross(q[3] - q[0]); nf = nf.normalized() if nf.length > 1e-12 else R @ V([float(i == a) for i in range(3)]); flat.update({tuple(v): nf if nf.dot(q[0] + q[2] - 2 * c) > 0 else -nf for v in q})
-                s.face(q, mat, shade, out=c)
+                for su, sw in ((-1, -1), (1, -1), (1, 1), (-1, 1)): k = [0, 0, 0]; k[a] = sg; k[u] = su; k[w] = sw; q.append(p(k, a))
+                nf = (q[1] - q[0]).cross(q[3] - q[0]) if wob else V((0, 0, 0))
+                if nf.length > 1e-12: nf = nf.normalized(); flat[a, sg] = nf if nf.dot(flat[a, sg]) > 0 else -nf
+                put(q, [flat[a, sg]] * 4, shade)
+        for a in range(3):
+            u, w = (a + 1) % 3, (a + 2) % 3
             for su in S:
                 for sw in S:
-                    A, B = [0, 0, 0], [0, 0, 0]; A[a] = -1; B[a] = 1; A[u] = B[u] = su; A[w] = B[w] = sw
-                    q = [p(*A, u), p(*B, u), p(*B, w), p(*A, w)]; s.face(q, mat, shade * 1.25, out=c)
+                    A, B = [0, 0, 0], [0, 0, 0]; A[a] = -1; B[a] = 1; A[u] = B[u] = su; A[w] = B[w] = sw; put([p(A, u), p(B, u), p(B, w), p(A, w)], [flat[u, su]] * 2 + [flat[w, sw]] * 2, shade * 1.25)
         for x in S:
             for y in S:
-                for z in S: q = [p(x, y, z, 0), p(x, y, z, 1), p(x, y, z, 2)]; s.face(q, mat, shade * 1.25, out=c)
-        for i in range(first, len(s.f)): s.lean[i] = [flat.get(tuple(s.v[k])) for k in s.f[i]]   # every corner is lit like the big face it touches, so light rolls over the edge instead of breaking on it
+                for z in S: put([p((x, y, z), i) for i in range(3)], [flat[0, x], flat[1, y], flat[2, z]], shade * 1.25)
     def beam(s, a, b, w, mat, h=None, **k):
         a, b = V(a), V(b); d = b - a; L = d.length; e = d.to_track_quat("X", "Z").to_euler(); s.box((a + b) / 2, (L, w, h or w), mat, [math.degrees(x) for x in e], **k)
     def tube(s, pts, rad, mat, n=12, shade=1., cap=True, smooth=True):
-        pts = [V(p) for p in pts]; rad = rad if isinstance(rad, (list, tuple)) else [rad] * len(pts); rings = []; ref = None; run = 0.; n = rounder(n, max(rad), mat) if smooth else n
+        pts = [V(p) for p in pts]; rad = list(rad) if isinstance(rad, (list, tuple)) else [rad] * len(pts); turned = smooth and n > 4 and not s.soft and mat not in SOFT
+        if turned and cap and len(pts) > 1 and (pts[0] - pts[-1]).length > 1e-6:   # its ends are rounded off too
+            for e, k in ((0, 1), (-1, -2)):
+                d = pts[k] - pts[e]; b = min(.02, rad[e] * .2, d.length * .3)
+                if rad[e] > .04 and b >= .004 and abs(rad[k] - rad[e]) < d.length * .5: q = pts[e] + d.normalized() * b; pts.insert(1 if e == 0 else len(pts) - 1, q); rad.insert(1 if e == 0 else len(rad) - 1, rad[e]); rad[e] -= b
+        rings = []; ref = None; run = 0.; n = rounder(n, max(rad), mat) if smooth else n
         for i, p in enumerate(pts):
             t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
             if ref is None: ref = V((0, 0, 1)) if abs(t.z) < .9 else V((1, 0, 0))
             u = t.cross(ref).normalized(); w = u.cross(t).normalized(); ref = w; run += (p - pts[i - 1]).length if i else 0
             rings.append(([p + (u * cos(2 * pi * k / n) + w * sin(2 * pi * k / n)) * rad[i] for k in range(n)], run))
         T = MATS[mat][0] or 1; around = max(1, round(2 * pi * max(rad) / T * 2)) / 2
+        first = len(s.f)
         if mat in ("Growth", "CaveVein", "HeartFlesh"): s.ropes.append(([sum(ring, V()) / n for ring, _ in rings], [(ring[0] - pts[i]).normalized() if rad[i] > 1e-6 else V((1, 0, 0)) for i, (ring, _) in enumerate(rings)], [r_ for _, r_ in rings], sorted(rad)[len(rad) // 2], list(rad)))
         for i, ((A, ra), (B, rb)) in enumerate(zip(rings, rings[1:])):
             for k in range(n): j = (k + 1) % n; s.face([A[k], B[k], B[j], A[j]], mat, shade, smooth, [q[::-1] if mat in ("Growth", "CaveVein", "HeartFlesh") else q for q in ((ra / T, k / n * around), (rb / T, k / n * around), (rb / T, (k + 1) / n * around), (ra / T, (k + 1) / n * around))], out=(pts[i] + pts[i + 1]) / 2)
+        if turned:
+            L = [0.]
+            for a, b in zip(pts, pts[1:]): L.append(L[-1] + (b - a).length)
+            _, way = outline(list(zip(rad, L)), False, False, 9.); near = {}
+            if cap and len(pts) > 3 and rad[0] < rad[1] and L[1] < .021 and rad[1] > .04: way[0] = [(0, -1), (1, 0)]; way[1][0] = (1, 0)
+            if cap and len(pts) > 3 and rad[-1] < rad[-2] and L[-1] - L[-2] < .021 and rad[-2] > .04: way[-1] = [(1, 0), (0, 1)]; way[-2][1] = (1, 0)
+            for i in range(len(rings) - 1):
+                T_ = (pts[i + 1] - pts[i]).normalized()
+                for k in range(n):
+                    f = first + i * n + k; ns = []
+                    for v in s.f[f]:
+                        w = s.v[v]; e = min((0, 1), key=lambda e: min((w - x).length_squared for x in (rings[i + e][0][k], rings[i + e][0][(k + 1) % n]))); o = w - pts[i + e]; o = o - T_ * o.dot(T_); y = way[i][e]; ns.append((o.normalized() * y[0] + T_ * y[1]).normalized() if o.length > 1e-7 else None)
+                    s.light(f, ns)
         if cap and (pts[0] - pts[-1]).length > 1e-6: s.face(rings[0][0], mat, shade, out=pts[1]); s.face(rings[-1][0], mat, shade, out=pts[-2])
         elif not cap:
             for i, ((A, ra), (B, rb)) in enumerate(zip(rings, rings[1:])):  # open-ended pipe: you can see inside
                 for k in range(n): j = (k + 1) % n; m = (pts[i] + pts[i + 1]) / 2; q = [m + (x - m) * .97 for x in (A[k], B[k], B[j], A[j])]; s.face(q, mat, shade * .5, smooth, both=False, out=m + (sum(q, V((0, 0, 0))) / 4 - m) * 3)
     def lathe(s, at, prof, mat, n=12, shade=1.):
         """Turned shape. prof = [(radius, height)] starting at the bottom and running up the outside; it may fold inwards at the top."""
-        at = V(at); n = rounder(n, max(r for r, z in prof), mat); T = MATS[mat][0] or 1; around = max(1, round(2 * pi * max(r for r, z in prof) / T * 2)) / 2; run = 0.; R = [[at + V((max(r, .0005) * cos(2 * pi * k / n), max(r, .0005) * sin(2 * pi * k / n), z)) for k in range(n)] for r, z in prof]
+        at = V(at); n = rounder(n, max(r for r, z in prof), mat); turned = n > 4 and not s.soft and mat not in SOFT; way = None
+        if turned: prof, way = outline(prof, False, prof[-1][0] > .002)
+        T = MATS[mat][0] or 1; around = max(1, round(2 * pi * max(r for r, z in prof) / T * 2)) / 2; run = 0.; R = [[at + V((max(r, .0005) * cos(2 * pi * k / n), max(r, .0005) * sin(2 * pi * k / n), z)) for k in range(n)] for r, z in prof]
         for i in range(len(prof) - 1):
             nx = run + math.hypot(prof[i + 1][0] - prof[i][0], prof[i + 1][1] - prof[i][1])
-            for k in range(n): j = (k + 1) % n; s.face([R[i][k], R[i][j], R[i + 1][j], R[i + 1][k]], mat, shade, True, [(run / T, k / n * around), (run / T, (k + 1) / n * around), (nx / T, (k + 1) / n * around), (nx / T, k / n * around)], both=False)
+            for k in range(n): j = (k + 1) % n; s.face([R[i][k], R[i][j], R[i + 1][j], R[i + 1][k]], mat, shade, True, [(run / T, k / n * around), (run / T, (k + 1) / n * around), (nx / T, (k + 1) / n * around), (nx / T, k / n * around)], both=False); way and s.light(len(s.f) - 1, [V((cos(2 * pi * g / n) * way[i][e][0], sin(2 * pi * g / n) * way[i][e][0], way[i][e][1])) for g, e in ((k, 0), (j, 0), (j, 1), (k, 1))])
             run = nx
         if prof[0][0] > .002: s.face(R[0][::-1], mat, shade, both=False)
         if prof[-1][0] > .002: s.face(R[-1], mat, shade, both=False)
@@ -204,12 +270,23 @@ class P:
         s.face([(L, 0, z + h), (R, 0, z + h), (R, depth, z + h), (L, depth, z + h)], mat, .7, both=False, out=(x, depth / 2, z)); s.face([(L, 0, z), (R, 0, z), (R, depth, z), (L, depth, z)], mat, .5, both=False, out=(x, depth / 2, z + h)) if not hole or hole[2] > 0 else None
         if not hole: q(L, R, 0, h, 0, h); return
         c, ow, z0, zs, arch = hole; c += x; r = ow / 2; N = 14; pts = [(c - r * cos(pi * i / N), zs + (r * sin(pi * i / N) if arch else 0)) for i in range(N + 1)]
-        q(L, c - r, 0, h, 0, h); q(c + r, R, 0, h, 0, h)
-        if z0 > 0: q(c - r, c + r, 0, z0, 0, z0)
-        for (xa, za), (xb, zb) in zip(pts, pts[1:]): q(xa, xb, za, h, zb, h)
+        b = min(.03, depth * .2, c - r - L, R - c - r, h - zs - (r if arch else 0), z0 if z0 > 0 else 1); b = b if b > .004 else 0.; low = z0 - b if z0 > 0 else z0   # the opening's edges are cut back this far, front and back
+        wide = [(c + (x - c) * (r + b) / r, zs + ((y - zs) * (r + b) / r if arch else b)) for x, y in pts]
+        q(L, c - r - b, 0, h, 0, h); q(c + r + b, R, 0, h, 0, h)
+        if z0 > 0: q(c - r - b, c + r + b, 0, low, 0, low)
+        for (xa, za), (xb, zb) in zip(wide, wide[1:]): q(xa, xb, za, h, zb, h)
         loop = [(c - r, z0)] + pts + [(c + r, z0)]; rm = reveal or mat; mid = z + (z0 + zs) / 2
-        for (xa, za), (xb, zb) in zip(loop, loop[1:]): s.face([(xa, 0, z + za), (xb, 0, z + zb), (xb, depth, z + zb), (xa, depth, z + za)], rm, .7, both=False, out=V((2 * xa - c + 2 * xb - c, 0, 2 * z + 2 * za - mid + 2 * zb - mid)) / 2 + V((0, depth / 2, 0)))
-        if z0 > 0: s.face([(c - r, 0, z + z0), (c - r, depth, z + z0), (c + r, depth, z + z0), (c + r, 0, z + z0)], rm, .8, both=False, out=(c, depth / 2, z + z0 - 1))
+        for (xa, za), (xb, zb) in zip(loop, loop[1:]): s.face([(xa, b, z + za), (xb, b, z + zb), (xb, depth - b, z + zb), (xa, depth - b, z + za)], rm, .7, both=False, out=V((2 * xa - c + 2 * xb - c, 0, 2 * z + 2 * za - mid + 2 * zb - mid)) / 2 + V((0, depth / 2, 0)))
+        if z0 > 0: s.face([(c - r, b, z + z0), (c - r, depth - b, z + z0), (c + r, depth - b, z + z0), (c + r, b, z + z0)], rm, .8, both=False, out=(c, depth / 2, z + z0 - 1))
+        if not b: return
+        ring, rim = loop + ([loop[0]] if z0 > 0 else []), [(c - r - b, low)] + wide + [(c + r + b, low)]; rim += [rim[0]] if z0 > 0 else []
+        for (A, B), (C, D) in zip(zip(ring, ring[1:]), zip(rim, rim[1:])):
+            if math.dist(A, B) + math.dist(C, D) < 1e-6: continue
+            o = V((D[1] - C[1], 0, C[0] - D[0])).normalized(); o = -o if math.dist(C, D) < 1e-6 else o       # looks into the opening
+            if o.dot(V((c - (C[0] + D[0]) / 2, 0, (z0 + zs) / 2 - (C[1] + D[1]) / 2))) < 0: o = -o
+            for y0, y1, f in ((0., b, V((0, -1, 0))), (depth, depth - b, V((0, 1, 0)))):
+                q4 = [V((C[0], y0, z + C[1])), V((D[0], y0, z + D[1])), V((B[0], y1, z + B[1])), V((A[0], y1, z + A[1]))]; m = sum(q4, V((0, 0, 0))) / 4; n0 = len(s.f)
+                s.face(q4, rm, .78, both=False, out=m - (f + o)); s.light(n0, [f if abs(s.v[k].y - y0) < 1e-6 else o for k in s.f[n0]])
     def arch(s, c, r, zs, wide=.26, out=.07, deep=.3, n=13, mat="Stone", z=0.):
         for i in range(n):
             a = pi * (i + .5) / n; k = i == n // 2; R = r + wide / 2 + (.05 if k else 0); L = pi * (r + wide / 2) / n - .008
@@ -248,12 +325,47 @@ class P:
     def text(s, body, c, size, mat="Gilt", font="/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", squash=.82):
         cu = bpy.data.curves.new("t", "FONT"); cu.body = body; cu.size = size; cu.align_x = "CENTER"; cu.align_y = "CENTER"; cu.extrude = .012; cu.space_character = 1.08; cu.font = bpy.data.fonts.load(font, check_existing=True); cu.resolution_u = 3
         o = bpy.data.objects.new("t", cu); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
-        for f in me.polygons: s.face([(c[0] + me.vertices[i].co.x * squash, c[1] - me.vertices[i].co.z, c[2] + me.vertices[i].co.y) for i in f.vertices], mat, both=False)
+        for f in me.polygons: s.face([(c[0] + me.vertices[i].co.x * squash, c[1] - me.vertices[i].co.z, c[2] + me.vertices[i].co.y) for i in f.vertices], mat, both=False); s.letters.add(len(s.f) - 1)
         bpy.data.objects.remove(o); bpy.data.curves.remove(cu)
+    def solids(s):
+        """Groups of faces that close up into something solid but were put together by hand, so that box, tube and the rest have not rounded them: gables, spires, wedges."""
+        if s.soft: return []
+        key = lambda v: (round(v.x * 2000), round(v.y * 2000), round(v.z * 2000)); own = [i for i in range(len(s.f)) if i not in s.lean and i not in s.letters and s.m[i] in HARD and not s.sm[i]]; edge, up = {}, {}
+        def top(k):
+            while up[k] != k: up[k] = up[up[k]]; k = up[k]
+            return k
+        for i in own:
+            k = [key(s.v[j]) for j in s.f[i]]
+            for a, b in zip(k, k[1:] + k[:1]):
+                up.setdefault(a, a); up.setdefault(b, b); up[top(a)] = top(b)
+                if a != b: edge.setdefault(frozenset((a, b)), []).append((a, b))
+        bad = {top(q[0][0]) for q in edge.values() if len(q) != 2 or q[0] == q[1]}; group = {}
+        for i in own: group.setdefault(top(key(s.v[s.f[i][0]])), []).append(i)
+        return [q for k, q in group.items() if k not in bad and 4 <= len(q) <= 400]
+    def trim(s, me):
+        """Cuts the sharp outside edges off those, and lights the cuts as if they were round."""
+        todo = s.solids()
+        if not todo or len(me.polygons) != len(s.f): return
+        if not me.attributes.get("lean"): me.attributes.new("lean", "FLOAT_VECTOR", "CORNER")
+        b = bmesh.new(); b.from_mesh(me); b.faces.ensure_lookup_table(); L = b.loops.layers.float_vector["lean"]; todo = [[b.faces[i] for i in q] for q in todo]
+        for q in todo:
+            vs = {v for f in q for v in f.verts}; m = {}; bmesh.ops.remove_doubles(b, verts=list(vs), dist=5e-4); q = [f for f in q if f.is_valid]; vs = [v for v in {v for f in q for v in f.verts}]
+            if not vs: continue
+            size = min(max(v.co[i] for v in vs) - min(v.co[i] for v in vs) for i in range(3)); cut = bevel(size); on = lambda e: any(all(abs(v.co[a] - at) < .03 for v in e.verts) for a, _, at in s.seams)
+            edges = [e for e in {e for f in q for e in f.edges} if len(e.link_faces) == 2 and e.is_convex and e.calc_face_angle(0.) > .66 and e.calc_length() > cut * 2 and not on(e)]
+            if cut < .003 or not edges: continue
+            old = {f: f.normal.copy() for f in q}; new = set(bmesh.ops.bevel(b, geom=edges, offset=cut, offset_type="OFFSET", segments=1, profile=.5, affect="EDGES", clamp_overlap=True, material=-1)["faces"])
+            for f in new:
+                f.normal_update()
+                for l in f.loops:
+                    near = [g.normal for g in l.vert.link_faces if g not in new and g.normal.dot(f.normal) > .2]
+                    if near: l[L] = max(near, key=lambda n: n.dot(f.normal))
+        b.to_mesh(me); b.free(); me.update()
     def mesh(s):
         me = bpy.data.meshes.new("SM_" + s.name); me.from_pydata(s.v, [], s.f); names = list(dict.fromkeys(s.m)); [me.materials.append(material(n)) for n in names]; ix = {n: i for i, n in enumerate(names)}
         uv = me.uv_layers.new(name="UVMap").data; col = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER").data; lean = me.attributes.new("lean", "FLOAT_VECTOR", "CORNER").data if s.lean else None
-        for i, ns in s.lean.items():
+        for i in s.lean:
+            ns = s.lit(i)
             for li, q in zip(me.polygons[i].loop_indices, ns): lean[li].vector = q if q else (0, 0, 0)
         for p, n, sh, sm, u in zip(me.polygons, s.m, s.c, s.sm, s.uv):
             p.material_index = ix[n]; p.use_smooth = sm; T = MATS[n][0] or 1; a = p.normal; ax = max(range(3), key=lambda i: abs(a[i])); ex = [max(c) - min(c) for c in zip(*(me.vertices[i].co for i in p.vertices))]
@@ -269,7 +381,7 @@ class P:
         me.validate(); me.update()
         if any(s.sm):  # join the faces up so curves shade smoothly, but keep real corners crisp
             b = bmesh.new(); b.from_mesh(me); bmesh.ops.remove_doubles(b, verts=b.verts, dist=min(2e-4, s.sheet * .2)); b.to_mesh(me); b.free(); me.set_sharp_from_angle(angle=math.radians(38)); me.update()
-        round_off(me); return me
+        s.trim(me); round_off(me); return me
 
 def round_off(me):
     """Lights the edges of boxes as if they were round."""
@@ -357,12 +469,12 @@ def Shopfront_Boarded(p): shop(p, ("boarded", "boarded", "smashed"))
 UPRIGHT, RAIL, BOARDS, FOOT = (.176, .30, .266, .86), (.31, .885, .71, .915), (.362, .385, .640, .765), (.31, .02, .69, .19)
 def slab(p, M, x, z, y, cut, shade=1., mat="Panel"):
     """A box in a door's own space (x along it, z up, y through it), each face showing one plain part of the panelling."""
-    (x0, x1), (z0, z1), (y0, y1) = x, z, y; b = .005; mid = M @ V(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); u0, v0, u1, v1 = cut; turn = (x1 - x0 > z1 - z0) != (cut in (RAIL, FOOT)) and cut != BOARDS
+    (x0, x1), (z0, z1), (y0, y1) = x, z, y; b = min(.008, (x1 - x0) * .3, (z1 - z0) * .3, (y1 - y0) * .3); mid = M @ V(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); u0, v0, u1, v1 = cut; turn = (x1 - x0 > z1 - z0) != (cut in (RAIL, FOOT)) and cut != BOARDS
     def f(q, uv, k): p.face([M @ V(a) for a in q], mat, shade * k, uv=uv, out=mid)
     U = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]; U = U[1:] + U[:1] if turn else U
     for yy, yb in ((y0, y0 + b), (y1, y1 - b)):
         a, c = [(x0 + b, yy, z0 + b), (x1 - b, yy, z0 + b), (x1 - b, yy, z1 - b), (x0 + b, yy, z1 - b)], [(x0, yb, z0), (x1, yb, z0), (x1, yb, z1), (x0, yb, z1)]; f(a, U, 1.)
-        for i in range(4): j = (i + 1) % 4; f([c[i], c[j], a[j], a[i]], [U[i], U[j], U[j], U[i]], 1.5)
+        for i in range(4): j = (i + 1) % 4; f([c[i], c[j], a[j], a[i]], [U[i], U[j], U[j], U[i]], 1.5); face_ = (M.to_3x3() @ V((0, yy - yb, 0))).normalized(); edge = (M.to_3x3() @ V(((0, 0, -1), (1, 0, 0), (0, 0, 1), (-1, 0, 0))[i])).normalized(); front = [M @ V(v) for v in a]; p.light(len(p.f) - 1, [face_ if min((p.v[k] - v).length for v in front) < 1e-6 else edge for k in p.f[-1]])
     for q in ([(x0, y0 + b, z0), (x0, y1 - b, z0), (x0, y1 - b, z1), (x0, y0 + b, z1)], [(x1, y0 + b, z0), (x1, y1 - b, z0), (x1, y1 - b, z1), (x1, y0 + b, z1)]): f(q, [(u0, v0), (u0 + .03, v0), (u0 + .03, v1), (u0, v1)], .7)
     for q in ([(x0, y0 + b, z0), (x1, y0 + b, z0), (x1, y1 - b, z0), (x0, y1 - b, z0)], [(x0, y0 + b, z1), (x1, y0 + b, z1), (x1, y1 - b, z1), (x0, y1 - b, z1)]): f(q, [(u0, v0), (u1, v0), (u1, v0 + .03), (u0, v0 + .03)], .7)
 def leaf(p, at, w, h, turn=0., side=1, glazed=False):
@@ -2382,6 +2494,7 @@ import perch_kit; perch_kit.add(sys.modules[__name__])  # and the high places to
 import range_kit; range_kit.add(sys.modules[__name__])  # and the shooting gallery behind the gunsmith
 import damage_kit; damage_kit.add(sys.modules[__name__])  # brickwork that has come away
 import litter_kit; litter_kit.add(sys.modules[__name__])  # what lies about underfoot, everywhere
+import stir_kit; stir_kit.add(sys.modules[__name__])  # and what moves by itself: moths, drops, steam
 def _skins(n):
     def one(p): p.rnd = random.Random(n); K[n](p)
     one.__name__ = n + "_Skins"; piece(one)
