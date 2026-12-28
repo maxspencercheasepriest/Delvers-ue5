@@ -5,7 +5,7 @@ here say how dull and how glossy that is. Changing one needs no new picture: ope
 
 #          surface         glossiest and dullest (0 is a mirror, 1 is chalk), glint (.5 is what most things have; less for what is porous or fibrous), bumps (1 is as the picture has them), film (0 water soaks in, 1 it lies on top and shines)
 SHEEN = {"Brick": (.80, .97, .28, .85, .35), "Stone": (.70, .90, .36, .70, .85), "Ashlar": (.72, .93, .36, .85, .85), "MossStone": (.74, .96, .34, .80, .85), "GreatStone": (.70, .90, .36, .85, .85),
-         "Cobble": (.52, .82, .42, .75, .95), "Slate": (.46, .70, .45, .75, .95), "Earth": (.84, .98, .22, .70, .45), "IchorRock": (.60, .86, .40, .80, .90),        # dry stone is dull, and wet stone shines
+         "Cobble": (.64, .92, .38, .85, .90), "Slate": (.46, .70, .45, .75, .95), "Earth": (.84, .98, .22, .70, .45), "IchorRock": (.60, .86, .40, .80, .90),        # dry stone is dull, and wet stone shines
          "Planks": (.74, .93, .24, .80, .12), "Panel": (.48, .70, .38, .75, .30), "CarriageWood": (.40, .66, .42, .75, .40), "Walnut": (.34, .50, .45, .40, .4), "GunWood": (.33, .48, .45, .8, .4),      # bare boards, waxed panels, varnish, oiled stocks
          "TileWhite": (.14, .92, .55, .80, 1.), "TileGreen": (.14, .92, .55, .80, 1.), "TileFloor": (.26, .92, .50, .85, 1.), "Enamel": (.12, .66, .55, 1., 1.),       # glaze, with dull joints and chips
          "Iron": (.44, .92, .40, .85, .30), "Plate": (.40, .86, .42, .85, .40), "Corrugated": (.42, .92, .40, .80, .35),                                             # rust is dull and is no metal any more; the glossiest spots are bare

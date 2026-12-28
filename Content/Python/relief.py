@@ -7,7 +7,7 @@ feet and what a bullet hits stay as they were, and it costs nothing past REACH. 
 WIDE = {n: (w, 4 * w) for n, w in {"Brick": 4 / 3, "Cobble": 2., "Stone": 2., "Slate": 2., "Planks": 2., "Earth": 2., "IchorRock": 2., "BrickFlesh": 2., "BoneWeb": 2., "Corrugated": 2., "Iron": 1., "Plate": 2., "TileWhite": 2., "TileGreen": 2., "TileFloor": 2.}.items()}
 BIG = {"Ashlar", "MossStone", "GreatStone"}      # stone that Art/great_wall.py draws big to begin with
 #        surface        how wide the picture it is drawn with is (m), how deep the joints go (cm), and how flat its faces are (more than 1 leaves only the joints sunk; the big pictures see to that themselves)
-DEEP = {"Brick": (16 / 3, 1.7, 1.), "Cobble": (8., 4., 1.), "Stone": (8., 2.4, 1.), "Slate": (8., 2.4, 1.), "Planks": (8., 1.2, 1.), "Ashlar": (8., 2.8, 1.2), "MossStone": (8., 3.2, 1.2), "GreatStone": (12., 3.8, 1.2),
+DEEP = {"Brick": (16 / 3, 1.7, 1.), "Cobble": (8., 3., 1.), "Stone": (8., 2.4, 1.), "Slate": (8., 2.4, 1.), "Planks": (8., 1.2, 1.), "Ashlar": (8., 2.8, 1.2), "MossStone": (8., 3.2, 1.2), "GreatStone": (12., 3.8, 1.2),
         "Earth": (8., 2.6, 1.), "BrickFlesh": (8., 2.8, 1.), "IchorRock": (8., 3.6, 1.), "CaveRock": (3.5, 6., 1.),
         "TileWhite": (8., .9, 1.), "TileGreen": (8., .9, 1.), "TileFloor": (8., .8, 1.)}
 
@@ -31,6 +31,7 @@ def picture(name, k):
 # Keep it faint: these pictures are steep (Grit leans 40 degrees on average), and much more than this makes everything look hammered.
 #        surface          which picture, how wide one of it is (m), how much of it, and how wide the surface's own picture is (m)
 MICRO = {**{n: ("Grit", .32, .13, w) for n, w in {"Brick": 16 / 3, "Cobble": 8., "Stone": 8., "Slate": 8., "Ashlar": 8., "MossStone": 8., "GreatStone": 12., "Earth": 8., "BrickFlesh": 8., "IchorRock": 8.}.items()},
+         "Cobble": ("Grit", .32, .07, 8.),           # trodden smooth
          **{n: ("Glaze", .20, .06, w) for n, w in {"TileWhite": 8., "TileGreen": 8., "TileFloor": 8., "Enamel": 2.}.items()},
          **{n: ("Grain", .24, .16, w) for n, w in {"Planks": 8., "Panel": 2., "CarriageWood": 2., "CaveBone": 5., "BoneWeb": 8., "GunWood": .35, "Walnut": .35}.items()},
          **{n: ("Weave", .07, .18, w) for n, w in {"Cloth": 2., "Canvas": 2.}.items()},
