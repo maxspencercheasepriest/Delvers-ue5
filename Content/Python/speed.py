@@ -8,7 +8,7 @@ import lamps
 
 WATCH, WAIT = 3., 2.5                                                  # seconds: counting frames, and giving Unreal time to write
 ASKED = ("r.FidelityFX.FSR.Enabled", "r.XeSS.Enabled", "r.NGX.DLSS.Enable", "r.ScreenPercentage", "sg.ShadowQuality", "sg.GlobalIlluminationQuality", "sg.ReflectionQuality", "sg.AntiAliasingQuality", "sg.EffectsQuality", "sg.PostProcessQuality", "sg.ShadingQuality",
-         "r.VolumetricFog.GridPixelSize", "r.Shadow.Virtual.SMRT.RayCountLocal", "r.TSR.History.ScreenPercentage", "r.Lumen.TraceMeshSDFs", "t.MaxFPS", "r.VSync")
+         "r.VolumetricFog.GridPixelSize", "r.Shadow.Virtual.SMRT.RayCountLocal", "r.Shadow.Virtual.ResolutionLodBiasLocalMoving", "r.TSR.History.ScreenPercentage", "r.TSR.ShadingRejection.Flickering", "r.Lumen.TraceMeshSDFs", "t.MaxFPS", "r.VSync")
 
 
 def sums(frames):

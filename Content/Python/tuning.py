@@ -122,6 +122,8 @@ class Settings:
         for n in SHOWN:
             q = p.get(n) or p["quality"]
             out["sg.%sQuality" % n] = q - 1 if q else None
+        fine = (p["AntiAliasing"] or p["quality"]) == 4 and 0 < (high or 0) <= 1440
+        out["r.TSR.History.ScreenPercentage"] = 200 if fine else None  # what it remembers of the last pictures is kept finer, so less smears as you move. Too dear at 4K
         lines, scale = LINES[p["size"]], SCALES[p["scale"]]
         drawn = min(lines, high) if lines and high else high           # before it is scaled at all
         more = UPSCALES[p["upscale"]][1] or (ENOUGH / float(drawn) if drawn > PLENTY and scale == 100 else 1.)

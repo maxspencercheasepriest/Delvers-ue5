@@ -63,6 +63,10 @@ s.nudge("filler", 1)
 ok("upscalers that aren't here can't be chosen", s.picks["filler"] == 0 and not any("FSR" in k or "XeSS" in k or "DLSS" in k for k in s.commands(1080)))
 s.fit(lambda n: 2. if "XeSS" in n or "FSR" in n else 0.)
 s.nudge("filler", 1)
+t = T.Settings(); t.nudge("quality", 4) if t.picks["quality"] != 4 else None
+fine = lambda h: t.commands(h)["r.TSR.History.ScreenPercentage"]
+ok("what it remembers of the last pictures is finer at 1440 lines and under, but not at 4K", (fine(1080), fine(1440), fine(2160)) == (200, 200, None), (fine(1080), fine(1440), fine(2160)))
+t.nudge("AntiAliasing", 1); ok("nor with Smooth edges on Low", fine(1080) is None)
 q = s.commands(2160)
 ok("FSR at 4K, on its own Balanced", q["r.FidelityFX.FSR.Enabled"] == 1 and q["r.XeSS.Enabled"] == 0 and q["r.FidelityFX.FSR.QualityMode"] == 2 and "r.NGX.DLSS.Enable" not in q, q)
 s.nudge("filler", 1)
