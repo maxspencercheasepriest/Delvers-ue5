@@ -30,6 +30,11 @@ def add(k):
         """A cell door, hinge at the origin, shut along +X."""
         p.box((w / 2, 0, h / 2), (w, .09, h), "Planks", bev=.008, shade=.6); [p.box((w / 2, 0, z), (w + .01, .11, .09), "Iron", bev=.006) for z in (.25, 1.05, h - .22)]; p.box((w / 2, -.055, 1.5), (.2, .03, .14), "Iron", bev=.01); p.box((w - .13, -.07, 1.0), (.14, .06, .22), "Iron", bev=.012)
         for x in (.12, .34, .56, .78): [p.lathe((x, -.052, z), [(.018, 0), (.018, .01), (0, .02)], "Iron", 6) for z in (.6, 1.3, 1.75)]
+        for z in (.25, 1.05, h - .22):                                      # the straps carry on round the pin they hang from, and are bolted through
+            p.tube([(-.012, 0, z - .075), (-.012, 0, z + .075)], .026, "Iron", 9); p.tube([(-.012, 0, z + .075), (-.012, 0, z + .10)], [.030, .012], "Iron", 9); [p.lathe((x, s * .054, z), [(.020, 0), (.016, .010), (0, .016)], "Iron", 7) if s > 0 else p.tube([(x, -.054, z), (x, -.066, z)], .016, "Iron", 7) for s in (-1, 1) for x in (.09, w / 2, w - .09)]
+        [p.box((w / 2, s * .050, .78), (.36, .018, .20), "Iron", bev=.005, shade=.8) for s in (-1, 1)]; p.box((w / 2, -.066, .685), (.40, .05, .02), "Iron", bev=.004); [p.tube([(w / 2 + u, -.062, .90), (w / 2 + u + .05, -.062, .90)], .010, "Iron", 7) for u in (-.15, .10)]   # the hatch his food came through
+        g = [(w - .13 + .055 * sin(i * pi / 6), -.108, .93 - .055 * cos(i * pi / 6)) for i in range(13)]; p.tube(g, .010, "Iron", 7); p.tube([(w - .13, -.09, .985), (w - .13, -.12, .985)], .013, "Iron", 7); p.box((w - .13, -.102, 1.045), (.018, .006, .034), "Dark", bev=.001, shade=.2)   # a ring to pull it by, and the keyhole
+        p.tube([(w - .30, -.075, 1.22), (w + .015, -.075, 1.22)], .017, "Iron", 8); [p.box((w - u, -.062, 1.22), (.035, .05, .07), "Iron", bev=.005) for u in (.24, .07)]; p.tube([(w - .20, -.075, 1.22), (w - .20, -.125, 1.20)], .010, "Iron", 7)   # the bolt
     k.built["gaol_rail"], k.built["bars"] = rail, bars
 
     # ---------------------------------------------------------------- the ground and the cave

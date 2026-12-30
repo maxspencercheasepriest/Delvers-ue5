@@ -170,7 +170,10 @@ def add(k):
         for z0, z1, e0, e1 in ((-.62, -.42, -.78, -.52), (-.42, -.22, -.44, -.28), (-.22, -.02, -.22, -.08), (-.02, .16, .05, .05)): band(z0, z1, e0, e1, "Stone", .95)
         p.lathe((0, -.10, -1.0), [(0, 0), (.09, .08), (.06, .16), (.15, .30), (.17, .40)], "Stone", 12); tier(.16, .92, -.03, -.03, "Panel", .9); band(.92, 1.02, .06, .06)
         q = ring(-.10); g = p.rnd.uniform(.5, .9)
-        for i in range(3): p.face([(*q[i], 1.02), (*q[i + 1], 1.02), (*q[i + 1], 3.02), (*q[i], 3.02)], "Window" if lit else "Glass", [g * .9, g * .9, g * .35, g * .35] if lit else .9, out=(0, 1, 2), both=False)
+        for i in range(3):
+            e = [(*q[i], 1.02), (*q[i + 1], 1.02), (*q[i + 1], 3.02), (*q[i], 3.02)]
+            if lit: u = (V(e[1]) - V(e[0])).normalized(); L = (V(e[1]) - V(e[0])).length; p.pane(e, (-L / 2, L / 2, 1.02, 3.02), lambda k: ((V(k) - (V(e[0]) + V(e[1])) / 2).dot(u), k[2]), False)
+            else: p.face(e, "Glass", .9, out=(0, 1, 2), both=False)
         f = ring(-.045)
         for i in range(3):
             a, b = V((*f[i], 0)), V((*f[i + 1], 0)); n = 4 if i == 1 else 2; at = lambda t, z: a.lerp(b, t) + V((0, 0, z))

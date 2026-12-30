@@ -5,7 +5,7 @@ sys.path.insert(0, __file__.rsplit("/", 1)[0])
 import kit, closed, check_routes as CR
 from mathutils import Matrix, Vector as V
 from mathutils.bvhtree import BVHTree
-DULL = ("M_Window", "M_Glass")
+DULL = ("M_Window", "M_Room", "M_Glass")
 def main():
     LR = CR.LR; vs, fs, panes = [], [], []; seen = CR.walk((*LR.START[:3],) if CR.SURFACE else (0, 1, .1)); G = CR.G
     near = {}; [near.setdefault((k[0] // 4, k[1] // 4), []).append(V((k[0] * G, k[1] * G, v[0]))) for k, v in seen.items()]
@@ -14,7 +14,7 @@ def main():
         i, j = round(p.x / G) // 4, round(p.y / G) // 4
         return any(abs(q.z - p.z) < 2.2 and (q - c).dot(d) > .3 for a in (-1, 0, 1) for b in (-1, 0, 1) for q in near.get((i + a, j + b), ()))
     for n, x, y, z, a, s in LR.P:
-        if n in ("Water", "Sky_Dome", "Cobble_Back") or n.startswith(("Blackout", "Fx_", "Ooze_", "Litter_", "Trace_", "Blight_")): continue
+        if n in ("Water", "Sky_Dome", "Cobble_Back") or n.startswith(("Blackout", "Fx_", "Ooze_", "Litter_", "Trace_", "Fit_", "Blight_")): continue
         me = kit.get(n); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(a), 4, "Z") @ Matrix.Scale(s, 4); b = len(vs); w = [M @ v.co for v in me.vertices]; vs += w; big = {}
         for f in me.polygons:
             m = me.materials[f.material_index].name.split(".")[0]

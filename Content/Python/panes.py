@@ -11,7 +11,7 @@ WIDE, BLAST = 62., 105.                                                # how far
 RAGGED, CRACKS = 34., 30.                                              # how much shorter than that some splinters stop, and how far the cracks run on, cm
 SHARDS, FALL = 42, 14                                                  # pieces there are, and pieces that fall from each hole
 FAR = 60.                                                              # farther off than this you wouldn't see them fall
-GLASS = ("Pane", "Window", "Glass")
+GLASS = ("Pane", "Window", "Room", "Glass")
 BARS, NEAR = "Iron", 8.                                                # the glazing bars go with the glass, but only iron this close to it, cm
 KEEPS = ("SM_Ichor", "SM_Locomotive", "SM_Boiler")                     # whose iron isn't glazing bars: lanterns, and round the gauges
 NAME = "Broken_%s_%d"
@@ -150,5 +150,5 @@ class Panes:
             a, r = i * 2.39996, math.sqrt(1. - z * z)
             way = (r * math.cos(a), r * math.sin(a), z)
             h = self.held.trace(at, tuple(c + w * reach for c, w in zip(at, way)))
-            if h and h[3] is not None and h[2] in ("MI_Pane", "MI_Window", "MI_Glass"):
+            if h and h[3] is not None and h[2] in ("MI_Pane", "MI_Window", "MI_Room", "MI_Glass"):
                 self.smash(h[3], tuple(c + w * h[0] for c, w in zip(at, way)), h[1], way, BLAST)

@@ -173,7 +173,7 @@ class Impacts:
         down = (at[0] + way[0] * .5, at[1] + way[1] * .5, at[2])
         for a, b, size in ((at, tuple(p + w * BEHIND for p, w in zip(at, way)), 1.), (down, (down[0], down[1], down[2] - BELOW), .7)):
             h = self.held.meets(a, b, False)
-            if h and h[3] is not None and look(h[2]) != "Water" and h[2] not in ("MI_Pane", "MI_Window", "MI_Glass"):
+            if h and h[3] is not None and look(h[2]) != "Water" and h[2] not in ("MI_Pane", "MI_Window", "MI_Room", "MI_Glass"):
                 d = tuple(q - p for p, q in zip(a, b))
                 far = math.sqrt(sum(c * c for c in d))
                 self.mark(tuple(p + c / far * h[0] for p, c in zip(a, d)), h[1], "Blood", h[3], size=size)

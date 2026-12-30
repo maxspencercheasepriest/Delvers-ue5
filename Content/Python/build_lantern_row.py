@@ -31,6 +31,7 @@ import panes
 import quests
 import lamps
 import relief
+import rooms
 import sheen
 import stains
 import stir
@@ -1259,7 +1260,7 @@ def broken_materials():
     """Glass with holes in it, for windows that have been shot (panes.py). Break0 and so on say where each hole is, as the piece itself measures it,
     and how far it reaches. T_Shard_R: how far each splinter stops short of that in red, and the cracks between them in green."""
     P, E, S = unreal.MaterialProperty, unreal, unreal.MaterialSamplerType
-    def broken(name, clear):
+    def broken(name, clear, deep=True):
         m, at = new_material("MI_%s_Broken" % name), [0]
         m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT if clear else unreal.BlendMode.BLEND_MASKED)
         if clear:
@@ -1298,6 +1299,14 @@ def broken_materials():
         there = one(SAT, left)
         cracks = two(MUL, shard, one(SAT, two(SUB, 1., two(MUL, left, 1. / panes.CRACKS))), "G")
         line = one(SAT, two(ADD, cracks, one(SAT, two(SUB, 1., two(MUL, left, 1. / 1.4)))))
+        if name == "Room":                                             # nothing is cut away: what you see through the hole is the room, without the glass that shone in front of it
+            m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+            MEL.connect_material_property(add(E.MaterialExpressionConstant, r=.02), "", P.MP_BASE_COLOR)
+            MEL.connect_material_property(two(SUB, 1., two(MUL, there, .88)), "", P.MP_ROUGHNESS)
+            MEL.connect_material_property(two(ADD, room_light(m, deep), two(MUL, line, .25)), "", P.MP_EMISSIVE_COLOR)
+            sound(m)
+            EAL.save_loaded_asset(m)
+            return
         look = picture("T_%s_B" % ("Glass" if clear else name), S.SAMPLERTYPE_COLOR)
         if clear:
             MEL.connect_material_property(two(ADD, look, two(MUL, line, .30)), "", P.MP_BASE_COLOR)
@@ -1318,7 +1327,10 @@ def broken_materials():
         MEL.recompile_material(m)
         EAL.save_loaded_asset(m)
     for n in panes.GLASS + (panes.BARS,):
+        wrong = len(WRONG)
         attempt("Broken glass: " + n, broken, n, n == "Pane")
+        if n == "Room" and len(WRONG) > wrong:                         # as flat as the whole ones are then
+            attempt("Broken glass, plain: " + n, broken, n, False, False)
 
 
 def impact_materials():
@@ -2133,6 +2145,55 @@ def swaying_gilt():
     EAL.save_loaded_asset(m)
 
 
+def room_light(m, deep=True):
+    """The light that comes out of a lit window, with a room behind it (rooms.py). At Low, or without deep, it is the flat glow it used to be. Gives back what to join to the glow."""
+    E = unreal
+    def add(cls, x, y, **props):
+        e = MEL.create_material_expression(m, cls, x, y)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+    def times(a, b, x, y, out=""):
+        e = add(E.MaterialExpressionMultiply, x, y)
+        MEL.connect_material_expressions(a, out, e, "A")
+        MEL.connect_material_expressions(add(E.MaterialExpressionConstant, x - 200, y + 100, r=b), "", e, "B")
+        return e
+    uv = add(E.MaterialExpressionTextureCoordinate, -2200, 2000)
+    glass = add(E.MaterialExpressionTextureSample, -1600, 2000, texture=EAL.load_asset(f"{KIT}/Textures/T_Window_B"))
+    MEL.connect_material_expressions(times(uv, 1 / rooms.GLASS, -1900, 2000), "", glass, "")
+    flat = times(glass, 2.6, -1200, 2100, "RGB")
+    if not deep:
+        return flat
+    see = add(E.MaterialExpressionTransform, -2000, 2500, transform_source_type=E.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=E.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
+    MEL.connect_material_expressions(add(E.MaterialExpressionCameraVectorWS, -2200, 2500), "", see, "")
+    stands = add(E.MaterialExpressionTransformPosition, -2000, 2700, transform_source_type=E.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL, transform_type=E.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+    MEL.connect_material_expressions(add(E.MaterialExpressionConstant3Vector, -2200, 2700, constant=unreal.LinearColor(0, 0, 0, 0)), "", stands, "")
+    where = add(E.MaterialExpressionFrac, -1600, 2700)                 # only what is left over past whole lengths: plain small numbers, which is all own_code can take
+    MEL.connect_material_expressions(times(stands, 1 / 3730., -1800, 2700), "", where, "")
+    inside = own_code(m, "U.y = 1. - U.y;" + rooms.code(), 3, dict(U=uv, V=see, S=add(E.MaterialExpressionVertexColor, -2000, 2950), O=where, Far=add(E.MaterialExpressionPixelDepth, -2000, 3150), Dirt=glass), -1200, 2600)
+    return spared(m, inside, "", flat, "", 2400)
+
+
+def room_material():
+    """Lit windows. If the sums are refused they glow as they used to, and the build says so."""
+    P = unreal.MaterialProperty
+    def draw(deep):
+        m = new_material("MI_Room")
+        for v, y, to in ((.02, 0, P.MP_BASE_COLOR), (.12, 200, P.MP_ROUGHNESS)):
+            e = MEL.create_material_expression(m, unreal.MaterialExpressionConstant, -300, y)
+            e.set_editor_property("r", v)
+            MEL.connect_material_property(e, "", to)
+        if not MEL.connect_material_property(room_light(m, deep), "", P.MP_EMISSIVE_COLOR):
+            raise RuntimeError("the rooms could not be joined on")
+        sound(m)
+        EAL.save_loaded_asset(m)
+    try:
+        draw(True)
+    except Exception:
+        draw(False)
+        raise
+
+
 def bulbs():
     """The bare bulbs of the Theatre. What is painted on each one says how it burns: see bulb() in lamps.py."""
     E, P = unreal, unreal.MaterialProperty
@@ -2187,6 +2248,7 @@ def far_material():
 
 def kit_materials():
     instances(*masters())
+    attempt("The rooms behind the lit windows", room_material)
 
 
 #        everything drawn before the models come in: (which lot, (what to call it if it fails, what makes it))
@@ -2322,7 +2384,7 @@ def ghost(c):
 
 
 # small things underfoot: bullets still hit them, but you walk through them instead of catching your feet
-UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Open", "Chair_Fallen", "Ichor_Portable", "Rail_Track", "Rail_Wide", "Gun_", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast", "Break_")
+UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Open", "Chair_Fallen", "Ichor_Portable", "Rail_Track", "Rail_Wide", "Gun_", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast", "Break_", "Fit_")
 
 
 # The square is wide open, so its lamps overlap: at a reach of 6, 20 with shadows lit an average spot and 35 the worst, and Unreal is set up for 32. With SQUARE it is about 10 and 19.
@@ -2412,6 +2474,9 @@ def put_down(spawn, layout, line):
                 attempt("How far off litter is drawn", c.set_cull_distance, 6500.)
             if q[1] in ("Roof_Crest", "Roof_Finial"):  # thin iron high up, whose shadow nobody would miss
                 c.set_editor_property("cast_shadow", False)
+            if q[1].startswith("Fit_"):        # skirtings, cornices, doorframes and pipes: shadows of things that thin aren't worth their price
+                c.set_editor_property("cast_shadow", False)
+                attempt("How far off mouldings and pipes are drawn", c.set_cull_distance, 10000.)
             if q[1].startswith("Break_"):      # it hardly stands out from its wall
                 c.set_editor_property("cast_shadow", False)
                 attempt("How far off broken brick is drawn", c.set_cull_distance, 6500.)

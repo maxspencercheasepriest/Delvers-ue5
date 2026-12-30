@@ -298,7 +298,7 @@ def wound(k, name):
         n = A.normal(i); w = np.array((math.cos(t), math.sin(t), 0)); n = -n if n.dot(w) > 0 else n
         if abs(n[2]) > .55 or -n.dot(w) < .5: continue
         n = n * (1, 1, 0); n /= np.linalg.norm(n); h = eye + w * d
-        if A.names[A.what[i]] in ("Window", "Pane", "Dark", "Glass"): h = h  # a window is as good as a wall
+        if A.names[A.what[i]] in ("Window", "Room", "Pane", "Dark", "Glass"): h = h  # a window is as good as a wall
         if all(np.linalg.norm(h - q[0]) > 5.2 for q in found): found.append((h, n))
     found = found[:1] + sorted(found[1:], key=lambda q: np.linalg.norm(q[0] - eye))[:2]; stages = {4: (4, 3, 2), 3: (3, 2, 1), 2: (2, 1, 1), 1: (1, 1)}[bad]
     for (h, n), stage in zip(found, stages):

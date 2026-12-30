@@ -11,7 +11,7 @@ pi, sin, cos = math.pi, math.sin, math.cos
 #        metres per tile, metal, glow, tint
 MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossStone": (8, 0, 0), "GreatStone": (12, 0, 0), "Slate": (2, 0, 0), "Planks": (2, 0, 0), "Panel": (2, 0, 0), "TileWhite": (2, 0, 0), "TileGreen": (2, 0, 0), "TileFloor": (2, 0, 0), "Enamel": (2, 0, 0), "CarriageWood": (2, 0, 0), "Notices": (1, 0, 0), "Scraps": (1, 0, 0), "Posters": (1, 0, 0), "Plate": (2, .6, 0), "Corrugated": (2, .6, 0),
         "Cobble": (2, 0, 0), "Flesh": (2, 0, 0), "Growth": (2, 0, 0), "Earth": (2, 0, 0), "BoneWeb": (2, 0, 0), "BrickFlesh": (2, 0, 0), "IchorRock": (2, 0, 0), "Iron": (1, .35, 0), "Cloth": (2, 0, 0),
-        "Window": (2, 0, 4.5), "Lamp": (0, 0, 9), "Bulb": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "SewerWater": (4, 0, 0), "DeepWater": (4, 0, 0), "RiverWater": (4, 0, 0), "MineRock": (3.5, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "SacCore": (3, 0, 1.5), "SacSkin": (3, 0, .1), "HeartFlesh": (2.4, 0, .04), "BadVein": (0, 0, 0), "HeartVein": (0, 0, 0), "Gut": (1.6, 0, 0), "Pus": (0, 0, 0), "Slime": (0, 0, 0), "OozeDark": (1.2, 0, 0), "OozeHot": (1.2, 0, 1.), "FxPlume": (0, 0, 0), "FxSteam": (0, 0, 0), "FxMist": (0, 0, 0), "FxCeiling": (0, 0, 0), "FxAsh": (0, 0, 0), "FxEmber": (0, 0, 0), "FxDrip4": (0, 0, 0), "FxDrip40": (0, 0, 0), "FxMoth": (0, 0, 0), "FxMote": (0, 0, 0), "FxSpore": (0, 0, 0), "FxLeak": (0, 0, 0), "FxJet": (0, 0, 0), "FxPuddle": (0, 0, 0), "FxPool": (0, 0, 0), "FxVent": (0, 0, 0), "FxFall": (0, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6), "FxBurst": (0, 0, 0),
+        "Window": (2, 0, 4.5), "Room": (1, 0, 3), "Lamp": (0, 0, 9), "Bulb": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "SewerWater": (4, 0, 0), "DeepWater": (4, 0, 0), "RiverWater": (4, 0, 0), "MineRock": (3.5, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "SacCore": (3, 0, 1.5), "SacSkin": (3, 0, .1), "HeartFlesh": (2.4, 0, .04), "BadVein": (0, 0, 0), "HeartVein": (0, 0, 0), "Gut": (1.6, 0, 0), "Pus": (0, 0, 0), "Slime": (0, 0, 0), "OozeDark": (1.2, 0, 0), "OozeHot": (1.2, 0, 1.), "FxPlume": (0, 0, 0), "FxSteam": (0, 0, 0), "FxMist": (0, 0, 0), "FxCeiling": (0, 0, 0), "FxAsh": (0, 0, 0), "FxEmber": (0, 0, 0), "FxDrip4": (0, 0, 0), "FxDrip40": (0, 0, 0), "FxMoth": (0, 0, 0), "FxMote": (0, 0, 0), "FxSpore": (0, 0, 0), "FxLeak": (0, 0, 0), "FxJet": (0, 0, 0), "FxPuddle": (0, 0, 0), "FxPool": (0, 0, 0), "FxVent": (0, 0, 0), "FxFall": (0, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6), "FxBurst": (0, 0, 0),
         "Far": (0, 0, 1), "BlightFlesh": (1.7, 0, 0), "BlightSkin": (1.9, 0, 0), "BlightVein": (0, 0, 0), "BlightMucus": (0, 0, 0),
         "Blued": (.25, .9, 0), "Bright": (.25, .95, 0), "OldBrass": (.25, .9, 0), "GunWood": (.35, 0, 0), "RifleArt": (1, .35, 0), "Vial": (1, 0, 1.1), "Walnut": (.35, 0, 0), "Gunmetal": (.3, .85, 0), "Brass": (.3, .85, 0)}
 
@@ -88,7 +88,7 @@ def _material(n):
     if n.startswith("Ooze"): m = bpy.data.materials.new("M_" + n); m.use_nodes = True; b = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"); c = (.012, .008, .010) if n == "OozeDark" else (.55, .07, .008); b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = .08; b.inputs["Emission Color"].default_value = (1, .17, .02, 1); b.inputs["Emission Strength"].default_value = 0 if n == "OozeDark" else .16; return m
     m = bpy.data.materials.new("M_" + n); m.use_nodes = True; t = m.node_tree; b = next(x for x in t.nodes if x.type == "BSDF_PRINCIPLED"); L = t.links.new
     _, metal, glow = MATS[n]; b.inputs["Metallic"].default_value = metal
-    flat = {"Lamp": ((1, .36, .085), .5), "Gilt": ((.50, .33, .12), .38), "Water": ((.006, .007, .007), .035), "Paper": ((.20, .165, .11), .85), "Dark": ((.004, .004, .005), .9), "BadVein": ((.105, .030, .098), .15), "HeartVein": ((.105, .030, .098), .15), "Pus": ((.42, .32, .11), .16), "Slime": ((.17, .15, .045), .05)}
+    flat = {"Lamp": ((1, .36, .085), .5), "Room": ((.34, .16, .055), .2), "Gilt": ((.50, .33, .12), .38), "Water": ((.006, .007, .007), .035), "Paper": ((.20, .165, .11), .85), "Dark": ((.004, .004, .005), .9), "BadVein": ((.105, .030, .098), .15), "HeartVein": ((.105, .030, .098), .15), "Pus": ((.42, .32, .11), .16), "Slime": ((.17, .15, .045), .05)}
     if n == "Bulb":  # how brightly each burns is worked out in mesh(), --t seconds in
         import lamps as LA; c = [v ** 1.25 for v in LA.LOOKS["Gold"]]; b.inputs["Base Color"].default_value = (.05, .04, .03, 1); b.inputs["Roughness"].default_value = .15; b.inputs["Emission Strength"].default_value = 1.5 * LA.glows("Gold")
         a, q = t.nodes.new("ShaderNodeAttribute"), t.nodes.new("ShaderNodeVectorMath"); a.attribute_name = "Burn"; q.operation = "MULTIPLY"; q.inputs[1].default_value = c; L(a.outputs["Vector"], q.inputs[0]); L(q.outputs[0], b.inputs["Emission Color"]); return m
@@ -226,6 +226,12 @@ class P:
         if len(pts) == 4 and both is not False and out is None: s._add(pts, mat, shade, smooth, uv)
         if (both is None and out is None and mat != "Pane") or both:
             d = n.normalized() * -s.sheet if n.length > 1e-12 else V((0, 0, 0)); s._add([q + d for q in pts][::-1], mat, shade[::-1] if isinstance(shade, list) else shade, smooth, uv[::-1] if uv else uv)
+    def pane(s, pts, size, at=None, behind=True):
+        """Lit glass with a room behind it: see Content/Python/rooms.py. size: the whole window's left, right, foot and top (m), also if this is only one of its panes. at: turns a corner into (along, up),
+        if the window doesn't lie along x. It is told how big it is by its colour, so nothing may tint it. behind: its back glows as it always did."""
+        a, b, lo, hi = size; at = at or (lambda q: (q[0], q[2])); n = s.rooms = getattr(s, "rooms", -1) + (size != getattr(s, "roomed", None)); s.roomed = size; uv = [((u - (a + b) / 2), w - lo) for u, w in map(at, pts)]
+        s.face(pts, "Room", [(min(1, (hi - lo) / 8), min(1, (b - a) / 8), (n * 7 % 16) / 15, 1)] * len(pts), uv=uv, both=False)
+        if behind: q = [V(p) for p in pts]; d = (q[1] - q[0]).cross(q[2] - q[1]).normalized() * -s.sheet; s.face([p + d for p in q][::-1], "Window", .7, both=False)
     def light(s, i, ns):
         """The way each corner of face i is lit. Kept with how the face lay at the time, so that it follows if the piece is turned afterwards."""
         if s.soft: return
@@ -366,7 +372,8 @@ class P:
                 for i in range(n):
                     if R.random() < .42: continue
                     A = (xa + (xb - xa) * i / n, za + (zb - za) * i / n); B = (xa + (xb - xa) * (i + 1) / n, za + (zb - za) * (i + 1) / n); k = R.uniform(.08, .5); q = (A[0] + (m[0] - A[0]) * k + R.uniform(-.14, .14), A[1] + (m[1] - A[1]) * k + R.uniform(-.08, .08)); s.face([(A[0], back, z + A[1]), (B[0], back, z + B[1]), (q[0], back + R.uniform(-.03, .03), z + q[1])], "Pane")
-        else: s.face(poly, "Pane" if s.clear else "Window" if lit is True else "Glass", [g * (1.15 - .85 * (q[2] - z - z0) / H) for q in poly])
+        elif lit is True and not s.clear: s.pane(poly, (c - r, c + r, z + z0, z + z0 + H))
+        else: s.face(poly, "Pane" if s.clear else "Glass", [g * (1.15 - .85 * (q[2] - z - z0) / H) for q in poly])
         gone = lambda: lit == "smashed" and R.random() < .45
         for (xa, za), (xb, zb) in zip(pts, pts[1:] + pts[:1]): s.beam((xa, f, z + za), (xb, f, z + zb), .07, "Iron", .06, bev=.005)
         for i in range(1, cols):
@@ -516,6 +523,7 @@ def door(p, state):
     p.wall(4, 4, (0, 1.5, 0, 2.5, True), reveal="Stone", depth=1.15); p.arch(0, .75, 2.5, .3, .08, .4, 13)
     for i, (d, z) in enumerate(((1.1, .09), (.8, .27))): p.box((0, .6 + i * .18, z), (1.5, d, .18), "Stone", bev=.03, wob=.01)
     leaf(p, (-.735, 1.1, .365), 1.47, 2.075, 82 if state == "open" else 0)
+    [p.box((x, 1.155, 1.42), (.075, .055, 2.12), "Panel", bev=.006, shade=.8) for x in (-.715, .715)]; p.box((0, 1.155, 2.455), (1.5, .055, .075), "Panel", bev=.006, shade=.8); p.box((0, 1.10, .366), (1.49, .19, .035), "Stone", bev=.012, shade=.8); p.box((0, 1.10, .387), (1.42, .05, .010), "OldBrass", bev=.003, shade=.7)   # the frame it shuts against, and a threshold
     if state == "boarded": planks(p, 1.75, .55, 2.6, -.02)
     p.box((0, 1.06, 2.5), (1.5, .14, .1), "Planks"); p.window(0, 1.44, 2.55, 2.56, True, back=1.12, cols=2, lit=False, sill=False); 
     p.box((-1.15, -.03, 1.9), (.34, .05, .24), "Gilt", bev=.01); [p.box((q * 1.02, .06, 1.15), (.3, .3, 2.3), "Stone", bev=.03) for q in (-1, 1)]; [p.box((q * 1.02, .03, 2.4), (.42, .4, .2), "Stone", bev=.03) for q in (-1, 1)]
@@ -566,7 +574,14 @@ def leaf(p, at, w, h, turn=0., side=1, glazed=False):
         for x0, x1 in cols:
             slab(p, M, (x0, x1), (a, c), (-.009, .009), BOARDS, .9)
             for q in ((x0, x0 + .022, a, c), (x1 - .022, x1, a, c), (x0, x1, a, a + .022), (x0, x1, c - .022, c)): slab(p, M, q[:2], q[2:], (-.019, .019), UPRIGHT if q[3] - q[2] > .1 else RAIL, 1.15)
-    for z in (.2, h - .25): p.tube([M @ V((.004, t + .004, z - .05)), M @ V((.004, t + .004, z + .05))], .011, "Iron", 8)
+    for z in (.2, h * .5, h - .25):                                         # butt hinges: a knuckle with a pin through it, and a plate let into the post
+        p.tube([M @ V((.004, t + .004, z - .05)), M @ V((.004, t + .004, z + .05))], .011, "Iron", 8); slab(p, M, (.012, .058), (z - .05, z + .05), (t - .002, t + .004), RAIL, .8, "Iron"); [p.tube([M @ V((x, t + .003, z + u)), M @ V((x, t + .007, z + u))], .006, "Iron", 6) for x in (.026, .046) for u in (-.032, .032)]
+        [p.tube([M @ V((.004, t + .004, z + u)), M @ V((.004, t + .004, z + u * 1.24))], [.013, .005], "OldBrass", 8) for u in (-.05, .05)]
+    for q in (-1, 1):                                                       # a lock plate behind each knob, worn plates where hands and boots go, and on a front door a knocker and a slot for letters
+        f = lambda x0, x1, z0, z1, d=.003, m_="OldBrass", s_=.9: slab(p, M, (x0, x1), (z0, z1), sorted((q * (t - .001), q * (t + d))), RAIL, s_, m_)
+        f(w - e * .5 - .026, w - e * .5 + .026, .86, 1.09); f(e * .5, w - e * .5, .03, .19, .0025, s_=.7)
+        if w > .95 and q < 0:
+            f(m - .13, m + .13, 1.0 - .035, 1.0 + .035, .008); f(m - .095, m + .095, 1.0 - .014, 1.0 + .014, .010, "Dark", .2); f(m - .035, m + .035, 1.50, 1.60, .012); g = [M @ V((m + .052 * sin(a * pi / 7), -t - .026, 1.52 - .055 * (1 - cos(a * pi / 7)) + .02)) for a in range(-7, 8)]; p.tube(g, .010, "OldBrass", 7)
     for q in (-1, 1):
         c = lambda y, z=0.: M @ V((w - e * .5, q * y, 1.0 + z)); p.tube([c(t - .001), c(t + .006)], .030, "OldBrass", 14); p.tube([c(t), c(t + .045)], .009, "OldBrass", 8); p.tube([c(t + .040), c(t + .052), c(t + .068), c(t + .076)], [.012, .026, .026, .010], "OldBrass", 14)
         p.tube([c(t - .001, -.10), c(t + .003, -.10)], .011, "Iron", 8)
@@ -1710,6 +1725,9 @@ def hallwall(p, win):
     p.wall(4, 9, (0, 1.9, 4.0, 6.6, True) if win else None, "Stone", .4); p.box((0, -.03, 1.2), (3.6, .08, 2.4), "Panel", bev=.01); p.box((0, -.06, 2.46), (3.6, .18, .14), "Planks", bev=.03); p.box((0, -.05, .15), (3.6, .14, .3), "Planks", bev=.02)
     p.box((2, -.14, 4.4), (.5, .5, 8.8), "Stone", bev=.03); p.box((2, -.16, .4), (.66, .66, .8), "Stone", bev=.04); p.box((2, -.16, 7.6), (.66, .66, .3), "Stone", bev=.04); p.box((0, -.12, 8.5), (4, .5, .4), "Stone", bev=.05)
     if win: p.window(0, 1.9, 4.0, 6.6, True, back=.25, cols=4); p.arch(0, .95, 6.6, .26, .08, .3, 13)
+    else:  # the same window, but blind: an arch, piers and a sill round a recess that was never meant to have glass
+        p.arch(0, .95, 6.6, .26, .08, .3, 13); p.box((0, -.09, 3.92), (2.5, .22, .16), "Stone", bev=.03); [p.box((q * 1.08, -.045, 5.27), (.24, .11, 2.6), "Stone", bev=.02) for q in (-1, 1)]; [p.box((q * 1.08, -.06, 6.56), (.32, .16, .12), "Stone", bev=.02) for q in (-1, 1)]
+        N = 12; pts = [(-.95, 4.0), (.95, 4.0)] + [(cos(pi * i / N) * .95, 6.6 + sin(pi * i / N) * .95) for i in range(N + 1)]; p.face([(x, -.006, z) for x, z in pts], "Brick", .5, out=(0, 1, 5.5), both=False)
 @piece
 def Hall_Ceiling(p): p.box((0, 2, .06), (4, 4, .1), "Planks", shade=.6); p.box((-1.9, 2, -.2), (.34, 4, .5), "Planks", bev=.03); [p.box((0, y, -.1), (4, .16, .24), "Planks", bev=.02) for y in (.7, 2, 3.3)]
 @piece
@@ -2570,6 +2588,7 @@ import blight_kit; blight_kit.add(sys.modules[__name__])  # the corruption, eati
 import scraps_kit; scraps_kit.add(sys.modules[__name__])  # loose paper, every sheet its own
 import litter_kit; litter_kit.add(sys.modules[__name__])  # what lies about underfoot, everywhere
 import remains_kit, traces_kit; traces_kit.add(sys.modules[__name__])  # what the people left on the walls, the furniture and the floor
+import fittings_kit; fittings_kit.add(sys.modules[__name__])  # skirtings, cornices, doorframes and pipes, and what breaks up a bare wall
 import places_kit; places_kit.add(sys.modules[__name__])  # what each district has of its own, and what stands in its open floors
 import stir_kit; stir_kit.add(sys.modules[__name__])  # and what moves by itself: moths, drops, steam
 def _skins(n):
