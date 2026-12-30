@@ -45,11 +45,11 @@ class Map:
         """The height of the floor people walk on by a place, or None."""
         near = s.stand[s.walk.query_ball_point(q[:2], r)]; near = near[(near[:, 2] < q[2] + .1) & (near[:, 2] > q[2] - 7)] if len(near) else near; return (near[:, 2].max(), np.ptp(near[near[:, 2] > near[:, 2].max() - 1.5][:, 2])) if len(near) else None
 
-    def patches(s, of, way, least=.08, skip=()):
+    def patches(s, of, way, least=.08, skip=(), fittings=False):
         """Every triangle of some materials that looks one way (0 sideways, 1 up, -1 down): (corners, which way it looks), and their areas added up."""
         T, N, A = [np.zeros((0, 3, 3))], [np.zeros((0, 3))], [np.zeros(0)]
         for p in s.P:
             g = R.model(p.name); see = [i for i, n in enumerate(g["names"]) if n in of]
-            if not see or p.name.startswith(("Fit_",) + tuple(skip)): continue
+            if not see or p.name.startswith("Fit_") != fittings or p.name.startswith(tuple(skip)): continue
             t = p.out(g["v"][g["t"][np.isin(g["m"], see)]]); x = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); L = np.linalg.norm(x, axis=1); z = x[:, 2] / np.maximum(L, 1e-9); ok = (L > least) & (abs(z - way) < .02); T.append(t[ok]); N.append(x[ok] / L[ok, None]); A.append(L[ok] / 2)
         return np.concatenate(T), np.concatenate(N), np.cumsum(np.concatenate(A))

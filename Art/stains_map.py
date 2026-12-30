@@ -59,6 +59,15 @@ def places(m):
             s = q + along * r.uniform(-half, half); high = min(r.uniform(.8, 1.9), height(s, n, -1) + .2)
             if high > .5: lay("rust", r.choice(("Rust_A", "Rust_B")), s - UP * (high / 2 - .06), n, UP, high * r.uniform(.42, .62), high, .9)
             if "Pipe" in p.name and r.random() < .5: lay("rust", "RustRound", s + UP * .3, n, UP, .5, .5, .9)
+    T, N, A = M.patches(("Iron",), 0, .004, fittings=True)   # beside and below the pipes that climb the walls indoors: one Fit_ model holds a whole square's
+    for _ in range(4000 if len(A) else 0):
+        if len(got["rust"]) >= MANY["rust"]: break
+        i = int(np.searchsorted(A, r.random() * A[-1])); q = T[i].mean(0)
+        if np.ptp(T[i][:, 2]) < .5: continue                 # (a bracket or a plate, or a pipe lying level)
+        w = wall(q, .45); f = w and M.floor(w[0] + w[1])
+        if not f or not 1.3 < q[2] - f[0] < 4: continue
+        high = min(r.uniform(.9, 1.8), height(*w, -1) + .2)
+        if high > .6: lay("rust", r.choice(("Rust_A", "Rust_B")), w[0] - UP * (high / 2 - .06), w[1], UP, high * r.uniform(.42, .6), high, 4., .6)
     for p in M.P:                                            # what a pipe has been letting out for years
         if p.name.startswith(("Sewer_WallPipe", "Cistern_WallPipe", "Downpipe_Shoe", "Downpipe_Hopper", "Sewer_Pipe")):
             mid = p.out((p.lo + p.hi) / 2); w = wall(np.array([mid[0], mid[1], p.at[2] + p.lo[2] * p.k - .05]), 1.4)
