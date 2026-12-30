@@ -69,7 +69,7 @@ for (int i = 0; i < 4; i++)
 }
 
 float3 l = lamp - h; float far2 = dot(l, l), reach = sqrt(far2);
-float shine = (.25 + .75 * saturate(dot(n, l) / reach)) * 2.1 / (.5 + far2 * lerp(1.5, .4, hall)) + .07;
+float shine = (.25 + .75 * saturate(dot(n, l) / reach)) * lerp(2.1, 4.2, hall) / (.5 + far2 * lerp(1.5, .4, hall)) + .07;
 shine *= .62 + .38 * saturate((h.y - lo.y) * 3. + (n.y > .5 ? .7 : 0.));
 float3 warm = lerp(float3(1., .42, .11), float3(1., .54, .20), e.x), light = col * shine * warm;
 float along_ = dot(lamp - o, d), off = length(o + d * along_ - lamp);
