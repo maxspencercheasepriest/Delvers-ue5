@@ -2239,7 +2239,7 @@ def meshes():
         mesh.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         EAL.save_loaded_asset(mesh)
         done(got, os.path.join(ART, folder, f))
-    part("guns", ("The guns' metal", plain_guns), key=unchanged.key([plain_guns], and_=[mark(os.path.join(ART, "Weapons", f)) for d, f in models() if d in ("Weapons", "Held")]))
+    part("guns", ("The guns' metal", plain_guns), key=unchanged.key([plain_guns], and_=[mark(os.path.join(ART, d, f)) for d, f in models() if d in ("Weapons", "Held")]))
     part("rooms", ("What bounced light knows of the great buildings", well_covered), key=unchanged.key([well_covered], and_=[lamps.ONE_PIECE] + [mark(os.path.join(ART, "Meshes", f"SM_{n}.fbx")) for n in lamps.ONE_PIECE]))
     if failed:
         raise RuntimeError(f"{len(failed)} models did not import: " + ", ".join(failed[:8]))
