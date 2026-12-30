@@ -38,12 +38,7 @@ def places():
     w, h = SIZE["Places"]; w, h = round(w * S), round(h * S); s = Sheet(w, h * len(HL.PLACES)); [(s.text(w - 10, h * i + h / 2, p.upper(), F(30, "SemiBold"), BONE, "rm", 3)) for i, p in enumerate(HL.PLACES)]; s.save("Places")
 def draw():
     os.makedirs(OUT, exist_ok=True)
-    s = sheet("Vitals"); w, h = s.w, s.h; cx, cy, rx, ry = 92, h / 2, 79, 79                                                       # heart in an oval frame, bar to its right
-    oval = lambda a: [(cx + rx * a * math.cos(t * math.pi / 60), cy + ry * a * math.sin(t * math.pi / 60)) for t in range(121)]
-    s.poly(oval(1.), (8, 7, 7, 205)); s.line(oval(1.), DIM, 3); s.line(oval(.91), (90, 78, 58), 1.2)
-    for t in range(12): a = t * math.pi / 6; k = 1.07 if t % 3 else 1.16; s.line([(cx + rx * 1.02 * math.cos(a), cy + ry * 1.02 * math.sin(a)), (cx + rx * k * math.cos(a), cy + ry * k * math.sin(a))], DIM, 3)
-    s.art("Heart", (cx - 58, cy - 64, cx + 58, cy + 64), bright=1.15)
-    bw, bh = SIZE["Blood"]; bx = (.302 - .262) * S + w / 2 - bw * S / 2; by = h / 2 - (.101 - .098) * S; s.poly(dagger(bx - 8, bx + bw * S + 20, by, bh * S / 2 + 7, 22), (10, 8, 8, 215), DIM, 2); s.save("Vitals")
+    vitals()
     s = sheet("Blood"); n = 40; pts = dagger(0, s.w, s.h / 2, s.h / 2, 14)
     for i in range(s.h): t = i / s.h; k = 1.25 - .75 * abs(t - .32) * 1.5; s.d.rectangle((0, i * SS, s.w * SS, (i + 1) * SS), tuple(int(min(255, v * k)) for v in RED) + (255,))
     m = Image.new("L", s.im.size, 0); ImageDraw.Draw(m).polygon([(x * SS, y * SS) for x, y in pts], 255); s.im.putalpha(m); s.save("Blood", False)
@@ -76,6 +71,11 @@ def draw():
     for i in range(11): t = i * 6.283 / 11 + r.uniform(-.2, .2); R = r.uniform(50, 118); d.polygon([(n / 2 + 16 * math.cos(t - 1), n / 2 + 16 * math.sin(t - 1)), (n / 2 + R * math.cos(t), n / 2 + R * math.sin(t)), (n / 2 + 16 * math.cos(t + 1), n / 2 + 16 * math.sin(t + 1))], fill=170)
     a = a.filter(ImageFilter.GaussianBlur(6)); core = Image.new("L", (n, n), 0); ImageDraw.Draw(core).ellipse((88, 88, 168, 168), fill=255); core = core.filter(ImageFilter.GaussianBlur(14)); hot = Image.new("RGBA", (n, n), (255, 226, 160, 255)); im.paste(hot, (0, 0), core); im.putalpha(ImageChops.lighter(a, core)); im.save(OUT + "T_Fx_Flash.png")
 
+def vitals():
+    """A long thin frame for your health, with a small heart in a ring at its left end. The red goes in the middle of the picture."""
+    s = sheet("Vitals"); w, h = s.w, s.h; bw, bh = HL.loop_layout.HEALTH; x0, x1, y = w / 2 - bw * S / 2, w / 2 + bw * S / 2, h / 2; tip = 14 * bw / .312
+    s.poly(dagger(x0 - 7, x1 + 14, y, bh * S / 2 + 6, tip + 6), (10, 8, 8, 215), DIM, 2.4); cx, r = x0 - 36, 34; ring = lambda r: [(cx + r * math.cos(t * math.pi / 40), y + r * math.sin(t * math.pi / 40)) for t in range(81)]
+    s.poly(ring(r), (8, 7, 7, 255), DIM, 2.6); s.art("Heart", (cx - 25, y - 27, cx + 25, y + 27), bright=1.2); s.save("Vitals")
 def struck():
     """Four strokes round the place you aim, bone for a hit; for a kill, red, longer and barbed."""
     w = round(SIZE["Struck"][0] * S * 1.6); s = Sheet(w, w * 2); c = w / 2
@@ -121,4 +121,4 @@ def overlay(path, st, save=None):
         if fade: t.putalpha(ImageChops.multiply(t.getchannel("A"), Image.open(OUT + "T_Hud_Fade.png").convert("L").resize(t.size)))
         at = round(W / 2 + (x - w / 2) * H), round(H / 2 - (y + h / 2) * H); im.alpha_composite(t, (max(0, at[0]), max(0, at[1])), (max(0, -at[0]), max(0, -at[1])))
     im.convert("RGB").save(save or path, quality=93)
-if __name__ == "__main__": struck() if "struck" in sys.argv else (gun_names(), scope()) if "guns" in sys.argv else draw()          # "guns": only what a new gun changes
+if __name__ == "__main__": struck() if "struck" in sys.argv else vitals() if "vitals" in sys.argv else (gun_names(), scope()) if "guns" in sys.argv else draw()          # "guns": only what a new gun changes

@@ -177,3 +177,5 @@ for u, h in kit.CAVE_SACS[::2]: q = kit.cave_skin(u, h)[0]; m = (kit.V((26, 2, 2
 kit.far_kit.lay(P)  # more city, past the walls
 P += [(p[0] + "_Skins", *p[1:]) for p in P if p[0] in kit.SACS]
 kit.vary(P); closed.windows(P, kit.K); P += closed.houses(P); P += ornaments.dress(P, "lantern_row"); kit.blight_kit.lay(P); kit.blight_kit.hues(L, P); places.lay(P); kit.litter_kit.lay(P, "lantern_row"); P += kit.damage_kit.scars("lantern_row"); kit.lay_traces(P, "lantern_row"); kit.lay_fittings(P, "lantern_row")  # brick that has come away: Art/damage_kit.py
+import tunnel_glow
+L += tunnel_glow.fills(L)  # and the faint light between one lamp and the next in the tunnels, once every lamp is in

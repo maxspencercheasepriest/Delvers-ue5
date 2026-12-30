@@ -250,6 +250,7 @@ def add(k):
             for a in X[2:-1:2]:
                 t = ceiling(q * a, WALL - .4) or 0
                 if t > 5: [p.box((q * a, WALL - w / 2 + .1, (z0 + min(z1, t + 1)) / 2), (1.0, w, min(z1, t + 1) - z0), "MossStone", bev=.04, shade=.8) for z0, z1, w in ((0, 7, .9), (7, 14, .65), (14, 40, .4)) if t > z0]
+        for q in (-1, 1): p.box((q * 5.75, G1 - .25, (TOP + top) / 2), (.6, .6, top - TOP), "MossStone", bev=.04, shade=.8)   # the back corners; the buttresses have the front ones
     def grown(u, x, z, top, face):
         """How far the cave stands out of the stone here, or how far behind its face where it is still wall, so that the edge is a line of its own and not a row of steps. u: along the face."""
         ax = abs(x); f = z / max(1, top); t = -.02 + .95 * N(V((u * .13, z * .10, face * 4))) + .5 * N(V((u * .37, z * .2, 9 + face))) + .55 * k.smooth01((ax - 12) / 20) + .75 * k.smooth01((f - .55) / .45) + .28 * k.smooth01(1 - z / 4.5) * (ax > 7)

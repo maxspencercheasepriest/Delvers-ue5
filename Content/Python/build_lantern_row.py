@@ -2301,7 +2301,7 @@ def meshes():
         mesh.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         EAL.save_loaded_asset(mesh)
         done(got, os.path.join(ART, folder, f))
-    part("guns", ("The guns' metal", plain_guns), key=unchanged.key([plain_guns], and_=[mark(os.path.join(ART, "Weapons", f)) for d, f in models() if d == "Weapons"]))
+    part("guns", ("The guns' metal", plain_guns), key=unchanged.key([plain_guns], and_=[mark(os.path.join(ART, d, f)) for d, f in models() if d in ("Weapons", "Held")]))
     part("rooms", ("What bounced light knows of the great buildings", well_covered), key=unchanged.key([well_covered], and_=[lamps.ONE_PIECE] + [mark(os.path.join(ART, "Meshes", f"SM_{n}.fbx")) for n in lamps.ONE_PIECE]))
     if failed:
         raise RuntimeError(f"{len(failed)} models did not import: " + ", ".join(failed[:8]))
@@ -2314,9 +2314,9 @@ def meshes():
 
 
 def plain_guns():
-    """Takes the guns out of Nanite, which can't draw the streaks on brushed metal. They are small and there are never many."""
+    """Takes the guns out of Nanite, which can't draw the streaks on brushed metal. They are small and there are never many. Your hands go the same way, so that whatever draws one draws the other."""
     for d, f in models():
-        mesh = EAL.load_asset(f"{KIT}/Meshes/{f[:-4]}") if d == "Weapons" else None
+        mesh = EAL.load_asset(f"{KIT}/Meshes/{f[:-4]}") if d in ("Weapons", "Held") else None
         if mesh:
             n = mesh.get_editor_property("nanite_settings")
             if n.get_editor_property("enabled"):
@@ -2387,9 +2387,9 @@ def ghost(c):
 UNDERFOOT = ("Rubble", "Planks_Fallen", "Papers", "Tools_Dropped", "Suitcase_Open", "Chair_Fallen", "Ichor_Portable", "Rail_Track", "Rail_Wide", "Gun_", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast", "Break_", "Fit_")
 
 
-# The square is wide open, so its lamps overlap: at the reach they have underground, over 40 with shadows met in one spot, and Unreal is set up for 32.
+# The square is wide open, so its lamps overlap: at a reach of 6, 20 with shadows lit an average spot and 35 the worst, and Unreal is set up for 32. With SQUARE it is about 10 and 19.
 # They stop where you can hardly see them any more, and the unshadowed light makes up for part of it. The sun is too faint for its shadow to show, and that shadow is as big as the map.
-REACH, FILL = 6., 1.4
+REACH, FILL, SQUARE = 6., 1.6, {"Lamp": 3., "Inside": 2.}
 # Underground a dozen halls full of lamps meet the same way: at a reach of 12, 23 lamps with shadows lit an average spot and up to 50 the worst, and every one of them is worked out for
 # every dot on the screen. At 4 it is about 10, and you can't see where one stops. Two halls have so many that theirs reach a little less. Scripts/test_lamps.py counts them.
 BELOW, CROWDED, FILL_BELOW = 4., {"Infirmary": 3., "Theatre": 3.}, 1.25
@@ -2400,7 +2400,7 @@ SOFT_REACH, SOFT_FAR, SMALL = 1., 40., 1.5
 
 def lamp_reach(what, w, at, below):
     """How far a lamp lights, cm. what: its kind. w: how strong. at: where it is, m. below: in the Delve and not on the surface."""
-    k = REACH
+    k = SQUARE.get(what, REACH)
     if below and what in ("Ambient", "Cave"):
         return 100. * max(6., min(SOFT_FAR, (w * SOFT_REACH) ** .5))
     if what in ("Ambient", "Moon"):                                    # on the surface there are hardly any walls for it to come through
@@ -2557,6 +2557,9 @@ def put_down(spawn, layout, line):
             c.set_editor_property("intensity", bright * .29 * .45 * (FILL_BELOW if layout == "lantern_row" else FILL))
             c.set_editor_property("volumetric_scattering_intensity", 0.)
             c.set_editor_property("source_radius", 600.)
+            if w < 100:                                                # the faint ones Art/tunnel_glow.py puts in the tunnels: too weak to miss from far off
+                c.set_editor_property("max_draw_distance", 7000.)
+                c.set_editor_property("max_distance_fade_range", 1200.)
     if layout == "lantern_row" and q[0] in ("mesh", "light") and q[1] not in ("Ooze_City", "Fx_Drips"):  # districts.py draws only the parts of the city you are near (those two are spread over all of it)
         a.set_editor_property("tags", [str(t) for t in a.get_editor_property("tags")] + ["District:" + districts.of(at.x / 100., at.y / 100., at.z / 100.)])
     return a

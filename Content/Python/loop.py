@@ -1385,7 +1385,7 @@ class Loop:
             on = True
             if n == "Wind":
                 k = max(.001, self.wind.left / 100.)
-                size, shift = (.270 * k, .006), (-.135 * (1. - k), 0.)
+                size, shift = (LL.WIND[0] * k, LL.WIND[1]), (-LL.WIND[0] / 2 * (1. - k), 0.)
         elif n == "Prompt":
             on = self.said > 0. and self.line in LL.PROMPTS and not self.open and not self.haul and (self.page is None or self.page in SHOPS["Surface"])
             cell = LL.row(LL.PROMPTS.index(self.line), len(LL.PROMPTS)) if on else cell
