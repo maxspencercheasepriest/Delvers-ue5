@@ -33,6 +33,7 @@ import lamps
 import relief
 import rooms
 import sheen
+import stains
 import stir
 import train
 import unchanged
@@ -346,7 +347,8 @@ def aged(m, rough, param):
     broken = own(weather.BROKEN, 2, 3400, A=A, Q=q["More"], P=place, N=normal, L=L, M=M, E=grown, Chips=number("Chips", 5000), Lime=number("Lime", 5100))
     hollow = join(number("Hollow", 5200), "", join(rough, "G", box(E.MaterialExpressionMultiply, 5200), "A"), "B")
     up = own("return saturate(N.z);", 1, 3500, N=normal)
-    return dict(A=A, L=L, M=M, E=grown, C=broken, J=hollow, U=up, Takes=takes, Raw=colour("Raw", 5300), Bleed=colour("Bleed", 5400))
+    wears = own(weather.WEARS, 4, 3600, A=A, P=place, N=normal, L=L, M=M, J=hollow, E=grown, Kind=number("Kind", 5500), Much=number("Much", 5600))
+    return dict(A=A, L=L, M=M, E=grown, C=broken, J=hollow, U=up, Takes=takes, Raw=colour("Raw", 5300), Bleed=colour("Bleed", 5400), X=wears, Settled=colour("Settled", 5700), Under=colour("Under", 5800))
 
 
 def sunk(m, where, param, age=None):
@@ -478,10 +480,10 @@ def masters():
             def years(code, kind, at, names, **into):
                 return own_code(m, weather.code(code), kind, dict({k: age[k] for k in names}, **into), -700, at)
             clean = (base, ""), bumps, rough
-            base, bumps, rough = (years(weather.COLOUR, 3, 2800, ("Takes", "A", "J", "E", "C", "L", "M", "Raw", "Bleed", "U"), B=base),
-                                  (years(weather.BUMPS, 3, 2900, "AJECLU", B=lean), ""), (years(weather.ROUGH, 1, 3000, "AJECU", R=dull, Film=told["Film"]), ""))
+            base, bumps, rough = (years(weather.COLOUR, 3, 2800, ("Takes", "A", "J", "E", "C", "L", "M", "Raw", "Bleed", "U", "X", "Settled", "Under"), B=base),
+                                  (years(weather.BUMPS, 3, 2900, "AJECLU", B=lean), ""), (years(weather.ROUGH, 1, 3000, "AJECUXM", R=dull, Film=told["Film"]), ""))
             base, bumps, rough = spared(m, base, "", *clean[0], 2800), (spared(m, *bumps, *clean[1], 2900), ""), (spared(m, *rough, *clean[2], 3000), "")
-            gone = spared(m, own_code(m, "return E.z;", 1, dict(E=age["E"]), -700, 3100), "", none, "", 3100)
+            gone = spared(m, own_code(m, "return max(E.z, X.z);", 1, dict(E=age["E"], X=age["X"]), -700, 3100), "", none, "", 3100)
             wet = own_code(m, sheen.GLINT, 1, dict(Glint=told["Glint"], J=age["J"], W=own_code(m, "return E.y;", 1, dict(E=age["E"]), -850, 3200), Film=told["Film"]), -700, 3200)
             glint = spared(m, wet, "", *glint, 3200), ""
         bare = own_code(m, sheen.BARE, 1, dict(Metallic=metals, Rusts=told["Rusts"], Bare=told["Bare"], R=dull, Rust=gone), -550, 3150)
@@ -1395,6 +1397,52 @@ def impact_materials():
     attempt("The marks bullets leave", mark)
 
 
+def stain_materials():
+    """Soot, rust and the marks of water (stains.py): M_Stain, and an MI_Stain_ for each piece of its picture."""
+    E, P = unreal, unreal.MaterialProperty
+    def add(m, cls, x, y, **props):
+        e = MEL.create_material_expression(m, cls, x, y)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+    def join(a, out, b, into):
+        if not MEL.connect_material_expressions(a, out, b, into):
+            raise RuntimeError("couldn't join %s to %s" % (a.get_name(), into))
+    m = new_material("M_Stain")
+    for k, v in dict(used_with_nanite=False, material_domain=unreal.MaterialDomain.MD_DEFERRED_DECAL, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT).items():
+        m.set_editor_property(k, v)
+    cell = add(m, E.MaterialExpressionVectorParameter, -1300, 0, parameter_name="Cell", default_value=unreal.LinearColor(0., 0., .25, .5))
+    size = add(m, E.MaterialExpressionAppendVector, -1100, 100)
+    join(cell, "B", size, "A")
+    join(cell, "A", size, "B")
+    part = add(m, E.MaterialExpressionMultiply, -900, -100)
+    join(add(m, E.MaterialExpressionTextureCoordinate, -1300, -200), "", part, "A")
+    join(size, "", part, "B")
+    corner = add(m, E.MaterialExpressionComponentMask, -1100, 0, r=True, g=True, b=False, a=False)
+    join(cell, "", corner, "")
+    where = add(m, E.MaterialExpressionAdd, -750, 0)
+    join(part, "", where, "A")
+    join(corner, "", where, "B")
+    pic = add(m, E.MaterialExpressionTextureSampleParameter2D, -600, 0, parameter_name="Picture", texture=EAL.load_asset(f"{KIT}/Textures/T_Stains_B"), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    join(where, "", pic, "")
+    rough = add(m, E.MaterialExpressionScalarParameter, -600, 400, parameter_name="Rough", default_value=.9)
+    glints = add(m, E.MaterialExpressionScalarParameter, -600, 450, parameter_name="Glint", default_value=.3)   # soot that shone would look grey, not black
+    for e, out, into in ((pic, "RGB", P.MP_BASE_COLOR), (pic, "A", P.MP_OPACITY), (glints, "", P.MP_SPECULAR), (rough, "", P.MP_ROUGHNESS), (add(m, E.MaterialExpressionConstant, -600, 500, r=0.), "", P.MP_METALLIC)):
+        MEL.connect_material_property(e, out, into)
+    sound(m)
+    EAL.save_loaded_asset(m)
+    for n, (at, dull, _, glint) in stains.LOOKS.items():
+        name = "MI_Stain_" + n
+        path = f"{KIT}/Materials/{name}"
+        MADE.append(path)
+        i = EAL.load_asset(path) if EAL.does_asset_exist(path) else tools.create_asset(name, KIT + "/Materials", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        MEL.set_material_instance_parent(i, m)
+        MEL.set_material_instance_vector_parameter_value(i, "Cell", unreal.LinearColor(*at))
+        MEL.set_material_instance_scalar_parameter_value(i, "Rough", dull)
+        MEL.set_material_instance_scalar_parameter_value(i, "Glint", glint)
+        EAL.save_loaded_asset(i)
+
+
 def screen_materials():
     """M_Hud: a picture drawn flat on the screen, over everything. M_Fx: smoke and flash."""
     P, E = unreal.MaterialProperty, unreal
@@ -2179,13 +2227,32 @@ def bulbs():
     attempt("Bulbs that flicker", lit, True) or lit(False)             # without it they all burn
 
 
+THUMP = "float q = T / PULSE, a = .5 + .5 * cos(6.2831853 * q), b = .5 + .5 * cos(6.2831853 * (q - SECOND / PULSE)); return min(1., pow(a, 8.) + .55 * pow(b, 8.));"   # cave_life.thump
+
+
+def far_material():
+    """The city past the edge of the map. No lamp lights it: the colours it was painted in are what you see, and their alpha is how much they swell with the heart. The numbers are FAR in cave_life.py."""
+    E, F = unreal, CL.FAR
+    m = new_material("MI_Far")
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    paint, clock = (MEL.create_material_expression(m, c, -2200, y) for c, y in ((E.MaterialExpressionVertexColor, 0), (E.MaterialExpressionTime, 300)))
+    beat = own_code(m, THUMP.replace("PULSE", str(CL.PULSE)).replace("SECOND", str(CL.SECOND)), 1, dict(T=clock), -1700, 300)
+    whole = MEL.create_material_expression(m, E.MaterialExpressionAppendVector, -1700, 0)
+    join(paint, "", whole, "A")
+    join(paint, "A", whole, "B")
+    seen = own_code(m, "return pow(max(C.rgb, 0.), %s) * %s * (1. + %s * C.a * (B - .5));" % (F["curve"], F["bright"] * F["all"], F["beat"]), 3, dict(C=whole, B=beat), -1200, 100)
+    MEL.connect_material_property(seen, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    sound(m)
+    EAL.save_loaded_asset(m)
+
+
 def kit_materials():
     instances(*masters())
     attempt("The rooms behind the lit windows", room_material)
 
 
 #        everything drawn before the models come in: (which lot, (what to call it if it fails, what makes it))
-MATERIALS = [("kit", ("The kit's materials", kit_materials), ("Gilt that sways", swaying_gilt)), ("bulbs", ("The Theatre's bulbs", bulbs)), ("cave", ("The cave's materials", cave_materials)), ("blight", ("The corruption's materials", blight_materials)), ("glass", ("Broken glass", broken_materials)), ("impacts", ("What bullets do to things", impact_materials)), ("screen", ("The display's materials", screen_materials))]
+MATERIALS = [("kit", ("The kit's materials", kit_materials), ("Gilt that sways", swaying_gilt)), ("bulbs", ("The Theatre's bulbs", bulbs)), ("cave", ("The cave's materials", cave_materials)), ("blight", ("The corruption's materials", blight_materials)), ("far", ("The far city", far_material)), ("glass", ("Broken glass", broken_materials)), ("impacts", ("What bullets do to things", impact_materials)), ("stains", ("Stains: soot, rust and water", stain_materials)), ("screen", ("The display's materials", screen_materials))]
 
 
 def models():
@@ -2440,6 +2507,10 @@ def put_down(spawn, layout, line):
                 still(c, CL.THROB_FAR)
             if q[1].startswith(("Cave_", "St_Cave", "Ex_Cave", "Te_Cave", "In_Cave", "Ga_Cave", "Do_Cave", "Go_Cave", "Th_Cave")):  # far too big to be worth a shadow; bullets still hit it
                 c.set_editor_property("cast_shadow", False)
+            if q[1].startswith("Far_"):                                # the city past the edge of the map: painted, so it needs no shadow and lights nothing
+                ghost(c)
+                for k in ("cast_shadow", "affect_dynamic_indirect_lighting", "affect_distance_field_lighting", "visible_in_ray_tracing"):
+                    attempt("What the far city leaves out", c.set_editor_property, k, False)
             if q[1].startswith(UNDERFOOT):
                 own_collision(c)
                 c.set_collision_response_to_channel(unreal.CollisionChannel.ECC_PAWN, unreal.CollisionResponseType.ECR_IGNORE)
@@ -2575,6 +2646,20 @@ SECTIONS = {"both": [("The guns and display", held), ("What is on your belt", ba
             "surface": [("The people in the square", people), ("The women in the shops and the square", women), ("The mystic", mystic), ("The outfitter's windows", shown), ("The targets in the gallery", targets), ("The Delver in the gallery", runner)]}
 
 
+def stained(spawn, laid):
+    """Soot over flames, rust under iron, and where water has run: stains.read() says which, where and how big."""
+    if any(w.startswith("Stains: ") for w in WRONG):                   # grey squares would be worse than none
+        return
+    for look, (x, y, z), face, up, wide, high in laid:
+        side = (face[1] * up[2] - face[2] * up[1], face[2] * up[0] - face[0] * up[2], face[0] * up[1] - face[1] * up[0])    # (a decal's own +Z runs across its picture and its +Y down it)
+        a = spawn(unreal.DecalActor, unreal.Vector(x, y, z), unreal.MathLibrary.make_rot_from_xz(unreal.Vector(*[-c for c in face]), unreal.Vector(*side)), "Stain_" + look, "Stains")
+        d = a.decal
+        d.set_editor_property("decal_size", unreal.Vector(stains.DEEP, high / 2., wide / 2.))
+        d.set_editor_property("fade_screen_size", stains.FADE)
+        d.set_decal_material(EAL.load_asset(f"{KIT}/Materials/MI_Stain_{look}"))
+        a.set_editor_property("tags", ["KitBuilt", "Stain", "District:" + districts.of(x / 100., y / 100., z / 100.)])
+
+
 def stirring(spawn, spots):
     """What moves by itself: moths, spores, leaks and their puddles, split pipes and the dust in the air. stir.py says where, and does the sums."""
     if any(w.startswith("Stirring: ") for w in WRONG):                 # plain grey specks would be worse than none
@@ -2624,7 +2709,7 @@ def stirred(layout):
 
 def sections(layout, MAP, start, facing, daylight):
     """[(name, what puts it there, what else it is given, its key)] for everything in a map that isn't a line of its .tsv."""
-    q = [("The player", you, (start, facing)), ("The air", air, (daylight,))] + [(n, f, ()) for n, f in SECTIONS["both"] + SECTIONS[layout]] + [("What stirs", stirring, (stirred(layout),)), ("The menu", menu, (MAP.split("/")[-1],))]
+    q = [("The player", you, (start, facing)), ("The air", air, (daylight,))] + [(n, f, ()) for n, f in SECTIONS["both"] + SECTIONS[layout]] + [("What stirs", stirring, (stirred(layout),)), ("The stains", stained, (stains.read(os.path.join(ART, "stains.tsv"), layout),)), ("The menu", menu, (MAP.split("/")[-1],))]
     around = (sorted(bodies.files()), FILES.mark(os.path.join(ROOT, "Content", "Data", "train.tsv")))   # which bodies there are; where the train runs
     return [(n, f, more, unchanged.key([f], LOOSE, (PLACES, more, around))) for n, f, more in q]
 
@@ -2689,7 +2774,7 @@ def level(layout, MAP, start, facing, daylight, afresh=True):
         del fresh[:]
         failed = len(WRONG)
         attempt(n + " in " + layout, f, spawn, *more)
-        if len(WRONG) == failed and not any(w.startswith(("Smoke: ", "Stirring: ")) for w in WRONG):   # otherwise it is tried again next time
+        if len(WRONG) == failed and not any(w.startswith(("Smoke: ", "Stirring: ", "Stains: ")) for w in WRONG):   # otherwise it is tried again next time
             parts[n] = {"key": k, "actors": list(fresh)}
     for q in want[:1]:
         if q[0] not in parts:

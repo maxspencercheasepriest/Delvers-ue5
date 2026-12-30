@@ -11,7 +11,7 @@ from mathutils import Matrix, Vector as V
 from traces_kit import BARE
 pi, sin, cos = math.pi, math.sin, math.cos
 HERE = os.path.dirname(os.path.abspath(__file__)); UP, DOWN = V((0, 0, 1)), V((0, 0, -1))
-SKIP = ("Fx_", "Ooze_", "Litter_", "Fit_", "Papers", "Sky_Dome", "Cobble_Back", "Blackout", "Water", "In_Litter", "Ga_Litter", "Do_Litter", "Go_Litter", "Th_Litter", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast")
+SKIP = ("Fx_", "Far_", "Break_", "Ooze_", "Litter_", "Fit_", "Papers", "Sky_Dome", "Cobble_Back", "Blackout", "Water", "In_Litter", "Ga_Litter", "Do_Litter", "Go_Litter", "Th_Litter", "St_Litter", "Ex_Litter", "St_Coal", "St_Ballast")
 LOOSE = ("Trace_", "Blight_", "Growth", "Cave_", "Heart_", "Lift", "Mine_Cage", "Door_", "In_Body", "Tent", "Statue", "Set_", "Bed", "Bench", "Table", "Chair", "Crate", "Barrel", "Wardrobe", "Shelf", "Rubble", "Planks_Fallen", "Ga_Hedge", "Ga_Tree")   # in the way, but nothing is fixed to them
 PAPERED = ("Th_House", "Th_Front")   # where red cloth is wallpaper
 #        kind of place: (skirting, cornice, picture rail, a rail where the wall changes, doorframes, beams on a bare ceiling, pipes), each how likely
