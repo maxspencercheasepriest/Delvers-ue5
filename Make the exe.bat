@@ -8,9 +8,9 @@ if not defined ENGINE if exist "%ProgramFiles%\Epic Games\UE_5.8\Engine" set "EN
 if not defined ENGINE goto noengine
 if not exist "%ENGINE%\Engine\Build\BatchFiles\Build.bat" goto noengine
 
-if not exist "Content\Maps\Surface.umap" goto notready
-if not exist "Content\Maps\LanternRow.umap" goto notready
 if not exist "Binaries\Win64\UnrealEditor-Delvers.dll" goto notready
+call "%~dp0Scripts\get_ready.bat"
+if errorlevel 1 exit /b 1
 
 echo Making Delvers.exe. Leave Unreal closed.
 echo The first time can take an hour or more, and needs a good deal of free space. Later ones are quicker.
@@ -44,8 +44,6 @@ pause
 exit /b 1
 
 :notready
-echo The map isn't here yet. Do these two first:
-echo   1. double-click Build Delvers.bat and wait for IT WORKED
-echo   2. open Delvers.uproject and wait for "Delvers is ready", then close Unreal
+echo The C++ part isn't built yet. Double-click Build Delvers.bat, wait for IT WORKED, and start this again.
 pause
 exit /b 1

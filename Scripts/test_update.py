@@ -104,6 +104,7 @@ u.MathLibrary = types.SimpleNamespace(make_rot_from_xz=lambda x, z: V(x.x, x.y, 
 u.AddNewSubobjectParams, u.SubobjectDataSubsystem, u.get_engine_subsystem = (lambda **q: q), Subobjects(), lambda k: k
 sys.modules["unreal"] = u
 import build_lantern_row as B, bodies, cave_life as CL, init_unreal as I, lifts, unchanged as X
+I.MADE = HOME + "/Saved/made.txt"
 if ONLY: print(B.fingerprint()); sys.exit()
 def tsv(name, change): f = f"{HOME}/Art/{name}.tsv"; q = open(f).read().split("\n"); change(q); open(f, "w").write("\n".join(q))
 def opens():
@@ -146,10 +147,12 @@ tsv("weather_surface", older); q = opens(); ok("a wall that has aged differently
 n = next(iter(CL.SMOKE)); s = CL.SMOKE[n]; CL.SMOKE[n] = (s[0] * 1.1, *s[1:]); q = opens(); ok("thicker smoke draws only the cave's materials", 0 < len(q.drawn) < all_drawn and "M_Kit" not in q.drawn and "MI_" + n in q.drawn and not q.put, str((q.drawn, q.put)))
 B.TEXTURED["Brick"] = (.1, 0); q = opens(); ok("and a change to brick only the kit's", "M_Kit" in q.drawn and "MI_" + n not in q.drawn, str(q.drawn))
 del g.assets["/Game/Kit/Materials/M_KitGlass"]; B.TEXTURED["Brick"] = (.2, 0); q = opens(); ok("a material you deleted comes back", "/Game/Kit/Materials/M_KitGlass" in g.assets)
-g.refuse = "M_KitDeep"; B.TEXTURED["Brick"] = (.3, 0); q = opens(); ok("if one can't be made you are told, and the rest is left alone", "part of the game is missing" in told[0] and not q.put, str(told)); g.refuse = None; q = opens(); ok("and it is tried again next time", "M_KitDeep" in q.drawn and not q.put and "ready" in told[0], str((q.drawn, told)))
+g.refuse = "M_KitDeep"; B.TEXTURED["Brick"] = (.3, 0); q = opens(); ok("if one can't be made you are told, and the rest is left alone", "part of the game is missing" in told[0] and not q.put, str(told)); ok("what is written down says it isn't whole", I.made() == (I.VERSION, False)); g.refuse = None; q = opens(); ok("and it is tried again next time", "M_KitDeep" in q.drawn and not q.put and "ready" in told[0], str((q.drawn, told)))
 # something you did yourself
 mine = Actor("StaticMeshActor", V(), None); g.maps["/Game/Maps/LanternRow"].append(mine); gone = next(a for a in g.maps["/Game/Maps/LanternRow"] if a.cls == "PointLight"); g.maps["/Game/Maps/LanternRow"].remove(gone)
 lifts.CARS[k] = was[k]; q = opens(); ok("what you added stays, and what you took away comes back", mine in g.maps["/Game/Maps/LanternRow"] and q.put == 2 * len(was) + 1, str(q.put)); g.maps["/Game/Maps/LanternRow"].remove(mine); ok("and it is just as it would have been", look() == afresh())
+ok("the .bat files can see that it is this version's", open(I.MADE).read() == "%d\n" % I.VERSION); q = opens(); ok("opening it again says nothing", not told, str(told)); I.VERSION += 1; q = opens(); ok("a version with nothing new to make says it is ready, and is written down", "ready" in told[0] and not q.put and I.made() == (I.VERSION, True), str(told))
+real, B.build = B.build, lambda **q: 1 / 0; os.remove(I.STAMP); opens(); ok("a build that stops leaves nothing that says it is done", I.made() == (0, False) and "NOT FINISHED" in told[0], str(told)); B.build = real; open(I.STAMP, "w").write("unfinished"); opens()
 os.remove(HOME + "/Saved/LanternRow.built"); q = opens(); ok("without Saved/LanternRow.built it is all put down again", abs(q.put - every) < 5 and len(q.drawn) >= all_drawn and not q.brought, str((q.put, every)))
 reads = {n for m in B.MAPS for n, f, *_ in B.sections(*m) if "open(" in "\n".join(X.parts([f], B.LOOSE))}; ok("no part of a map reads a file that isn't reckoned with", reads <= {"The train"}, str(reads))   # (train.tsv is in sections())
 shutil.rmtree(HOME); sys.exit(bad[0] > 0)

@@ -27,6 +27,7 @@ CAGE = {"Surface": -544., "LanternRow": -784.}  # how high the lift's floor is i
 #       in this map, standing here (cm), takes you there
 LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow": ((-8200., 800., -800.), "/Game/Maps/Surface")}
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+MADE = os.path.join(ROOT, "Content", "Data", "made.txt")  # which version the pictures, models and maps on this computer were made by. It goes into the .exe, and Scripts/get_ready.bat reads it too
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
 VERSION = 107  # goes up with every download, and is shown when you press Play, so we both know which one you have
@@ -63,6 +64,28 @@ def report(*what):
         f.write("Delvers version %d, Unreal " % VERSION + unreal.SystemLibrary.get_engine_version() + "\n" + text + "\n\n")
     unreal.log_error(text)
     return text
+
+
+def made(how=None):
+    """Writes down that everything was made by this version (how: "" or "unfinished"), or with nothing given reads what it says: (version, or 0 for never, whether all of it came out)."""
+    if how is not None:
+        os.makedirs(os.path.dirname(MADE), exist_ok=True)
+        with open(MADE, "w") as f:
+            f.write(("%d %s" % (VERSION, how)).strip() + "\n")
+    try:
+        with open(MADE) as f:
+            q = f.read().split()
+        return int(q[0]), len(q) == 1
+    except (OSError, ValueError, IndexError):
+        return 0, False
+
+
+def stale():
+    """What to say if the pictures and maps are not this version's, or None. New code with old pictures runs, but with bits missing and the wrong words on the prompts."""
+    n, whole = made()
+    if n != VERSION:
+        return "the game is version %d but its pictures and maps are %s, so things will be missing or wrong. Close this, open Delvers.uproject, wait for \"Delvers is ready\", close Unreal and start again (for the .exe, make it again)" % (VERSION, "version %d" % n if n else "older")
+    return None if whole else "some of the pictures or models could not be made on this computer. Send Claude Saved/LanternRow-error.txt from the project folder"
 
 
 def on_screen(world, text):
@@ -124,9 +147,13 @@ def first_open():
     if exists and old != now:                                          # no message box here: it used to sit waiting for OK before it began
         build = True
     if not build:
-        if exists:
-            unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(MAP)
+        unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(MAP)
+        if made() != (VERSION, True):                                  # the bat files wait for this version's number
+            made("")
+            tell("Delvers is ready.\n\nVersion %d needed no new pictures or maps." % VERSION)
         return
+    if os.path.exists(MADE):
+        os.remove(MADE)                                                # until it is done, it isn't
     try:
         import build_lantern_row
         build_lantern_row.build(afresh=not old)   # delete Saved/LanternRow.built to have everything put down again
@@ -138,10 +165,12 @@ def first_open():
             unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(MAP)
             with open(STAMP, "w") as f:
                 f.write("unfinished")
+            made("unfinished")
             return
         unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(MAP)
         with open(STAMP, "w") as f:
             f.write(now)
+        made("")
         if os.path.exists(ERRORS):
             os.remove(ERRORS)
         tell("Delvers is ready.\n\nPress Play and the menu opens in the square: choose a Delver, then Deploy takes you straight underground. Loadout is where you pick your two guns. Or press M to close it and walk: people in the square have things they want fetched, the gunsmith's is across from the apothecary, and to go down on foot take the stone stair in the middle of the square to the lift at the bottom and stand in it. It brings you out at the bottom of the pit.\n\nSomething down there hunts by sound: creep, keep to the dark, or shoot it. Hold E to search, hold Tab to see your pack, H to bandage. V is your knife, and it kills anything that hasn't noticed you. 3 throws dynamite, 4 is the medkit, 5 the tonic, J your journal. Keys open what is locked. To get out, press E by the lift or by the barge near the Minster, then stay alive until it comes. Die and you lose what you are carrying.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc for the menu, where you change settings or leave. Shift+F10 also stops Play. The river by the Minster is deep and it runs: WASD swims, get to the steps before your coat pulls you under.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 and 2 for the guns you brought, X to look it over, F for your lantern, U if you get stuck, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
@@ -723,6 +752,10 @@ def tick(dt):
     if not state.get("told"):  # before anything that could go wrong, and before the menu
         state["told"] = True
         unreal.SystemLibrary.print_string(world, "Delvers version %d" % VERSION, True, False, unreal.LinearColor(.8, .75, .65, 1.), 15.)
+        old = stale()
+        if old:
+            report(old)
+            on_screen(world, old)
     if state["broken"]:
         return
     try:

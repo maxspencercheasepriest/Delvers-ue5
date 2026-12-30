@@ -12,6 +12,7 @@ Build-log.txt
 /Content/Kit/
 /Content/Maps/
 /Content/Walk/
+/Content/Data/made.txt
 
 Sim/out/
 __pycache__/

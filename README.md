@@ -6,7 +6,7 @@ It is the whole game from the `gameplay` branch, with a C++ part that lets it ru
 
 1. Install Visual Studio 2026 with the game development and desktop C++ parts.
 2. With Unreal closed, double-click `Build Delvers.bat` and wait for "IT WORKED". Do this again after every update.
-3. Open `Delvers.uproject` and wait for "Delvers is ready". That builds the map, which the .exe needs too. You can press Play here as usual. Then close Unreal.
+3. Open `Delvers.uproject` and wait for "Delvers is ready". That builds the map, which the .exe needs too. You can press Play here as usual. Then close Unreal. Do this after every update too: if you forget, the two files below open Unreal for you and carry on once you have closed it.
 4. Double-click `Play without the editor.bat`. This runs the game as the .exe would, without the long wait of making one. If anything is wrong, the reason is in `Saved/LanternRow-error.txt`.
 5. Double-click `Make the exe.bat`. The game ends up in `Exe/Windows`. Copy that whole folder to play on another PC, which needs no Unreal.
 
