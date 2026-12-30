@@ -154,7 +154,7 @@ return lerp(c, lum * float3(.26, .08, .17) + float3(.007, .0015, .005), E.w * .8
 ROUGH = """if (A.x < .5) return R;
 float r = saturate(lerp(R, .93, max(C.x, C.y)) + X.w * (1. - C.y));
 r = lerp(r, max(r, .88), max(E.x * .7, E.z));
-r = lerp(r, lerp(r * .93, .17, Film), saturate(E.y * 1.6) * .85 * (1. - E.z * .6));
+r = lerp(r, lerp(r * .93, .28, Film), saturate(E.y * 1.6) * .85 * (1. - E.z * .6));
 r = lerp(r, .30, E.w * .7);
 return lerp(r, .045 + .11 * smoothstep(.55, .85, M.a * .7 + M.r * .3), saturate((E.y + J * .22 - .70) * 4.5) * step(.3, U));"""
 # U: how far it faces up
