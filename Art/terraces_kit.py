@@ -86,7 +86,7 @@ def add(k):
             lost, down = o.randrange(1, n - 1), o.choice((0, n)); G = [at(q, i, 0) + V((0, q * .06, -.10 - (.34 if i == down else .05 if abs(i - down) == 1 else 0) - o.uniform(0, .03))) for i in range(n + 1)]
             for i in range(n):
                 if i == lost: continue
-                R_ = [[g + V((0, cos(t) * .065, -sin(t) * .065)) for t in (0, pi / 4, pi / 2, 3 * pi / 4, pi)] for g in (G[i], G[i + 1])]; [p.face([R_[0][s], R_[1][s], R_[1][s + 1], R_[0][s + 1]], "Iron", .75, both=True) for s in range(4)]; p.beam(G[i] + V((0, 0, .02)), at(q, i, 0) + V((0, -q * .14, -.05)), .025, "Iron")
+                R_ = [[g + V((0, cos(t) * .065, -sin(t) * .065)) for t in (pi * i / 8 for i in range(9))] for g in (G[i], G[i + 1])]; [p.face([R_[0][s], R_[1][s], R_[1][s + 1], R_[0][s + 1]], "Iron", .75, both=True) for s in range(8)]; p.beam(G[i] + V((0, 0, .02)), at(q, i, 0) + V((0, -q * .14, -.05)), .025, "Iron")
         p.rnd.setstate(dice)
     def gable(p, z, w, d, rise, mat):
         for x in (-w / 2 + .1, w / 2 - .1):
