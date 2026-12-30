@@ -140,18 +140,19 @@ def bulb(x, y, z):
 
 
 # S: what bulb() says. T: seconds. Gives back how brightly it burns, in red, green and blue: a wire that is short of current is redder as well as dimmer.
-# Everything here is slow enough never to strobe
+# Everything here is slow enough never to strobe. A bulb is so much brighter than white that at a third of its strength it still looks white: to be seen to
+# flicker it has to go nearly out. One in three of the steady ones has a poor contact too (S.z under .33), and slips now and then
 BULB_BURN = """float n = floor(S.z * 255. + .5), on = 0.;
-if (S.x > .5 && S.y > .5) on = .95 + .05 * sin(T * .7 + n);
+if (S.x > .5 && S.y > .5 && S.z > .33) on = .95 + .05 * sin(T * .7 + n);
 else if (S.x > .5 || S.y > .5) {
-float x = T * (S.x > .5 ? 1.9 : .33) + n * 7.31, i = floor(x), f = x - i, h[2];
+float x = T * (S.x < .5 ? .7 : S.y > .5 ? 1.3 : 2.3) + n * 7.31, i = floor(x), f = x - i, h[2];
 for (int k = 0; k < 2; k++) {
 float2 p = frac(float2((i + k) * .1031, n * .113 + .37));
 p = p + dot(p, p.yx + 33.33);
 h[k] = frac((p.x + p.y) * p.x); }
 float v = lerp(h[0], h[1], f * f * (3. - 2. * f));
-if (S.x > .5) on = 1. - .7 * smoothstep(.5, .85, v);
-else on = .07 + .93 * smoothstep(.50, .62, v) * (.8 + .2 * sin(T * 8. + n) * sin(T * 3.1 + n * 2.)); }
+if (S.x > .5) on = 1. - .98 * smoothstep(S.y > .5 ? .66 : .48, S.y > .5 ? .8 : .66, v);
+else on = .01 + .99 * smoothstep(.55, .66, v) * (.88 + .12 * sin(T * 8. + n) * sin(T * 3.1 + n * 2.)); }
 return on * float3(1., lerp(.5, 1., on), lerp(.2, 1., on));"""
 
 
