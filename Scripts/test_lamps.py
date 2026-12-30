@@ -22,7 +22,7 @@ def ok(what, good, more=""):
 
 # build_lantern_row.py can't be opened without Unreal, so the few lines wanted are taken out of it
 tree = ast.parse(open(os.path.join(HOME, "Content", "Python", "build_lantern_row.py")).read())
-want = {"REACH", "FILL", "BELOW", "CROWDED", "FILL_BELOW", "SOFT_REACH", "SOFT_FAR", "SMALL"}
+want = {"REACH", "FILL", "BELOW", "CROWDED", "FILL_BELOW", "SOFT_REACH", "SOFT_FAR", "SMALL", "SQUARE"}
 names = lambda t: {n.id for n in ast.walk(t) if isinstance(n, ast.Name)}
 took = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "lamp_reach" or isinstance(n, ast.Assign) and names(n.targets[0]) & want]
 R = {"districts": districts}
@@ -66,6 +66,20 @@ ok("no hall is much worse than the rest", sum(by[worst]) / len(by[worst]) < 18.,
 ok("the soft light stops before it is far into other rooms", all(l[3] <= R["SOFT_FAR"] for l in lamps if l[0] in SOFT))
 # walls aren't reckoned with here. Traced against the models, nine tenths of the light you should see is kept, and four tenths of what came through walls
 ok("it is about as light as it was", kept[len(kept) // 2] > .77 and kept[len(kept) // 10] > .53, "%.2f in the middle, %.2f in the darkest tenth" % (kept[len(kept) // 2], kept[len(kept) // 10]))
+
+# the square on the surface, which is also what is behind the main menu
+square = [(q[1], tuple(float(v) / 100. for v in q[2:5]), float(q[8])) for q in (l.rstrip("\n").split("\t") for l in open(os.path.join(HOME, "Art", "surface.tsv"))) if q[0] == "light"]
+square = [(k, a, w, R["lamp_reach"](k, w, a, False) / 100.) for k, a, w in square]
+near, kept = [], []
+for _ in range(3000):
+    p = random.uniform(-35, 35), random.uniform(-30, 27), 0.
+    near.append(sum(k not in SOFT and w >= 60 and math.dist(a, p) < reach for k, a, w, reach in square))
+    soft = lambda k, much: .45 * much if k in SOFT else 1.
+    was = sum(light(w, math.dist(a, p), reach if k in SOFT + ("Range",) else max(6., (w * 6.) ** .5), soft(k, 1.4)) for k, a, w, reach in square)
+    kept.append(sum(light(w, math.dist(a, p), reach, soft(k, R["FILL"])) for k, a, w, reach in square) / was)
+kept.sort()
+ok("no more of them meet in the square", sum(near) / len(near) < 12. and max(near) <= 24, "%.1f on average, %d at most" % (sum(near) / len(near), max(near)))
+ok("and it is about as light there", kept[len(kept) // 2] > .8 and kept[len(kept) // 10] > .65, "%.2f in the middle, %.2f in the darkest tenth" % (kept[len(kept) // 2], kept[len(kept) // 10]))
 
 # the report on F7, with a stand-in for Unreal
 import tempfile

@@ -13,6 +13,7 @@ import tuning as settings
 S, V, R = unreal.GameplayStatics, unreal.Vector, unreal.Rotator
 WHO = 3                                                                # as many as the menu has, in the order of bodies.DELVERS
 WRISTS = ST.WRISTS
+LONG = 8.                                                              # seconds something may take to be drawn before it is written down
 OUT, BACK, TOUCH = .22, .26, .30                                       # seconds for your hand to go out, to come back, and how long it stays for a tap
 
 
@@ -68,6 +69,7 @@ class You:
         self.sizes, self.shown, self.casting = {}, {}, None
         self.to, self.stay, self.out, self.clock, self.work = None, 0., 0., 0., False   # what your left hand is after (metres), for how much longer, how far out it is
         self.off = False                                               # it has let go of the gun
+        self.unseen, self.told = {}, set()                             # what ought to be drawn and isn't, for how long, and which of them have been written down
         self.hand = self.idle = self.right = None                      # where that hand is, where it hangs when it has nothing to do, and your right wrist and elbow, all from your eye
         a = self.parts.get("Reach")
         if a:
@@ -90,10 +92,11 @@ class You:
         self.who, self.body, self.shade, self.legs = who, None, None, None
         both = [self.parts.get("%s%d" % (kind, who)) for kind in ("Body", "Shade")]
         if not all(both):
+            self.miss("it isn't in the map")
             return
         both = [(a, a.get_component_by_class(unreal.PoseableMeshComponent)) for a in both]
         if not all(c for _, c in both):
-            self.wrong = "it has no bones to pose"
+            self.miss("it has no bones to pose")
             return
         rest, space = {}, unreal.BoneSpaces.COMPONENT_SPACE
         for n in ST.NEEDS:
@@ -102,10 +105,32 @@ class You:
                 p, q, k = t.translation, t.rotation, t.scale3d
                 rest[n] = (p.x, p.y, p.z), (q.x, q.y, q.z, q.w)
                 self.sizes[n] = k.x, k.y, k.z
-        self.wrong = ST.sound(rest)
-        if self.wrong:
+        wrong = ST.sound(rest)
+        if wrong:
+            self.miss(wrong)
             return
         self.body, self.shade, self.legs, self.casting = both[0], both[1], ST.Stride(rest), None
+
+    def miss(self, why):
+        """There is no body to show. Says so once for each reason."""
+        if why != self.wrong:
+            self.wrong = why
+            self.held.note("Your own body (%d) can't be shown: %s" % (self.who, why))
+
+    def check(self, dt):
+        """Does Unreal really draw what it was told to? The gun is there to compare with. Each part that has been shown and in view for a while but isn't drawn is written down, once."""
+        h = self.held
+        look = (h.cam.get_camera_rotation().pitch + 180.) % 360. - 180.
+        steady = h.up >= 1. and h.clip is None and h.run < .1 and h.aim < .1 and not h.tool
+        parts = [(n, h.parts.get(n)) for n in WRISTS if steady and h.shown.get(n)]
+        if self.legs and steady and look < -75.:
+            parts.append(("Body%d" % self.who, self.body[0]))
+        gone = [n for n, a in parts if a and n not in self.told and not a.was_recently_rendered(.5)]
+        self.unseen = {n: self.unseen.get(n, 0.) + dt for n in gone}
+        for n in [n for n, t in self.unseen.items() if t > LONG]:
+            self.told.add(n)
+            body = next(b for b in h.guns_parts() if h.shown.get(b) and b.endswith("_Body"))
+            h.note("%s has been in front of you for %d seconds and Unreal hasn't drawn it. The gun (%s) is %s." % (n, LONG, body, "drawn" if h.parts[body].was_recently_rendered(.5) else "not drawn either"))
 
     # ---- your left hand
     def touch(self, at, work=False):
