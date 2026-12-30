@@ -200,9 +200,16 @@ class Held:
         try:
             for a in S.get_all_actors_with_tag(self.world, "Self"):
                 a.set_actor_hidden_in_game(True)
-            with open(os.path.join(os.path.dirname(os.path.dirname(MINE)), "Saved", "LanternRow-error.txt"), "a") as f:
-                f.write("\nYour own body could not be shown, so you only have hands.\n" + why)
         except Exception:
+            pass
+        self.note("Your own body could not be shown, so you only have hands.\n" + why)
+
+    def note(self, text):
+        """For Claude to read, in the file you are asked for when something is wrong."""
+        try:
+            with open(os.path.join(os.path.dirname(os.path.dirname(MINE)), "Saved", "LanternRow-error.txt"), "a") as f:
+                f.write("\n" + text + "\n")
+        except OSError:
             pass
 
     def touch(self, at, work=False):
@@ -354,6 +361,7 @@ class Held:
         if self.you:
             try:
                 self.you.tick(dt)
+                self.you.check(dt)
             except Exception:
                 self.unmade()
         self.screen(pc)
