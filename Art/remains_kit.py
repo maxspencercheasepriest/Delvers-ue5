@@ -67,7 +67,13 @@ def add(k):
     def stool(p, M, h=.40): v = len(p.v); p.lathe((0, 0, h - .03), [(.15, 0), (.16, .015), (.15, .03), (0, .03)], "Planks", 14, .8); [p.tube([(cos(a) * .09, sin(a) * .09, h - .02), (cos(a) * .15, sin(a) * .15, 0)], .013, "Planks", 6, .7) for a in (.5, 2.6, 4.7)]; p.v[v:] = [M @ q for q in p.v[v:]]
     def at(M, x, y, z=0., a=0.): return M @ T_((x, y, z)) @ R_(a, 4, "Z")
     def note(p, M, cell, r, **q): k.scrap(p, M, r, cell=cell, shape=q.get("shape", "flat"))
-    def basket(p, M, r, w=.17, h=.15): lathe(p, M, [(w * .75, 0), (w, h), (w * 1.05, h + .012), (w * .94, h), (w * .7, .02), (0, .02)], "straw", 12); tube(p, [M @ V((cos(a) * w, 0, h + sin(a) * w * 1.1)) for a in (pi * i / 8 for i in range(9))], .008, "straw", 5)
+    def wicker(p, M, w=.17, h=.15, rows=6, n=18):
+        """An open basket, standing on M: willow going over and under, so the weave shows as light and dark and catches the light."""
+        was = len(p.f); q = lambda i, j: M @ V((cos(2 * pi * i / n) * (w * (.76 + .24 * j / rows) + (.0035 if (i + j) % 2 else -.0035)), sin(2 * pi * i / n) * (w * (.76 + .24 * j / rows) + (.0035 if (i + j) % 2 else -.0035)), h * j / rows))
+        for i in range(n):
+            for j in range(rows): p.face([q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)], "Notices", (1.1 if (i + j) % 2 else .62) * (.8 + .2 * j / rows), both=True)
+        dye(p, was, "straw"); disc(p, M @ T_((0, 0, .004)), w * .76, "straw", .008, 14); tube(p, [M @ V((cos(2 * pi * i / n) * w, sin(2 * pi * i / n) * w, h)) for i in range(n + 1)], .009, "straw", 6, .8)
+    def basket(p, M, r, w=.17, h=.15): wicker(p, M, w, h); tube(p, [M @ V((cos(a) * w, 0, h + sin(a) * w * 1.1)) for a in (pi * i / 8 for i in range(9))], .008, "straw", 5)
     def lamp(p, M): lathe(p, M, [(.055, 0), (.055, .03), (.03, .04), (.034, .05), (.04, .10), (.03, .15), (.02, .16), (.026, .175), (0, .19)], "brass", 9)
     def tea(p, M, r):
         crate(p, M, .36, .52, .40); cloth(p, at(M, 0, 0, .361), .50, .36, "linen", r, .004); z = .368; lathe(p, at(M, -.12, -.05, z), [(.045, 0), (.07, .04), (.066, .08), (.03, .105), (.012, .11), (.014, .125), (0, .128)], "blue_edge", 11); tube(p, [M @ V((-.06, -.05, z + .04)), M @ V((-.02, -.05, z + .06)), M @ V((.0, -.05, z + .10))], [.014, .010, .007], "blue_edge", 6)
@@ -108,7 +114,7 @@ def add(k):
         for _ in range(11): x, y = r.gauss(0, .13), .05 + r.gauss(0, .13); s = r.uniform(.008, .013); lathe(p, at(M, x, y), [(.3 * s, 0), (s, .7 * s), (s, 1.3 * s), (0, 2 * s)], r.choice(("cobalt", "bottle", "red", "clear", "brown")), 7)
         small(p, "cap", at(M, .36, .16, .002, 1.), r)
     def spill(p, M, r):  # the shopping, dropped
-        lathe(p, at(M, 0, 0, .17) @ R_(r.uniform(-.4, .4), 4, "Z") @ R_(1.45, 4, "X"), [(.13, -.12), (.17, .04), (.178, .05), (.16, .04), (.12, -.10), (0, -.10)], "straw", 12); [lathe(p, at(M, r.gauss(0, .17), .27 + r.gauss(0, .10), -.004), [(.012, 0), (.030, .014), (.034, .034), (.022, .056), (0, .054)], r.choice(("red", "red", "terracotta", "paint_green")), 8) for _ in range(7)]
+        wicker(p, at(M, 0, 0, .178) @ R_(r.uniform(-.4, .4), 4, "Z") @ R_(-1.45, 4, "X") @ T_((0, 0, -.12)), .168, .17, 7, 20); [lathe(p, at(M, r.gauss(0, .17), .27 + r.gauss(0, .10), -.004), [(.012, 0), (.030, .014), (.034, .034), (.022, .056), (0, .054)], r.choice(("red", "red", "terracotta", "paint_green")), 8) for _ in range(7)]
         lathe(p, rolling(at(M, .28, .10), .035, .6), [(.034, -.08), (.036, .06), (.014, .085), (.012, .12), (0, .12)], "white", 9); cloth(p, at(M, -.24, .28), .22, .20, "linen", r, .05); note(p, at(M, -.30, .06, 0, 1.), "lined", r)
     def flowers(p, M, r):  # for somebody, or for sale
         crate(p, M, .24, .46, .30)
