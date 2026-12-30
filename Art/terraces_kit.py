@@ -63,7 +63,7 @@ def add(k):
         m, w = (a + b) / 2, b - a
         for x in (a + .04, b - .04): p.box((x, y + .06, z + (d - z) / 2), (.1, .2, d - z), "Planks", bev=.008, shade=.6)
         p.box((m, y + .04, d + .05), (w + .16, .22, .12), "Planks", bev=.01, shade=.6)
-        if kind == "open": k.turned(p, lambda: (boards(p, 0, w - .1, .04, d - z - .03, 0, "Planks"), [p.box(((w - .1) / 2, .04, h), (w - .16, .03, .12), "Planks", bev=.005, shade=.6) for h in (.4, 1.6)]), 82, (b - .06, y + t + .02, z))
+        if kind == "open": k.turned(p, lambda: (boards(p, 0, w - .1, .04, d - z - .03, 0, "Planks"), [p.box(((w - .1) / 2, .04, h), (w - .16, .03, .12), "Planks", bev=.005, shade=.6) for h in (.4, 1.6)]), 97, (b - .06, y + t + .02, z))
         if kind == "shut":
             boards(p, a + .06, b - .06, z + .02, d, y + .12, "Planks"); p.tube([(b - .2, y + .03, z + 1.0), (b - .2, y + .03, z + 1.12)], .018, "Iron", 7)
         if kind in ("shut", "barred"):                                      # two long T hinges, a thumb latch and a worn board to step over
