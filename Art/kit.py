@@ -97,7 +97,7 @@ def _material(n):
         if glow: b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = glow
         return m
     def img(k, cs):
-        i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TEX}T_{n}Wide_{k}.jpg" if n in RL.WIDE else f"{TEX}T_{n}_{k}.jpg" if n in ("Notices", "Scraps") else f"{TEX}T_{BORROWS.get(n, n)}_{k}.png", check_existing=True); i.image.colorspace_settings.name = cs; return i
+        i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TEX}T_{n}Wide_{k}.jpg" if n in RL.WIDE or n in RL.BIG else f"{TEX}T_{n}_{k}.jpg" if n in ("Notices", "Scraps") else f"{TEX}T_{BORROWS.get(n, n)}_{k}.png", check_existing=True); i.image.colorspace_settings.name = cs; return i
     if n in ("SacCore", "SacSkin"):  # a see-through skin round a soft glow that is gone by its edge: the same sums as build_lantern_row.yolk and skin
         import importlib.util; q = importlib.util.spec_from_file_location("cave_life", HERE + "/../Content/Python/cave_life.py"); CL = importlib.util.module_from_spec(q); q.loader.exec_module(CL)
         node = lambda k, **v: (lambda x: [setattr(x, a, w) for a, w in v.items()] and x or x)(t.nodes.new("ShaderNode" + k))
@@ -150,10 +150,33 @@ def _material(n):
     if glow: L(mx.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = glow
     return m
 
-ROUND = {"Iron", "Stone", "Brass", "Planks", "Plate", "Gilt", "Ashlar", "MossStone", "GreatStone", "Brick", "Enamel", "Lamp", "Bulb", "TileWhite", "CarriageWood", "Canvas"}
+FINE = {"Blued", "Bright", "OldBrass", "GunWood", "Walnut", "Gunmetal", "Brass"}          # what guns and other things held up to your eyes are made of
+FLESHY = {"Growth", "CaveVein", "HeartFlesh", "Gut", "CaveFlesh", "BadVein", "HeartVein", "Slime", "Pus", "IchorFluid", "CaveBone", "CaveSac", "SacCore", "SacSkin", "BoneWeb", "MineRock"}   # has shapes of its own
+def sides(r, off, most):
+    """How many sides a circle needs for its flats to be no further than this off the true round."""
+    return min(most, math.ceil(pi / math.acos(max(-1., 1 - off / r)))) if r > off else 3
 def rounder(n, r, mat):
-    """How many sides something round gets: enough that you don't see corners on it. Square and six-sided things stay as they are."""
-    return max(n, min(28, 10 + int(r * 110))) if n >= 8 and r > .02 and mat in ROUND else n
+    """How many sides something round gets: enough that you don't see corners on it. Square things, and six-sided ones as thick as your arm, stay as they are."""
+    if n < 5 or n < 7 and r > .06 or mat in FLESHY or mat.startswith(("Blight", "Fx", "Ooze")) or r < .004: return n
+    return max(n, sides(r, max(.00015, r * .004), 40) if mat in FINE else max(12 if n >= 8 and r > .02 else 0, sides(r, .002, 40)))
+def around(r, n):
+    """The same for half a circle, as over a doorway: an even number, so that there is a top."""
+    return max(n, 2 * math.ceil(sides(r, .002, 80) / 4))
+def eased(pts, sharp=72., off=.0012, thick=None):
+    """Takes the corners out of a bent line, [vectors], and says for each new point how far along the old line it is. A corner sharper than `sharp` degrees was meant, and stays.
+    It never goes outside the old line, so nothing comes to stand out further than it did. off: how far the short straight bits may be from the curve. thick: a pipe's radius, which says how tightly it bends."""
+    n = len(pts); ring = n > 4 and (pts[0] - pts[-1]).length < 1e-6; out = []; was = list(range(n))
+    if ring: m = (pts[0] + pts[1]) / 2; pts = [m] + list(pts[1:-1]) + [pts[0], m]; was = [.5] + list(range(1, n - 1)) + [n - 1, n - .5]
+    for i, q in enumerate(pts):
+        if i in (0, len(pts) - 1): out.append((q, was[i])); continue
+        a, b = pts[i - 1] - q, pts[i + 1] - q; la, lb = a.length, b.length
+        turn = 180 - math.degrees(a.angle(b)) if la > 1e-6 and lb > 1e-6 else 0
+        if not 8 < turn < sharp: out.append((q, was[i])); continue
+        d = min(la * .5, lb * .5, thick * (12 if turn < 60 else 3.5) if thick else 9.); A, B = q + a * (d / la), q + b * (d / lb); wa, wb = was[i] + (was[i - 1] - was[i]) * d / la, was[i] + (was[i + 1] - was[i]) * d / lb; R = d / math.tan(math.radians(turn / 2)); k = min(12, math.ceil(math.radians(turn) / (2 * math.acos(max(.7, 1 - off / R)))))
+        for j in range(k + 1):
+            t = j / k; p = A * (1 - t) ** 2 + q * (2 * t * (1 - t)) + B * t * t
+            if not out or (p - out[-1][0]).length > 1e-6: out.append((p, wa * (1 - t) ** 2 + was[i] * 2 * t * (1 - t) + wb * t * t))
+    return [p for p, _ in out], [w for _, w in out]
 def facing(ax, own, mat):
     """Which way a face looks, for the material to know how to run its picture on from piece to piece: see WHICH in build_lantern_row.py."""
     return 1. if own or mat not in RUNS_ON else (.5, 1., 0.)[ax]
@@ -252,6 +275,8 @@ class P:
         a, b = V(a), V(b); d = b - a; L = d.length; e = d.to_track_quat("X", "Z").to_euler(); s.box((a + b) / 2, (L, w, h or w), mat, [math.degrees(x) for x in e], **k)
     def tube(s, pts, rad, mat, n=12, shade=1., cap=True, smooth=True):
         pts = [V(p) for p in pts]; rad = list(rad) if isinstance(rad, (list, tuple)) else [rad] * len(pts); turned = smooth and n > 4 and not s.soft and mat not in SOFT
+        if turned and len(pts) > 2 and max(rad) > .008 and mat not in FLESHY:   # a bent pipe or rail bends, instead of being folded
+            m = len(rad) - 1; ring = m > 3 and (pts[0] - pts[-1]).length < 1e-6; pts, w = eased(pts, 100., thick=max(rad), off=.0002 if mat in FINE and max(rad) < .05 else .0012); full = rad + rad[1:2] if ring else rad; rad = [full[int(x)] + (full[min(int(x) + 1, len(full) - 1)] - full[int(x)]) * (x - int(x)) for x in w]
         if turned and cap and len(pts) > 1 and (pts[0] - pts[-1]).length > 1e-6:   # its ends are rounded off too
             for e, k in ((0, 1), (-1, -2)):
                 d = pts[k] - pts[e]; b = min(.02, rad[e] * .2, d.length * .3)
@@ -287,6 +312,7 @@ class P:
     def lathe(s, at, prof, mat, n=12, shade=1.):
         """Turned shape. prof = [(radius, height)] starting at the bottom and running up the outside; it may fold inwards at the top."""
         at = V(at); n = rounder(n, max(r for r, z in prof), mat); turned = n > 4 and not s.soft and mat not in SOFT; way = None
+        if turned and mat not in FLESHY and len(prof) > 2: prof = [(q.x, q.z) for q in eased([V((r, 0, z)) for r, z in prof], 56., .0002 if mat in FINE and max(r for r, z in prof) < .05 else .0012)[0]]   # swelling shapes swell, and mouldings keep their edges
         if turned: prof, way = outline(prof, False, prof[-1][0] > .002)
         T = MATS[mat][0] or 1; around = max(1, round(2 * pi * max(r for r, z in prof) / T * 2)) / 2; run = 0.; R = [[at + V((max(r, .0005) * cos(2 * pi * k / n), max(r, .0005) * sin(2 * pi * k / n), z)) for k in range(n)] for r, z in prof]
         for i in range(len(prof) - 1):
@@ -308,7 +334,7 @@ class P:
         for X in (L, R): s.face([(X, 0, z), (X, depth, z), (X, depth, z + h), (X, 0, z + h)], mat, .7, both=False, out=(x, depth / 2, z + h / 2))
         s.face([(L, 0, z + h), (R, 0, z + h), (R, depth, z + h), (L, depth, z + h)], mat, .7, both=False, out=(x, depth / 2, z)); s.face([(L, 0, z), (R, 0, z), (R, depth, z), (L, depth, z)], mat, .5, both=False, out=(x, depth / 2, z + h)) if not hole or hole[2] > 0 else None
         if not hole: q(L, R, 0, h, 0, h); return
-        c, ow, z0, zs, arch = hole; c += x; r = ow / 2; N = 14; pts = [(c - r * cos(pi * i / N), zs + (r * sin(pi * i / N) if arch else 0)) for i in range(N + 1)]
+        c, ow, z0, zs, arch = hole; c += x; r = ow / 2; N = around(r, 14); pts = [(c - r * cos(pi * i / N), zs + (r * sin(pi * i / N) if arch else 0)) for i in range(N + 1)]
         b = min(.03, depth * .2, c - r - L, R - c - r, h - zs - (r if arch else 0), z0 if z0 > 0 else 1); b = b if b > .004 else 0.; low = z0 - b if z0 > 0 else z0   # the opening's edges are cut back this far, front and back
         wide = [(c + (x - c) * (r + b) / r, zs + ((y - zs) * (r + b) / r if arch else b)) for x, y in pts]
         q(L, c - r - b, 0, h, 0, h); q(c + r + b, R, 0, h, 0, h)
@@ -332,7 +358,7 @@ class P:
             s.box((c + cos(a) * R, deep / 2 - out - (.04 if k else 0), z + zs + sin(a) * R), (L, deep, wide + (.12 if k else 0)), mat, (0, 90 - math.degrees(a), 0), .02, wob=.004)
     def window(s, c, w, z0, zs, arch, z=0., back=.3, cols=3, lit=True, sill=True):
         """lit: True, False (dark glass), "smashed" or "boarded"."""
-        r = w / 2; N = 12; R = s.rnd; pts = [(c - r, z0)] + ([(c - r * cos(pi * i / N), zs + r * sin(pi * i / N)) for i in range(N + 1)] if arch else [(c - r, zs), (c + r, zs)]) + [(c + r, z0)]
+        r = w / 2; N = around(r, 12); R = s.rnd; pts = [(c - r, z0)] + ([(c - r * cos(pi * i / N), zs + r * sin(pi * i / N)) for i in range(N + 1)] if arch else [(c - r, zs), (c + r, zs)]) + [(c + r, z0)]
         g = R.uniform(.45, 1.0); poly = [(x, back, z + y) for x, y in pts][::-1]; f = back - .03; H = zs - z0 + arch * r; top = lambda x: zs + (math.sqrt(max(0, r * r - (x - c) ** 2)) if arch else 0)
         if lit == "smashed":
             for (xa, za), (xb, zb) in zip(pts, pts[1:] + pts[:1]):  # shards still held in the frame

@@ -12,17 +12,40 @@ def add(k):
     # ---------------------------------------------------------------- shapes
     def cut(p, pts, y0, y1, mat="Stone", shade=1., back=False):
         """A flat shape of (x, z) points, counted round either way, given thickness from y0 (its front) to y1."""
-        area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])); pts = pts if area > 0 else pts[::-1]; e = min(.012, abs(y1 - y0) * .3); m = (sum(q[0] for q in pts) / len(pts), sum(q[1] for q in pts) / len(pts))
-        p.face([(x, y0, z) for x, z in pts], mat, shade, out=(m[0], y1 + 9, m[1]), both=False)
-        if back: p.face([(x, y1, z) for x, z in pts], mat, shade * .8, out=(m[0], y0 - 9, m[1]), both=False)
-        for (a, b), (c, d) in zip(pts, pts[1:] + pts[:1]):
-            L = math.hypot(c - a, d - b)
-            if L > 1e-6: nx, nz = (d - b) / L, (a - c) / L; p.face([(a, y0, b), (c, y0, d), (c, y1, d), (a, y1, b)], mat, shade * .92, out=((a + c) / 2 - nx, (y0 + y1) / 2, (b + d) / 2 - nz), both=False)
+        area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])); pts = pts if area > 0 else pts[::-1]; pts = [q for i, q in enumerate(pts) if math.dist(q, pts[i - 1]) > 1e-6]; m = (sum(q[0] for q in pts) / len(pts), sum(q[1] for q in pts) / len(pts))
+        way = [(lambda L: ((d - b) / L, (a - c) / L))(math.hypot(c - a, d - b)) for (a, b), (c, d) in zip(pts, pts[1:] + pts[:1])]; e = min(.012, abs(y1 - y0) * .3, min(math.dist(a, b) for a, b in zip(pts, pts[1:] + pts[:1])) * .3); e = e if e > .002 else 0.; s = 1 if y1 > y0 else -1
+        def inner(i): u, v = way[i - 1], way[i]; t = e / max(.5, 1 + u[0] * v[0] + u[1] * v[1]); return (pts[i][0] - (u[0] + v[0]) * t, pts[i][1] - (u[1] + v[1]) * t)
+        rim = [inner(i) for i in range(len(pts))]     # its front edge is cut back
+        p.face([(x, y0, z) for x, z in rim], mat, shade, out=(m[0], y1 + 9 * s, m[1]), both=False)
+        if back: p.face([(x, y1, z) for x, z in pts], mat, shade * .8, out=(m[0], y0 - 9 * s, m[1]), both=False)
+        for i, (nx, nz) in enumerate(way):
+            j = (i + 1) % len(pts); (a, b), (c, d) = pts[i], pts[j]; y = y0 + e * s; p.face([(a, y, b), (c, y, d), (c, y1, d), (a, y1, b)], mat, shade * .92, out=((a + c) / 2 - nx, (y0 + y1) / 2, (b + d) / 2 - nz), both=False)
+            if e: n0 = len(p.f); p.face([(rim[i][0], y0, rim[i][1]), (rim[j][0], y0, rim[j][1]), (c, y, d), (a, y, b)], mat, shade, out=((a + c) / 2 - nx, y0 + s, (b + d) / 2 - nz), both=False); p.light(n0, [V((0, -s, 0)) if abs(p.v[k].y - y0) < 1e-6 else V((nx, 0, nz)) for k in p.f[n0]])
+    def worn(prof, most=.012):
+        """A moulding's profile with its sharp outside corners cut back, and which way each stretch is lit at its two ends: its curves are lit as curves, its edges as edges."""
+        prof = [q for i, q in enumerate(prof) if not i or math.dist(q, prof[i - 1]) > 1e-6]; way = lambda a, b: (lambda L: (-(b[1] - a[1]) / L, (b[0] - a[0]) / L))(math.dist(a, b)); out, cuts = [prof[0]], set()
+        for a, b, c in zip(prof, prof[1:], prof[2:]):
+            m, n = way(a, b), way(b, c); k = min(most, math.dist(a, b) * .3, math.dist(b, c) * .3)
+            if m[0] * n[1] - m[1] * n[0] < 0 and m[0] * n[0] + m[1] * n[1] < .77 and k > .002:
+                t = [(q[0] - b[0], q[1] - b[1]) for q in (a, c)]; cuts.add(len(out)); out += [(b[0] + x / math.hypot(x, y) * k, b[1] + y / math.hypot(x, y) * k) for x, y in t]
+            else: out.append(b)
+        out.append(prof[-1]); ways = [way(a, b) for a, b in zip(out, out[1:])]; lit = []
+        for i, w in enumerate(ways):
+            e = []
+            for j in (i - 1, i + 1):
+                o = ways[j] if 0 <= j < len(ways) else w
+                if i in cuts: e.append(o)
+                elif j in cuts or o[0] * w[0] + o[1] * w[1] < .77: e.append(w)
+                else: h = math.hypot(o[0] + w[0], o[1] + w[1]); e.append(((o[0] + w[0]) / h, (o[1] + w[1]) / h))
+            lit.append(e)
+        return out, lit
     def run(p, x0, x1, prof, mat="Stone", shade=1.):
         """A moulding along X. prof: (y, z) from its foot at the wall, out and up, back to the wall."""
-        for a, b in zip(prof, prof[1:]):
-            L = math.hypot(b[0] - a[0], b[1] - a[1])
-            if L > 1e-6: ny, nz = -(b[1] - a[1]) / L, (b[0] - a[0]) / L; m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); p.face([(x0, *a), (x1, *a), (x1, *b), (x0, *b)], mat, shade, out=((x0 + x1) / 2, m[0] - ny, m[1] - nz), both=False)
+        prof, lit = worn(prof)
+        for (a, b), ways in zip(zip(prof, prof[1:]), lit):
+            if math.dist(a, b) < 1e-6: continue
+            n0 = len(p.f); o = V((0, ways[0][0] + ways[1][0], ways[0][1] + ways[1][1])); p.face([(x0, *a), (x1, *a), (x1, *b), (x0, *b)], mat, shade, out=V(((x0 + x1) / 2, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) - o, both=False)
+            p.light(n0, [V((0, *min(((a, ways[0]), (b, ways[1])), key=lambda e: math.dist(e[0], (p.v[i].y, p.v[i].z)))[1])) for i in p.f[n0]])
         for x, o in ((x0, x1 + 9), (x1, x0 - 9)): p.face([(x, *q) for q in prof], mat, shade * .9, out=(o, prof[0][0], prof[0][1]), both=False)
     def ogee(y, z, out, up):
         """The profile every moulding here is made of: a fillet, a cyma and another fillet, `out` deep and `up` high, against a wall at y."""
@@ -138,8 +161,14 @@ def add(k):
             a, b = ring(e0), ring(e1)
             for i in range(3): p.face([(*a[i], z0), (*a[i + 1], z0), (*b[i + 1], z1), (*b[i], z1)], mat, shade, out=(0, 1, (z0 + z1) / 2), both=False)
         def lid(z, e, up, mat="Stone"): q = ring(e); p.face([(*c, z) for c in q], mat, .9, out=(0, -.3, z - up), both=False)
-        for z0, z1, e0, e1 in ((-.62, -.42, -.78, -.52), (-.42, -.22, -.44, -.28), (-.22, -.02, -.22, -.08), (-.02, .16, .05, .05)): tier(z0, z1, e0, e1, "Stone", .95); lid(z0, e0, -1); lid(z1, e1, 1)
-        p.lathe((0, -.10, -1.0), [(0, 0), (.09, .08), (.06, .16), (.15, .30), (.17, .40)], "Stone", 12); tier(.16, .92, -.03, -.03, "Panel", .9); tier(.92, 1.02, .06, .06, "Stone"); lid(1.02, .06, 1); lid(.92, .06, -1)
+        def band(z0, z1, e0, e1, mat="Stone", shade=1., c=.014):
+            """A tier with a lid above and below, its edges cut back."""
+            lid(z0, e0 - c, -1, mat); lid(z1, e1 - c, 1, mat); tier(z0 + c, z1 - c, e0, e1, mat, shade)
+            for za, zb, ea, eb, up in ((z0, z0 + c, e0 - c, e0, -1), (z1 - c, z1, e1, e1 - c, 1)):
+                n0 = len(p.f); tier(za, zb, ea, eb, mat, shade)
+                for i, f in enumerate(range(n0, len(p.f))): q = ring(0); n = V((q[i + 1][1] - q[i][1], q[i][0] - q[i + 1][0], 0)).normalized(); p.light(f, [V((0, 0, up)) if abs(p.v[k].z - (z0 if up < 0 else z1)) < 1e-6 else n for k in p.f[f]])
+        for z0, z1, e0, e1 in ((-.62, -.42, -.78, -.52), (-.42, -.22, -.44, -.28), (-.22, -.02, -.22, -.08), (-.02, .16, .05, .05)): band(z0, z1, e0, e1, "Stone", .95)
+        p.lathe((0, -.10, -1.0), [(0, 0), (.09, .08), (.06, .16), (.15, .30), (.17, .40)], "Stone", 12); tier(.16, .92, -.03, -.03, "Panel", .9); band(.92, 1.02, .06, .06)
         q = ring(-.10); g = p.rnd.uniform(.5, .9)
         for i in range(3): p.face([(*q[i], 1.02), (*q[i + 1], 1.02), (*q[i + 1], 3.02), (*q[i], 3.02)], "Window" if lit else "Glass", [g * .9, g * .9, g * .35, g * .35] if lit else .9, out=(0, 1, 2), both=False)
         f = ring(-.045)
@@ -148,7 +177,7 @@ def add(k):
             for j in range(n + 1): w = .13 if j in (0, n) else .075 if j == n / 2 else .04; p.beam(at(j / n, 1.02), at(j / n, 3.04), w, "Panel" if w > .1 else "Planks", w, bev=.01, shade=.8)
             for z, w in ((1.06, .09), (2.02, .06), (2.52, .035), (3.0, .09)): p.beam(at(0, z), at(1, z), w, "Planks", w, bev=.008, shade=.8)
         for c in f[1:3]: p.lathe((c[0], c[1] - .03, .18), [(.09, 0), (.09, .08), (.05, .14), (.05, 2.62), (.07, 2.68), (.11, 2.82), (.11, 2.86)], "Planks", 9, .8)
-        for z0, z1, e0, e1 in ((3.04, 3.24, -.02, -.02), (3.24, 3.34, .05, .10), (3.34, 3.44, .16, .16)): tier(z0, z1, e0, e1, "Panel" if z0 < 3.1 else "Stone"); lid(z0, e0, -1); lid(z1, e1, 1)
+        for z0, z1, e0, e1 in ((3.04, 3.24, -.02, -.02), (3.24, 3.34, .05, .10), (3.34, 3.44, .16, .16)): band(z0, z1, e0, e1, "Panel" if z0 < 3.1 else "Stone")
         for i in range(11): p.box((-.75 + i * .15, D - .07, 3.29), (.07, .08, .07), "Stone", bev=.01)
     @piece
     def Or_Oriel(p): oriel(p, False)
