@@ -65,16 +65,22 @@ ROWS, FOUND = 9, 3
 _y = lambda i: .205 - i * .043
 ware_y = lambda i: .208 - i * .051                                     # in the shops, where the pictures are larger
 
+#       what is always in view while you play: the item bar in the middle at the bottom, your health under it, and stamina and breath under that.
+#       These are measured before hud_layout.on_screen draws everything at the edges of the screen SMALL times this size.
+bar = lambda x, y=0.: (x - .924, y + .146)                             # a place on the item bar, from the left end of the display and the middle of the bar, so that all of it sits in the middle
+HEALTH = (.560, .024)                                                  # how long and how high the red bar is
+HEALTH_Y, WIND_Y, AIR_Y = .072, .043, .025                             # up from the bottom of the screen
+WIND = (.560, .008)
 #        name            picture     anchor    offset          size          draw order: as hud_layout.CARDS
 CARDS = [("Hurt",        "Hurt",     (0, 0),   (0., 0.),       (2.42, 1.02), -5),
-         ("WindBack",    "BarBack",  (-1, -1), (.302, .066),   (.276, .012), 1),   # stamina, under your health
-         ("Wind",        "Gold",     (-1, -1), (.302, .066),   (.270, .006), 2),
+         ("WindBack",    "BarBack",  (0, -1),  (0., WIND_Y),   (WIND[0] + .006, WIND[1] + .006), 1),   # stamina, under your health
+         ("Wind",        "Gold",     (0, -1),  (0., WIND_Y),   WIND, 2),
          ("Prompt",      "Prompts",  (0, 0),   (0., -.245),    (.700, .038), 14),
          ("BarBack",     "BarBack",  (0, 0),   (0., -.278),    (.246, .014), 3),
          ("Bar",         "Gold",     (0, 0),   (0., -.278),    (.240, .008), 4),
          ("Exit2",       "Diamond",  (0, 1),   (0., -.084),    (.024, .024), 1),
-         ("Bandages",    "Bandages", (-1, -1), (.750, .098),   (.084, .092), 0),
-         ("BandagesN",   "Digits",   (-1, -1), (.774, .076),   (.021, .034), 2),
+         ("Bandages",    "Bandages", (0, -1),  bar(.750),   (.084, .092), 0),
+         ("BandagesN",   "Digits",   (0, -1),  bar(.774, -.022),   (.021, .034), 2),
          ("Purse",       "Purse",    (1, 1),   (-.112, -.112), (.180, .052), 0)] \
     + [("Purse%d" % i,   "Digits",   (1, 1),   (-.062 - i * .019, -.112), (.021, .034), 2) for i in range(4)] \
     + [("Found%d" % i,   "Items",    (1, 0),   (-.225, -.060 - i * .050), (.400, .048), 3) for i in range(FOUND)] \
@@ -95,15 +101,15 @@ CARDS += [("Mark",       "Mark",     (0, 1),   (0., -.084),    (.026, .026), 2),
           ("Plain",      "Plain",    (0, 0),   (0., .020),     (.900, .760), 10),   # somebody talking, or a shop
           ("Talk",       "Talk_0",   (0, 0),   (0., .020),     (.780, .420), 12)] \
     + [("Ware%d" % i,    "Wares",    (0, 0),   (.020, ware_y(i)),  (.780, .048), 12) for i in range(ROWS)]
-CARDS += [("Eye",        "Eye",      (-1, -1), (.098, .205),  (.110, .048), 1),    # how easily you can be seen
-          ("Colours",    "Colours",  (-1, -1), (.186, .205),  (.040, .048), 1),    # whose you are wearing
+CARDS += [("Eye",        "Eye",      (0, -1),  bar(.440),  (.110, .048), 1),    # how easily you can be seen
+          ("Colours",    "Colours",  (0, -1),  bar(.362),  (.040, .048), 1),    # whose you are wearing
           ("BossName",   "Titles",   (0, 1),   (0., -.128),    (.520, .046), 2),    # while the big one is after you
           ("BossBack",   "BarBack",  (0, 1),   (0., -.160),    (.486, .014), 1),
           ("BossBar",    "Blood",    (0, 1),   (0., -.160),    (.480, .009), 2)]
 SHELF = ["Knife", "Journal"]                                          # always yours
 BELT = ["Dynamite", "Medkit", "Tonic", "Key"]
-CARDS += [(n, n, (-1, -1), (.842 + .092 * i, .098), (.084, .092), 0) for i, n in enumerate(BELT + SHELF)] \
-    + [("BeltN%d" % i, "Digits", (-1, -1), (.866 + .092 * i, .076), (.021, .034), 2) for i in range(len(BELT))] \
+CARDS += [(n, n, (0, -1), bar(.842 + .092 * i), (.084, .092), 0) for i, n in enumerate(BELT + SHELF)] \
+    + [("BeltN%d" % i, "Digits", (0, -1), bar(.866 + .092 * i, -.022), (.021, .034), 2) for i in range(len(BELT))] \
     + [("Note%d" % i, "Notes", (0, 0), (.0, _y(i)), (.820, .036), 12) for i in range(ROWS)]
 #       the shelves up top, after the gunsmith's in the same picture: (name, what it does, price or None)
 GOODS = [("Bandage", "Stops the worst of it", 8), ("Medkit", "Good as new, if you can sit still for it", belt.PRICE[belt.MEDKIT]), ("Tonic", "Run for half a minute and never tire", belt.PRICE[belt.TONIC]),
@@ -117,7 +123,7 @@ NOTES = [n for q in quests.QUESTS for n in ((q.thing, q.place), (q.thing, "In yo
 BOUNTIES = len(NOTES) - 1 - 3 * len(bounty.ALL)                        # where the lines about the price on the big one start: alive, dead, got the proof
 #       the keys, drawn apart because Settings can move them: on the lantern, the bandages and the belt, and in front of a line of words
 CAPS = [("F", .6445), ("H", .750), ("Throw", .842), ("Mend", .934), ("Drink", 1.026), ("V", 1.210), ("J", 1.302)]
-CARDS += [("Cap%d" % i, "Caps", (-1, -1), (x - .042 + .035 + .006, .1294), (.070, .024), 3) for i, (_, x) in enumerate(CAPS)] \
+CARDS += [("Cap%d" % i, "Caps", (0, -1), bar(x - .042 + .035 + .006, .0314), (.070, .024), 3) for i, (_, x) in enumerate(CAPS)] \
     + [("PromptKey", "KeyNames", (0, 0), (0., -.245), (.120, .038), 14), ("FootKey", "KeyNames", (0, 0), (0., -.315), (.120, .036), 12), ("HintKey", "KeyNames", (0, 0), (-.142, -.33), (.120, .034), 1)]
 try:
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Data", "words.json")) as f:
