@@ -2492,6 +2492,9 @@ def put_down(spawn, layout, line):
             c.set_editor_property("intensity", bright * .29 * .45 * (FILL_BELOW if layout == "lantern_row" else FILL))
             c.set_editor_property("volumetric_scattering_intensity", 0.)
             c.set_editor_property("source_radius", 600.)
+            if w < 100:                                                # the faint ones Art/tunnel_glow.py puts in the tunnels: too weak to miss from far off
+                c.set_editor_property("max_draw_distance", 7000.)
+                c.set_editor_property("max_distance_fade_range", 1200.)
     if layout == "lantern_row" and q[0] in ("mesh", "light") and q[1] not in ("Ooze_City", "Fx_Drips"):  # districts.py draws only the parts of the city you are near (those two are spread over all of it)
         a.set_editor_property("tags", [str(t) for t in a.get_editor_property("tags")] + ["District:" + districts.of(at.x / 100., at.y / 100., at.z / 100.)])
     return a

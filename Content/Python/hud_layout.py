@@ -108,9 +108,9 @@ SPAN = 130.                                                            # degrees
 PLACES = ["The Delve, above ground", "Lantern Row", "The Works", "The Minster", "The Tunnels", "Lowgate Station", "The Exchange", "The Bank"] + [q[0] for q in loop_layout.loot.RING.values()]
 #        name            picture     anchor       offset          size          draw order
 CARDS = [("Scope",       "Scope",    (0, 0),   (0., -DROP),  (2.800, 1.400), -5),  # what you see round the edge of a telescope: its middle is where you aim, and it hangs over every side of the screen
-         ("Vitals",      "Vitals",   (-1, -1), (.262, .098), (.460, .150), 0),
-         ("Blood",       "Blood",    (-1, -1), (.302, .101), (.312, .024), 1),
-         ("Air",         "White",    (-1, -1), (.302, .172), (.312, .010), 1),   # breath, only when it is running out
+         ("Vitals",      "Vitals",   (0, -1),  (0., loop_layout.HEALTH_Y), (.700, .070), 0),   # your health, in the middle under the item bar
+         ("Blood",       "Blood",    (0, -1),  (0., loop_layout.HEALTH_Y), loop_layout.HEALTH, 1),
+         ("Air",         "White",    (0, -1),  (0., loop_layout.AIR_Y), (.560, .008), 1),   # breath, only when it is running out
          ("Ammo",        "AmmoPanel", (1, -1), (-.182, .098), (.310, .124), 0),
          ("Gun",         "Gun_Rifle", (1, -1), (-.150, .122), (.200, .062), 1),
          ("GunName",     "GunNames", (1, -1),  (-.182, .054), (.286, .026), 1),
@@ -123,9 +123,9 @@ CARDS = [("Scope",       "Scope",    (0, 0),   (0., -DROP),  (2.800, 1.400), -5)
          ("Place",       "Places",   (1, 1),   (-.212, -.052), (.360, .045), 0),
          ("Dot",         "Dot",      (0, 0),   (0., -DROP),  (.022, .022), 0),
          ("Struck",      "Struck",   (0, 0),   (0., -DROP),  (.060, .060), 3),   # you hurt something: the top half of its picture, or killed it: the bottom
-         ("Slots",       "Slots",    (-1, -1), (.602, .098),  (.196, .092), 0),
-         ("SlotGun",     "Gun_Rifle", (-1, -1), (.555, .094), (.080, .025), 1),
-         ("LampLit",     "LampLit",  (-1, -1), (.652, .098), (.096, .092), 1),
+         ("Slots",       "Slots",    (0, -1),  loop_layout.bar(.602),  (.196, .092), 0),
+         ("SlotGun",     "Gun_Rifle", (0, -1), loop_layout.bar(.555, -.004), (.080, .025), 1),
+         ("LampLit",     "LampLit",  (0, -1),  loop_layout.bar(.652), (.096, .092), 1),
          ("Hint",        "Hint",     (0, 0),   (0., -.33),   (.300, .034), 0)]
 BASE = CARDS
 CARDS = BASE + loop_layout.CARDS                                       # the pack, prompts and what you found
@@ -170,7 +170,13 @@ def place(level, x, y=0., z=0.):
     return 2 if x < -900. else 3 if x > 6100. else 1
 
 
+SMALL = .70                                                            # how big everything you see while playing is drawn, against the sizes in CARDS. The panels, the dot and the telescope stay as they are
+LINES = {"Prompt", "PromptKey", "Bar", "BarBack", "Hint", "HintKey"}   # these are near the middle: they shrink where they stand
+
+
 def on_screen(card, size=None, shift=(0., 0.), aspect=16 / 9.):
     """Centre and size of a card in screen heights from the middle, x right, y up."""
-    _, _, (ax, ay), (ox, oy), s, _ = card
-    return ax * aspect / 2 + ox + shift[0], ay / 2 + oy + shift[1], *(size or s)
+    name, _, (ax, ay), (ox, oy), s, _ = card
+    w, h = size or s
+    k = SMALL if ax or ay or name in LINES else 1.
+    return ax * aspect / 2 + (ox + shift[0]) * k, ay / 2 + (oy + shift[1]) * (k if ax or ay else 1.), w * k, h * k
