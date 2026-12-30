@@ -45,6 +45,16 @@ def hollow(name):
 def rough(name, R, H): cv2.imwrite(f"{T}{name}Wide_R.jpg", np.dstack([np.zeros_like(R), 255 - H, R]), (cv2.IMWRITE_JPEG_QUALITY, 88, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444))
 
 
+#           how much of the pits and grain on the faces of its stones a surface keeps, in its bumps and in its height, and how wide a pit counts as one (dots)
+TRODDEN = {"Cobble": (.14, .12, 9.), "Brick": (.50, .40, 5.), "Stone": (.45, .35, 7.)}
+def trodden(name, nm, H):
+    """The faces of the stones worn smooth: a thousand tiny steep pits glitter under a lamp and look like crumpled foil. Joints and edges stay. nm: which way it looks, H: height, 0 to 1."""
+    keep, high, wide = TRODDEN[name]; slow = cv2.GaussianBlur(H, (0, 0), wide * .6); hollow = np.clip((.52 - slow) / .30, 0, 1); hollow = hollow * hollow * (3 - 2 * hollow)       # 0 on a stone, 1 down in a joint
+    flat = .82 + (slow - .75) * .35 + (H - slow) * high; H = np.clip(flat + (np.minimum(slow, H) - flat) * hollow, 0, 1); k = keep + (1 - keep) * hollow
+    lean = nm[..., 1:]; low = cv2.GaussianBlur(lean, (0, 0), wide); lean = low + (lean - low) * k[..., None]
+    return np.dstack([np.sqrt(np.clip(1 - (lean ** 2).sum(2), .05, 1)), lean]).astype(f32), H.astype(f32)
+
+
 def widen(name):
     down, across, sink, lean, shade, size = HOW[name]; r = np.random.default_rng(zlib.crc32(name.encode())); s = 1024; S = N * s
     B, nm, R = (cv2.resize(cv2.imread(f"{T}{name}_{k}.png"), (s, s), interpolation=cv2.INTER_AREA) for k in "BNR"); H = height_art.heights(name, 2., 1., 1024).astype(f32)
@@ -88,7 +98,9 @@ def widen(name):
         H = H * (1 - np.clip(up(low_), 0, .7)); nm[..., 2] += up(lx[lab]); nm[..., 1] += up(ly[lab]); k = up(np.clip(1 + sh[lab], .55, 1.5)); w = up(warm[lab]); B = B * k[..., None] * np.dstack([1 - w, np.ones_like(w), 1 + w])
         if name in WORN: B, nm, R, H = worn(name, B, nm, R, H, lab, ok, r)
     m = __import__("cave_textures").Maker(1024, 5 + zlib.crc32(name.encode()) % 999); big = cv2.resize(.5 * m.noise(3, 1.6) + .3 * m.noise(9, 1.5) + .2 * m.noise(26, 1.3), (S, S)); B = B * (.76 + .48 * big)[..., None]; R = R * (1.12 - .24 * big)  # and slow stains over the lot
-    nm = nm / np.linalg.norm(nm, axis=2, keepdims=True); H = cv2.resize(H, (relief.DOTS,) * 2, interpolation=cv2.INTER_AREA); w = lambda k, v, e, *q: cv2.imwrite(f"{T}{name}Wide_{k}.{e}", np.clip(v, 0, 255).astype(np.uint8), q); J = (cv2.IMWRITE_JPEG_QUALITY,)
+    nm = nm / np.linalg.norm(nm, axis=2, keepdims=True)
+    if name in TRODDEN: nm, H = trodden(name, nm, H)
+    H = cv2.resize(H, (relief.DOTS,) * 2, interpolation=cv2.INTER_AREA); w = lambda k, v, e, *q: cv2.imwrite(f"{T}{name}Wide_{k}.{e}", np.clip(v, 0, 255).astype(np.uint8), q); J = (cv2.IMWRITE_JPEG_QUALITY,)
     w("B", B + .5, "jpg", *J, 90); w("N", nm * 127.5 + 128, "jpg", *J, 92); w("H", H * 255 + .5, "png"); rough(name, np.clip(R, 0, 255).astype(np.uint8), cv2.resize(np.clip(H * 255 + .5, 0, 255).astype(np.uint8), (S, S), interpolation=cv2.INTER_LINEAR)); return f"{name}: {size_[ok].sum() / W / W if sink else 0:.0%} is stones with a height of their own, {many} pieces swapped, {same:.0%} left where it was"
 
 

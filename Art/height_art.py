@@ -9,7 +9,7 @@ T = HERE + "/Textures/T_"
 
 
 def heights(name, metres, flat, size=relief.DOTS):
-    n = cv2.imread(f"{T}{name}_N.png").astype(np.float32)[..., ::-1] / 127.5 - 1; z = np.maximum(n[..., 2], .15); gx, gy = -n[..., 0] / z, -n[..., 1] / z
+    n = cv2.imread(next(q for q in (f"{T}{name}_N.png", f"{T}{name}Wide_N.jpg") if os.path.exists(q))).astype(np.float32)[..., ::-1] / 127.5 - 1; z = np.maximum(n[..., 2], .15); gx, gy = -n[..., 0] / z, -n[..., 1] / z
     if len(gx) != size: gx, gy = (cv2.resize(q, (size, size), interpolation=cv2.INTER_AREA) for q in (gx, gy))
     fy, fx = np.fft.fftfreq(size)[:, None] * 2 * np.pi, np.fft.rfftfreq(size)[None] * 2 * np.pi; k = fx * fx + fy * fy; k[0, 0] = 1
     sx, sy = np.sin(fx), np.sin(fy); d = sx * sx + sy * sy; d = np.where(d < 1e-4, np.maximum(k, 1e-6), d)  # the pictures were made with a step of one dot either side
@@ -19,7 +19,11 @@ def heights(name, metres, flat, size=relief.DOTS):
     h = h - .8 * soft(h, wide); lo, hi = np.percentile(h, (1.5, 80)); return np.clip((h - lo) / (hi - lo) * flat, 0, 1)
 
 
+def write(name):
+    metres, _, flat = relief.DEEP[name]; h = (heights(name, metres, flat) * 255 + .5).astype(np.uint8); cv2.imwrite(f"{T[:-2]}{relief.picture(name, 'H')}.png", h); return h
+
+
 if __name__ == "__main__":
-    for name, (metres, _, flat) in relief.DEEP.items():
-        if name in relief.WIDE: continue                                # wide_art.py makes those
-        cv2.imwrite(f"{T}{name}_H.png", (heights(name, metres, flat) * 255 + .5).astype(np.uint8)); print(name)
+    for name in relief.DEEP:
+        if name in relief.WIDE or name in relief.BIG: continue          # wide_art.py and great_wall.py make those
+        write(name); print(name)
