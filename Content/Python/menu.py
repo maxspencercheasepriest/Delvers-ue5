@@ -87,6 +87,8 @@ class Menu:
     def picture(self, name):
         if name not in self.textures:
             self.textures[name] = unreal.load_asset("/Game/Kit/Menu/" + name)
+            if not self.textures[name]:                                # it is left out below, so say so
+                unreal.log_error("The menu has no picture " + name)
         return self.textures[name]
 
     def keep(self):
