@@ -2239,7 +2239,7 @@ def meshes():
         mesh.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         EAL.save_loaded_asset(mesh)
         done(got, os.path.join(ART, folder, f))
-    part("guns", ("The guns' metal", plain_guns), key=unchanged.key([plain_guns], and_=[mark(os.path.join(ART, "Weapons", f)) for d, f in models() if d == "Weapons"]))
+    part("guns", ("The guns' metal", plain_guns), key=unchanged.key([plain_guns], and_=[mark(os.path.join(ART, d, f)) for d, f in models() if d in ("Weapons", "Held")]))
     part("rooms", ("What bounced light knows of the great buildings", well_covered), key=unchanged.key([well_covered], and_=[lamps.ONE_PIECE] + [mark(os.path.join(ART, "Meshes", f"SM_{n}.fbx")) for n in lamps.ONE_PIECE]))
     if failed:
         raise RuntimeError(f"{len(failed)} models did not import: " + ", ".join(failed[:8]))
@@ -2252,9 +2252,9 @@ def meshes():
 
 
 def plain_guns():
-    """Takes the guns out of Nanite, which can't draw the streaks on brushed metal. They are small and there are never many."""
+    """Takes the guns out of Nanite, which can't draw the streaks on brushed metal. They are small and there are never many. Your hands go the same way, so that whatever draws one draws the other."""
     for d, f in models():
-        mesh = EAL.load_asset(f"{KIT}/Meshes/{f[:-4]}") if d == "Weapons" else None
+        mesh = EAL.load_asset(f"{KIT}/Meshes/{f[:-4]}") if d in ("Weapons", "Held") else None
         if mesh:
             n = mesh.get_editor_property("nanite_settings")
             if n.get_editor_property("enabled"):
