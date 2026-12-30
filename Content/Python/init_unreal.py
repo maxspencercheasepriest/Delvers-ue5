@@ -29,7 +29,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 101  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 102  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -257,7 +257,7 @@ class Walker:
     def __init__(self):
         self.city = None                                               # which districts are drawn
         self.crowd = None                                              # who casts a shadow
-        self.ease = ease.Ease()                                        # draws fewer dots if it runs slowly
+        self.ease = ease.Ease()                                        # draws fewer dots if it runs slowly, on the main menu too: the whole square is behind it
         self.speed = None                                              # writes down how fast it runs, when you press F7
         self.lit = None                                                # the lights that swell with the ichor
         self.beat = None                                               # the great heart, heard through the tunnels
@@ -529,7 +529,7 @@ class Walker:
         down = lambda *names: raw(*[k for k in map(settings.key, names) if k])   # wherever you have moved it to in Settings
         self.adjust(world, pc)
         try:
-            if self.ease and self.ease.tick(dt, name, settings.now, pc.get_viewport_size()[1], bool(self.menu)) == "slow":
+            if self.ease and self.ease.tick(dt, name, settings.now, pc.get_viewport_size()[1], bool(self.menu and self.menu.paused)) == "slow":
                 unreal.SystemLibrary.print_string(world, "This is running slowly. Press Esc, then Graphics, and try a lower overall quality", True, False, unreal.LinearColor(.8, .75, .65, 1.), 10.)
         except Exception:
             self.ease = None
