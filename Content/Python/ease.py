@@ -20,7 +20,7 @@ class Ease:
         self.wait, self.time, self.frames = wait, 0., 0
 
     def tick(self, dt, name, s, high, busy):
-        """s: a tuning.Settings, which it changes. busy: a menu is open. Returns "slow", once, if nothing it can do is enough."""
+        """s: a tuning.Settings, which it changes. busy: the game is paused. Returns "slow", once, if nothing it can do is enough."""
         if s.changed != self.seen:                                     # you changed something
             self.seen = s.changed
             self.afresh(SETTLE)
