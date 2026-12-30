@@ -10,7 +10,7 @@ echo   Opening Unreal now to make them. When it says "Delvers is ready",
 echo   press OK and CLOSE UNREAL. This window then carries on by itself.
 echo =====================================================
 echo.
-start "" /wait "%ENGINE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0..\Delvers.uproject"
+start "" /wait "%ENGINE%\Engine\Binaries\Win64\UnrealEditor.exe" "%CD%\Delvers.uproject"
 call :look
 if defined SAME goto same
 echo =====================================================

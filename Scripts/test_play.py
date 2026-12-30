@@ -145,6 +145,8 @@ if __name__ == "__main__":
     on = [WORLD]; U.UnrealEditorSubsystem = None; U.get_editor_subsystem = lambda k: types.SimpleNamespace(get_game_world=lambda: on[0]); I.state["opened"] = True
     def again():
         on[0] = None; Playing.end(); [I.tick(1 / 30.) for _ in range(30)]; on[0] = WORLD; level("Surface"); g.prints.clear(); [I.tick(1 / 30.) for _ in range(30)]
+    I.MADE = os.path.join(HOME, "Saved", "made.txt"); I.made(""); again(); ok("pictures from this version are nothing to mention", not any("pictures" in t for t in g.prints), str(g.prints)); open(I.MADE, "w").write("75\n"); again(); ok("new code with old pictures says so at once", any("maps are version 75" in t for t in g.prints), str(g.prints))
+    os.remove(I.MADE); again(); ok("and with none it knows of", any("maps are older" in t for t in g.prints), str(g.prints)); I.made("unfinished"); again(); ok("and if some couldn't be made", any("could not be made" in t for t in g.prints), str(g.prints)); I.made(""); os.remove(I.ERRORS)
     again(); again(); ok("Play works again after you stop", not I.state["broken"] and not any("broke" in t for t in g.prints) and W.menu, str(g.prints) + errors())
     Playing.end(); W.menu.do("set:volume:-1"); W.menu.do("set:volume:1"); W.menu.close(); W.menu = None; [I.tick(1 / 30.) for _ in range(30)]; ok("and if a sound is lost while you play, you walk on", not I.state["broken"] and not broke() and not any("broke" in t for t in g.prints), str(g.prints) + errors())
     I.state["broken"] = True; again(); ok("and if walking did break, the next Play is a fresh try", not I.state["broken"]); ok("the version is the first thing you see", "version %d" % I.VERSION in g.prints[0], str(g.prints))
