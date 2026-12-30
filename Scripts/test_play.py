@@ -37,6 +37,7 @@ class Actor:
     def attach_to_component(s, to, socket, a, b, c, weld): pass
     def detach_from_actor(s, a, b, c): pass
     def actor_has_tag(s, t): return t in s.tags
+    def was_recently_rendered(s, within): return not s.hidden and not getattr(s, "unseen", False)
 class Character(Actor):
     def __init__(s, at):
         super().__init__(at=at); s.v, s.half, s.want, s.speed, s.props = V(), 88., V(), 340., {"movement_mode": 1}; s.capsule_component = MagicMock(); s.capsule_component.get_scaled_capsule_half_height = lambda: s.half

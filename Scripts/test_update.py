@@ -7,7 +7,7 @@ HOME = sys.argv[2] if ONLY else tempfile.mkdtemp(); bad = [0]
 def ok(name, good, note=""): bad[0] += not good; print(("ok    " if good else "FAIL  ") + name, "" if good else note)
 for d in () if ONLY else ("Meshes", "Textures", "Weapons", "Held", "Hud", "Sounds", "Menu", "MySounds", "Models"):   # your copy: the real files, by links, so that one can be swapped
     os.makedirs(f"{HOME}/Art/{d}"); [os.symlink(f"{ROOT}/Art/{d}/{f}", f"{HOME}/Art/{d}/{f}") for f in os.listdir(f"{ROOT}/Art/{d}") if os.path.isfile(f"{ROOT}/Art/{d}/{f}")]
-for f in () if ONLY else ("lantern_row.tsv", "surface.tsv", "weather_lantern_row.tsv", "weather_surface.tsv"): shutil.copy(f"{ROOT}/Art/{f}", f"{HOME}/Art/{f}")
+for f in () if ONLY else ("lantern_row.tsv", "surface.tsv", "weather_lantern_row.tsv", "weather_surface.tsv", "stains.tsv"): shutil.copy(f"{ROOT}/Art/{f}", f"{HOME}/Art/{f}")
 if not ONLY: os.symlink(ROOT + "/Content", HOME + "/Content")
 g = types.SimpleNamespace(assets={}, maps={}, open=None, brought=[], drawn=[], opened=[], unsaved=set(), gone=[], put=0, count=0, jointed=[], refuse=None)
 class Names(type):
@@ -100,6 +100,7 @@ u.SystemLibrary = MagicMock(get_engine_version=lambda: "stand-in"); u.ScopedSlow
 u.EditorDialog = types.SimpleNamespace(show_message=lambda *a: told.append(a[1])); told = []
 u.EditorLoadingAndSavingUtils = types.SimpleNamespace(new_blank_map=lambda keep: g.gone.append("blank"))
 u.is_editor = lambda: False
+u.MathLibrary = types.SimpleNamespace(make_rot_from_xz=lambda x, z: V(x.x, x.y, x.z, z.x, z.y, z.z))
 u.AddNewSubobjectParams, u.SubobjectDataSubsystem, u.get_engine_subsystem = (lambda **q: q), Subobjects(), lambda k: k
 sys.modules["unreal"] = u
 import build_lantern_row as B, bodies, cave_life as CL, init_unreal as I, lifts, unchanged as X
