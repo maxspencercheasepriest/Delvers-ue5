@@ -328,6 +328,36 @@ GUNS["Musket"] = gun("Musket", label="Musket", calibre=".75 BALL", holds=1, carr
         "load": _musket_load()})
 
 
+# ================================================================ a pistol in each hand
+#        how you hold them, the right one first; the left one is the same the other way round (mirrored). near: brought in close to aim, because nobody can look along two pairs of sights
+NEAR = (39., 8., -7.5, 2., None, 0.)
+PAIRED = dict(hip=1.25, aim=.55, fov=76., gap=.11)                      # against one pistol: how much wider they go from the hip; how much of that is left when you aim; how far your view closes in; the least time between two shots
+OTHER = "Hand_Pistol_Left"                                              # the right hand's model, mirrored (Art/held.py)
+
+
+def pistol(name):
+    """Can you fire it with one hand?"""
+    return GUNS[name]["stance"]["wall"] == SHORT["wall"]
+
+
+def mirrored(q):
+    """A place on your right, on your left."""
+    return (q[0], -q[1], q[2], q[3], -q[4], -q[5])
+
+
+def near(g):
+    """Where the right one is when you aim with two. It lines up with the dot at the same distance as from the hip."""
+    x, y, z, _, yaw, roll = g["stance"]["hip"]
+    return trued(NEAR[:4] + (-math.degrees(math.atan(NEAR[1] * math.tan(math.radians(-yaw)) / y)), NEAR[5]), g["muzzle"][1])
+
+
+def wide(g, aim, paired=False):
+    """How many degrees off it may go, standing still. aim: 0 to 1, already smoothed."""
+    q = g["spread"]
+    a, b = (q["hip"] * PAIRED["hip"], q["hip"] * PAIRED["hip"] * PAIRED["aim"]) if paired else (q["hip"], q["aim"])
+    return a + (b - a) * aim
+
+
 def slowed(clip, k):
     """The same animation, k times as long."""
     late = lambda keys: [(t * k,) + tuple(rest) for t, *rest in keys]
@@ -351,16 +381,18 @@ def meshes():
     for g in GUNS.values():
         for n, p in g["parts"].items():
             out[n] = p.mesh or n
+    out[OTHER] = OTHER
     return out
 
 
-def pose(g, w, clip=None, t=0., trigger=0., loaded=1, turned=0., up=1., tall=HL.TALL):
+def pose(g, w, clip=None, t=0., trigger=0., loaded=1, turned=0., up=1., tall=HL.TALL, pair=0.):
     """w: how far into each stance (aim, run, wall). clip, t: the animation playing and how far in. turned: how many chambers the
-    cylinder, wheel or drum has moved on. up: 1 in your hands, 0 out of sight. tall: the shape of the screen, as in hud_layout. Returns the gun's place, the view and every part's place."""
+    cylinder, wheel or drum has moved on. up: 1 in your hands, 0 out of sight. tall: the shape of the screen, as in hud_layout. pair: how far you have got
+    from holding one pistol to holding two; this is the right one, and left() is the other. Returns the gun's place, the view and every part's place."""
     s = g["stance"]
     at = mix(s["hip"], s["run"], smooth(w["run"]))
-    at = mix(at, g["sight"], smooth(w["aim"]))
-    fov = HL.FOV + (g["fov"] - HL.FOV) * smooth(w["aim"])
+    at = mix(at, mix(g["sight"], near(g), smooth(pair)) if pair else g["sight"], smooth(w["aim"]))
+    fov = HL.FOV + (g["fov"] + (PAIRED["fov"] - g["fov"]) * smooth(pair) - HL.FOV) * smooth(w["aim"])
     low = HL.droop(HL.zoomed(tall, fov))
     at = lowered(*at, by=low)
     at = mix(at, s["wall"], smooth(w["wall"]))
@@ -422,6 +454,13 @@ def pose(g, w, clip=None, t=0., trigger=0., loaded=1, turned=0., up=1., tall=HL.
         else:
             out[n] = p.place(v)
     return {"gun": at, "fov": fov, "parts": out}
+
+
+def left(*a, **k):
+    """pose() for the one in your left hand. The gun itself is not mirrored, only where it is held and the hand round it."""
+    q = pose(*a, pair=1., **k)
+    parts = {OTHER if n == "Hand_Pistol" else n: p for n, p in q["parts"].items() if n != "Hand_L"}
+    return dict(q, gun=mirrored(q["gun"]), parts=parts)
 
 
 def through(g, aim):
