@@ -25,6 +25,7 @@ SWAYING = ("Canvas", "Cloth", "Iron", "Notices")                                
 
 #        dust in the air, always round you and nowhere else: how big a box of it (cm), how many, how wide each is, how fast it drifts (cm a second)
 MOTES = dict(BOX=900., MANY=420, WIDE=.16, DRIFT=(3.1, 1.9, -1.1))
+ROW = 50                                                               # how many specks are numbered along the picture before the next row starts (stir_kit.py)
 #        spores: how far from the growth they start, how far up they go, seconds for the whole way, how far they wander, how wide each is, how brightly they glow
 SPORES = dict(MANY=34, AROUND=420., RISE=230., LIFE=17., SWAY=46., WIDE=.75, GLOW=.9)
 #        moths: how many to a lantern, how close and how wide they circle, how wide a wing is
@@ -66,7 +67,10 @@ float y = WALL > .5 ? FAR * gust * bend * (.5 + .5 * s) + FLAP * FAR * .11 * d *
 float x = FAR * d * (.5 * (1. - FLAP) * gust * cos(T * w * .97 + p) + .08 * FLAP * sin(T * w * .8 + p));
 return float3(x, y, (x * x + y * y) / (2. * max(LONG * d, 1.)));"""
 # dust. C: where you are, in boxes, less the whole ones. Gives back where the corner is from your eyes
+# (their numbers go in rows of ROW: Unreal keeps a place on a picture so roughly that past 256 the corners of one speck fell to the next, and each was drawn as a line across the street.
+# abs: Unreal turns pictures upside down as they come in, and with them the way the rows count)
 MOTE_MOVE = """float i = floor(U.x); if (i < 0.) return float3(0., 0., -30000.);
+i += ROW * abs(floor(U.y));
 float2 c = (frac(U) - .5) / .8;
 float3 h = frac(i * float3(.7549, .5698, .3247) + .137), p = frac(h - C + T * float3(DRIFTX, DRIFTY, DRIFTZ) / BOX + sin(T * float3(.21, .17, .26) + h.yzx * 40.) * .014) - .5;
 float far = length(p) * BOX, edge = saturate((.5 - max(max(abs(p.x), abs(p.y)), abs(p.z))) * 9.) * saturate((far - 28.) / 40.);
@@ -165,7 +169,7 @@ for (int i = 0; i < int(MANY); i++) {
     lean = lean + v / far * cos(past * 6.2831853 / (WAVE * 1.3)) * exp(-past * past / (wide * wide)) * exp(-1.4 * age) * saturate(1.6 - far / 55.) * .8;
 }
 return normalize(float3(lean, 1.));"""
-SUMS = {"SWAY_MOVE": dict(EVERY=GUSTS["EVERY"]), "VENT_MOVE": dict(VENT, **DRAUGHT), "VENT_THICK": VENT, "FALL_MOVE": FALL, "POOL_LEAN": dict(FALL, **RINGS), "MOTE_MOVE": dict(MOTES, DRIFTX=MOTES["DRIFT"][0], DRIFTY=MOTES["DRIFT"][1], DRIFTZ=MOTES["DRIFT"][2]), "SPORE_MOVE": SPORES, "MOTH_MOVE": MOTHS, "MOTH_SHAPE": {},
+SUMS = {"SWAY_MOVE": dict(EVERY=GUSTS["EVERY"]), "VENT_MOVE": dict(VENT, **DRAUGHT), "VENT_THICK": VENT, "FALL_MOVE": FALL, "POOL_LEAN": dict(FALL, **RINGS), "MOTE_MOVE": dict(MOTES, ROW=ROW, DRIFTX=MOTES["DRIFT"][0], DRIFTY=MOTES["DRIFT"][1], DRIFTZ=MOTES["DRIFT"][2]), "SPORE_MOVE": SPORES, "MOTH_MOVE": MOTHS, "MOTH_SHAPE": {},
         "DROP_MOVE": DROPS, "RING_LEAN": dict(DROPS, **RINGS), "RAIN_LEAN": RINGS, "JET_MOVE": JET, "JET_THICK": JET}
 
 

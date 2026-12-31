@@ -8,7 +8,7 @@ import stir
 def add(k):
     piece = k.piece
     def specks(p, mat, many, lo, hi):
-        for i in range(many): x = (i % 50) * .003; p._add([(x, 0, 0), (x + .002, 0, 0), (x + .002, 0, .002), (x, 0, .002)], mat, 1, False, [(i + .1, .1), (i + .9, .1), (i + .9, .9), (i + .1, .9)])
+        for i in range(many): x = (i % 50) * .003; n, r = i % stir.ROW, i // stir.ROW; p._add([(x, 0, 0), (x + .002, 0, 0), (x + .002, 0, .002), (x, 0, .002)], mat, 1, False, [(n + .1, r + .1), (n + .9, r + .1), (n + .9, r + .9), (n + .1, r + .9)])
         for x, y, z in (lo, hi): p._add([(x, y, z), (x + .002, y, z), (x + .002, y, z + .002), (x, y, z + .002)], mat, 1, False, [(-.9, .1), (-.1, .1), (-.1, .9), (-.9, .9)])
     @piece
     def Fx_Moths(p): r = (stir.MOTHS["NEAR"] + stir.MOTHS["WIDE"] + 40) / 100; specks(p, "FxMoth", stir.MOTHS["MANY"] * 2, (-r, -r, -.25), (r, r, .25))

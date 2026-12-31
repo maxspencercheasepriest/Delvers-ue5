@@ -40,10 +40,21 @@ g = np.stack(np.meshgrid(np.linspace(0, 15.99, 400), np.linspace(0, 15.99, 400))
 # moths, spores, dust, steam
 p = np.stack([np.mean([S("MOTH_MOVE", U=u, T=t_, F=.4) for u in corners(2 * i)], 0) for i in range(stir.MOTHS["MANY"])]); r = np.linalg.norm(p[..., :2], axis=-1); v = np.linalg.norm(np.diff(p, axis=1), axis=-1) / .05
 ok("moths keep round the lantern, outside its glass", 9 < r.min() and r.max() < 85 and np.abs(p[..., 2]).max() < 25, "%.0f to %.0f cm off" % (r.min(), r.max())); ok("and fly at a moth's pace", 25 < np.median(v) < 160 and v.max() < 480, "%.0f cm a second, %.0f at most" % (np.median(v), v.max()))
-i = np.arange(stir.MOTES["MANY"]); U = np.stack([i + .1, np.full(len(i), .1)], 1); box = stir.MOTES["BOX"]
+i = np.arange(stir.MOTES["MANY"]); U = np.stack([i % stir.ROW + .1, i // stir.ROW + .1], 1); box = stir.MOTES["BOX"]
 def dust(cam, t): return np.asarray(cam) + S("MOTE_MOVE", U=U, T=t, C=[(c / box) % 1 for c in cam])
 a, b = dust((41000., 12000., -700.), 50.), dust((41020., 12010., -700.), 50.); same = np.linalg.norm(a - b, axis=1); ok("dust stays where it is when you walk through it", (same < 1.).mean() > .93, "%.0f%% of it" % (100 * (same < 1.).mean()))
 q = dust((41000., 12000., -700.), 51.); d = np.linalg.norm(q - a, axis=1); ok("and only drifts", .5 < np.median(d) < 25, "%.1f cm in a second" % np.median(d)); ok("and is always round you", np.abs(a - (41000., 12000., -700.)).max() < box * .55)
+# Unreal keeps where a corner is on its picture in 16 bits, and turns the picture upside down: a speck whose corners no longer agree on its number is drawn as a line from one place to another
+sys.path.insert(0, ROOT + "/Art"); import read_fbx
+torn = {}
+for n in ("Motes", "Moths", "Spores", "Leak", "Jet", "Vent", "Fall", "Plume", "Steam", "Mist", "Ash", "Ember", "Burst", "Drip40"):
+    u = np.array(read_fbx.model("Fx_" + n)["uv"], float).reshape(-1, 3, 2)
+    for v in (u, u * (1, -1) + (0, 1)): k = np.floor(v.astype(np.float16)); torn[n] = torn.get(n, 0) + int((k != np.floor(v)).any((1, 2)).sum() + (k != k[:, :1]).any((1, 2)).sum())
+ok("every corner of a speck still knows which speck it is in Unreal's rough numbers", not any(torn.values()), {n: q for n, q in torn.items() if q})
+u = np.array(read_fbx.model("Fx_Motes")["uv"], float).reshape(-1, 3, 2); u = u[u[:, 0, 0] > 0]
+for v in (u, u * (1, -1) + (0, 1)):
+    q = S("MOTE_MOVE", U=v.astype(np.float16).astype(float).reshape(-1, 2), T=50., C=(.3, .6, .1)).reshape(-1, 3, 3); long = np.linalg.norm(q - q[:, :1], axis=-1).max()
+    ok("no speck of dust is longer than a crumb", long < 2.5 and len(np.unique(np.round(q.mean(1)[::2], 2), axis=0)) == stir.MOTES["MANY"], "%.1f cm at most" % long)
 s = np.stack([S("SPORE_MOVE", U=(i + .5, .5), T=t_, F=.2) for i in range(stir.SPORES["MANY"])]); ok("spores rise from the growth and stay near it", s[..., 2].min() > 0 and s[..., 2].max() < stir.SPORES["RISE"] + 90 and np.linalg.norm(s[..., :2], axis=-1).max() < stir.SPORES["AROUND"] + 1.5 * stir.SPORES["SWAY"])
 j = np.stack([S("JET_MOVE", U=(i + .5, .5), T=t_, F=.2, D=(1., 0., 0.)) for i in range(stir.JET["MANY"])]); k = np.stack([S("JET_THICK", U=(i + .5, .5), T=t_, F=.2, K=(.8, .8, .8)) for i in range(stir.JET["MANY"])])
 ok("steam starts at the split and is blown along the wall", j[..., 0].min() > -1 and stir.JET["FAR"] * .8 < j[..., 0].max() <= stir.JET["FAR"] + 1); ok("it comes in gusts, and no puff pops in or out", k.max() < 1 and np.ptp(k.sum(0)) > .4 * k.sum(0).max() and k[(j[..., 0] < 1.)].max() < .05, "%.2f at its thickest" % k.max())
