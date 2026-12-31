@@ -1,4 +1,4 @@
-"""Fights the three big ones on the real map, without Unreal: python3 Scripts/test_bosses.py"""
+"""Fights the big ones on the real map, without Unreal: python3 Scripts/test_bosses.py"""
 import collections, math, os, random, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "Content", "Python"))
@@ -58,8 +58,8 @@ what = lambda said: collections.Counter(q[0] for q in said)
 
 # ---- which of them
 r = random.Random(2)
-every = collections.Counter(BO.choose(r, range(L.BODIES + 2)).kind for _ in range(3000))
-ok("each of the three comes about as often", len(every) == 3 and min(every.values()) > 900, str(every))
+every = collections.Counter(BO.choose(r, range(L.BODIES + 3)).kind for _ in range(3000))
+ok("each of the four comes about as often", len(every) == 4 and min(every.values()) > 660, str(every))
 ok("if a body is missing it is one of the others", {BO.choose(r, [6, 3]).kind for _ in range(20)} == {"Verger"} and BO.choose(r, [1, 2]) is None)
 spots = L.spots(os.path.join(ROOT, "Art", "lantern_row.tsv"), m)
 for b in BO.ALL:
@@ -138,6 +138,39 @@ ok("iron in front, soft behind", front <= 45. and back >= 160.)
 p = H.Prey(); p.at = (-1.5, 0., 0.)
 ok("he can't hit what is behind him", not b.reaches(p)); p.at = (1.5, 0., 0.); ok("but can what is in front", b.reaches(p))
 rifle = G.GUNS["Rifle"]
+
+# ---- the Surgeon
+SU = BO.Surgeon
+b = BO.wake_up(H.Hunt(m, World(), 1), SU)
+ok("it stands at its table", math.dist(b.at[:2], (422.8, 230.7)) < 2.8 and abs(b.at[2] + 7.8) < .3, str(b.at))
+ward = min((m.at[n] for n in m.main if L.place(*m.at[n]) in SU.parts), key=lambda p: abs(math.dist(p, SU.lair) - 14.) + 3 * abs(p[2] + 7.8))
+b, said, trail = fight(SU, ward, 45.)
+n = what(said)
+ok("it comes, and cuts", n["roar"] and n["strike"] + n["ram"] >= 3, str(n))
+ok("with the long cut too, and is stuck after it", n["tell"] and {"tell", "reap", "dazed"} <= {q[0] for q in trail}, str(n))
+ok("it never goes through anything", all(m.nearest(q[1], 1.6) is not None for q in trail) and all(math.dist(p[1], q[1]) < .5 for p, q in zip(trail, trail[1:])))
+b = BO.wake_up(H.Hunt(m, World(), 1), SU); b.act, b.yaw, b.at = None, 0., (0., 0., 0.); b.mind.go(H.INVESTIGATE, 0.)
+shots = lambda foe, z: (setattr(b, "foe", foe), b.shot(rifle, 8., z))[1]
+hole, chest, head, behind, leg = shots((5., 0., 0.), .95), shots((5., 0., 0.), 1.5), shots((5., 0., 0.), 2.06), shots((-5., 0., 0.), .95), shots((5., 0., 0.), .4)
+ok("the hole in its belly is the place, and only from in front", hole > 2. * chest and behind <= chest and leg < chest, str((hole, chest, behind, leg)))
+ok("its head is no better than its body", head == chest)
+class Hall:
+    """Just enough of a hunt for one blow."""
+    def __init__(self): self.said, self.world, self.map = [], World(), m
+def cut(way, off):
+    h = Hall(); b = BO.wake_up(H.Hunt(m, World(), 1), SU); b.mind.go(H.INVESTIGATE, 0.); b.yaw = 2.77 + math.pi; p = H.Prey(); a = b.yaw + way; p.at = (b.at[0] + off * math.cos(a), b.at[1] + off * math.sin(a), b.at[2]); b.go(h, p)
+    for _ in range(20): b.act == "reap" and b.special(h, 1 / 30., p)
+    return "ram" in what(h.said)
+ok("the long cut reaches in front of it", cut(0., 3.) and cut(1., 2.6)); ok("but not behind it, nor to where you can run", not cut(math.pi, 1.5) and not cut(0., 8.))
+def burst(off):
+    h = Hall(); b = BO.wake_up(H.Hunt(m, World(), 1), SU); b.mind.go(H.INVESTIGATE, 0.); p = H.Prey(); p.at = (b.at[0] + off, b.at[1], b.at[2]); b.health = b.full * .74; b.mind.rest = 99.; first = None
+    for k in range(60):
+        b.special(h, 1 / 30., p); first = first or (("burst" in what(h.said)) and k / 30.)
+    return first, what(h.said)
+near_, away_ = burst(2.), burst(6.)
+ok("a quarter down it swells, and then bursts", near_[1]["swell"] == near_[1]["burst"] == 1 and .8 < near_[0] < 1.1, str(near_)); ok("which hurts near it, and not farther off", near_[1]["ram"] == 1 and not away_[1]["ram"], str((near_, away_)))
+b, said, trail = fight(SU, ward, 240., hurt=lambda b, t: 60. if int(t * 30) % 60 == 0 else 0.)
+ok("it can be killed, and bursts three times on the way", not b.alive and what(said)["burst"] == 3, str((b.health, what(said))))
 for b in BO.ALL:
     s = H.SHAPES[b.form]; one = H.damage(rifle, 8., s[1] * .7, s)
     print("      rifle shots to the body for %-15s %.0f" % (b.name + ":", b.most / one / {"Turnkey": TU.BACK}.get(b.kind, 1.)))

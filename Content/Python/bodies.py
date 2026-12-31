@@ -4,7 +4,7 @@ build_lantern_row.py calls this. What the files are called says what they are:
   T_Boss_B/N/R/G.png  its colour, relief, roughness (red) with metal (green), and glow. Any but B can be left out
   T_WretchFlayed_B    the same body in other colours: LOOKS says whose, and what it lacks it borrows
   SM_Show_Coat.fbx    a thing that doesn't move
-A body's moves are Idle, Walk, Run, Strike, Roar, Die and Search, and any can be left out. Up0 to DownFast2 are for stairs (stairs.py): all twelve or none.
+A body's moves are Idle, Walk, Run, Strike, Roar, Die and Search, and any can be left out. OWN are extra ones that only one body has. Up0 to DownFast2 are for stairs (stairs.py): all twelve or none.
 The Delvers, the men in the square and the mystic are Microsoft Rocketbox people (MIT, see ROCKETBOX-LICENSE.md there) dressed for the part."""
 import os
 import re
@@ -20,6 +20,7 @@ MINE, HOME = os.path.join(ROOT, "Art", "Models"), "/Game/Kit/Bought"
 BONES = "1"                                                            # change this to have every body's skeleton looked at again the next time the project is opened
 MOVES = ("Idle", "Walk", "Run", "Strike", "Roar", "Die", "Search")
 CLIMB = tuple(stairs.NAMES)                                            # A_*_Up0.fbx and so on: up and down stairs, slow and fast, for three depths of step
+OWN = ("Reap",)                                                         # a move only one of them has: the Surgeon's cut
 LOOKS = {"WretchFlayed": "Wretch", "WretchBloody": "Wretch", "HuskFlayed": "Husk", "HuskBloody": "Husk", "Lady0b": "Lady0", "Lady1b": "Lady1", "Lady3b": "Lady3", "Lighterman": "Hollowed", "Turnkey": "Boss"}   # (the last two have bodies of their own as well, and only borrow the moves: SK_Hollowed and A_Hollowed_* are here for the Lighterman now)
 FOLK = {"Mrs Pell": "Lady2", "Miss Thorne": "Lady4", "Corrigan": "Corrigan", "Father Abel": "Abel", "Sergeant Voss": "Voss"}   # who in the square has which body
 DELVERS = ("Baker", "Marine", "Explorer")                              # the menu's three, in the order of menu_layout.WHO
@@ -31,7 +32,7 @@ RING, ACROSS = (-5.6, 4.7, 0.), .72                                    # the mid
 HOLLOWED = [("Wretch", 1.02), ("HuskBloody", 1.05), ("WretchFlayed", 1.06), ("Husk", 1.), ("WretchBloody", .99), ("HuskFlayed", 1.03)]
 STANDS = "Stooped"                                                     # which of hollowed.py's SHAPES they are
 #          the big ones, in the order of loot.BIG: skin, size and which of hollowed.py's SHAPES it is
-BIG = [("Boss", 1., "Hunched"), ("Lighterman", 1.36, "Drowned"), ("Turnkey", 1.14, "Keeper")]
+BIG = [("Boss", 1., "Hunched"), ("Lighterman", 1.36, "Drowned"), ("Turnkey", 1.14, "Keeper"), ("Surgeon", 1., "Swollen")]
 #          in the outfitter's windows: what, and where (metres)
 SHOWN = [("Show_Outfit", (17.2, -22.72, .14)), ("Show_Coat", (18.85, -22.72, .14)), ("Show_Pack", (25., -22.86, .14)), ("Show_Mask", (26.9, -22.72, .14))]
 LAMPS = [(17.95, -22.42, 2.72), (25.9, -22.42, 2.72)]
@@ -55,7 +56,7 @@ def body(look):
     mesh = mesh or asset("SK_" + name)
     if not mesh:
         return None
-    return mesh, asset("MI_" + look) or asset("MI_" + name), {m: "%s/A_%s_%s" % (HOME, name, m) for m in MOVES + CLIMB if "A_%s_%s.fbx" % (name, m) in files() and EAL.does_asset_exist("%s/A_%s_%s" % (HOME, name, m))}
+    return mesh, asset("MI_" + look) or asset("MI_" + name), {m: "%s/A_%s_%s" % (HOME, name, m) for m in MOVES + CLIMB + OWN if "A_%s_%s.fbx" % (name, m) in files() and EAL.does_asset_exist("%s/A_%s_%s" % (HOME, name, m))}
 
 
 def dress(c, who, start=0., rate=1.):
@@ -78,6 +79,11 @@ def tags(who):
 def climbs(who):
     """The same for stairs: all of them, or nothing."""
     return ["climb:" + who[2][m] for m in CLIMB] if all(m in who[2] for m in CLIMB) else []
+
+
+def own(who):
+    """Moves nobody else has."""
+    return ["own:%s=%s" % (m, who[2][m]) for m in OWN if m in who[2]]
 
 
 # ---- bringing them in
