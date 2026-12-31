@@ -10,12 +10,21 @@ echo   Opening Unreal now to make them. When it says "Delvers is ready",
 echo   press OK and CLOSE UNREAL. This window then carries on by itself.
 echo =====================================================
 echo.
+set "DELVERS_BAT=1"
+:open
+if exist "Saved\More.txt" del "Saved\More.txt"
 start "" /wait "%ENGINE%\Engine\Binaries\Win64\UnrealEditor.exe" "%CD%\Delvers.uproject"
+if exist "Saved\More.txt" (
+  echo Unreal ran low on memory, so it is being started afresh. It carries on where it stopped. This can happen a few times.
+  goto open
+)
 call :look
 if defined SAME goto same
 echo =====================================================
 echo   The pictures and maps are still not version %WANT%, so this stops here.
 echo   Unreal has to stay open until it says "Delvers is ready".
+echo   If Unreal crashed, start this again: it carries on where it stopped.
+echo   If it crashes again, send Claude the file Saved\Import.txt from this folder.
 echo   If it said something else, send Claude a photo of it and
 echo   the file Saved\LanternRow-error.txt from this folder.
 echo =====================================================

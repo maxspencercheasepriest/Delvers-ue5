@@ -30,7 +30,8 @@ ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 MADE = os.path.join(ROOT, "Content", "Data", "made.txt")  # which version the pictures, models and maps on this computer were made by. It goes into the .exe, and Scripts/get_ready.bat reads it too
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 112  # goes up with every download, and is shown when you press Play, so we both know which one you have
+MORE = os.path.join(ROOT, "Saved", "More.txt")  # there while the models are only partly in, and Unreal has to be started again
+VERSION = 113  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -50,6 +51,16 @@ def fingerprint():
     """What this version would build, in a few letters. build_lantern_row.py works it out."""
     import build_lantern_row
     return build_lantern_row.fingerprint()
+
+
+def go_on():
+    """Memory ran low while the models were coming in. Started by Scripts/get_ready.bat it closes Unreal, and that opens it again."""
+    with open(MORE, "w") as f:
+        f.write("more\n")
+    if os.environ.get("DELVERS_BAT"):
+        unreal.SystemLibrary.quit_editor()
+    else:
+        tell("NOT FINISHED YET, but nothing is wrong. Unreal is running low on memory, so it is time to start it afresh.\n\nPress OK, close Unreal and open Delvers.uproject again. It carries on where it stopped. This can happen a few times.")
 
 
 def tell(text):
@@ -152,10 +163,11 @@ def first_open():
             made("")
             tell("Delvers is ready.\n\nVersion %d needed no new pictures or maps." % VERSION)
         return
-    if os.path.exists(MADE):
-        os.remove(MADE)                                                # until it is done, it isn't
+    for f in (MADE, MORE):
+        if os.path.exists(f):
+            os.remove(f)                                               # until it is done, it isn't
+    import build_lantern_row                                           # (fingerprint() has already)
     try:
-        import build_lantern_row
         build_lantern_row.build(afresh=not old)   # delete Saved/LanternRow.built to have everything put down again
         os.makedirs(os.path.dirname(STAMP), exist_ok=True)
         wrong = build_lantern_row.WRONG
@@ -174,6 +186,8 @@ def first_open():
         if os.path.exists(ERRORS):
             os.remove(ERRORS)
         tell("Delvers is ready.\n\nPress Play and the menu opens in the square: choose a Delver, then Deploy takes you straight underground. Loadout is where you pick your two guns. Or press M to close it and walk: people in the square have things they want fetched, the gunsmith's is across from the apothecary, and to go down on foot take the stone stair in the middle of the square to the lift at the bottom and stand in it. It brings you out at the bottom of the pit.\n\nSomething down there hunts by sound: creep, keep to the dark, or shoot it. Hold E to search, hold Tab to see your pack, H to bandage. V is your knife, and it kills anything that hasn't noticed you. 3 throws dynamite, 4 is the medkit, 5 the tonic, J your journal. Keys open what is locked. To get out, press E by the lift or by the barge near the Minster, then stay alive until it comes. Die and you lose what you are carrying.\n\nClick in the view once if the pointer doesn't move.\n\nMouse to look, WASD to walk, Shift to run, Ctrl or C to crouch, Space to jump, Esc for the menu, where you change settings or leave. Shift+F10 also stops Play. The river by the Minster is deep and it runs: WASD swims, get to the steps before your coat pulls you under.\n\nLeft mouse to fire, right mouse to aim, R to load, 1 and 2 for the guns you brought, X to look it over, F for your lantern, U if you get stuck, T to show what each shot did.\n\nIt will look dull or flicker for a few minutes while Unreal prepares its shaders.")
+    except build_lantern_row.Pause:
+        go_on()
     except Exception:
         text = report("The build stopped.", traceback.format_exc())
         tell("NOT FINISHED. The street didn't finish building. Send Claude this:\n\n" + text[-900:] + "\n\nIt is also saved in Saved/LanternRow-error.txt.")

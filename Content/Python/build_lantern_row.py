@@ -7,6 +7,7 @@ import math
 import os
 import shutil
 import sys
+import time
 import traceback
 import unreal
 
@@ -68,8 +69,11 @@ PLACES = "1"  # change this if level() starts putting things down differently, t
 BUILT = os.path.join(ROOT, "Saved", "Built.json")  # what the materials and each part of the maps were made from last time, so that only what is different is made again
 FILES = unchanged.Files(os.path.join(ROOT, "Saved", "Files.json"))
 MADE = []  # every material as it is drawn, so that one you have deleted is noticed
+LEAVE, ATLEAST = 8., 20                                                # GB of memory that must be left to bring in another file, and how many come in between two starts whatever happens
+DIARY, FRESH = os.path.join(ROOT, "Saved", "Import.txt"), os.path.join(ROOT, "Saved", "New.json")   # what it was bringing in, and NEW, for the next start if this one doesn't get to the end
+START = []                                                             # how much memory there was each time it looked
 NEW = set()  # models and pictures (T_) that weren't here at all before this build: whatever uses them has to be made again
-LOOSE = ("WRONG", "MADE", "NEW", "SCALE", "FILES", "SECTIONS")  # these change while it works, so they say nothing about whether a part is different
+LOOSE = ("WRONG", "MADE", "NEW", "SCALE", "FILES", "SECTIONS", "START")  # these change while it works, so they say nothing about whether a part is different
 
 
 def attempt(what, do, *a):
@@ -116,6 +120,43 @@ def first(asset):
     """Notes that something is about to come in that isn't here yet."""
     if not EAL.does_asset_exist(asset):
         NEW.add(asset.split("/")[-1])
+
+
+class Pause(Exception):
+    """There is hardly any memory left. What has come in is safe, and the next start goes on from there."""
+
+
+def memory_left():
+    """How many GB Windows can still give out, the page file included, or None if it won't say."""
+    try:
+        import ctypes
+        class Status(ctypes.Structure):
+            _fields_ = [("size", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [(n, ctypes.c_ulonglong) for n in ("ram", "ram_free", "all", "free", "own", "own_free", "more")]
+        q = Status(size=ctypes.sizeof(Status))
+        return min(q.free, q.own_free) / 2. ** 30 if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(q)) else None
+    except Exception:
+        return None
+
+
+def before_file(step, n, world):
+    """Before each file is brought in. n: how many have come in since Unreal was started. Unreal keeps every one of them in memory until it is closed, and crashes when there is none left."""
+    free = memory_left()
+    with open(DIARY, "a", encoding="utf-8") as f:                      # if it crashes all the same, the last line says where
+        f.write("%s  %s  %s\n" % (time.strftime("%H:%M:%S"), "memory left ?" if free is None else "%.1f GB left" % free, step))
+    keep(FRESH, sorted(NEW))
+    if free is not None:
+        START.append(free)
+        leave = min(LEAVE, START[0] * .35)                             # a small PC starts with little more than that
+    if n and n % 25 == 0 or free is not None and free < leave:         # let it catch up with what it is still working on in the background
+        for what in ("Texture", "StaticMesh"):
+            unreal.SystemLibrary.execute_console_command(world, "Editor.Async%sCompilationFinishAll" % what)
+    if n < ATLEAST or free is None:
+        return
+    for _ in range(20):                                                # (some of it is only borrowed)
+        if memory_left() >= leave:
+            return
+        time.sleep(1.)
+    raise Pause()
 
 
 def carry_over():
@@ -2820,6 +2861,11 @@ def build(afresh=True):
     """afresh: draws every material and puts down both maps again, whether or not they are different. Files that haven't changed are never brought in twice."""
     del WRONG[:], MADE[:]
     NEW.clear()
+    try:
+        with open(FRESH) as f:
+            NEW.update(json.load(f))
+    except (OSError, ValueError):
+        pass
     if afresh and os.path.exists(BUILT):
         os.remove(BUILT)
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
@@ -2829,21 +2875,31 @@ def build(afresh=True):
     total = sum(got.get(label(f)) != mark(f) for f in art()) + len(MATERIALS) + 2 + len(MAPS)
     with unreal.ScopedSlowTask(total, "Building Delvers. Only what has changed is brought in.") as task:
         task.make_dialog(False)
-        for step in textures():
-            task.enter_progress_frame(1, step)
-        for step in small_things():
-            task.enter_progress_frame(1, step)
+        if total > 200:
+            unreal.EditorLoadingAndSavingUtils.new_blank_map(False)    # no need to keep a whole city up to date with every model that comes in. level() opens the maps itself
+            world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+        n = 0
+        for some in (textures, small_things):
+            for step in some():
+                before_file(step, n, world)
+                n += 1
+                task.enter_progress_frame(1, step)
         part("hearing", ("How far sounds carry", hearing))
         for name, *work in MATERIALS:
             task.enter_progress_frame(1, "Materials: " + name)
             part(name, *work)
         for step in meshes():
+            before_file(step, n, world)
+            n += 1
             task.enter_progress_frame(1, step)
         for step in bodies.bring_in(sys.modules[__name__]):
             task.enter_progress_frame(1, step)
         for m in MAPS:
             task.enter_progress_frame(1, "Placing " + m[0].replace("_", " "))
             level(*m, afresh)
+    for f in (FRESH, DIARY):
+        if os.path.exists(f):
+            os.remove(f)
     FILES.save()
     unreal.log("Kit: built " + ", ".join(m[1] for m in MAPS))
 
