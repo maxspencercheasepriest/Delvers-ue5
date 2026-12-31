@@ -11,7 +11,7 @@ Made by Art/free_sounds.py, which has the recipe for each. Anything not listed h
 - From lavenderdotpet/CC0-Public-Domain-Sounds, by way of Robj1925/free-sfx-library: 100-CC0-SFX, 100-CC0-wood-metal-SFX, 100-cc0-sfx-2, 25-CC0-bang-sfx, 25-CC0-mud-sfx, 40-cc0-water-splash-slime-sfx, 75-cc0-breaking-falling-hit-sfx, 80-CC0-RPG-SFX, 80-CC0-creature-SFX, 80-CC0-creature-sfx-2, beast_or_animal, kenney_impactsounds, kenney_rpgaudio, warfork-cc0
 - From the Red Eclipse ambience set and JingleScript, by way of the same library: eerie_wind.ogg, jinglescript-sfx/water-drop.wav
 - Single clips marked CC0 on Freesound, by way of ESC-50: gulps (freesound.org/s/87565), ANML_M_Ext_Crows_Flock_Angry2 (freesound.org/s/173865)
-- From freesound.org: Single Heartbeat HQ_BeatSmith.wav by Lunardrive (freesound.org/s/22417), gun_.22mm_7.5mm_9mm_close_single_shots_m10.wav by johanwestling (freesound.org/s/377786), Inserting Magazine.wav by morganpurkis (freesound.org/s/379977), Single Pistol Gunshot 3.wav by morganpurkis (freesound.org/s/385811), Single Gunshot 6.wav by morganpurkis (freesound.org/s/388054), Single Gunshot 6.2 HP.wav by morganpurkis (freesound.org/s/392226), train-braking.wav by Radio_fragola_gorizia (freesound.org/s/400093), Air Rifle by Fission9 (freesound.org/s/466310), 29_Disparo_Arpon.wav by ChristianAnd (freesound.org/s/468854), Shotgun Shot 03.wav by LilMati (freesound.org/s/473846), Single Barreled Shotgun Loading.wav by sentryx86 (freesound.org/s/52202), Quick deep breath by abrmy (freesound.org/s/547906), Shotgun Shot sfx by lumikon (freesound.org/s/564480), single steam train chuff by birdOfTheNorth (freesound.org/s/623817), Gunshot.wav by Cloud-10 (freesound.org/s/632821), Shotgun Fire by hyperix6 (freesound.org/s/660299), load_gun_slow.ogg by mchrpt (freesound.org/s/660975), 9mm Handgun Being Dry Fired by serøutōnin--deprivəd (freesound.org/s/674568), S22-09 Fuse burning.wav by craigsmith (freesound.org/s/675769), 357 Magnum Revolver Gunshot with Tail by Shark_Anthony (freesound.org/s/683175), Revolver Cylinder Spin - Remington 1875 by Guy_Personface (freesound.org/s/795313), Mauser 98k - bolt-action mechanism sound by Walking.With.Microphones (freesound.org/s/802673), Train Whistle 3-chime e-flat minor by Hockinfinger (freesound.org/s/854370), A Glock handgun having its magazine removed and re-inserted  by serøutōnin--deprivəd (freesound.org/s/854460)
+- From freesound.org: unsheath_sword.wav by Qat (freesound.org/s/107589), Single Heartbeat HQ_BeatSmith.wav by Lunardrive (freesound.org/s/22417), Bear Trap by ThePriest909 (freesound.org/s/278203), gun_.22mm_7.5mm_9mm_close_single_shots_m10.wav by johanwestling (freesound.org/s/377786), Inserting Magazine.wav by morganpurkis (freesound.org/s/379977), Single Pistol Gunshot 3.wav by morganpurkis (freesound.org/s/385811), Single Gunshot 6.wav by morganpurkis (freesound.org/s/388054), Single Gunshot 6.2 HP.wav by morganpurkis (freesound.org/s/392226), train-braking.wav by Radio_fragola_gorizia (freesound.org/s/400093), Air Rifle by Fission9 (freesound.org/s/466310), 29_Disparo_Arpon.wav by ChristianAnd (freesound.org/s/468854), Shotgun Shot 03.wav by LilMati (freesound.org/s/473846), Single Barreled Shotgun Loading.wav by sentryx86 (freesound.org/s/52202), Quick deep breath by abrmy (freesound.org/s/547906), Shotgun Shot sfx by lumikon (freesound.org/s/564480), Sword draw unsheathe by SamsterBirdies (freesound.org/s/581594), single steam train chuff by birdOfTheNorth (freesound.org/s/623817), Gunshot.wav by Cloud-10 (freesound.org/s/632821), Steel Spring Bear Trap by fractionalist (freesound.org/s/644245), Shotgun Fire by hyperix6 (freesound.org/s/660299), load_gun_slow.ogg by mchrpt (freesound.org/s/660975), 9mm Handgun Being Dry Fired by serøutōnin--deprivəd (freesound.org/s/674568), S22-09 Fuse burning.wav by craigsmith (freesound.org/s/675769), 357 Magnum Revolver Gunshot with Tail by Shark_Anthony (freesound.org/s/683175), Revolver Cylinder Spin - Remington 1875 by Guy_Personface (freesound.org/s/795313), Mauser 98k - bolt-action mechanism sound by Walking.With.Microphones (freesound.org/s/802673), Train Whistle 3-chime e-flat minor by Hockinfinger (freesound.org/s/854370), A Glock handgun having its magazine removed and re-inserted  by serøutōnin--deprivəd (freesound.org/s/854460)
 
 ## Sound by sound
 
@@ -29,6 +29,7 @@ Made by Art/free_sounds.py, which has the recipe for each. Anything not listed h
 - Creak_0: oap/creepy_creaks_01
 - Creak_1: oap/creepy_creaks_02
 - Crows: esc/4-173865-A-9
+- Draw: fs/107589, fs/581594
 - Drink: esc/1-87565-A-29
 - Drip_0: cc0b/jinglescript-sfx/water-drop.wav
 - Drip_1: cc0b/jinglescript-sfx/water-drop.wav
@@ -63,6 +64,7 @@ Made by Art/free_sounds.py, which has the recipe for each. Anything not listed h
 - Hollow_Strike: oap/creepy_blood_squish_slimy_01, oap/impact_punch_harder_01, oap/interaction_whoosh_medium_03
 - Hollow_Wind: oap/creepy_creature_02
 - Horse: oap/ambient_horse_neigh_01
+- Hurl: oap/interaction_whoosh_medium_01
 - Lighterman_Breath: cc0/80-CC0-creature-SFX/burble_01.ogg, oap/ambient_water_bubbles_lp, oap/voice_male_breathing_01
 - Lighterman_Die: oap/ambient_water_bubbles_lp, oap/creepy_blood_squish_slimy_04, oap/voice_ogre_death_01
 - Lighterman_Hurt: cc0/25-CC0-mud-sfx/mud_04.ogg, cc0/80-CC0-creature-SFX/burble_01.ogg, oap/voice_ogre_hurt_01
@@ -138,6 +140,8 @@ Made by Art/free_sounds.py, which has the recipe for each. Anything not listed h
 - Train_Rumble: oap/ambient_train_passby_01
 - Train_Steam: cc0/100-cc0-sfx-2/sfx100v2_air_01.ogg
 - Train_Whistle: fs/854370
+- Trap_Set: fs/644245, fs/795313
+- Trap_Snap: fs/278203, fs/644245
 - Turnkey_Breath: cc0/beast_or_animal/Growl 1.wav, oap/voice_male_breathing_01
 - Turnkey_Crash: cc0/100-CC0-wood-metal-SFX/metal_slam_01.ogg, cc0/80-CC0-RPG-SFX/stones_03.ogg, oap/creepy_impacts_reverb_03
 - Turnkey_Die: oap/creepy_chains_02, oap/creepy_impacts_reverb_02, oap/voice_giant_deathscream_01

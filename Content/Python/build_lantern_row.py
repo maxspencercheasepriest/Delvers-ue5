@@ -11,6 +11,7 @@ import traceback
 import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import belt
 import bodies
 import crowd
 import breath as BR
@@ -49,7 +50,7 @@ tools = unreal.AssetToolsHelpers.get_asset_tools()
 #            metallic, glow
 TEXTURED = {"Brick": (0, 0), "Stone": (0, 0), "Ashlar": (0, 0), "MossStone": (0, 0), "GreatStone": (0, 0), "Slate": (0, 0), "Planks": (0, 0), "Panel": (0, 0), "TileWhite": (0, 0), "TileGreen": (0, 0), "TileFloor": (0, 0), "Enamel": (0, 0), "CarriageWood": (0, 0), "Posters": (0, 0), "Notices": (0, 0), "Scraps": (0, 0), "Plate": (.6, 0), "Corrugated": (.6, 0), "Cobble": (0, 0), "Flesh": (0, 0), "Growth": (0, 0), "Earth": (0, 0),
             "BoneWeb": (0, 0), "BrickFlesh": (0, 0), "IchorRock": (0, 0), "IchorFluid": (0, 0), "Iron": (.35, 0), "Cloth": (0, 0), "Window": (0, 4), "Glass": (0, 0),
-            "Canvas": (0, 0), "Sky": (0, .3), "Blued": (.9, 0), "Bright": (.95, 0), "OldBrass": (.9, 0), "GunWood": (0, 0), "RifleArt": (.35, 0), "Vial": (0, 1.5), "Walnut": (0, 0), "Gunmetal": (.85, 0), "Brass": (.85, 0), "Leather": (0, 0), "Wool": (0, 0), "Skin": (0, 0), "TurretArt": (.35, 0), "HarmonicaArt": (.35, 0), "Strap": (.15, 0), "CaveFlesh": (0, .12), "CaveBone": (0, .10), "CaveRock": (0, 0), "CaveVein": (0, .5), "CaveSac": (0, 1.6), "HeartFlesh": (0, .04), "Gut": (0, 0)}
+            "Canvas": (0, 0), "Sky": (0, .3), "Blued": (.9, 0), "Bright": (.95, 0), "OldBrass": (.9, 0), "GunWood": (0, 0), "RifleArt": (.35, 0), "Vial": (0, 1.5), "Walnut": (0, 0), "Gunmetal": (.85, 0), "Brass": (.85, 0), "Leather": (0, 0), "Wool": (0, 0), "Skin": (0, 0), "TurretArt": (.35, 0), "HarmonicaArt": (.35, 0), "Strap": (.15, 0), "MacheteSteel": (.85, 0), "MacheteGrip": (0, 0), "KatanaSteel": (.85, 0), "KatanaGrip": (0, 0), "KatanaBone": (0, 0), "CaveFlesh": (0, .12), "CaveBone": (0, .10), "CaveRock": (0, 0), "CaveVein": (0, .5), "CaveSac": (0, 1.6), "HeartFlesh": (0, .04), "Gut": (0, 0)}
 BORROWS = {"CaveVein": "Growth", "HeartFlesh": "Growth", "Gut": "CaveFlesh"}  # uses pictures something else already has
 ACROSS = {"GreatStone": 1 / 1200., "Ashlar": 1 / 800., "MossStone": 1 / 800.}  # one over how wide each big wall picture is, in cm
 FLAT = {"Lamp": ((1, .36, .085), .5, 0, 6), "Gilt": ((.50, .33, .12), .38, 1, 0), "Water": ((.006, .007, .007), .035, 0, 0), "Paper": ((.20, .165, .11), .85, 0, 0), "Dark": ((.004, .004, .005), .9, 0, 0),
@@ -2060,7 +2061,7 @@ def bag(spawn):
             c.set_editor_property("cast_shadow", False)
             c.set_material(0, EAL.load_asset(f"{KIT}/{'Materials' if material == 'MI_Puff' else 'Hud'}/{material}"))
             c.set_editor_property("translucency_sort_priority", order)
-    for q in [("Hand", "Hand_Pistol"), ("Knife", "Knife"), ("Dynamite", "Dynamite"), ("Left", "Hand_L"), ("Sabre", "Sabre"), ("Sledge", "Sledge"), ("Axe", "Axe"), ("Glare", "Hud_Card", "MI_Flash", 3)] + [("Stick%d" % i, "Dynamite") for i in range(3)] + [("Puff%d" % i, "Hud_Card", "MI_Puff", 1) for i in range(6)]:
+    for q in [("Hand", "Hand_Pistol"), ("Knife", "Knife"), ("Dynamite", "Dynamite"), ("Left", "Hand_L"), ("Sabre", "Sabre"), ("Sledge", "Sledge"), ("Axe", "Axe"), ("Spear", "Spear"), ("Cane", "Cane"), ("Rapier", "Rapier"), ("Machete", "Machete"), ("Katana", "Katana"), ("Sheath", "Cane_Sheath"), ("Trap", "Trap_Shut"), ("Glare", "Hud_Card", "MI_Flash", 3)] + [("Thrown%d" % i, "Spear") for i in range(2)] + [(n + str(i), "Trap_" + n) for n in ("Open", "Shut") for i in range(belt.OUT)] + [("Stick%d" % i, "Dynamite") for i in range(3)] + [("Puff%d" % i, "Hud_Card", "MI_Puff", 1) for i in range(6)]:
         attempt("The " + q[0].lower(), model, *q)
     for name, candela, reach, shadows in (("Spark", 3., 500., False), ("BlastLight", 9000., 4500., True)):
         c = tag(spawn(unreal.PointLight, away, None, "Bag_" + name, "Bag"), name).point_light_component
