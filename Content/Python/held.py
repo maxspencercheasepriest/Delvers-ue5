@@ -35,6 +35,16 @@ EXTRA = loop_layout.NAMES                                              # cards t
 RELOAD_ON_EMPTY = True  # pulling the trigger on an empty gun starts loading
 
 
+class Left:
+    """The pistol in your left hand, when you hold two. What is in it is with the others, in Held.guns."""
+    def __init__(self):
+        self.name, self.up = None, 0.                                  # None: you hold one gun; up: as for the right one
+        self.clip, self.t, self.kick, self.trigger, self.placed = None, 0., 0., 0., (0.,) * 6
+
+    gun = property(lambda self: G.GUNS[self.name])
+    busy = property(lambda self: self.clip is not None and self.t < self.gun.get("wait", self.clip["time"]))
+
+
 def turn(p, y, r):
     return R(roll=float(r), pitch=float(p), yaw=float(y))
 
@@ -59,6 +69,8 @@ class Held:
         self.guns = {n: {"loaded": g["holds"], "spare": g["carry"] - g["holds"], "turned": 0} for n, g in G.GUNS.items()}
         self.name, self.want, self.last, self.up = "Rifle", "Rifle", "Revolver", 1.  # in your hands, being fetched, the one before; up: 1 raised, 0 put away
         self.order = list(G.ORDER)                                     # what you brought with you, in the order of the number keys
+        self.left, self.both, self.paired = Left(), False, 0.          # both: you want a pistol in each hand; paired: how far you have got from one to two, for aiming
+        self.fill, self.lefty, self.since = [], False, 9.              # with two: which still have to be loaded, whether the left one fired last, and how long since either did
         self.steady = False                                            # a perk (perks.py)
         self.aim = self.run = self.wall = self.kick = self.trigger = 0.
         self.clip, self.t, self.cue, self.flash, self.smoke, self.stride, self.step = None, 0., 0, 0., 9., 0., 0
@@ -67,6 +79,7 @@ class Held:
         self.was = {}
         self.air, self.late, self.puffs, self.dust, self.readout = B.Air(), [], [], 0, False
         self.paces, self.falling, self.going, self.weight, self.placed = 0, False, 0., weight.Weight(), (0.,) * 6   # paces: footfalls so far; placed: where the gun is, from your eye
+        self.hung_on = {}                                              # parts that aren't on the gun in your right hand, and what they are on
         self.panes, self.impacts = panes.Panes(self), impacts.Impacts(self)
         self.fov, self.view, self.shown, self.drawn = 0., None, {}, {}
         snap, keep = unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.KEEP_WORLD
@@ -122,24 +135,82 @@ class Held:
     del _count
 
     def draw(self):
-        x, z = self.gun["muzzle"]
         self.at = {}
-        self.put("Flash", (x + 10., 0., z, 0., 0., 0.))
-        self.put("FlashLight", (x + 25., 0., z + 5., 0., 0., 0.))
+        self.flash_at("Rifle_Body", self.gun)
         self.show("Lamp", self.lit)
         self.hands()
+
+    def flash_at(self, on, gun):
+        """The flash goes to the end of this gun's barrel. on: the part it hangs on."""
+        x, z = gun["muzzle"]
+        self.hang(("Flash", "FlashLight"), on)
+        self.put("Flash", (x + 10., 0., z, 0., 0., 0.))
+        self.put("FlashLight", (x + 25., 0., z + 5., 0., 0., 0.))
+
+    def hang(self, names, on):
+        """Moves parts from the gun in one hand to the one in the other. on: what they hang on now, or None for the camera."""
+        snap = unreal.AttachmentRule.SNAP_TO_TARGET
+        for n in names:
+            if n in self.parts and n != on and self.hung_on.get(n, "Rifle_Body") != on:
+                self.hung_on[n] = on
+                self.at.pop(n, None)
+                self.parts[n].attach_to_actor(self.parts[on] if on else self.cam, "None", snap, snap, unreal.AttachmentRule.KEEP_WORLD, False)
+
+    def in_left(self, name):
+        """Puts a pistol in your left hand, or with None takes away the one that is there."""
+        old, l = self.left.name, self.left
+        if old == name:
+            return
+        self.show("Flash", False)
+        self.show("FlashLight", False)
+        self.flash_at("Rifle_Body", self.gun)
+        if old:
+            body = old + "_Body"
+            self.hang([body] + [n for n in G.GUNS[old]["parts"] if n in self.on_rifle and not n.startswith("Hand")], "Rifle_Body")
+        l.name, l.up, l.clip, l.kick, l.trigger = name, 0., None, 0., 0.
+        if name:
+            body = name + "_Body"
+            self.hang([body], None)
+            self.hang([n for n in G.GUNS[name]["parts"] if not n.startswith("Hand")] + [G.OTHER], body)
+
+    def partner(self):
+        """The pistol that would go in your left hand, or None."""
+        if not G.pistol(self.name):
+            return None
+        return next((n for n in [self.last] + self.order if n != self.name and n in self.order and G.pistol(n) and n + "_Body" in self.parts), None)
+
+    def single(self):
+        """Back to one gun, at once."""
+        self.both, self.fill, self.lefty = False, [], False
+        self.in_left(None)
+
+    def short(self, name):
+        """Is there room in it, and something to put there?"""
+        q = self.guns[name]
+        return q["loaded"] < G.GUNS[name]["holds"] and q["spare"] > 0
+
+    dry = property(lambda self: not any(self.guns[n]["loaded"] for n in (self.name, self.left.name) if n) and any(self.guns[n]["spare"] for n in (self.name, self.left.name) if n) and self.load is None)   # nothing left in your hands, but something to load
 
     def hands(self):
         """Shows and places every part of the gun you are holding, and hides the rest."""
         turned = self.turned + (G.turning(self.clip, self.t) - 1. if self.clip is self.gun["clips"]["fire"] and "turns" in self.clip else 0.)
-        q = G.pose(self.gun, {"aim": self.aim, "run": self.run, "wall": self.wall}, self.clip, self.t, self.trigger, self.loaded, turned, self.up, self.tall())
+        q = G.pose(self.gun, {"aim": self.aim, "run": self.run, "wall": self.wall}, self.clip, self.t, self.trigger, self.loaded, turned, self.up, self.tall(), pair=self.paired)
+        other = self.lefts() if self.left.name else {}
         for n in self.guns_parts():
-            at = q["parts"].get(n) if self.up > 0. and not self.through() else None
+            at = other.get(n) if n in other else q["parts"].get(n) if self.up > 0. and not self.through() else None
             self.show(n, at is not None and not (n == "Hand_L" and self.you and self.you.off))
-            if at is not None and n != "Rifle_Body" and self.at.get(n) != at:
+            if at is not None and n != "Rifle_Body" and not (self.left.name and n == self.left.name + "_Body") and self.at.get(n) != at:
                 self.at[n] = at
                 self.put(n, at)
         return q
+
+    def lefts(self):
+        """Every part of the pistol in your left hand, and where it is."""
+        l, own = self.left, self.guns[self.left.name]
+        turned = own["turned"] + (G.turning(l.clip, l.t) - 1. if l.clip and "turns" in l.clip else 0.)
+        q = G.left(l.gun, {"aim": self.aim, "run": self.run, "wall": self.wall}, l.clip, l.t, l.trigger, own["loaded"], turned, l.up, self.tall())
+        l.place = q["gun"]
+        return {n: at if l.up > 0. else None for n, at in q["parts"].items()}
 
     def through(self):
         """Is your eye at its telescope?"""
@@ -167,6 +238,8 @@ class Held:
 
     def carry(self, names):
         """Only these, from now on."""
+        if self.left.name and not {self.name, self.left.name} <= set(names):
+            self.single()
         self.order = [n for n in names if n in self.guns] or list(G.ORDER)
         if self.name not in self.order:
             self.name = self.want = self.order[0]
@@ -177,6 +250,7 @@ class Held:
 
     def take(self, name, names):
         """You have just picked this one up, and these are what you carry now."""
+        self.single()
         self.order = list(names)
         self.name = self.want = name
         self.last = next((n for n in self.order if n != name), name)
@@ -185,12 +259,12 @@ class Held:
         self.play("Clunk", .6)
 
     def switch(self, down):
-        """Number keys fetch a gun, Q the one you had before."""
+        """Number keys fetch a gun, Q the one you had before. Either way you are back to one."""
         for key, n in zip(NUMBERS, self.order):
-            if self.pressed(key, down(key)) and n != self.want and not self.sorting:   # with your pack open the numbers are for that
-                self.want = n
-        if self.pressed("swap", down("Q")) and self.want == self.name:
-            self.want = self.last
+            if self.pressed(key, down(key)) and not self.sorting:      # with your pack open the numbers are for that
+                self.want, self.both, self.fill = n, False, []
+        if self.pressed("swap", down("Q")) and (self.want == self.name or self.both):
+            self.want, self.both, self.fill = self.last, False, []
         return self.want != self.name
 
     def unmade(self):
@@ -216,6 +290,8 @@ class Held:
         """Your left hand goes out to a place (metres). work: for as long as this keeps being called."""
         if self.you and self.up > .5 and self.aim < .3 and self.load is None and self.clip is not G.LOOK:
             self.you.touch(at, work)
+            if self.left.up > 0.:
+                self.you.stay += G.STOW                                # it has a pistol to put down first
 
     def stow(self):
         """Puts everything out of sight while the menu is up. Marks on the walls stay."""
@@ -234,9 +310,9 @@ class Held:
             self.shown[name] = on
             self.parts[name].set_actor_hidden_in_game(not on)
 
-    def put(self, name, q):
+    def put(self, name, q, k=None):
         a = self.parts[name]
-        k = 1. / self.sizes if name in self.on_rifle else 1.
+        k = k or (1. / self.sizes if name in self.on_rifle else 1.)
         a.set_actor_relative_location(V(*[float(v) * k for v in q[:3]]), False, True)
         a.set_actor_relative_rotation(turn(*q[3:]), False, True)
 
@@ -286,9 +362,16 @@ class Held:
         away = self.switch(down) or self.wet or self.full
         if away:
             self.clip = None                                           # leaves off loading; what was already in stays in
+            if self.wet or self.full:
+                self.want = self.left.name and self.both and self.name or self.want   # (half way through changing hands to load the other)
+                self.fill = []
             self.up = max(0., self.up - dt / G.STOW)
-            if self.up <= 0. and self.want != self.name:
+            if self.up <= 0. and self.want != self.name and self.left.up <= 0.:
+                had = self.left.name if self.both else None
+                self.in_left(None)
                 self.last, self.name = self.name, self.want
+                if had:                                                # they change hands
+                    self.in_left(self.last)
                 self.kick = self.trigger = 0.
                 self.draw()
                 self.play("Cock" if self.gun["stance"]["wall"] == G.SHORT["wall"] else "Clunk", .5)
@@ -303,12 +386,24 @@ class Held:
         if self.pressed("readout", down("T")):
             self.readout = not self.readout
             self.say("Shot readout " + ("on" if self.readout else "off"))
+        if self.pressed("both", down("Both")) and not self.sorting:
+            self.pair()
+        l = self.left
+        reaching = bool(self.you and (self.you.stay > 0. or self.you.out > 0.))
+        if l.name:
+            raised = self.both and not away and self.want == self.name and not self.fill and self.load is None and self.clip is not G.LOOK and not reaching
+            l.up = max(0., min(1., l.up + (dt / G.DRAW if raised else -dt / G.STOW)))
+            if not self.both and l.up <= 0.:
+                self.single()
+        self.paired = ease(self.paired, bool(l.name and self.both), .25)
+        self.since += dt
         near = self.ahead(14. + self.gun["muzzle"][0], 12., -8.) if not aiming else None
         self.wall = ease(self.wall, bool(near) and self.load is None, .22)
         self.aim = ease(self.aim, aiming, .24)
         self.run = ease(self.run, sprint and moving and not aiming and self.load is None, .25)
         self.kick = max(0., self.kick - dt * 3.2)
-        self.trigger = ease(self.trigger, down("LeftMouseButton"), .06)
+        self.trigger = ease(self.trigger, down("LeftMouseButton") and not self.lefty, .06)
+        l.trigger, l.kick = ease(l.trigger, down("LeftMouseButton") and self.lefty, .06), max(0., l.kick - dt * 3.2)
         if self.clip is G.LOOK and (fire or load or aiming or self.run > .1):
             self.clip = None
         if self.pressed("look", down("X")) and ready and self.clip is None and self.aim < .1:
@@ -317,6 +412,23 @@ class Held:
         if fire and each and self.loaded and self.t < each[2]:         # enough barrels: put the rod away and be ready with what you have
             self.finish(each)
             fire = False
+        if fire and self.fill and (self.loaded or self.guns[l.name]["loaded"]):   # that will do: put up what you have
+            self.fill, self.want = [], self.name
+            fire = False
+        if l.name and self.both:
+            if fire and ready and self.load is None and not self.fill and self.wall < .5 and self.run < .5:
+                self.shoot_either(moving)
+                load = load or RELOAD_ON_EMPTY and self.dry
+            if load and ready and not self.busy and not l.busy and not self.fill:
+                self.fill = [n for n in (self.name, l.name) if self.short(n)]
+            if self.fill and ready and not self.busy and l.up <= 0.:   # the left one is put down, and your right hand does one after the other
+                if self.fill[0] != self.name:
+                    self.want = self.fill[0]
+                else:
+                    self.fill.pop(0)
+                    if self.short(self.name):
+                        self.play_clip(g["clips"]["load"])
+            fire = load = False
         if fire and ready and not self.busy and self.wall < .5 and self.run < .5:
             if self.loaded:
                 self.shoot(moving)
@@ -349,12 +461,16 @@ class Held:
                 self.clip = None
                 if loading and g.get("block"):
                     self.turned = g["holds"] - self.loaded             # a part-filled block starts further along
+        if l.clip is not None:
+            l.t += dt
+            if l.t >= l.clip["time"]:
+                l.clip = None
         self.mark_[0] += dt
         self.shots(dt)
         self.steps(dt, crouch)
         if self.you:
             try:                                                       # is your left hand wanted elsewhere?
-                self.you.reach(dt, ready and self.load is None and self.aim < .3 and self.clip is not G.LOOK)
+                self.you.reach(dt, ready and l.up <= 0. and self.load is None and self.aim < .3 and self.clip is not G.LOOK)
             except Exception:
                 self.unmade()
         self.rifle(dt, moving)
@@ -608,33 +724,70 @@ class Held:
     def say(self, text):
         unreal.SystemLibrary.print_string(self.world, text, True, False, unreal.LinearColor(.85, .7, .4, 1.), 6., "None")
 
-    def shoot(self, moving):
-        g = self.gun
-        shots = self.loaded if g.get("together") else g["pellets"]     # the volley gun fires every barrel that is loaded
-        self.loaded, self.turned, self.kick = 0 if g.get("together") else self.loaded - 1, self.turned + 1, 1.
-        self.weight.fired(self.name, random)
+    def pair(self):
+        """The key for a pistol in each hand."""
+        if self.both:
+            self.both, self.fill = False, []
+            self.want = self.name
+        elif self.want == self.name and self.load is None and not self.wet and not self.full:
+            other = self.left.name or self.partner()                   # (the left one may still be on its way down)
+            if other:
+                self.in_left(other)
+                self.both, self.lefty, self.last = True, True, other   # (so the right one goes first)
+                self.play("Cock", .5)
+            elif self.tell:
+                self.tell()
+
+    def shoot_either(self, moving):
+        """One and then the other, whichever has something in it and is ready."""
+        if self.since < G.PAIRED["gap"]:
+            return
+        l = self.left
+        can = {False: self.loaded and not self.busy, True: self.guns[l.name]["loaded"] and l.up > .85 and not l.busy}
+        for which in (not self.lefty, self.lefty):
+            if can[which]:
+                self.shoot(moving, which)
+                self.lefty, self.since = which, 0.
+                return
+        if not self.loaded and not self.guns[l.name]["loaded"]:
+            self.play("Dry", .8)
+
+    def shoot(self, moving, left=False):
+        name = self.left.name if left else self.name
+        g, own, paired = G.GUNS[name], self.guns[name], bool(self.left.name and self.both)
+        shots = own["loaded"] if g.get("together") else g["pellets"]   # the volley gun fires every barrel that is loaded
+        own["loaded"], own["turned"] = 0 if g.get("together") else own["loaded"] - 1, own["turned"] + 1
+        (self.left if left else self).kick = 1.
+        self.weight.fired(name, random)
         self.push += g["climb"] * (P.KICK if self.steady else 1.) * (1. - .25 * HL.smooth(self.aim))
         self.play(g["shot"], 1., .02)
-        self.play_clip(g["clips"]["fire"])
+        if left:
+            self.left.clip, self.left.t = g["clips"]["fire"], 0.
+            self.late += [[t, n, .7] for t, n in g["clips"]["fire"]["cues"]]
+        else:
+            self.play_clip(g["clips"]["fire"])
+        if paired:
+            self.flash_at(name + "_Body" if left else "Rifle_Body", g)
         at, f, s, u = self.camera()
         low = math.tan(math.radians(self.droop()))
-        side = 1. - HL.smooth(self.aim)
+        side = 1. - HL.smooth(self.aim) * (.4 if paired else 1.)
+        across = -side if left else side
         if not g.get("quiet"):
             self.flash = .05
             self.show("Flash", True)
             self.show("FlashLight", True)
         self.smoke, self.thick, on = 0., g["smoke"], 35. + g["muzzle"][0]
-        self.gunsmoke(at + f * on + s * (8. * side) - u * (low * on + 5. * side), f, s, 1. - side)
+        self.gunsmoke(at + f * on + s * (8. * across) - u * (low * on + 5. * side), f, s, 1. - side)
         d, q, k = f - u * low, g["spread"], HL.smooth(self.aim)
         stray = P.STEADY if self.steady else 1.
         air = self.pawn.get_editor_property("character_movement").is_falling()
-        wide = q["hip"] + (q["aim"] - q["hip"]) * k + (q["walk"] * (1. - .6 * k) if moving else 0.) + (q["air"] if air else 0.)
+        wide = G.wide(g, k, paired) + (q["walk"] * (1. - .6 * k) if moving else 0.) + (q["air"] if air else 0.)
         wide *= stray
         shot = object()
-        self.bangs.append(self.name)
+        self.bangs.append(name)
         for i in range(shots):
             b = B.Bullet((at.x / 100., at.y / 100., at.z / 100.), (d.x, d.y, d.z), wide, gun=g["ballistics"])
-            b.first, b.shot, b.name = i == 0, shot, self.name
+            b.first, b.shot, b.name = i == 0, shot, name
             self.air.add(b)
         if g.get("spear"):
             i, self.stuck = self.stuck, (self.stuck + 1) % STUCK
@@ -682,10 +835,16 @@ class Held:
         self.weight.tick(dt, self.name, look.yaw, (look.pitch + 180.) % 360. - 180., (ahead / 100., right / 100., v.z / 100.), kind,
                          min(1., self.stride / stride.STEP[kind]), self.paces, 0. if self.falling else min(1., self.going / 120.), self.run)
         hip = g["stance"]["hip"]
-        x, y, z, p, w, r = self.weight.held(q["gun"], self.aim, hip[1] / math.tan(math.radians(-hip[4])), HL.droop(HL.zoomed(self.tall(), q["fov"])))
+        x, y, z, p, w, r = self.weight.held(q["gun"], self.aim * (1. - HL.smooth(self.paired)), hip[1] / math.tan(math.radians(-hip[4])), HL.droop(HL.zoomed(self.tall(), q["fov"])))
         free = HL.smooth(self.you.out) if self.you else 0.               # in one hand it sinks
         self.placed = (x - back * k - 2. * free, y + 1.5 * free, z + lift * k - 5. * free, p + nose * k - 7. * free, w - 5. * free, r + 9. * free)
         self.put("Rifle_Body", self.placed)
+        o = self.left
+        if o.name and o.up > 0.:
+            hip, k, (back, lift, nose) = o.gun["stance"]["hip"], o.kick * o.kick, o.gun["kick"]
+            x, y, z, p, w, r = self.weight.held(o.place, 0., hip[1] / math.tan(math.radians(-hip[4])), HL.droop(HL.zoomed(self.tall(), q["fov"])))
+            o.placed = x - back * k, y, z + lift * k, p + nose * k, w, r
+            self.put(o.name + "_Body", o.placed, 1.)
         self.flash -= dt
         if self.flash <= 0.:
             self.show("Flash", False)
@@ -730,6 +889,7 @@ class Held:
         name = str(S.get_current_level_name(self.world, True))
         at, look = self.pawn.get_actor_location(), pc.get_control_rotation()
         aspect, tall, _ = self.view
+        panels = sorted((n for n in (self.name, self.left.name) if n), key=lambda n: self.order.index(n) if n in self.order else 9)   # always the same one on top, whichever hand it is in
         high = 2. * SCREEN * tall * math.tan(math.radians(self.fov / 2.))  # how tall the screen is, in cm, where the display is drawn
         for card in HL.CARDS:
             n = card[0]
@@ -744,20 +904,24 @@ class Held:
             elif n == "Air":
                 k, on = max(.001, self.lungs), self.lungs < .995
                 size, shift = (card[4][0] * k, card[4][1]), (-card[4][0] * (1 - k) / 2, 0.)
-            elif n in ("Gun", "SlotGun"):
-                if self.drawn.get(n + "pic") != self.name:
-                    self.drawn[n + "pic"] = self.name
-                    self.ink[n].set_texture_parameter_value("Picture", self.picture(self.name))
-            elif n == "GunName":
-                cell = (0., G.ORDER.index(self.name) / float(HL.GUN_NAMES), 1., 1. / HL.GUN_NAMES)
-            elif n == "Loaded1":
-                on, cell = self.loaded > 9, HL.digit(self.loaded // 10)
-            elif n == "Loaded":
-                cell = HL.digit(self.loaded)
-            elif n == "Spare1":
-                cell = HL.digit(self.spare // 10)
-            elif n == "Spare0":
-                cell = HL.digit(self.spare)
+            elif n == "SlotGun" or n in HL.PANEL or n.startswith("Also"):
+                also = n.startswith("Also")
+                gun, what = self.name if n == "SlotGun" else panels[0] if also else panels[-1], n[4:] if also else n
+                on, own = not also or len(panels) > 1, self.guns[gun]
+                if what in ("Gun", "SlotGun"):
+                    if on and self.drawn.get(n + "pic") != gun:
+                        self.drawn[n + "pic"] = gun
+                        self.ink[n].set_texture_parameter_value("Picture", self.picture(gun))
+                elif what == "GunName":
+                    cell = (0., G.ORDER.index(gun) / float(HL.GUN_NAMES), 1., 1. / HL.GUN_NAMES)
+                elif what == "Loaded1":
+                    on, cell = on and own["loaded"] > 9, HL.digit(own["loaded"] // 10)
+                elif what == "Loaded":
+                    cell = HL.digit(own["loaded"])
+                elif what == "Spare1":
+                    cell = HL.digit(own["spare"] // 10)
+                elif what == "Spare0":
+                    cell = HL.digit(own["spare"])
             elif n == "Compass":
                 cell = HL.compass(look.yaw)
             elif n == "Exit":
@@ -774,11 +938,11 @@ class Held:
                 if on:
                     cell, size = (0., .5 * self.mark_[1], 1., .5), (card[4][0] * k, card[4][1] * k)
             elif n == "Dot":
-                on = self.aim < .5 and self.load is None and self.clip is not G.LOOK and self.up > .5 and self.wall < .5 and self.run < .5
+                on = (self.aim < .5 or self.both and bool(self.left.name)) and self.load is None and self.clip is not G.LOOK and self.up > .5 and self.wall < .5 and self.run < .5
             elif n == "LampLit":
                 on = self.lit
             elif n == "Hint":
-                on = not self.loaded and self.load is None and self.spare > 0
+                on = self.dry
             self.show("Hud_" + n, on)
             if not on:
                 continue
@@ -796,4 +960,4 @@ class Held:
 
     tool = {}                                                          # where your hands are while they are on something from your belt: kitbag.py says
     you, who = None, None                                              # your own body (yourself.py), and which of the menu's three you are: loop.py says
-    exit, extra, hits, targets, bangs, sorting, looting, full, landed, broke = None, None, None, (), [], False, False, False, None, None   # extra and hits belong to loop.py: what its cards show, and who to tell when a bullet goes into something
+    exit, extra, hits, targets, bangs, sorting, looting, full, landed, broke, tell = None, None, None, (), [], False, False, False, None, None, None   # extra and hits belong to loop.py: what its cards show, and who to tell when a bullet goes into something

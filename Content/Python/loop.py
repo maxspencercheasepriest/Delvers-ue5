@@ -228,6 +228,7 @@ class Loop:
             trip.begin(taken(), sent())
             self.wind = T.Wind(rest=P.WIND if trip.can("wind") else 1.)
             held.steady = trip.can("steady")
+        held.tell = lambda: self.say(WO.PAIR, 3.)
         held.carry(trip.carrying if self.under else trip.kept["kit"])
         if self.under:
             if trip.scrap:
@@ -1402,7 +1403,7 @@ class Loop:
             on = name not in ("Throw", "Mend", "Drink") or have[("Throw", "Mend", "Drink").index(name)] > 0
             cell = LL.row(settings.ORDER.index(settings.key(name)), len(settings.ORDER))
         elif n == "HintKey":
-            on, cell = not self.held.loaded and self.held.load is None and self.held.spare > 0, LL.row(settings.ORDER.index(settings.key("R")), len(settings.ORDER))
+            on, cell = self.held.dry, LL.row(settings.ORDER.index(settings.key("R")), len(settings.ORDER))
         elif n.startswith("Boss"):
             b = self.boss
             on = bool(b and b.awake and not self.open and not self.haul and self.page is None and math.dist(b.at, self.feet()) < 60.)
