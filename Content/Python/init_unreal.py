@@ -31,7 +31,7 @@ MADE = os.path.join(ROOT, "Content", "Data", "made.txt")  # which version the pi
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
 MORE = os.path.join(ROOT, "Saved", "More.txt")  # there while the models are only partly in, and Unreal has to be started again
-VERSION = 120  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 121  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -395,6 +395,8 @@ class Walker:
     def open_menu(self, world, pc, pawn, name, paused=False):
         """If anything about the menu fails you go straight to walking. paused: the small one, on Esc."""
         self.asked = True
+        if self.loop:
+            self.loop.let_be()
         try:
             import menu
             import trip
@@ -461,6 +463,8 @@ class Walker:
             self.lost(world)
 
     def lost(self, world):
+        if self.loop:
+            self.loop.let_be()
         self.loop = False
         why = report("The hunt and the loot stopped working.", traceback.format_exc())
         if self.held:
@@ -543,7 +547,8 @@ class Walker:
                 self.city = districts.Switch(world, unreal)
             if self.city:
                 at = pawn.get_actor_location()
-                self.city.tick(at.x / 100., at.y / 100., at.z / 100. - .9)
+                bug = self.loop.bug if self.loop else None
+                self.city.tick(at.x / 100., at.y / 100., at.z / 100. - .9, bug.it.at if bug and bug.steering else None)
         except Exception:
             self.city = False
             report("Districts stopped switching on and off.", traceback.format_exc())
@@ -655,6 +660,11 @@ class Walker:
                 self.lost(world)
         if self.loop and self.loop.haul:                               # the mouse is moving its pointer
             dx = dy = 0.
+        away = bool(self.loop) and self.loop.steering                  # you are steering something small: your own body stands still
+        if away:
+            dx = dy = 0.
+            ahead = side = 0
+            crouch, down = self.crouching, lambda *k: False
         aiming = bool(self.held) and self.held.aim > .5
         sprint = down("LeftShift") and ahead > 0 and not crouch and not (self.held and (aiming or self.held.load is not None))
         if self.loop:
@@ -662,7 +672,7 @@ class Walker:
         if self.held:
             slow = 1. - (.8 if G.GUNS[self.held.name].get("glass") else .5) * self.held.aim
             try:
-                tilt = self.held.tick(pc, dt, down, dx, dy, bool(ahead or side), sprint, crouch)
+                tilt = self.held.elsewhere(pc, dt) or 0. if away else self.held.tick(pc, dt, down, dx, dy, bool(ahead or side), sprint, crouch)
             except Exception:
                 self.drop(world)
         look = unreal.Rotator(roll=0., pitch=max(-85., min(85., pitch + dy * 2.5 * slow * settings.now.turn + tilt)), yaw=look.yaw + dx * 2.5 * slow * settings.now.turn)

@@ -8,9 +8,10 @@ import quests                                                          # (first,
 THINGS = [("Dynamite", 3, 30, 15, .5, loot.WORKS | loot.PIT | loot.TUNNELS), ("Medkit", 1, 35, 18, 1., loot.SHOPS | loot.CATHEDRAL | loot.WORKS | loot.STATION | loot.EXCHANGE | loot.ringed("medicine")), ("Tonic", 2, 15, 7, .25, loot.HOMES | loot.PUB | loot.SHOPS | loot.STATION | loot.EXCHANGE | loot.ringed("medicine")), ("Key", 3, 12, 5, .1, loot.HOMES | loot.PUB | loot.GRAVEYARD | loot.TUNNELS | loot.STATION | loot.ringed("keys")),
           ("Cavalry sabre", 1, 0, 22, 4., 0), ("Sledgehammer", 1, 0, 18, 5., 0), ("Fire axe", 1, 0, 20, 4., 0),   # price 0: nobody sells these. Where they turn up is in finds.py
           ("Spear", 1, 45, 20, 5., 0), ("Sword cane", 1, 70, 30, 2.5, 0), ("Bear trap", 3, 25, 10, 3., loot.WORKS | loot.PIT | loot.TUNNELS | loot.GRAVEYARD),
-          ("Rapier", 1, 95, 40, 3., 0), ("Machete", 1, 40, 18, 2.5, 0), ("Bone katana", 1, 0, 75, 3., 0)]   # (new ones go on the end: a save keeps them by number)
-DYNAMITE, MEDKIT, TONIC, KEY, SABRE, SLEDGE, AXE, SPEAR, CANE, TRAP, RAPIER, MACHETE, KATANA = range(13)
-START = [1, 1, 1, 1, 0, 0, 0, 1, 0, 2, 0, 0, 0]                                 # so you can try them; a sabre, a hammer, an axe or the bone katana you have to find
+          ("Rapier", 1, 95, 40, 3., 0), ("Machete", 1, 40, 18, 2.5, 0), ("Bone katana", 1, 0, 75, 3., 0),
+          ("Parasite", 2, 45, 22, 1., loot.PIT | loot.TUNNELS | loot.CATHEDRAL)]   # (new ones go on the end: a save keeps them by number)
+DYNAMITE, MEDKIT, TONIC, KEY, SABRE, SLEDGE, AXE, SPEAR, CANE, TRAP, RAPIER, MACHETE, KATANA, PARASITE = range(14)
+START = [1, 1, 1, 1, 0, 0, 0, 1, 0, 2, 0, 0, 0, 1]                                 # so you can try them; a sabre, a hammer, an axe or the bone katana you have to find
 SHOP = [i for i, t in enumerate(THINGS) if t[2]]                       # what can be bought
 MOST, PRICE = [t[1] for t in THINGS], [t[2] for t in THINGS]
 FIRST = quests.FIRST + len(quests.QUESTS)                              # in the pack they are numbered on from the quest things
@@ -122,10 +123,10 @@ class Stick:
         return "knock" if into < -1.5 else None
 
 
-def blast(at, who, clear):
+def blast(at, who, clear, harm=HARM, reach=BLAST):
     """What it does to somebody whose middle is at who. clear: nothing solid in between."""
     d = math.dist(at, who)
-    return HARM * (1. - d / BLAST) ** 1.2 if d < BLAST and clear else 0.
+    return harm * (1. - d / reach) ** 1.2 if d < reach and clear else 0.
 
 
 # ---- the spear, thrown. It stays in whatever it hits, and you can have it back
@@ -190,12 +191,13 @@ def level_for(floor, at):
 
 
 # ---- how they look in your hand: places as in guns.py, from your eye. GRIP is how a thing sits in the fist
-GRIP = {"Knife": (.6, 0., -1.8, 42., 0., 0.), "Dynamite": (-.4, 0., -2.2, 68., 0., 0.),
+GRIP = {"Parasite": (6., 0., 3., 0., 180., 0.), "Knife": (.6, 0., -1.8, 42., 0., 0.), "Dynamite": (-.4, 0., -2.2, 68., 0., 0.),
         "Sabre": (.4, 0., -1.6, 48., 0., 0.), "Sledge": (.4, 0., -1.6, 58., 0., 0.), "Axe": (.4, 0., -1.6, 58., 0., 0.),
         "Spear": (.4, 0., -1.6, 58., 0., 0.), "Hurl": (.4, 0., -1.6, 58., 0., 0.), "Cane": (.4, 0., -1.6, 48., 0., 0.), "Rapier": (.4, 0., -1.6, 48., 0., 0.), "Machete": (.4, 0., -1.6, 48., 0., 0.), "Katana": (.4, 0., -1.6, 52., 0., 0.), "Trap": (5., -17., -1., 0., 90., 0.)}
 MODEL = {"Hurl": "Spear"}                                             # the same thing, held another way
 HAFT = {"Sledge": -16., "Axe": -16., "Spear": 40., "Katana": -10.5}                                   # how far down the haft the left hand holds it
-MOVES = {"Knife": {"time": .52, "hits": .17, "keys": [(0., (22., 24., -36., 10., 10., 0.)), (.08, (24., 22., -14., 14., 14., 10.)), (.17, (46., 5., -12., -26., -14., -12.)), (.27, (42., 0., -16., -30., -20., -16.)), (.52, (22., 18., -46., -10., 0., 0.))]},
+MOVES = {"Parasite": {"time": .70, "hits": .40, "keys": [(0., (28., 16., -42., -10., 0., 0.)), (.20, (34., 12., -20., 6., 0., 0.)), (.30, (30., 12., -17., 14., 0., 0.)), (.40, (50., 8., -16., -18., 0., 0.)), (.70, (34., 14., -48., -30., 0., 0.))]},
+         "Knife": {"time": .52, "hits": .17, "keys": [(0., (22., 24., -36., 10., 10., 0.)), (.08, (24., 22., -14., 14., 14., 10.)), (.17, (46., 5., -12., -26., -14., -12.)), (.27, (42., 0., -16., -30., -20., -16.)), (.52, (22., 18., -46., -10., 0., 0.))]},
          "Dynamite": {"time": .62, "hits": .36, "keys": [(0., (28., 18., -40., -10., 0., 0.)), (.18, (32., 15., -14., 8., 0., 0.)), (.28, (22., 17., -8., 30., 0., 0.)), (.36, (46., 10., -8., -22., 0., 0.)), (.62, (34., 16., -46., -30., 0., 0.))]},
          "Sabre": {"time": .56, "hits": .20, "keys": [(0., (26., 26., -40., 10., 0., 0.)), (.11, (34., 23., -13., 18., -4., 10.)), (.20, (46., 9., -12., 2., -10., -25.)), (.30, (44., -8., -18., 4., -14., -40.)), (.56, (30., -6., -52., 0., -10., -20.))],
              "tips": [(0., (48., 0.)), (.11, (52., 26.)), (.20, (4., -4.)), (.30, (-28., -48.)), (.56, (-30., -40.))]},

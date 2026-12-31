@@ -171,8 +171,8 @@ MORE = [("item", n, "%ds" % loot.WORTH[loot.NAMES.index(n)]) for n in STUFF] + [
 LEFT = len(settings.PICKS) - 9                                         # the last nine go down the right
 GRID = lambda i: (30., 82. + 62. * i) if i < LEFT else (770., 82. + 62. * (i - LEFT))   # where each graphics setting is on its panel
 BAR, PRESS, EMPTY, NEXT = (len(MORE) - 4 + i for i in range(4))
-ON_BELT = [("Bandages", "Clean_bandage", -1), ("Dynamite", "Dynamite", belt.DYNAMITE), ("Medkits", "Medkit", belt.MEDKIT), ("Tonics", "Tonic", belt.TONIC), ("Keys", "Key", belt.KEY), ("Bear traps", "Bear_trap", belt.TRAP), ("Weapon", "Cavalry_sabre", "blade")]   # beside your stash: name, picture, which of belt.THINGS
-BELT_STEP = 38.
+ON_BELT = [("Bandages", "Clean_bandage", -1), ("Dynamite", "Dynamite", belt.DYNAMITE), ("Medkits", "Medkit", belt.MEDKIT), ("Tonics", "Tonic", belt.TONIC), ("Keys", "Key", belt.KEY), ("Bear traps", "Bear_trap", belt.TRAP), ("Parasites", "Parasite", belt.PARASITE), ("Weapon", "Cavalry_sabre", "blade")]   # beside your stash: name, picture, which of belt.THINGS
+BELT_STEP = 33.
 KEYS_DOWN = -(-len(settings.ACTIONS) // 2)                             # how many keys to a column on the settings screen, and how far apart
 KEY_STEP = 520 // KEYS_DOWN
 ROWS, COLUMNS = 10, 2                                                  # of the stash that fit on a page
@@ -209,7 +209,7 @@ def stash(screens, kept, rows, page, above):
         spots.append(["page:%d" % ((page + 1) % pages), 412., 734., 240., 42.])
     for i, (_, _, k) in enumerate(ON_BELT):
         n = kept["bandages"] if k == -1 else sum(kept["belt"][b] for b in belt.MELEE) if k == "blade" else kept["belt"][k]
-        cards += figure(screens, n, 318., 190. + 2. + 124. + BELT_STEP * i + 5., True)
+        cards += figure(screens, n, 318., 190. + 2. + 124. + BELT_STEP * i + 3., True)
     return {"cards": cards, "spots": spots}
 
 

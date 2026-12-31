@@ -53,6 +53,8 @@ DEED = "That's the job done. Now get out alive"
 PROMPTS += [DEED]
 PROMPTS += said.FINDS + said.SETS + [said.SMELL, said.LEFT, said.PAIR]
 RUMOURS = RUMOURS + MORE
+BUG = ["Left mouse bursts it. Right mouse looks through its eyes", "Press its key again to come back to yourself", "You have no parasite", "Something has hold of you", "It waits where you left it", "It won't go any farther from you", "It has died", "You have lost it", "E   Pick it up again"]   # parasite_play.py
+PROMPTS += BUG
 OPENERS = ("Search homes and crates, then get out alive", *[b[0] for b in said.BIG.values()])               # gives way to the first thing you can do
 TALK = [p for p in PROMPTS if p.startswith("E   Talk to")]
 TAKE = [p for p in PROMPTS if p.startswith("E   Take it")]
@@ -69,7 +71,7 @@ ware_y = lambda i: .208 - i * .051                                     # in the 
 
 #       what is always in view while you play: the item bar in the middle at the bottom, your health under it, and stamina and breath under that.
 #       These are measured before hud_layout.on_screen draws everything at the edges of the screen SMALL times this size.
-bar = lambda x, y=0.: (x - .970, y + .146)                             # a place on the item bar, from the left end of the display and the middle of the bar, so that all of it sits in the middle
+bar = lambda x, y=0.: (x - 1.016, y + .146)                             # a place on the item bar, from the left end of the display and the middle of the bar, so that all of it sits in the middle
 HEALTH = (.560, .024)                                                  # how long and how high the red bar is
 HEALTH_Y, WIND_Y, AIR_Y = .072, .043, .025                             # up from the bottom of the screen
 WIND = (.560, .008)
@@ -110,8 +112,8 @@ CARDS += [("Eye",        "Eye",      (0, -1),  bar(.440),  (.110, .048), 1),    
           ("BossBack",   "BarBack",  (0, 1),   (0., -.160),    (.486, .014), 1),
           ("BossBar",    "Blood",    (0, 1),   (0., -.160),    (.480, .009), 2)]
 SHELF = ["Knife", "Journal"]                                          # always yours
-BELT = ["Dynamite", "Medkit", "Tonic", "Key", "Trap"]
-WORN = [belt.DYNAMITE, belt.MEDKIT, belt.TONIC, belt.KEY, belt.TRAP]   # which of belt.THINGS each of those counts
+BELT = ["Dynamite", "Medkit", "Tonic", "Key", "Trap", "Parasite"]
+WORN = [belt.DYNAMITE, belt.MEDKIT, belt.TONIC, belt.KEY, belt.TRAP, belt.PARASITE]   # which of belt.THINGS each of those counts
 CARDS += [(n, n, (0, -1), bar(.842 + .092 * i), (.084, .092), 0) for i, n in enumerate(BELT + SHELF)] \
     + [("BeltN%d" % i, "Digits", (0, -1), bar(.866 + .092 * i, -.022), (.021, .034), 2) for i in range(len(BELT))] \
     + [("Note%d" % i, "Notes", (0, 0), (.0, _y(i)), (.820, .036), 12) for i in range(ROWS)]
@@ -119,7 +121,8 @@ CARDS += [(n, n, (0, -1), bar(.842 + .092 * i), (.084, .092), 0) for i, n in enu
 GOODS = [("Bandage", "Stops the worst of it", 8), ("Medkit", "Good as new, if you can sit still for it", belt.PRICE[belt.MEDKIT]), ("Tonic", "Run for half a minute and never tire", belt.PRICE[belt.TONIC]),
          ("Bigger pack", "Room for 16", 40), ("Biggest pack", "Room for 20", 110), ("Pack", "They have nothing bigger than yours", None), ("Dynamite", "Light it, throw it, get away from it", belt.PRICE[belt.DYNAMITE]), ("Key", "Opens one lock. Best things are behind locks", belt.PRICE[belt.KEY]),
          ("Spear", "Longer than their arms. You can throw it", belt.PRICE[belt.SPEAR]), ("Sword cane", "Quick and quiet, and hardly tires you", belt.PRICE[belt.CANE]), ("Bear trap", "Holds one by the leg while you see to it", belt.PRICE[belt.TRAP]),
-         ("Machete", "Heavy enough to finish one in two", belt.PRICE[belt.MACHETE]), ("Rapier", "Long, quick and light", belt.PRICE[belt.RAPIER])]
+         ("Machete", "Heavy enough to finish one in two", belt.PRICE[belt.MACHETE]), ("Rapier", "Long, quick and light", belt.PRICE[belt.RAPIER]),
+         ("Parasite", "Let it go, steer it up a wall, and burst it", belt.PRICE[belt.PARASITE])]
 #       the journal: three lines for each quest (looking, got it on you, got it home), two for each noticeboard request, and one for nothing
 NOTES = [n for q in quests.QUESTS for n in ((q.thing, q.place), (q.thing, "In your pack. Get it out" if not q.deed else "Good so far. Get out now" if q.deed[0] in (factions.SILENT, factions.FAST) else "Done. Get out alive"), (q.thing, ("Tell " if q.deed else "Take it to ") + quests.PEOPLE[q.who][0]))] \
     + [n for w, p in zip(WANTS, ("Homes", "The canal, the pit, The Works", "Homes, pubs, shops", "The Works, the pit")) for n in ((w, p), (w, "In your pack. Get out with it"))] \
@@ -128,7 +131,7 @@ NOTES = [n for q in quests.QUESTS for n in ((q.thing, q.place), (q.thing, "In yo
     + [("Nothing yet", "People in the square have work for you")]
 BOUNTIES = len(NOTES) - 1 - 3 * len(bounty.ALL)                        # where the lines about the price on the big one start: alive, dead, got the proof
 #       the keys, drawn apart because Settings can move them: on the lantern, the bandages and the belt, and in front of a line of words
-CAPS = [("F", .6445), ("H", .750), ("Throw", .842), ("Mend", .934), ("Drink", 1.026), ("Trap", 1.210), ("V", 1.302), ("J", 1.394)]
+CAPS = [("F", .6445), ("H", .750), ("Throw", .842), ("Mend", .934), ("Drink", 1.026), ("Trap", 1.210), ("Parasite", 1.302), ("V", 1.394), ("J", 1.486)]
 CARDS += [("Cap%d" % i, "Caps", (0, -1), bar(x - .042 + .035 + .006, .0314), (.070, .024), 3) for i, (_, x) in enumerate(CAPS)] \
     + [("PromptKey", "KeyNames", (0, 0), (0., -.245), (.120, .038), 14), ("FootKey", "KeyNames", (0, 0), (0., -.315), (.120, .036), 12), ("HintKey", "KeyNames", (0, 0), (-.142, -.33), (.120, .034), 1)]
 try:
@@ -156,7 +159,7 @@ HAUL_SAYS = {"Click": "Drag a thing across, or click it. Drag it off the edge to
              "Ground": "Drag a thing off the edge to drop it, or press its number", "Up": "What you're taking down. Change it under Loadout and Stash in the menu", "Room": "There's no room for that", "Drop": "Let go to drop it here", "Keep": "That stays with you"}
 HAUL_DOES = [("E", "Take all that fits"), ("Tab", "Close")]
 #       what hangs on you, five to a line: (what the picture is called, what it says under it). The first is the knife, or whatever you found to swing instead of it
-TOOLS = [("Knife", "Blade"), ("Lantern", "Lantern"), ("Journal", "Journal"), ("Clean bandage", "Bandages"), ("Dynamite", "Dynamite"), ("Medkit", "Medkit"), ("Tonic", "Tonics"), ("Key", "Keys"), ("Bear trap", "Traps")]
+TOOLS = [("Knife", "Blade"), ("Lantern", "Lantern"), ("Journal", "Journal"), ("Clean bandage", "Bandages"), ("Dynamite", "Dynamite"), ("Medkit", "Medkit"), ("Tonic", "Tonics"), ("Key", "Keys"), ("Bear trap", "Traps"), ("Parasite", "Parasites")]
 TOOL_SIZE = .076
 tool_at = lambda i: (HAUL_X[2] - .164 + .082 * (i % 5), .038 - .112 * (i // 5))
 gun_y = lambda i: .214 - .078 * i
