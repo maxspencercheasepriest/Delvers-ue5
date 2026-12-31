@@ -23,7 +23,7 @@ def trace(w, a, b, *q):
     if x and a.x < x <= b.x and (h is None or (x - a.x) / (b.x - a.x) * (b - a).length() < h.t[3]):
         k = (x - a.x) / (b.x - a.x); h = TP.Hit(k * (b - a).length(), a + (b - a) * k, V(-1, 0, 0))
     return h
-TP.SystemLibrary.line_trace_single = staticmethod(trace); views = []; TP.PC.set_view_target_with_blend = staticmethod(lambda a, t: views.append(a))
+TP.SystemLibrary.line_trace_single = staticmethod(trace); views = []; TP.PC.set_view_target_with_blend = staticmethod(lambda a, *t: views.append(a))
 W.asked = True; mouse = [0., 0.]; TP.PC.get_input_mouse_delta = staticmethod(lambda: tuple(mouse))
 q = down(); b, t = q.bug, q.trip; part = lambda n, k: next(a for a in g.actors if a.tags[1:3] == [n, k])
 ok("it is there to be used", b and b.ok and t.belt[B.PARASITE] == B.START[B.PARASITE], errors()); body, man, cam = part("Body", "Bug"), part("Man0", "Menu"), part("Camera", "Menu")
