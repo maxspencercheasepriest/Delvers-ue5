@@ -127,6 +127,9 @@ CARDS = [("Scope",       "Scope",    (0, 0),   (0., -DROP),  (2.800, 1.400), -5)
          ("SlotGun",     "Gun_Rifle", (0, -1), loop_layout.bar(.555, -.004), (.080, .025), 1),
          ("LampLit",     "LampLit",  (0, -1),  loop_layout.bar(.652), (.096, .092), 1),
          ("Hint",        "Hint",     (0, 0),   (0., -.33),   (.300, .034), 0)]
+PANEL = ("Ammo", "Gun", "GunName", "Loaded1", "Loaded", "Spare1", "Spare0")
+OVER = .130                                                            # how far above the first
+CARDS += [("Also" + n, pic, at, (x, y + OVER), size, order) for n, pic, at, (x, y), size, order in CARDS if n in PANEL]   # with a pistol in each hand: the second one's
 BASE = CARDS
 CARDS = BASE + loop_layout.CARDS                                       # the pack, prompts and what you found
 

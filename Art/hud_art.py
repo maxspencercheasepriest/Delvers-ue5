@@ -98,10 +98,14 @@ def gun_names():
     for i, n in enumerate(GU.ORDER): g = GU.GUNS[n]; s.text(6, h * i + h / 2, g["label"].upper(), F(23, "SemiBold"), BONE, "lm", 2); s.text(w - 6, h * i + h / 2, g["calibre"], F(19, "SemiBold"), DIM, "rm", 1)
     s.save("GunNames")
 def overlay(path, st, save=None):
-    im = Image.open(path).convert("RGBA"); W, H = im.size
+    im = Image.open(path).convert("RGBA"); W, H = im.size; all_ = st
     for card in HL.BASE:
         n, pic = card[0], card[1]; cell, size, shift, fade = (0, 0, 1, 1), None, (0, 0), False
         if n == "Blood": k = st["health"] / 100; cell = (0, 0, k, 1); size = (card[4][0] * k, card[4][1]); shift = (-card[4][0] * (1 - k) / 2, 0)
+        if n.startswith("Also"):                                      # the pistol in your other hand: also=dict(gun, loaded, spare)
+            if not all_.get("also"): continue
+            n = n[4:]
+        st = dict(all_, **all_["also"]) if card[0].startswith("Also") else all_
         g = st.get("gun", "Rifle"); import guns as GU
         if n in ("Gun", "SlotGun"): pic = "Gun_" + g
         if n == "GunName": cell = (0, GU.ORDER.index(g) / len(GU.ORDER), 1, 1 / len(GU.ORDER))
