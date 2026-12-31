@@ -171,12 +171,16 @@ MORE = [("item", n, "%ds" % loot.WORTH[loot.NAMES.index(n)]) for n in STUFF] + [
 LEFT = len(settings.PICKS) - 9                                         # the last nine go down the right
 GRID = lambda i: (30., 82. + 62. * i) if i < LEFT else (770., 82. + 62. * (i - LEFT))   # where each graphics setting is on its panel
 BAR, PRESS, EMPTY, NEXT = (len(MORE) - 4 + i for i in range(4))
+ON_BELT = [("Bandages", "Clean_bandage", -1), ("Dynamite", "Dynamite", belt.DYNAMITE), ("Medkits", "Medkit", belt.MEDKIT), ("Tonics", "Tonic", belt.TONIC), ("Keys", "Key", belt.KEY), ("Bear traps", "Bear_trap", belt.TRAP), ("Parasites", "Parasite", belt.PARASITE), ("Weapon", "Cavalry_sabre", "blade")]   # beside your stash: name, picture, which of belt.THINGS
+BELT_STEP = 33.
+KEYS_DOWN = -(-len(settings.ACTIONS) // 2)                             # how many keys to a column on the settings screen, and how far apart
+KEY_STEP = 520 // KEYS_DOWN
 ROWS, COLUMNS = 10, 2                                                  # of the stash that fit on a page
 _pack = lambda room, cost: {"name": "%s pack" % ("Bigger" if room == 16 else "Biggest"), "what": "Room for %d" % room, "price": cost, "img": "Items/%s_pack" % ("Bigger" if room == 16 else "Biggest")}
 TILES = [dict(id="bandage", c=0, r=0, img="Items/Clean_bandage", name="Bandage", what="Stops the worst of it", price=trip.BANDAGE_COST), dict(id="medkit", c=0, r=1, img="Items/Medkit", name="Medkit", what="Good as new, if you can stay still for it", price=belt.PRICE[belt.MEDKIT]),
          dict(id="tonic", c=0, r=2, img="Items/Tonic", name="Tonic", what="Run for half a minute and never tire", price=belt.PRICE[belt.TONIC]),
          dict(id="pack", c=1, r=0, img="Items/Bigger_pack", kinds=[_pack(*trip.PACKS[0]), _pack(*trip.PACKS[1]), {"name": "Pack", "what": "Nothing bigger is made", "price": 0, "img": "Items/Biggest_pack"}]), dict(id="key", c=1, r=1, img="Items/Key", name="Key", what="Opens one lock. The best things are behind locks", price=belt.PRICE[belt.KEY]),
-         dict(id="dynamite", c=1, r=2, img="Items/Dynamite", name="Dynamite", what="Not a thing to sell by post", price=0, only=1), dict(id="guns", c=2, r=0, img="Rifle", name="Guns", what="Across the square from the apothecary. Press E at the counter to see what they have", price=0, only=1)]
+         dict(id="dynamite", c=1, r=2, img="Items/Dynamite", name="Dynamite", what="Not sold by post, nor are traps and blades. Ask the outfitter in the square", price=0, only=1), dict(id="guns", c=2, r=0, img="Rifle", name="Guns", what="Across the square from the apothecary. Press E at the counter to see what they have", price=0, only=1)]
 
 
 def more(screens, i, x, y, wide=None):
@@ -203,8 +207,9 @@ def stash(screens, kept, rows, page, above):
     if pages > 1:
         cards.append(more(screens, NEXT, 420., 747.))
         spots.append(["page:%d" % ((page + 1) % pages), 412., 734., 240., 42.])
-    for i, n in enumerate([kept["bandages"]] + kept["belt"]):
-        cards += figure(screens, n, 318., 190. + 2. + 124. + 52. * i + 11., True)
+    for i, (_, _, k) in enumerate(ON_BELT):
+        n = kept["bandages"] if k == -1 else sum(kept["belt"][b] for b in belt.MELEE) if k == "blade" else kept["belt"][k]
+        cards += figure(screens, n, 318., 190. + 2. + 124. + BELT_STEP * i + 3., True)
     return {"cards": cards, "spots": spots}
 
 
@@ -260,8 +265,8 @@ def setting(screens, s, waiting, paused=False):
     for i, (n, (least, most, _)) in enumerate(settings.SLIDES.items()):
         cards.append(more(screens, BAR, 40. + 2. + 264., 190. + 2. + 82. + 82. * i + 14., (getattr(s, n) - least) / float(most - least)))
     for i, (a, _, _) in enumerate(settings.ACTIONS):
-        x, y = 690. + 2. + 30. + 414. * (i // 12), 122. + 2. + 108. + 43. * (i % 12)   # room for 24, as in Art/Menu/src/settings.html
-        cards.append(more(screens, PRESS if a == waiting else len(STUFF) + settings.ORDER.index(s.keys[a]), x + 216., y + 7.))
+        x, y = 690. + 2. + 30. + 414. * (i // KEYS_DOWN), 122. + 2. + 110. + KEY_STEP * (i % KEYS_DOWN)
+        cards.append(more(screens, PRESS if a == waiting else len(STUFF) + settings.ORDER.index(s.keys[a]), x + 216., y + (KEY_STEP - 30) // 2))
     return {"cards": cards, "spots": base["spots"]}
 
 

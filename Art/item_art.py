@@ -9,7 +9,7 @@ PAINTED = {"Clean bandage": "Bandage", "Pocket watch": "Watch", "Box of cartridg
            "Knife": "Knife", "Journal": "Journal", "Lantern": "Lantern", "Lamplighter's round": "Journal"}
 GUNS = {"Francis's pistol": "Broomhandle", "Voss's rifle": "Rifle", "Harbour volley gun": "Volley"}
 CLEAN = ("Family photograph", "Surveyor's map", "String of pearls")    # already as spotted as they should be
-HELD = {"Cavalry sabre": "Sabre", "Sledgehammer": "Sledge", "Fire axe": "Axe"}   # things with a model in Art/Held
+HELD = {"Cavalry sabre": "Sabre", "Sledgehammer": "Sledge", "Fire axe": "Axe", "Spear": "Spear", "Sword cane": "Cane", "Bear trap": "Trap", "Rapier": "Rapier", "Machete": "Machete", "Bone katana": "Katana"}   # things with a model in Art/Held
 DRAFT = "--draft" in sys.argv                                         # quick and rough, to look at a shape
 pi, sin, cos = math.pi, math.sin, math.cos
 
@@ -496,7 +496,7 @@ def _(): pack(1., True)
 def held(name):
     """One with a model of its own in Art/Held, lying on its side."""
     import weapons_found as WF
-    o = bpy.data.objects.new(name, WF.MELEE[HELD[name]]()); bpy.context.scene.collection.objects.link(o)
+    o = bpy.data.objects.new(name, {**WF.MELEE, **WF.PICTURE}[HELD[name]]()); bpy.context.scene.collection.objects.link(o)
     for m in o.data.materials:                                         # flat steel only mirrors the dark round it, so it is painted as grey here
         b = next(q for q in m.node_tree.nodes if q.type == "BSDF_PRINCIPLED"); [m.node_tree.links.remove(k) for k in list(b.inputs["Metallic"].links)]; b.inputs["Metallic"].default_value = .25
 
@@ -542,7 +542,7 @@ def finish(i, name, tilt=0):
 def render(names):
     models(); from mathutils import Euler, Matrix
     for name in names:
-        bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; f, (up, round_) = D.get(name) or (lambda: held(name), (14, 0))
+        bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; f, (up, round_) = D.get(name) or (lambda: held(name), (42, 28) if name == "Bear trap" else (14, 0))
         try: f()
         except Exception as why: print("FAILED", name, repr(why), "line", why.__traceback__.tb_next.tb_lineno, flush=True); continue
         bpy.context.view_layer.update()
@@ -557,11 +557,11 @@ def render(names):
         mid = (lo + hi) / 2; far = max(hi - lo); cam = bpy.data.cameras.new("c"); cam.type = "ORTHO"; cam.ortho_scale = max(hi.x - lo.x, hi.y - lo.y) * 1.06; o = bpy.data.objects.new("c", cam); sc.collection.objects.link(o); o.rotation_euler = R.to_euler(); o.location = R @ (mid + V((0, 0, 6))); sc.camera = o
         for (x, y, z), col, e, size in (((-1.5, 1.9, 2.2), (1, .83, .64), 125, 1.1), ((2.1, .3, 1.2), (.74, .84, 1), 34, 1.6), ((.9, 1.5, -2.2), (1, .74, .48), 110, .7)):   # warm from above on the left, cold from the right, and one behind to pick out its edge
             l = bpy.data.lights.new("l", "AREA"); l.energy = e * far * far; l.color = col; l.size = size * far; q = bpy.data.objects.new("l", l); sc.collection.objects.link(q); q.location = R @ (mid + V((x, y, z)) * far); q.rotation_euler = (R @ (V((x, y, z)))).to_track_quat("Z", "Y").to_euler()
-        os.makedirs(TMP, exist_ok=True); sc.render.image_settings.media_type = "IMAGE"; sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGBA"; sc.render.filepath = TMP + "out_" + slug(name) + ".png"; bpy.ops.render.render(write_still=True); finish(Image.open(sc.render.filepath), name, 45 if name in HELD else 0); print(name, flush=True)
+        os.makedirs(TMP, exist_ok=True); sc.render.image_settings.media_type = "IMAGE"; sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGBA"; sc.render.filepath = TMP + "out_" + slug(name) + ".png"; bpy.ops.render.render(write_still=True); finish(Image.open(sc.render.filepath), name, 45 if name in HELD and name != "Bear trap" else 0); print(name, flush=True)
 
 
 def main(names):
-    os.makedirs(OUT, exist_ok=True); every = [*D, *PAINTED, *GUNS] + [n for n, f in HELD.items() if os.path.exists(f"{HERE}/Held/SM_{f}.fbx")]; names = names or every
+    os.makedirs(OUT, exist_ok=True); every = [*D, *PAINTED, *GUNS] + [n for n, f in HELD.items() if os.path.exists(f"{HERE}/Held/SM_{'Trap_Open' if f == 'Trap' else f}.fbx")]; names = names or every
     for n in names:
         if n in PAINTED:
             i = Image.open(f"{HERE}/UI/{PAINTED[n]}.png").convert("RGBA")
