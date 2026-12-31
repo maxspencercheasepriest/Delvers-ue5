@@ -9,16 +9,16 @@ import loot as L
 import words as said
 
 #         how likely each is when there is a gun to find
-GUNS = {"Derringer": 5, "Musket": 4, "Revolver": 2, "Rifle": 3, "Harmonica": 2, "Shotgun": 2}
-HIGH = {"Musket": 4, "Rifle": 4, "Steam": 1}                           # the same, up in the belfry
+GUNS = {"Derringer": 5, "Musket": 4, "Revolver": 2, "Rifle": 3, "Harmonica": 2, "Shotgun": 2, "Flintlock": 4, "Triple": 2}
+HIGH = {"Musket": 4, "Rifle": 4, "Krag": 2, "Steam": 1}                         # the same, up in the belfry
 MANY = ((0, .35), (1, .45), (2, .20))                                  # how many lie about on desks and bars, and how often
 BELFRY = .25                                                           # how often there is one up there
-BY_BOSS, ELSEWHERE = .60, .35                                          # how often there is a sabre, a hammer or an axe near the big one; and in something you can search, somewhere else
+BY_BOSS, ELSEWHERE = .60, .35                                          # how often there is something to swing near the big one; and in something you can search, somewhere else
 ON = ("desk", "broker's desk", "table", "bar", "counter", "workbench", "potting bench", "dressing table")   # what they are left on
 SPARE = 2                                                              # how many times over you can load one with what is lying beside it
-KEPT = {"Sabre": B.SABRE, "Sledge": B.SLEDGE, "Axe": B.AXE}            # model -> which of belt.THINGS
+KEPT = {"Sabre": B.SABRE, "Sledge": B.SLEDGE, "Axe": B.AXE, "Spear": B.SPEAR, "Cane": B.CANE, "Rapier": B.RAPIER, "Machete": B.MACHETE, "Katana": B.KATANA}   # model -> which of belt.THINGS
 #         half as long as it is, m (Art/weapons_found.py prints them)
-HALF = {"Rifle": .63, "Turret": .62, "Shotgun": .42, "Volley": .49, "Harpoon": .55, "Revolver": .14, "Broomhandle": .16, "Harmonica": .19, "Crank": .22, "Steam": .55, "Derringer": .07, "Musket": .72, "Sabre": .48, "Sledge": .43, "Axe": .42}
+HALF = {"Rifle": .63, "Turret": .62, "Shotgun": .42, "Volley": .49, "Harpoon": .55, "Revolver": .14, "Broomhandle": .16, "Harmonica": .19, "Crank": .22, "Steam": .55, "Derringer": .07, "Musket": .72, "Flintlock": .23, "Triple": .16, "Krag": .66, "Sabre": .48, "Sledge": .43, "Axe": .42, "Spear": .98, "Cane": .47, "Rapier": .55, "Machete": .30, "Katana": .54}
 MODELS = [(n, 2) for n in G.ORDER + list(KEPT)]                        # two of each, because you can put one down where there is another
 NEAR, HIGHER = 1.9, 1.7                                                # how close you have to be to one, across and up
 LIES = [(0., 0.), (.95, 0.), (-.95, 0.)] + [(.19 * i, y) for i in range(-4, 5) for y in (-.06, .06)]   # where it is felt for: along it, as a share of half its length, and across, m
@@ -183,7 +183,7 @@ class Finds:
             if left:
                 t.belt[KEPT[left]] = 0
             t.belt[i] = 1
-        spot = f.at, f.yaw
+        spot = getattr(f, "under", f.at), f.yaw                         # (a spear you threw may be standing in a wall: then the floor below it)
         self.gone(f)
         if left:
             self.lay(left, spot, old)                                  # what you had lies where this was

@@ -20,7 +20,7 @@ CARRY = 4                                                              # bandage
 PACKS = [(12., 0), (16., 40), (20., 110)]                              # room, and what the next size up costs
 BANDAGE_COST = 8
 #         what the gunsmith in the square asks for each. The two at 0 are the Company's: you always have them, and you can't lose them for good
-GUN_COSTS = {"Rifle": 0, "Revolver": 0, "Harmonica": 35, "Crank": 60, "Shotgun": 90, "Broomhandle": 120, "Harpoon": 140, "Turret": 190, "Volley": 260, "Steam": 320}
+GUN_COSTS = {"Rifle": 0, "Revolver": 0, "Flintlock": 25, "Harmonica": 35, "Crank": 60, "Shotgun": 90, "Broomhandle": 120, "Harpoon": 140, "Turret": 190, "Krag": 230, "Volley": 260, "Steam": 320}
 SOLD = [n for n in guns.ORDER if GUN_COSTS.get(n)]                     # what is on the gunsmith's list: not the Company's two, which you have already
 CARRIED = 2                                                            # guns you can take down with you
 ISSUE = [n for n in guns.ORDER if GUN_COSTS.get(n) == 0]                # (the ones with no price at all are only ever found)
@@ -48,6 +48,9 @@ def read(path):
         for n, v in (old.get("stash") or {}).items():
             if n in loot.NAMES and int(v) > 0:
                 kept["stash"][n] = int(v)
+        for i in [i for i in belt.MELEE if kept["belt"][i]][1:]:       # a save from before there were spears may have something on the belt already
+            kept["belt"][i] = 0
+            kept["stash"][belt.THINGS[i][0]] = kept["stash"].get(belt.THINGS[i][0], 0) + 1
         for n, v in (old.get("delvers") or {}).items():
             if n in HIRE:
                 kept["delvers"][n] = [max(0, int(q)) for q in v][:2]
@@ -525,10 +528,17 @@ class Trip:
         write(self.path, k)
         return True
 
+    def swap(self, i):
+        """Only one thing to hit them with hangs on your belt at a time, so whatever is there makes way for this one and goes in the stash. Returns True if something did."""
+        had = next((k for k in belt.MELEE if self.kept["belt"][k]), None) if i in belt.MELEE else None
+        return had not in (None, i) and self.put_away(had)
+
     def take_out(self, name):
         """Out of the stash and onto your belt, if it is that sort of thing and there is room."""
         k = self.kept
         i = next((i for i, t in enumerate(belt.THINGS) if t[0] == name), None)
+        if k["stash"].get(name):
+            self.swap(i)
         if name == loot.NAMES[loot.BANDAGE]:
             if k["bandages"] >= CARRY or not self.lift(name):
                 return False
@@ -541,16 +551,17 @@ class Trip:
         return True
 
     def buy_belt(self, i):
-        """Returns bought, poor or full."""
+        """Returns bought, traded (what you had to hit them with is in your stash), poor or full."""
         k = self.kept
         if not belt.PRICE[i] or k["belt"][i] >= belt.MOST[i]:
             return "full"
         if k["money"] < belt.PRICE[i]:
             return "poor"
         k["money"] -= belt.PRICE[i]
+        had = self.swap(i)
         k["belt"][i] += 1
         write(self.path, k)
-        return "bought"
+        return "traded" if had else "bought"
 
     def bigger(self):
         """The next size of pack: (room, cost), or None."""

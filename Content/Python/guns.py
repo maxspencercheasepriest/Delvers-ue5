@@ -335,6 +335,11 @@ PAIRED = dict(hip=1.25, aim=.55, fov=76., gap=.11)                      # agains
 OTHER = "Hand_Pistol_Left"                                              # the right hand's model, mirrored (Art/held.py)
 
 
+def finish(who):
+    """What a Delver's flintlock is stocked in. who: which of the menu's three, or None for a Scrapper."""
+    return FINISH[-1 if who is None else who % (len(FINISH) - 1)]
+
+
 def pistol(name):
     """Can you fire it with one hand?"""
     return GUNS[name]["stance"]["wall"] == SHORT["wall"]
@@ -358,6 +363,94 @@ def wide(g, aim, paired=False):
     return a + (b - a) * aim
 
 
+# ================================================================ flintlock pistol: one shot, with the rod out for the next one (this and the next two are models Flick sent: Art/flick_guns.py)
+_FLASH = {"Cock": -48., "Frizzen": -55.}
+
+
+def _flintlock_load():
+    """Up on its butt, a cartridge in at the muzzle, the rod out, home twice, back, then the steel and the cock."""
+    up, on = (-10., -7., -27., 50., -8., -8.), 2.45                         # how it is held; how far the bore is above where the rod lives
+    down = up[:2] + (up[2] - 1.,) + up[3:]
+    rod = [(1.62, Z6), (1.95, (28., 0., 0., 0., 0., 0.)), (2.15, (31., 0., on, 0., 0., 0.)), (2.55, (4., 0., on, 0., 0., 0.)), (2.75, (17., 0., on, 0., 0., 0.)), (2.92, (3., 0., on, 0., 0., 0.)), (3.08, (15., 0., on, 0., 0., 0.)), (3.24, (3., 0., on, 0., 0., 0.)),
+           (3.62, (31., 0., on, 0., 0., 0.)), (3.80, (28., 0., 0., 0., 0., 0.)), (4.15, Z6)]
+    held = [(t, palm(32. + q[0], 0., 2.4 + q[2], 0., 0., 10.)) for t, q in rod]
+    return {"time": 6.0, "gives": 1, "gun": [(0., Z6), (.45, up), (2.46, up), (2.55, down), (2.70, up), (2.92, down), (3.06, up), (3.24, down), (3.40, up), (4.15, up), (4.60, (1., -7., 3., 14., -12., -14.)), (5.45, (1., -7., 3.6, 16., -12., -14.)), (6.0, Z6)],
+            "parts": {"Flintlock_Ramrod": rod, "Flintlock_Charge": [(.45, (30., -16., -18., 60., 0., 0.)), (.85, (45., -1., 7., 160., 0., 0.)), (1.00, (42., 0., 4.87, 180., 0., 0.)), (1.30, (31., 0., 4.87, 180., 0., 0.))],
+                      "Hand_L": [(0., palm(10., -22., -34.)), (.45, palm(30., -16., -18., 20.)), (.85, palm(46., -1., 7., 0., 0., 10.)), (1.00, palm(43., -.5, 5., 0., 0., 10.)), (1.30, palm(38.5, -.5, 4.6, 0., 0., 10.)), (1.44, palm(41., -3., 3.4, 0., 0., 10.))] + held + [(4.45, palm(20., -9., -3., 10.)), (4.78, palm(9., -1.6, 11., -10., 0., 20.)), (4.95, palm(8., -1.6, 9.6, -10., 0., 20.)), (5.20, palm(3., -4., 11., 0., 0., 20.)), (5.65, palm(0., -24., -34.))],
+                      "Flintlock_Frizzen": [(0., _FLASH["Frizzen"]), (4.78, _FLASH["Frizzen"]), (4.95, 0.)], "Flintlock_Cock": [(0., _FLASH["Cock"]), (5.16, _FLASH["Cock"]), (5.36, 0.)]},
+            "show": {"Hand_L": (0., 5.65), "Flintlock_Charge": (.45, 1.30)},
+            "cues": [(1.05, "Round_In"), (1.70, "Rod"), (2.52, "Ram"), (2.90, "Ram"), (3.22, "Ram"), (3.85, "Rod"), (4.93, "Clunk"), (5.32, "Cock"), (5.34, "gives")]}
+
+
+GUNS["Flintlock"] = gun("Flintlock", label="Flintlock pistol", calibre=".60 BALL", holds=1, carry=12, shot="Shot_Pistol", stance=SHORT, sight=aimed(40., 8.3, (36.6, 6.12)), fov=62., muzzle=(36.9, 4.87), damage=85, reach=35.,
+    ballistics=dict(speed=230., drag=.0044, zero=18., keep=55.), spread=dict(aim=.50, hip=1.6, walk=.8, air=3.), kick=(5.5, 1.5, 17.), climb=2.6, smoke=1.6,
+    parts={"Flintlock_Body": Part(), "Flintlock_Cock": Part("turn", (4.27, 4.2)), "Flintlock_Frizzen": Part("turn", (10.98, 5.5)), "Flintlock_Trigger": Part("turn", (4.05, 2.1)), "Flintlock_Ramrod": Part("free"), "Flintlock_Charge": Part("free", mesh="Musket_Charge", hidden=True),
+           "Hand_Pistol": Part("free"), "Hand_L": Part("free", hidden=True)}, trigger=("Flintlock_Trigger", -12.),
+    empty={"Flintlock_Cock": _FLASH["Cock"], "Flintlock_Frizzen": _FLASH["Frizzen"]},
+    clips={"fire": {"time": .40, "gun": [(0., Z6), (.12, (-1., 0., .4, 2., 0., 0.)), (.40, Z6)], "parts": {"Flintlock_Cock": [(0., 0.), (.03, _FLASH["Cock"])], "Flintlock_Frizzen": [(.01, 0.), (.05, _FLASH["Frizzen"])]}, "cues": []},
+        "load": _flintlock_load()})
+FINISH = ("Flintlock", "FlintlockB", "FlintlockC", "FlintlockD")       # its stock: what each Delver's is made of, in the order of the menu, and last a Scrapper's
+FINISHED = ("Flintlock_Body", 1)                                       # which part is wood, and which of its surfaces
+
+# ================================================================ three-barrelled pistol: a shot from each, turned round by hand
+_TC, _TB = 14., 5.46                                                    # how far back its cock stands; how high the top barrel is
+
+
+def _triple_load():
+    """A cartridge down each barrel, turning them round in between."""
+    up = (1., -8., -5., 40., -10., -10.)
+    gun, charge, hand, turn, cues = [(0., Z6), (.40, up)], [], [(0., palm(10., -22., -34.))], [(0., 0.)], []
+    for i in range(3):
+        t = .40 + 1.75 * i
+        charge += [(t, (20., -18., -20., 60., 0., 0.)), (t + .45, (34., -1., _TB + 2., 160., 0., 0.)), (t + .60, (31., 0., _TB, 180., 0., 0.)), (t + .85, (19.5, 0., _TB, 180., 0., 0.)), (t + 1.05, (19.5, 0., _TB, 180., 0., 0.))]
+        hand += [(t, palm(20., -18., -20., 20.)), (t + .45, palm(35., -1., _TB + 2., 0., 0., 10.)), (t + .60, palm(32., -.5, _TB, 0., 0., 10.)), (t + .85, palm(27., -.5, _TB - .3, 0., 0., 10.)), (t + 1.05, palm(20., -2.6, 4.2, 0., 0., 10.)), (t + 1.30, palm(20., -1., 7., 0., 0., 50.))]
+        turn += [(t + 1.05, 120. * i), (t + 1.35, 120. * (i + 1))]
+        gun += [(t + .75, up), (t + .87, up[:2] + (up[2] - .9,) + up[3:]), (t + 1.05, up)]
+        cues += [(t + .62, "Round_In"), (t + 1.30, "Ratchet")]
+    e = .40 + 1.75 * 3
+    return {"time": e + 1.1, "gives": 3, "gun": gun + [(e, up), (e + .45, (1., -4., 2., 14., -6., 4.)), (e + 1.1, Z6)],
+            "parts": {"Triple_Barrels": turn, "Triple_Charge": charge, "Hand_L": hand + [(e + .30, palm(4., -24., -34.))], "Triple_Cock": [(0., _TC), (.10, 0.), (e + .30, 0.), (e + .50, _TC)]},
+            "show": {"Hand_L": (0., e + .30), "Triple_Charge": (.40, e - .72)}, "cues": cues + [(e + .10, "gives"), (e + .44, "Cock")]}
+
+
+GUNS["Triple"] = gun("Triple", label="Three-barrelled pistol", calibre=".45 x 3", holds=3, carry=18, shot="Shot_Pistol", stance=SHORT, sight=aimed(42., 7.5, (24.9, 6.85)), fov=62., muzzle=(25.3, _TB), damage=60, reach=30.,
+    ballistics=dict(speed=210., drag=.0040, zero=15., keep=55.), spread=dict(aim=.55, hip=1.7, walk=.8, air=3.), kick=(4.6, 1.3, 15.), climb=2., smoke=1.2, drum=("Triple_Barrels", 120.),
+    parts={"Triple_Body": Part(), "Triple_Barrels": Part("spin", (0., 4.38)), "Triple_Cock": Part("turn", (5.7, 4.15), rest=_TC), "Triple_Frizzen": Part("turn", (11.13, 5.98)), "Triple_Trigger": Part("turn", (4.2, 2.0)), "Triple_Charge": Part("free", mesh="Musket_Charge", hidden=True),
+           "Hand_Pistol": Part("free"), "Hand_L": Part("free", hidden=True)}, trigger=("Triple_Trigger", -12.),
+    clips={"fire": {"time": .90, "gun": [(0., Z6), (.26, Z6), (.46, (-.6, .4, .4, 5., -1., 7.)), (.90, Z6)], "parts": {"Triple_Cock": [(0., _TC), (.03, -16.), (.34, -16.), (.52, _TC)], "Triple_Frizzen": [(.01, 0.), (.05, -50.), (.52, -50.), (.66, 0.)]}, "turns": (.40, .64), "cues": [(.46, "Cock"), (.58, "Ratchet")]},
+        "load": _triple_load()})
+
+# ================================================================ Krag-Petersson: eight in a tube under the barrel, and a thumb-lever where the hammer should be
+_KL, _KB = 38., -13.                                                  # how far the lever comes down, and the block with it
+_KO, _KH = (-1.2, .6, 4.6, 6., 0., 0.), (-2.4, .6, 1.6, 14., 0., 0.)   # your right hand on the lever, up and pressed down
+_KE, _KF = .72, .50                                                    # seconds for one round, and when the first one starts
+
+
+def _krag_load():
+    """The lever down, then one round after another in over the block. You can stop whenever you have enough."""
+    tip = (2., -5., 1., 11., -12., -20.)
+    rnd, hand, gun, cues = [], [(0., Z6), (.18, _KO), (.36, _KH)], [(0., Z6), (.30, tip)], [(.30, "Lever_Open")]
+    for i in range(8):
+        t = _KF + _KE * i
+        rnd += [(t, (-6., 9., -16., 20., 0., 0.)), (t + .34, (4., .8, 11.2, -12., 0., 0.)), (t + .46, (8.6, 0., 9.0, -12., 0., 0.)), (t + .60, (13., 0., 6.0, -10., 0., 0.)), (t + .61, (13., 0., 4.6, 0., 0., 0.)), (t + .70, (13., 0., 4.6, 0., 0., 0.))]
+        hand += [(t, (-12., 10., -17., 10., 0., 0.)), (t + .34, (-2., 2.6, 10.2, -16., 0., 0.)), (t + .46, (2.4, 1.8, 8.0, -18., 0., 0.)), (t + .60, (5., 1.8, 5.8, -22., 0., 0.))]
+        gun += [(t + .46, tip), (t + .60, tip[:2] + (tip[2] - .6, tip[3] - 1.) + tip[4:])]
+        cues += [(t + .54, "Shells"), (t + .62, "one")]
+    e = _KF + _KE * 8
+    return {"time": e + .95, "each": (_KF, _KE, e), "gun": gun + [(e + .10, tip), (e + .95, Z6)],
+            "parts": {"Krag_Hammer": [(.18, 0.), (.36, _KL), (e + .20, _KL), (e + .38, 0.)], "Krag_Block": [(.20, 0.), (.38, _KB), (e + .18, _KB), (e + .36, 0.)], "Krag_Round": rnd, "Hand_R": hand + [(e + .16, _KH), (e + .38, _KO), (e + .70, Z6)]},
+            "show": {"Krag_Round": (_KF, e - .10)}, "cues": cues + [(e + .32, "Lever_Shut")]}
+
+
+GUNS["Krag"] = gun("Krag", label="Krag-Petersson", calibre=".44, TUBE", holds=8, carry=32, shot="Shot_Rifle2", stance=LONG, sight=aimed(21., 11.0, (98.8, 8.87)), fov=54., muzzle=(100.8, 6.72), damage=80, reach=110.,
+    ballistics=dict(speed=375., drag=.0017, zero=45., keep=60.), spread=dict(aim=.08, hip=1.3, walk=.9, air=3.), kick=(6., .7, 7.), climb=1.4, smoke=1.,
+    parts={"Krag_Body": Part(), "Krag_Hammer": Part("turn", (5.6, 6.)), "Krag_Block": Part("turn", (6.4, 7.8)), "Krag_Trigger": Part("turn", (5.0, 1.8)), "Krag_Round": Part("free", hidden=True), "Krag_Case": Part("free", hidden=True), "Hand_L": Part("free", rest=LEFT), "Hand_R": Part("free")}, trigger=("Krag_Trigger", -9.),
+    clips={"fire": {"time": 1.15, "gun": [(0., Z6), (.22, Z6), (.48, (0., -.6, -1.4, 5., -2., -7.)), (.80, (0., -.6, -.2, 6., -2., -6.)), (1.15, Z6)],
+                    "parts": {"Krag_Hammer": [(.32, 0.), (.50, _KL), (.64, _KL), (.84, 0.)], "Krag_Block": [(.34, 0.), (.52, _KB), (.62, _KB), (.82, 0.)], "Hand_R": [(.12, Z6), (.32, _KO), (.50, _KH), (.64, _KH), (.84, _KO), (1.10, Z6)],
+                              "Krag_Case": [(.50, (10., 0., 8.4, -4., 0., 0.)), (.66, (2., 5., 17., -140., 30., 0.)), (.95, (-14., 16., -20., -400., 60., 0.))]}, "show": {"Krag_Case": (.50, .95)}, "cues": [(.36, "Lever_Open"), (.78, "Lever_Shut"), (.98, "Case_Drop")]},
+        "load": _krag_load()})
+
+
 def slowed(clip, k):
     """The same animation, k times as long."""
     late = lambda keys: [(t * k,) + tuple(rest) for t, *rest in keys]
@@ -369,8 +462,8 @@ for _g in GUNS.values():
     if _g["clips"]["load"].get("slow"):
         _g["clips"]["load"] = slowed(_g["clips"]["load"], _g["clips"]["load"]["slow"])
 
-ORDER = ["Rifle", "Turret", "Shotgun", "Volley", "Harpoon", "Revolver", "Broomhandle", "Harmonica", "Crank", "Steam", "Derringer", "Musket"]
-FOUND = ("Derringer", "Musket")                                        # never sold: you come across them (finds.py)
+ORDER = ["Rifle", "Turret", "Shotgun", "Volley", "Harpoon", "Revolver", "Broomhandle", "Harmonica", "Crank", "Steam", "Derringer", "Musket", "Flintlock", "Triple", "Krag"]
+FOUND = ("Derringer", "Musket", "Triple")                              # never sold: you come across them (finds.py)
 DRAW, STOW = .42, .24                                                   # seconds to bring a gun up and to put it away
 LOOK = {"time": 3.4, "gun": [(0., Z6), (.45, (2., -7., 4., 14., -34., -30.)), (1.35, (2., -7., 5., 16., -38., -38.)), (1.80, (4., -8., 5., 10., 30., 34.)), (2.85, (4., -8., 6., 12., 34., 42.)), (3.4, Z6)], "parts": {}, "cues": []}  # turning it over in your hands
 
@@ -479,7 +572,7 @@ def turning(clip, t):
 
 # What one full shot to the body does to another player, in hundredths of their health. Any shot to the head kills. The slower a gun is, the more it does.
 # For multiplayer, which has its own copy of these. Against the Hollowed every gun is the same (hollowed.py), and "damage" above is only for the Verger.
-PLAYER = {"Volley": 90, "Musket": 88, "Harpoon": 85, "Rifle": 80, "Shotgun": 72, "Steam": 65, "Turret": 58, "Crank": 50, "Broomhandle": 43, "Derringer": 41, "Revolver": 39, "Harmonica": 35}
+PLAYER = {"Volley": 90, "Musket": 88, "Harpoon": 85, "Rifle": 80, "Flintlock": 77, "Shotgun": 72, "Steam": 65, "Krag": 61, "Turret": 58, "Triple": 54, "Crank": 50, "Broomhandle": 43, "Derringer": 41, "Revolver": 39, "Harmonica": 35}
 for _n, _g in GUNS.items():
     _g["player"] = PLAYER[_n]
 MOST = .5                                                              # a gun that fires several at once has done its full harm when this share of them land
@@ -495,4 +588,5 @@ def share(g):
 BLURBS = {"Rifle": "One round at a time. True at any range.", "Turret": "Nine rounds and a long wait. A lot of lead.", "Shotgun": "Both barrels, close up.",
           "Volley": "All seven at once, then load all seven.", "Harpoon": "Nearly silent, and it stops things dead.", "Revolver": "Six weak shots, quick to load.",
           "Broomhandle": "Ten quick ones, off a stripper clip.", "Harmonica": "Nine slow, light bullets. Quickest to load.", "Crank": "A new cylinder every time. Steady.", "Steam": "Quiet, and you can see for miles.",
-          "Derringer": "Two shots from your pocket, close up.", "Musket": "One great ball, then a very long wait."}
+          "Derringer": "Two shots from your pocket, close up.", "Musket": "One great ball, then a very long wait.",
+          "Flintlock": "One heavy ball, then out with the rod.", "Triple": "Three barrels, turned by hand.", "Krag": "Eight rounds. Top it up when you like."}

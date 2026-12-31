@@ -106,6 +106,6 @@ def mine(trip):
 
 def worn(bandages, belt):
     """What each of loop_layout.TOOLS shows: (thing or None if it never leaves you, its name, how many). The first is what you swing: the knife, unless you found something better."""
-    big = next((k for k in range(B.KEY + 1, len(B.THINGS)) if belt[k]), None)
+    big = next((k for k in B.MELEE if belt[k]), None)
     first = (None, "Knife", 1) if big is None else (B.FIRST + big, B.THINGS[big][0], belt[big])
-    return [first, (None, "Lantern", 1), (None, "Journal", 1), (L.BANDAGE, L.NAMES[L.BANDAGE], bandages)] + [(B.FIRST + k, B.THINGS[k][0], belt[k]) for k in (B.DYNAMITE, B.MEDKIT, B.TONIC, B.KEY)]
+    return [first, (None, "Lantern", 1), (None, "Journal", 1), (L.BANDAGE, L.NAMES[L.BANDAGE], bandages)] + [(B.FIRST + k, B.THINGS[k][0], belt[k]) for k in (B.DYNAMITE, B.MEDKIT, B.TONIC, B.KEY, B.TRAP)]

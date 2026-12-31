@@ -1,10 +1,10 @@
-"""What you can only find: a derringer, a musket, a cavalry sabre, a sledgehammer and a fire axe.
+"""What you can only find: a derringer, a musket, a cavalry sabre, a sledgehammer and a fire axe; and the bear trap. The spear, the sword cane, the rapier, the machete and the bone katana are Flick's own (melee_models.py).
 The guns are like weapons_new.py's: millimetres, muzzle +X, up +Z, origin at the grip, moving parts separate. The others are metres, lying along +X with the middle of the grip at 0,0,0;
 belt.py says how they sit in the hand. SM_Find_* are the guns in one piece, for lying about.
-  python3 Art/weapons_found.py export | render OUT.jpg | swing OUT.jpg [Sabre|Sledge|Axe]"""
+  python3 Art/weapons_found.py export | render OUT.jpg | swing OUT.jpg [Sabre|Sledge|Axe|Spear|Hurl|Cane|Rapier|Machete|Katana|Trap] | sheet OUT.jpg (the newest)"""
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Content", "Python"))
-import kit, bpy, cv2, numpy as np, weapons as G, weapons_more as M_, weapons_new as N_, held as H
+import kit, belt, melee_models as MM, bpy, cv2, numpy as np, weapons as G, weapons_more as M_, weapons_new as N_, held as H
 from kit import P, V, pi, sin, cos
 from weapons_more import plate, strip, limb, rod, screw, ell, side, bore, scale, at
 from weapons_new import mm, tube, STOCK
@@ -90,7 +90,29 @@ def axe():
     p.box((X, 0, -.026), (.060, .033, .010), "Iron", bev=.002); p.box((.562, 0, .004), (.010, .018, .012), "Bright", bev=.001)
     for i in range(9): z = .012 * sin(pi * (.146 + i * .017) / .80); p.tube([(-.10 + i * .017, 0, z), (-.088 + i * .017, 0, z)], .0166 + .0006 * (i % 2), "Strap", 18)
     return p.mesh()
-MELEE = {"Sabre": sabre, "Sledge": sledge, "Axe": axe}
+JAW, TEETH = .165, 9
+def trap(shut):
+    """Lying on the ground, its springs along X. Open, the jaws lie flat; shut, they stand up and meet."""
+    p = P("Trap_" + ("Shut" if shut else "Open")); p.sheet = .0003; m = "Gunmetal"; lift = math.radians(80 if shut else 6)
+    p.box((0, 0, .006), (.44, .030, .010), m, bev=.002); p.box((0, 0, .006), (.030, .26, .010), m, bev=.002)
+    for s in (-1, 1):                                                                                                                      # a bent leaf at each end: up when it is shut, squeezed down when it is set
+        h = .085 if shut else .040; bow = [(s * .19, .010), (s * .245, .012), (s * .295, .016 + h * .25), (s * .300, .020 + h * .55), (s * .262, .018 + h * .9), (s * .20, .016 + h), (s * (JAW - .002), .014 + h)]
+        for y in (-.013, 0, .013): p.tube([(x, y, z) for x, z in bow], .0065, "Gunmetal", 10)
+        p.tube([(s * (JAW + .004), .030 * sin(a), .014 + h + .0 * cos(a)) for a in [2 * pi * k / 16 for k in range(17)]], .0060, "Gunmetal", 10, cap=False)      # the eye that rides up the jaws
+        p.box((s * JAW, 0, .022), (.012, .048, .034), m, bev=.002); p.tube([(s * JAW, -.028, .024), (s * JAW, .028, .024)], .0040, "Bright", 10)
+        q = [(JAW * cos(pi * k / 22), s * JAW * .92 * sin(pi * k / 22)) for k in range(23)]; up = lambda x, r, o=0.: (x, s * .010 + r * cos(lift) - s * o * sin(lift), .024 + abs(r) * sin(lift) + o * cos(lift))
+        p.tube([up(x, r) for x, r in q], .0068, m, 10)
+        for k in range(TEETH):
+            a = pi * (k + (.5 if s > 0 else 1.) - (0 if s > 0 else .25)) / (TEETH + .25); x, r = JAW * cos(a), s * JAW * .92 * sin(a); p.tube([up(x, r, .003), up(x, r, .018), up(x, r, .036)], [.0085, .0055, .0006], "Bright", 6, smooth=False)
+    z = .012 if shut else .026; p.tube([(0, 0, z), (0, 0, z + .004)], .040, "Iron", 24); p.tube([(0, 0, .008), (0, 0, z)], .007, m, 10); p.box((0, .075, z), (.012, .10, .005), m, bev=.001)
+    for i in range(7):                                                                                                                     # a bit of chain, and the ring it is pegged down by
+        c = (.20 + .024 * i, .040 + .020 * i + .010 * sin(i * 1.4), .008); f = V((.77, .64, 0)); g = V((-.64, .77, 0)) if i % 2 else V((0, 0, 1)); p.tube([tuple(V(c) + f * (.017 * cos(a)) + g * ((.010 if i % 2 else .007) * sin(a))) for a in [2 * pi * k / 12 for k in range(13)]], .0028, m, 8, cap=False)
+    p.tube([(.375 + .022 * cos(a), .180 + .022 * sin(a), .006) for a in [2 * pi * k / 18 for k in range(19)]], .0040, m, 8, cap=False); return p.mesh()
+def trap_open(): return trap(False)
+def trap_shut(): return trap(True)
+MELEE = {"Sabre": sabre, "Sledge": sledge, "Axe": axe, **{n: (lambda n=n: MM.load(n)) for n in ("Spear", "Cane", "Rapier", "Machete", "Katana")}}
+MORE = {"Cane_Sheath": lambda: MM.load("Cane_Sheath"), "Trap_Open": trap_open, "Trap_Shut": trap_shut}
+LYING, PICTURE = {"Cane": lambda: MM.both(("Cane", 0), ("Cane_Sheath", .175)), "Katana": lambda: MM.both(("Katana", 0), ("Katana_Sheath", 0))}, {"Cane": lambda: MM.both(("Cane", 0), ("Cane_Sheath", .40)), "Trap": trap_open}                                                               # ones that look different on the floor, or in their picture
 
 def save(o, path): bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", colors_type="LINEAR", bake_anim=False, path_mode="STRIP"); print(os.path.basename(path), len(o.data.polygons), [round(v, 3) for v in o.dimensions]); bpy.data.objects.remove(o)
 def lie(o):
@@ -108,32 +130,45 @@ def whole(g):
     if len(obs) > 1: bpy.ops.object.join()
     return obs[0]
 def export():
-    sc = kit.scene()
+    sc = kit.scene(); only = sys.argv[2:]                                                                                                  # export Spear Cane: only those
+    if only:
+        import guns as GU
+        for g in [g for g in only if g in GU.ORDER]: o = lie(whole(g)); o.name = "SM_Find_" + g; save(o, f"{kit.HERE}/Held/SM_Find_{g}.fbx")
+        only = [n for n in only if n not in GU.ORDER]
+        for n in only: n in MM.FIT or (o := bpy.data.objects.new("SM_" + n, {**MELEE, **MORE}[n]()), sc.collection.objects.link(o), save(o, f"{kit.HERE}/Held/SM_{n}.fbx")); n in MELEE and (o := bpy.data.objects.new("SM_Find_" + n, LYING.get(n, MELEE[n])()), sc.collection.objects.link(o), save(lie(o), f"{kit.HERE}/Held/SM_Find_{n}.fbx"))
+        return
     for d in NEW.values():
         for n in d: o = bpy.data.objects.new("SM_" + n, M_.build(n)); sc.collection.objects.link(o); save(o, f"{kit.HERE}/Weapons/SM_{n}.fbx")
-    for n, f in MELEE.items(): o = bpy.data.objects.new("SM_" + n, f()); sc.collection.objects.link(o); save(o, f"{kit.HERE}/Held/SM_{n}.fbx")
+    for n, f in {**MELEE, **MORE}.items():
+        if n in MM.FIT: continue                                                                                                           # melee_models.py wrote those
+        o = bpy.data.objects.new("SM_" + n, f()); sc.collection.objects.link(o); save(o, f"{kit.HERE}/Held/SM_{n}.fbx")
     import guns as GU
     for g in GU.ORDER: o = lie(whole(g)); o.name = "SM_Find_" + g; save(o, f"{kit.HERE}/Held/SM_Find_{g}.fbx")
-    for n, f in MELEE.items(): o = bpy.data.objects.new("SM_Find_" + n, f()); sc.collection.objects.link(o); save(lie(o), f"{kit.HERE}/Held/SM_Find_{n}.fbx")
+    for n, f in MELEE.items(): o = bpy.data.objects.new("SM_Find_" + n, LYING.get(n, f)()); sc.collection.objects.link(o); save(lie(o), f"{kit.HERE}/Held/SM_Find_{n}.fbx")
 def shot(sc, objs, a, b, l, w=800, h=420):
-    [sc.collection.objects.link(o) for o in objs]; M_.light_up(sc, b); cam = kit.camera(sc, a, b, l); cam.data.clip_start = .01; sc.render.filepath = "/tmp/f.exr"; bpy.ops.render.render(write_still=True); kit.grade("/tmp/f.exr", "/tmp/f.jpg", cam, [], False, 2.1); [bpy.data.objects.remove(o) for o in list(sc.objects)]; return cv2.imread("/tmp/f.jpg")
+    [sc.collection.objects.link(o) for o in objs]; M_.light_up(sc, b); cam = kit.camera(sc, a, b, l); cam.data.clip_start = .01; sc.render.filepath = f"/tmp/f{os.getpid()}.exr"; bpy.ops.render.render(write_still=True); kit.grade(f"/tmp/f{os.getpid()}.exr", f"/tmp/f{os.getpid()}.jpg", cam, [], False, 2.1); [bpy.data.objects.remove(o) for o in list(sc.objects)]; return cv2.imread(f"/tmp/f{os.getpid()}.jpg")
 def render(out):
     sc = kit.scene(); kit.setup(sc, 800, 420, 24); rows = []
     for g, cams in (("Derringer", (((.03, -.42, .06), (.03, 0, .02), 60), ((-.14, -.26, .16), (.03, 0, .03), 56))), ("Musket", (((.36, -2.6, .05), (.36, 0, .02), 50), ((-.16, -.42, .24), (.09, 0, .04), 45)))):
         rows.append(np.hstack([shot(sc, [bpy.data.objects.new(n, M_.build(n)) for n in NEW[g] if n != "Musket_Charge"], *c) for c in cams]))
     rows.append(np.hstack([shot(sc, [bpy.data.objects.new(n, MELEE[n]())], *c) for n, c in (("Sabre", ((.38, -1.7, .3), (.38, 0, 0), 55)), ("Sledge", ((.4, -1.1, .5), (.2, 0, 0), 45)))])); a = shot(sc, [bpy.data.objects.new("Axe", axe())], (.4, -1.1, .5), (.2, 0, 0), 45); rows.append(np.hstack([a, np.zeros_like(a)]))
     cv2.imwrite(out, np.vstack(rows), [cv2.IMWRITE_JPEG_QUALITY, 90])
+NEWER = ("Spear", "Hurl", "Cane", "Rapier", "Machete", "Katana", "Trap")
+def sheet(out):
+    sc = kit.scene(); kit.setup(sc, 800, 420, 32); new = lambda *f: [bpy.data.objects.new("x", g()) for g in f]
+    a = [shot(sc, new(MELEE["Spear"]), (.35, -2.3, .5), (.35, 0, 0), 42), shot(sc, new(PICTURE["Cane"]), (.35, -1.6, .4), (.35, 0, 0), 42), shot(sc, new(MELEE["Rapier"]), (.40, -1.7, .4), (.40, 0, 0), 42), shot(sc, new(MELEE["Machete"]), (.22, -.95, .2), (.22, 0, 0), 42), shot(sc, new(MELEE["Katana"]), (.36, -1.6, .3), (.36, 0, 0.04), 42), shot(sc, new(LYING["Katana"]), (.36, -1.6, .3), (.36, 0, 0.04), 42), shot(sc, new(trap_open), (.35, -.75, .55), (.03, 0, .02), 48), shot(sc, new(trap_shut), (.35, -.75, .45), (.03, 0, .06), 48)]
+    cv2.imwrite(out, np.vstack([np.hstack(a[i:i + 2]) for i in (0, 2, 4, 6)]), [cv2.IMWRITE_JPEG_QUALITY, 90])
 def swing(out, only):
     """What you see in your hand, at moments through a swing."""
-    import belt; w, h = 480, 270; sc = kit.scene(); kit.setup(sc, w, h, 12); hand, left = H.PARTS["Hand_Pistol"](), H.PARTS["Hand_L"](); rows = []
+    w, h = 480, 270; sc = kit.scene(); kit.setup(sc, w, h, 12); hand, left = H.PARTS["Hand_Pistol"](), H.PARTS["Hand_L"](); rows = []
     for n in only:
-        me, row, k = MELEE[n](), [], belt.MOVES[n]
-        for t in (.12, .25, .4, .5, .6, .8):
-            t = k["time"] * float(t); m = H.ue(*belt.moved(n, t)); g = m @ H.ue(*belt.gripped(n, t)); cam = kit.camera(sc, (0, 0, 0), (1, 0, 0), 18); cam.data.angle_x = math.radians(90); cam.data.clip_start = .02
-            for q, a in [(hand, m), (me, g)] + ([(left, H.ue(*belt.other(n, t)))] if n in belt.HAFT else []): o = bpy.data.objects.new("x", q); sc.collection.objects.link(o); o.matrix_world = a
+        me, row, k = {**MELEE, "Trap": trap_shut}[belt.MODEL.get(n, n)](), [], belt.MOVES[n]; stick = MM.load("Cane_Sheath") if n == "Cane" else None; times = [k["hits"] * v for v in (.35, .6, .8, 1.)] + [k["hits"] + (k["time"] - k["hits"]) * v for v in (.25, .6)] if n in NEWER else [k["time"] * v for v in (.12, .25, .4, .5, .6, .8)]
+        for t in times:
+            m = H.ue(*belt.moved(n, t)); g = m @ H.ue(*belt.gripped(n, t)); cam = kit.camera(sc, (0, 0, 0), (1, 0, 0), 18); cam.data.angle_x = math.radians(90); cam.data.clip_start = .02
+            for q, a in [(hand, m), (me, g)] + ([(left, H.ue(*belt.other(n, t)))] if belt.other(n, t) else []) + ([(stick, H.ue(*belt.other(n, t)) @ H.ue(*belt.SHEATH))] if stick else []): o = bpy.data.objects.new("x", q); sc.collection.objects.link(o); o.matrix_world = a
             bpy.data.worlds[-1].node_tree.nodes["Background"].inputs[0].default_value = (.035, .035, .04, 1)
-            for p, c, e, r in (((-.2, .9, .7), (1, .72, .45), 26, .3), ((1.2, -1.0, .8), (.6, .75, 1), 22, .4), ((-.3, -.6, .2), (1, .85, .7), 5, .3)): d = bpy.data.lights.new("l", "POINT"); d.color = c; d.energy = e; d.shadow_soft_size = r; o = bpy.data.objects.new("l", d); o.location = p; sc.collection.objects.link(o)
-            sc.render.filepath = "/tmp/f.exr"; bpy.ops.render.render(write_still=True); kit.grade("/tmp/f.exr", "/tmp/f.jpg", cam, [], False, 1.7); im = cv2.imread("/tmp/f.jpg"); cv2.putText(im, f"{n} {t:.2f}", (8, 22), cv2.FONT_HERSHEY_DUPLEX, .6, (150, 205, 235), 1); row.append(im); [bpy.data.objects.remove(o) for o in list(sc.objects)]
+            for p, c, e, r in (((-.2, .9, .7), (1, .72, .45), 26, .3), ((1.2, -1.0, .8), (.6, .75, 1), 22, .4), ((-.3, -.6, .2), (1, .85, .7), 5, .3)): d = bpy.data.lights.new("l", "POINT"); d.color = c; d.energy = e; d.shadow_soft_size = r; d.energy *= 1.6 if n in NEWER else 1; o = bpy.data.objects.new("l", d); o.location = p; sc.collection.objects.link(o)
+            sc.render.filepath = f"/tmp/f{os.getpid()}.exr"; bpy.ops.render.render(write_still=True); kit.grade(f"/tmp/f{os.getpid()}.exr", f"/tmp/f{os.getpid()}.jpg", cam, [], False, 1.7); im = cv2.imread(f"/tmp/f{os.getpid()}.jpg"); cv2.putText(im, f"{n} {t:.2f}", (8, 22), cv2.FONT_HERSHEY_DUPLEX, .6, (150, 205, 235), 1); row.append(im); [bpy.data.objects.remove(o) for o in list(sc.objects)]
         rows += [np.hstack(row[:3]), np.hstack(row[3:])]
     cv2.imwrite(out, np.vstack(rows), [cv2.IMWRITE_JPEG_QUALITY, 90])
-if __name__ == "__main__": render(sys.argv[2]) if sys.argv[1] == "render" else swing(sys.argv[2], [a for a in sys.argv[3:] if a in MELEE] or list(MELEE)) if sys.argv[1] == "swing" else export()
+if __name__ == "__main__": render(sys.argv[2]) if sys.argv[1] == "render" else swing(sys.argv[2], [a for a in sys.argv[3:] if a in belt.MOVES] or list(MELEE)) if sys.argv[1] == "swing" else sheet(sys.argv[2]) if sys.argv[1] == "sheet" else export()

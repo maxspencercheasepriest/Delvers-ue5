@@ -149,6 +149,13 @@ class Boss(H.Hollowed):
         self.way = (math.cos(self.yaw), math.sin(self.yaw))            # where you were when it went, not where you are going
         self.begin("charge", self.lasts)
 
+    def snared(self, hunt):
+        """A bear trap: it reels as if it had run into a pillar, and then it tears free."""
+        if not self.awake or self.act in ("under", "rise", "dive", "leap", "dazed"):
+            return False
+        self.stop(hunt, "dazed")
+        return True
+
     def begin(self, act, seconds):
         self.act, self.left = act, seconds
 
