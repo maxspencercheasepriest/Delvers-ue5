@@ -63,7 +63,7 @@ if __name__ == "__main__":
             n += 1; cart = object()
             for _ in range(math.ceil(load_(g) * land)): h.health -= h.takes(h.shot(g, metres, height, power, cart))
         return n
-    for name in ("Hollowed", "Gaunt"):
+    for name in ("Hollowed", "Gaunt", "Stooped"):
         def one(): h = H.Hollowed(0, (0., 0., 0.), 1); h.shape = H.SHAPES[name]; return h
         ok("every gun: one to the head, two to the body, near and far, " + name, all((pulls(g, 1.65, m, who=one()), pulls(g, 1.1, m, who=one()), pulls(g, .5, m, who=one())) == (1, 2, 2) for g in G.GUNS.values() for m in (2., 40., 150.)))
     ok("half the pellets are enough", all(pulls(G.GUNS[k], 1.1, land=.5) == 2 for k in ("Shotgun", "Volley"))); ok("a few aren't", pulls(G.GUNS["Shotgun"], 1.1, land=.2) > 2 and pulls(G.GUNS["Volley"], 1.1, land=.14) > 2); ok("one pellet in the head is", pulls(G.GUNS["Shotgun"], 1.65, land=.1) == 1)

@@ -1620,7 +1620,7 @@ def hollowed(spawn):
     does = moves() if man else ("", "", "")
     for i in range(loot.BODIES + 2):                                            # the last two and number 6 are the big ones (boss.py)
         big = 1.42 if i in loot.BIG else 1.
-        look, size, form = bodies.BIG[loot.BIG.index(i)] if i in loot.BIG else (*bodies.HOLLOWED[i % len(bodies.HOLLOWED)], "Gaunt")
+        look, size, form = bodies.BIG[loot.BIG.index(i)] if i in loot.BIG else (*bodies.HOLLOWED[i % len(bodies.HOLLOWED)], bodies.STANDS)
         who = attempt("A bought body", bodies.body, look)
         a = spawn(unreal.SkeletalMeshActor if who or man else unreal.StaticMeshActor, unreal.Vector(0, 0, -3000), None, "Hollowed_%d" % i, "Hollowed")
         shape = [] if not who else ["shape:" + form]   # the real ones stoop, so their heads aren't where the stand-in's is
