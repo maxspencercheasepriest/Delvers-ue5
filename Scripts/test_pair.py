@@ -13,7 +13,7 @@ def aim_checks():
                     a, b = (tuple(at[i] + fw[i] * d + up[i] * z for i in range(3)) for d in (x, 1e6)); a, b = ((p[1] / p[0] / w / 2, p[2] / p[0] / w / 2) for p in (a, b)); t = a[0] / (a[0] - b[0]); y = a[1] + (b[1] - a[1]) * t
                     ok(f"{name} points at the dot, {'right' if side > 0 else 'left'}, aim {aim}, {tall:.2f}", 0 < t < 1 and abs(y + HL.DROP) < .006, f"{y:.4f}"); ok("on its own side", at[1] * side > 0)
 if __name__ == "__main__":
-    aim_checks(); ok("which are pistols", [p for p in G.ORDER if G.pistol(p)] == ["Revolver", "Broomhandle", "Harmonica", "Crank", "Derringer"])
+    aim_checks(); ok("which are pistols", [p for p in G.ORDER if G.pistol(p)] == ["Revolver", "Broomhandle", "Harmonica", "Crank", "Derringer", "Flintlock", "Triple"])
     q = down(); e = W.held; clear(q); put(20, 0, 0); run(.5); card = lambda n: not part("Hud_" + n).hidden; full = lambda n: e.guns[n].update(loaded=G.GUNS[n]["holds"], spare=20, turned=0)
     run(.1, "B"); run(.1); ok("not with a rifle", not e.both and not e.left.name and q.line == WO.PAIR, str(q.line)); ok("and that can be shown", WO.PAIR in LOOP.LL.PROMPTS)
     e.carry(["Revolver", "Harmonica"]); [full(n) for n in e.order]; run(1.); ok("one to begin with", e.name == "Revolver" and part("Harmonica_Body").hidden and part("Hand_Pistol_Left").hidden and not card("AlsoGun"))

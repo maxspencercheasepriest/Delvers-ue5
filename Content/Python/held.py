@@ -310,6 +310,15 @@ class Held:
             self.shown[name] = on
             self.parts[name].set_actor_hidden_in_game(not on)
 
+    def dress(self, look):
+        """Each Delver's flintlock is stocked in its own way: look is one of guns.FINISH."""
+        name, slot = G.FINISHED
+        if look != self.look and name in self.parts:
+            m = unreal.load_asset("/Game/Kit/Materials/MI_" + look)
+            if m:
+                self.parts[name].static_mesh_component.set_material(slot, m)
+            self.look = look
+
     def put(self, name, q, k=None):
         a = self.parts[name]
         k = k or (1. / self.sizes if name in self.on_rifle else 1.)
@@ -967,5 +976,6 @@ class Held:
 
     only = None                                                        # the only cards to show, while you are steering something (parasite_play.py)
     tool = {}                                                          # where your hands are while they are on something from your belt: kitbag.py says
+    look = None                                                        # which finish your flintlock has
     you, who = None, None                                              # your own body (yourself.py), and which of the menu's three you are: loop.py says
     exit, extra, hits, targets, bangs, sorting, looting, full, landed, broke, tell = None, None, None, (), [], False, False, False, None, None, None   # extra and hits belong to loop.py: what its cards show, and who to tell when a bullet goes into something

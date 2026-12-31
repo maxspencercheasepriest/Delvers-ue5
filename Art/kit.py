@@ -13,13 +13,14 @@ MATS = {"Brick": (4 / 3, 0, 0), "Stone": (2, 0, 0), "Ashlar": (8, 0, 0), "MossSt
         "Cobble": (2, 0, 0), "Flesh": (2, 0, 0), "Growth": (2, 0, 0), "Earth": (2, 0, 0), "BoneWeb": (2, 0, 0), "BrickFlesh": (2, 0, 0), "IchorRock": (2, 0, 0), "Iron": (1, .35, 0), "Cloth": (2, 0, 0),
         "Window": (2, 0, 4.5), "Room": (1, 0, 3), "Lamp": (0, 0, 9), "Bulb": (0, 0, 9), "Gilt": (0, 1, 0), "Water": (0, 0, 0), "Paper": (0, 0, 0), "Dark": (0, 0, 0), "Glass": (2, 0, 0), "Pane": (2, 0, 0), "Canvas": (2, 0, 0), "Sky": (1, 0, .30), "IchorFluid": (4, 0, 0), "SewerWater": (4, 0, 0), "DeepWater": (4, 0, 0), "RiverWater": (4, 0, 0), "MineRock": (3.5, 0, 0), "CaveFlesh": (9, 0, .12), "CaveBone": (5, 0, .10), "CaveRock": (3.5, 0, 0), "SacCore": (3, 0, 1.5), "SacSkin": (3, 0, .1), "HeartFlesh": (2.4, 0, .04), "BadVein": (0, 0, 0), "HeartVein": (0, 0, 0), "Gut": (1.6, 0, 0), "Pus": (0, 0, 0), "Slime": (0, 0, 0), "OozeDark": (1.2, 0, 0), "OozeHot": (1.2, 0, 1.), "FxPlume": (0, 0, 0), "FxSteam": (0, 0, 0), "FxMist": (0, 0, 0), "FxCeiling": (0, 0, 0), "FxAsh": (0, 0, 0), "FxEmber": (0, 0, 0), "FxDrip4": (0, 0, 0), "FxDrip40": (0, 0, 0), "FxMoth": (0, 0, 0), "FxMote": (0, 0, 0), "FxSpore": (0, 0, 0), "FxLeak": (0, 0, 0), "FxJet": (0, 0, 0), "FxPuddle": (0, 0, 0), "FxPool": (0, 0, 0), "FxVent": (0, 0, 0), "FxFall": (0, 0, 0), "CaveVein": (3, 0, .5), "CaveSac": (3, 0, 1.6), "FxBurst": (0, 0, 0),
         "Far": (0, 0, 1), "BlightFlesh": (1.7, 0, 0), "BlightSkin": (1.9, 0, 0), "BlightVein": (0, 0, 0), "BlightMucus": (0, 0, 0),
-        "Blued": (.25, .9, 0), "Bright": (.25, .95, 0), "OldBrass": (.25, .9, 0), "GunWood": (.35, 0, 0), "RifleArt": (1, .35, 0), "Vial": (1, 0, 1.1), "Walnut": (.35, 0, 0), "Gunmetal": (.3, .85, 0), "Brass": (.3, .85, 0)}
+        "Blued": (.25, .9, 0), "Bright": (.25, .95, 0), "OldBrass": (.25, .9, 0), "GunWood": (.35, 0, 0), "RifleArt": (1, .35, 0), "Vial": (1, 0, 1.1), "Walnut": (.35, 0, 0), "Gunmetal": (.3, .85, 0), "Brass": (.3, .85, 0),
+        "Flintlock": (1, 0, 0), "FlintlockB": (1, 0, 0), "FlintlockC": (1, 0, 0), "FlintlockD": (1, 0, 0), "FlintlockSteel": (1, .9, 0), "Krag": (1, 0, 0), "KragSteel": (1, .85, 0), "TripleGrip": (1, .30, 0), "TripleGold": (1, .85, 0), "TripleBarrel": (1, .35, 0), "TripleLock": (1, .45, 0)}
 
 def cull(m):
     t = m.node_tree; o = next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL"); l = o.inputs["Surface"].links
     if not l: return m
     src = l[0].from_socket; g, tr, mx = t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeBsdfTransparent"), t.nodes.new("ShaderNodeMixShader"); t.links.new(g.outputs["Backfacing"], mx.inputs[0]); t.links.new(src, mx.inputs[1]); t.links.new(tr.outputs[0], mx.inputs[2]); t.links.new(mx.outputs[0], o.inputs["Surface"]); return m
-BORROWS = {"CaveVein": "Growth", "HeartFlesh": "Growth", "Gut": "CaveFlesh", "SacCore": "CaveSac"}  # uses pictures something else already has, with its own size and glow
+BORROWS = {"CaveVein": "Growth", "HeartFlesh": "Growth", "Gut": "CaveFlesh", "SacCore": "CaveSac", "FlintlockSteel": "Flintlock", "KragSteel": "Krag", "TripleGold": "TripleGrip"}  # uses pictures something else already has, with its own size and glow
 def material(n):
     m = bpy.data.materials.get("M_" + n)
     return m or (_material(n) if n in ("Pane", "Water", "SewerWater", "DeepWater", "RiverWater") or n.startswith("Fx") else cull(_material(n)))
@@ -97,7 +98,7 @@ def _material(n):
         if glow: b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = glow
         return m
     def img(k, cs):
-        i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TEX}T_{n}Wide_{k}.jpg" if n in RL.WIDE or n in RL.BIG else f"{TEX}T_{n}_{k}.jpg" if n in ("Notices", "Scraps") else f"{TEX}T_{BORROWS.get(n, n)}_{k}.png", check_existing=True); i.image.colorspace_settings.name = cs; return i
+        i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(f"{TEX}T_{n}Wide_{k}.jpg" if n in RL.WIDE or n in RL.BIG else f"{TEX}T_{n}_{k}.jpg" if n in ("Notices", "Scraps") else TEX + next(q for q in (f"T_{BORROWS.get(n, n)}_{k}{e}" for e in (".png", ".jpg")) if os.path.exists(TEX + q)), check_existing=True); i.image.colorspace_settings.name = cs; return i
     if n in ("SacCore", "SacSkin"):  # a see-through skin round a soft glow that is gone by its edge: the same sums as build_lantern_row.yolk and skin
         import importlib.util; q = importlib.util.spec_from_file_location("cave_life", HERE + "/../Content/Python/cave_life.py"); CL = importlib.util.module_from_spec(q); q.loader.exec_module(CL)
         node = lambda k, **v: (lambda x: [setattr(x, a, w) for a, w in v.items()] and x or x)(t.nodes.new("ShaderNode" + k))
