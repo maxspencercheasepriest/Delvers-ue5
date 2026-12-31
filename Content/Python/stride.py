@@ -426,7 +426,7 @@ class Stride:
 
 # ---- your hands
 #        from a hand's own middle to its wrist and its elbow, cm: forward, right, up (as in Art/held.py)
-WRISTS = {"Hand_L": (-1, (18.2, -5., -4.), (3.5, -16.5, -27.)), "Hand_R": (1, (-8.4, 4.4, .6), (-28., 14., -19.)), "Hand_Pistol": (1, (-7.2, 2.2, -3.), (-29., 8.5, -17.)), "Reach": (-1, (0., 0., 0.), (-27., 0., -1.))}
+WRISTS = {"Hand_L": (-1, (18.2, -5., -4.), (3.5, -16.5, -27.)), "Hand_R": (1, (-8.4, 4.4, .6), (-28., 14., -19.)), "Hand_Pistol": (1, (-7.2, 2.2, -3.), (-29., 8.5, -17.)), "Hand_Pistol_Left": (-1, (-7.2, -2.2, -3.), (-29., -8.5, -17.)), "Reach": (-1, (0., 0., 0.), (-27., 0., -1.))}
 SHOULDER = (-6., -19., -24.)                                           # your left one, from your eye
 ARM, NEAR = 60., 34.                                                   # how far that hand gets from it, and no nearer than this
 HAND = 14.                                                             # from its wrist to the fingers that do the touching

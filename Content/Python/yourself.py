@@ -7,6 +7,7 @@ import math
 
 import unreal
 
+import guns as G
 import stride as ST
 import tuning as settings
 
@@ -190,10 +191,10 @@ class You:
         for n, q in self.held.tool.items():
             got[WRISTS[n][0]] = ST.wrist(ST.within(view, ST.basis(q)), n)
         if self.held.up > 0. and not self.held.through():
-            gun = ST.within(view, ST.basis(self.held.placed))
             for n, (side, _, _) in WRISTS.items():
                 q = self.held.at.get(n)
                 if q and self.held.shown.get(n):
+                    gun = ST.within(view, ST.basis(self.held.left.placed if n == G.OTHER else self.held.placed))
                     got[side] = ST.wrist(ST.within(gun, ST.basis(q)), n)
         if self.out > 0.:
             got[-1] = ST.wrist(ST.within(view, ST.basis(self.hand)), "Reach")
