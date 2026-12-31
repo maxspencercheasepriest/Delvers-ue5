@@ -2,7 +2,7 @@
 build_lantern_row.py calls this. What the files are called says what they are:
   SK_Boss.fbx         a body with a skeleton                     A_Boss_Walk.fbx     one of its moves
   T_Boss_B/N/R/G.png  its colour, relief, roughness (red) with metal (green), and glow. Any but B can be left out
-  T_HollowedPale_B    the same body in other colours: LOOKS says whose, and what it lacks it borrows
+  T_WretchFlayed_B    the same body in other colours: LOOKS says whose, and what it lacks it borrows
   SM_Show_Coat.fbx    a thing that doesn't move
 A body's moves are Idle, Walk, Run, Strike, Roar, Die and Search, and any can be left out. Up0 to DownFast2 are for stairs (stairs.py): all twelve or none.
 The Delvers, the men in the square and the mystic are Microsoft Rocketbox people (MIT, see ROCKETBOX-LICENSE.md there) dressed for the part."""
@@ -20,14 +20,16 @@ MINE, HOME = os.path.join(ROOT, "Art", "Models"), "/Game/Kit/Bought"
 BONES = "1"                                                            # change this to have every body's skeleton looked at again the next time the project is opened
 MOVES = ("Idle", "Walk", "Run", "Strike", "Roar", "Die", "Search")
 CLIMB = tuple(stairs.NAMES)                                            # A_*_Up0.fbx and so on: up and down stairs, slow and fast, for three depths of step
-LOOKS = {"HollowedPale": "Hollowed", "HollowedRaw": "Hollowed", "Lady0b": "Lady0", "Lady1b": "Lady1", "Lady3b": "Lady3", "Lighterman": "Hollowed", "Turnkey": "Boss"}   # (the last two have bodies of their own as well, and only borrow the moves)
+LOOKS = {"WretchFlayed": "Wretch", "WretchBloody": "Wretch", "HuskFlayed": "Husk", "HuskBloody": "Husk", "Lady0b": "Lady0", "Lady1b": "Lady1", "Lady3b": "Lady3", "Lighterman": "Hollowed", "Turnkey": "Boss"}   # (the last two have bodies of their own as well, and only borrow the moves: SK_Hollowed and A_Hollowed_* are here for the Lighterman now)
 FOLK = {"Mrs Pell": "Lady2", "Miss Thorne": "Lady4", "Corrigan": "Corrigan", "Father Abel": "Abel", "Sergeant Voss": "Voss"}   # who in the square has which body
 DELVERS = ("Baker", "Marine", "Explorer")                              # the menu's three, in the order of menu_layout.WHO
 #          who, where (metres), which way she faces
 KEEPERS = [("the gunsmith", "Lady1", (3.45, -13.2, .14), 0.), ("the apothecary", "Lady0", (.55, 17.25, .14), 180.), ("the outfitter", "Lady3", (24.9, -27.35, .14), 0.)]
 TALKING = [("Lady0b", 100.), ("Lady1b", 220.), ("Lady3b", 340.)]       # the ones who stand and talk in the square: which, and whereabouts in the ring
 RING, ACROSS = (-5.6, 4.7, 0.), .72                                    # the middle of it, and how far each stands from there, in metres
-HOLLOWED = [("Hollowed", 1.), ("HollowedPale", 1.05), ("HollowedRaw", .97), ("Hollowed", .95), ("HollowedPale", .98), ("HollowedRaw", 1.03)]   # no two of the six alike: skin and size
+# the ordinary ones, out of Flick's Zombie pack: the Wretch is thin and quick with its hands out, the Husk has its belly open and drags a leg. No two of the six alike: skin and size
+HOLLOWED = [("Wretch", 1.02), ("HuskBloody", 1.05), ("WretchFlayed", 1.06), ("Husk", 1.), ("WretchBloody", .99), ("HuskFlayed", 1.03)]
+STANDS = "Stooped"                                                     # which of hollowed.py's SHAPES they are
 #          the big ones, in the order of loot.BIG: skin, size and which of hollowed.py's SHAPES it is
 BIG = [("Boss", 1., "Hunched"), ("Lighterman", 1.36, "Drowned"), ("Turnkey", 1.14, "Keeper")]
 #          in the outfitter's windows: what, and where (metres)
