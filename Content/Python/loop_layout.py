@@ -63,6 +63,7 @@ PAID = len(SUBS) - 1                                                   # the lin
 WANTS = loot.WANTS
 row = lambda i, n: (0., i / float(n), 1., 1. / n)                      # the slice of a picture that shows line i of n
 ROWS, FOUND = 9, 3
+SHELVES = ROWS + 1                                                     # lines in a shop: the gunsmith has one more, which the 0 key buys
 _y = lambda i: .205 - i * .043
 ware_y = lambda i: .208 - i * .051                                     # in the shops, where the pictures are larger
 
@@ -101,7 +102,8 @@ CARDS += [("Exit%d" % i,   "Diamond",  (0, 1),   (0., -.084),    (.024, .024), 1
 CARDS += [("Mark",       "Mark",     (0, 1),   (0., -.084),    (.026, .026), 2),    # the nearest thing you were asked for, or somebody with something to say
           ("Plain",      "Plain",    (0, 0),   (0., .020),     (.900, .760), 10),   # somebody talking, or a shop
           ("Talk",       "Talk_0",   (0, 0),   (0., .020),     (.780, .420), 12)] \
-    + [("Ware%d" % i,    "Wares",    (0, 0),   (.020, ware_y(i)),  (.780, .048), 12) for i in range(ROWS)]
+    + [("Ware%d" % i,    "Wares",    (0, 0),   (.020, ware_y(i)),  (.780, .048), 12) for i in range(SHELVES)] \
+    + [("Key%d" % ROWS,  "Digits",   (0, 0),   (-.405, _y(ROWS)), (.017, .0275), 13)]
 CARDS += [("Eye",        "Eye",      (0, -1),  bar(.440),  (.110, .048), 1),    # how easily you can be seen
           ("Colours",    "Colours",  (0, -1),  bar(.362),  (.040, .048), 1),    # whose you are wearing
           ("BossName",   "Titles",   (0, 1),   (0., -.128),    (.520, .046), 2),    # while the big one is after you

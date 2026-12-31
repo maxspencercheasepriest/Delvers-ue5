@@ -42,7 +42,7 @@ def key(name):
 FITTED = []  # whether the upscalers have been looked for
 FOUND, SENT = {}, {}  # how Unreal had each graphics setting before you changed it here, and what it was last told
 settings.now = settings.Settings(os.path.join(ROOT, "Saved", "Settings.json"))
-KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "Escape", "P", "U", "Enter", "Q", "X", "E", "H", "V", "J", "F7", "Tab", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "B", "G", "I", "K", "L", "N", "O", "P", "Y", "Z", "LeftAlt", "CapsLock", "MiddleMouseButton", "ThumbMouseButton", "ThumbMouseButton2")}
+KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "Escape", "P", "U", "Enter", "Q", "X", "E", "H", "V", "J", "F7", "Tab", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Zero", "B", "G", "I", "K", "L", "N", "O", "P", "Y", "Z", "LeftAlt", "CapsLock", "MiddleMouseButton", "ThumbMouseButton", "ThumbMouseButton2")}
 
 
 def fingerprint():

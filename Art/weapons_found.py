@@ -132,6 +132,9 @@ def whole(g):
 def export():
     sc = kit.scene(); only = sys.argv[2:]                                                                                                  # export Spear Cane: only those
     if only:
+        import guns as GU
+        for g in [g for g in only if g in GU.ORDER]: o = lie(whole(g)); o.name = "SM_Find_" + g; save(o, f"{kit.HERE}/Held/SM_Find_{g}.fbx")
+        only = [n for n in only if n not in GU.ORDER]
         for n in only: n in MM.FIT or (o := bpy.data.objects.new("SM_" + n, {**MELEE, **MORE}[n]()), sc.collection.objects.link(o), save(o, f"{kit.HERE}/Held/SM_{n}.fbx")); n in MELEE and (o := bpy.data.objects.new("SM_Find_" + n, LYING.get(n, MELEE[n])()), sc.collection.objects.link(o), save(lie(o), f"{kit.HERE}/Held/SM_Find_{n}.fbx"))
         return
     for d in NEW.values():

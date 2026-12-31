@@ -32,7 +32,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:
 class Component extends DCLogic {
 state = { guns: [], v: 0, above: true };
 renderVals() { return { digits: [...Array(10).keys()].map((n) => ({ n: String(n), seg: 'd' + n, box: `position: absolute; left: ${100 * n}px; top: 0; width: 11px; text-align: center; font-size: 22px; color: #dca850` })),
-kits: this.state.guns.map((g, i) => ({ ...g, pic: ['Revolver', 'Broomhandle', 'Harmonica', 'Crank'].includes(g.id) ? 'margin-left: -40px' : '', seg: 'kit' + i, img: '../../Hud/T_Hud_Gun_' + g.id + '.png', box: `position: absolute; left: ${20 + 200 * (i % 5)}px; top: ${100 + 200 * Math.floor(i / 5)}px; width: 134px; height: 112px; text-align: center` })) }; }
+kits: this.state.guns.map((g, i) => ({ ...g, pic: ['Revolver', 'Broomhandle', 'Harmonica', 'Crank', 'Derringer', 'Triple'].includes(g.id) ? 'margin-left: -40px' : '', seg: 'kit' + i, img: '../../Hud/T_Hud_Gun_' + g.id + '.png', box: `position: absolute; left: ${20 + 200 * (i % 5)}px; top: ${100 + 200 * Math.floor(i / 5)}px; width: 134px; height: 112px; text-align: center` })) }; }
 }
 </script>
 </body>

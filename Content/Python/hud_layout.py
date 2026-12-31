@@ -134,7 +134,7 @@ BASE = CARDS
 CARDS = BASE + loop_layout.CARDS                                       # the pack, prompts and what you found
 
 
-GUN_NAMES = 12                                                         # rows in the picture of gun names, in guns.ORDER
+GUN_NAMES = 15                                                         # rows in the picture of gun names, in guns.ORDER
 
 
 HIT, KILL = .22, .55                                                   # how long the mark for each stays, seconds
