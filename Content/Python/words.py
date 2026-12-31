@@ -16,4 +16,5 @@ ARMS = {"Rifle": "Martini rifle", "Turret": "turret rifle", "Shotgun": "coach gu
         "Crank": "crank revolver", "Steam": "steam rifle", "Derringer": "derringer", "Musket": "musket", "Sabre": "cavalry sabre", "Sledge": "sledgehammer", "Axe": "fire axe"}
 PICK, SWAP = "E   Take the %s", "E   Swap what you have for the %s"
 ROUNDS, ENOUGH, SAME = "E   Take the cartridges out of it", "You can't carry any more cartridges for that", "You have one of those already"
+PAIR = "You need two pistols for that"                                # holding one in each hand (held.py)
 FINDS = [w % n for w in (PICK, SWAP) for n in ARMS.values()] + [ROUNDS, ENOUGH, SAME]

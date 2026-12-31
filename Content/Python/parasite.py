@@ -14,8 +14,8 @@ TOSS = 3.5                                                             # how fas
 STEPS = {"Walk": .39, "Run": .598}                                     # how fast its moves carry it when they play at their own speed (parasite.py in the model tools prints them)
 QUICK = 3.                                                             # and the most they are hurried
 HIGH, BOLD = .10, .06                                                  # how high above a surface it feels for the next one, and how far it goes between one feel and the next
-SEE = {"back": .85, "up": .20, "pivot": .24, "eyes": (.17, .15)}       # where you see it from: how far behind and above; what it turns about; and its own eyes, ahead and up
-LOOK, LOWEST, HIGHEST = -16., -75., 60.                                # degrees up or down that you look: to begin with, and the ends
+SEE = {"back": .85, "up": .14, "pivot": .24, "eyes": (.17, .15)}       # where you see it from: how far behind and above; what it turns about; and its own eyes, ahead and up
+LOOK, LOWEST, HIGHEST = -24., -75., 60.                                # degrees up or down that you look: to begin with, and the ends
 
 add = lambda a, b, k=1.: (a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k)
 dot = lambda a, b: a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -191,6 +191,9 @@ class Crawler:
         if h:                                                          # never from inside a wall
             room = max(0., math.dist(turn, h[0]) - .06) / math.dist(turn, back)
             back = add(turn, add(back, turn, -1.), room)
+            over = add(back, self.up, .26 * (1. - room))               # with its back to something you look over it, not into it
+            h = hit(back, over)
+            back = add(back, self.up, max(0., math.dist(back, h[0]) - .06)) if h else over
         ahead, high = SEE["eyes"]
         eyes = add(add(self.seen_at, self.on, ahead), self.up, high)
         k = own * own * (3. - 2. * own)
