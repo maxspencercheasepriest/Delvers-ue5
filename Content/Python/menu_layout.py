@@ -260,8 +260,8 @@ def setting(screens, s, waiting, paused=False):
     for i, (n, (least, most, _)) in enumerate(settings.SLIDES.items()):
         cards.append(more(screens, BAR, 40. + 2. + 264., 190. + 2. + 82. + 82. * i + 14., (getattr(s, n) - least) / float(most - least)))
     for i, (a, _, _) in enumerate(settings.ACTIONS):
-        x, y = 690. + 2. + 30. + 414. * (i // 10), 122. + 2. + 110. + 52. * (i % 10)
-        cards.append(more(screens, PRESS if a == waiting else len(STUFF) + settings.ORDER.index(s.keys[a]), x + 216., y + 11.))
+        x, y = 690. + 2. + 30. + 414. * (i // 12), 122. + 2. + 108. + 43. * (i % 12)   # room for 24, as in Art/Menu/src/settings.html
+        cards.append(more(screens, PRESS if a == waiting else len(STUFF) + settings.ORDER.index(s.keys[a]), x + 216., y + 7.))
     return {"cards": cards, "spots": base["spots"]}
 
 
