@@ -17,7 +17,8 @@ THINK = .1
 EYES, WIDE = 1.62, .25
 #         its size, for being shot at: the body from low to high, how thick, how far forward it leans at the top; the head's height, how far forward, how thick
 SHAPES = {"Hollowed": (.25, 1.36, WIDE, 0., EYES, 0., .14), "Boss": (.35, 1.95, .42, 0., 2.35, 0., .22),
-          "Gaunt": (.25, 1.42, WIDE, .06, 1.70, .27, .14),                                      # the ordinary one: it stoops too, but less
+          "Gaunt": (.25, 1.42, WIDE, .06, 1.70, .27, .14),                                      # the ordinary one until version 115, and the Lighterman still, larger
+          "Stooped": (.25, 1.33, WIDE, .12, 1.48, .29, .16),                                    # the ordinary ones since: bodies.HOLLOWED
           "Hunched": (.35, 2.0, .42, .45, 1.95, .86, .26)}                                    # the bought boss: chest out over its toes, head hanging in front
 SHAPES["Swollen"] = (.35, 1.72, .44, .20, 2.06, .42, .19)                                    # the Surgeon: most of it is belly
 SHAPES["Drowned"] = tuple(round(v * 1.36, 3) for v in SHAPES["Gaunt"])                   # the same two, larger: bodies.BIG says how much
