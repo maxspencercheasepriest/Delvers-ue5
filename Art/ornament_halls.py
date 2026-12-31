@@ -31,7 +31,7 @@ def add(k):
         p.box((x, y - d / 2, (z0 + z1) / 2), (w, d, z1 - z0), mat, bev=.02, shade=1); [p.box((x + e * w * .26, y - d - .008, (z0 + z1) / 2), (w * .12, .03, z1 - z0 - 1.3), mat, bev=.008, shade=.75) for e in (-1, 0, 1)]
         if foot: p.box((x, y - d / 2 - .03, z0 + .16), (w + .16, d + .10, .32), "Stone", bev=.025); p.box((x, y - d / 2 - .02, z0 + .38), (w + .08, d + .06, .10), "Stone", bev=.03)
         capital(p, x, y - d + .02, z1 - .52, w)
-    def quoins(p, x, y, z0, z1, big=.9, small=.6, side=0): n = max(1, round((z1 - z0) / .42)); h = (z1 - z0) / n; [p.box((x - side * w / 2, y - .03, z0 + (i + .5) * h), (w, .12, h - .03), "Stone", bev=.03, shade=1) for i in range(n) for w in ((big if i % 2 else small),)]
+    def quoins(p, x, y, z0, z1, big=.9, small=.6, side=0): n = max(1, round((z1 - z0) / .42)); h = (z1 - z0) / n; [p.box((x - side * w / 2, y - .005, z0 + (i + .5) * h), (w, .07, h - .008), "Stone", bev=.006, shade=p.rnd.uniform(.85, 1.1)) for i in range(n) for w in ((big if i % 2 else small),)]
     def hood(p, x, y, half, z, kind=0, d=.30):
         """Over a window whose head is at z: a flat, pointed or rounded hood on two brackets. .3 to .75 high."""
         at(p, x, y, 0, lambda: run(p, -half - .28, half + .28, ogee(.02, z + .28, d, .16))); [console(p, x + q * (half + .10), y + .02, z + .28, .14, d * .75, .34) for q in (-1, 1)]; p.box((x, y - .03, z + .14), (2 * half + .1, .10, .26), "Stone", bev=.015, shade=1)

@@ -256,7 +256,7 @@ def add(k):
         def side(n):
             holes = [door, [], [(-b, -a, lo, hi) for a, b, lo, hi in back], []][n]; free = lambda a, b, lo, hi: not any(a < h[1] + .1 and b > h[0] - .1 and lo < h[3] + .12 and hi > h[2] - .12 for h in holes)
             z = 0.  # corner stones, long and short
-            while z < M - .3: h = .42 if z > 1.2 else .32; w = .62 if round(z / .4) % 2 else .4; [p.box((q * (o - w / 2 + .03), -.02, z + h / 2), (w, .12, h - .025), "MossStone", bev=.02, wob=.006, shade=r.uniform(.6, 1.1)) for q in (-1, 1)]; z += h
+            while z < M - .3: h = .42 if z > 1.2 else .32; w = .62 if round(z / .4) % 2 else .4; [p.box((q * (o - w / 2 + .03), -.0, z + h / 2), (w, .08, h - .010), "MossStone", bev=.006, wob=.002, shade=r.uniform(.6, 1.1)) for q in (-1, 1)]; z += h
             for a, b in ([(-o - .08, -1.83), (-.17, o + .08)] if n == 0 else [(-o - .08, o + .08)]): p.box(((a + b) / 2, -.05, 1.33), (b - a, .2, .14), "Stone", bev=.03, shade=.9)  # stops either side of the door
             p.box((0, -.05, M), (2 * o + .2, .26, .2), "Stone", bev=.03, shade=.9); p.box((0, -.03, M - .2), (2 * o + .1, .18, .12), "Brick", bev=.01, shade=.6)
             z = M + .1  # above, painted boards, the paint coming off them, some gone

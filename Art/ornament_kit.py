@@ -39,6 +39,19 @@ def add(k):
                 else: h = math.hypot(o[0] + w[0], o[1] + w[1]); e.append(((o[0] + w[0]) / h, (o[1] + w[1]) / h))
             lit.append(e)
         return out, lit
+    def dressed(p, line, z, high, joint=.007, shade=None, mat="Stone"):
+        """One stone of a course, seen from above as a line of (x, y) points from wall to wall, left to right as you face it. Its long edges are eased by 7 mm and a fine joint is left round it."""
+        e, r = .007, p.rnd.uniform(.82, 1.12) if shade is None else shade; n = len(line); m = V((sum(q[0] for q in line) / n, .3, 0)); lo, hi = z + joint / 2, z + high - joint / 2
+        def way(a, b): d = math.dist(a, b); return ((b[1] - a[1]) / d, -(b[0] - a[0]) / d)
+        ways = [way(a, b) for a, b in zip(line, line[1:])]; k = -1 if ways[len(ways) // 2][1] > 0 else 1; ways = [(k * a, k * b) for a, b in ways]
+        def back(i): us = ways[max(0, i - 1):i + 1]; u = (sum(a for a, _ in us), sum(b for _, b in us)); l = max(.5, math.hypot(*u) ** 2 / len(us)) ; return line[i] if i in (0, n - 1) else (line[i][0] - u[0] * e / l, line[i][1] - u[1] * e / l)
+        inn = [back(i) for i in range(n)]
+        for i, (u, v) in enumerate(ways):
+            a, b, c, d = line[i], line[i + 1], inn[i], inn[i + 1]; o = V(((a[0] + b[0]) / 2 - u * 9, (a[1] + b[1]) / 2 - v * 9, (lo + hi) / 2)); put = lambda f, o=o: p.face(f, mat, r, out=o, both=False)
+            put([(*a, lo + e), (*b, lo + e), (*b, hi - e), (*a, hi - e)])
+            if high < 3: put([(*a, hi - e), (*b, hi - e), (*d, hi), (*c, hi)], o + V((0, 0, -9))); put([(*c, lo), (*d, lo), (*b, lo + e), (*a, lo + e)], o + V((0, 0, 9)))
+        if high < 3:
+            for h, w in ((hi, -9), (lo, 9)): p.face([(*q, h) for q in inn], mat, r * .8, out=V((m.x, m.y, h + w)), both=False) if n == 4 else [p.face([(*inn[i], h), (*inn[i + 1], h), (*inn[j], h)], mat, r * .8, out=V((inn[i][0], inn[i][1], h + w)), both=False) for i, j in ((0, 5), (1, 5), (2, 5), (3, 5))]
     def run(p, x0, x1, prof, mat="Stone", shade=1.):
         """A moulding along X. prof: (y, z) from its foot at the wall, out and up, back to the wall."""
         prof, lit = worn(prof)
@@ -119,9 +132,10 @@ def add(k):
         for x in (-1, 1):
             sill(p, x, 1.36, .90, .24); n = 9
             for i in range(n):
-                t = (i - (n - 1) / 2) / ((n - 1) / 2); a = t * 26; key = i == n // 2; h = .52 if key else .40; w = .15; p.box((x + t * .66, -.05 - .04 * key, 3.02 + .03 * key), (w, .16 + .08 * key, h), "Stone" if i % 2 == 0 else "Brick", (0, a, 0), .014, shade=1.1 if i % 2 == 0 else .62)
-            run(p, x - .90, x + .90, ogee(.02, 3.30, .20, .10)); [p.box((x + q * .82, -.06, 3.24), (.16, .18, .16), "Stone", bev=.03) for q in (-1, 1)]
-            for i in range(5): [p.box((x + q * (.475 + (.13 if i % 2 else .09)), -.012, 1.10 + i * .37), (.26 if i % 2 else .18, .07, .19), "Stone", bev=.014, shade=1) for q in (-1, 1)]
+                t = (i - (n - 1) / 2) / ((n - 1) / 2); a = t * 26; key = i == n // 2; h = .52 if key else .40; w = .15; p.box((x + t * .66, -.0 - .02 * key, 3.02 + .03 * key), (w, .10 + .06 * key, h), "Stone" if i % 2 == 0 else "Brick", (0, a, 0), .008, shade=1.1 if i % 2 == 0 else .62)
+            run(p, x - .90, x + .90, ogee(.02, 3.30, .20, .10)); [console(p, x + q * .82, 0, 3.30, .12, .12, .24) for q in (-1, 1)]
+            for i in range(10):                                         # stones of two lengths, one on another, let into the brick beside the window
+                for q in (-1, 1): w = .27 if i % 2 else .17; dressed(p, [(x + q * .475, .02), (x + q * .475, -.028), (x + q * (.475 + w), -.028), (x + q * (.475 + w), .02)][::q], .94 + i * .186, .186)
         for i in range(9): p.box((-1.78 + i * .4444, .0, .30), (.22, .06, .22), "Brick", (0, 45, 0), .01, shade=.6 if i % 2 else 1.1)
     @piece
     def Or_Sash_Balconette(p):
@@ -325,7 +339,19 @@ def add(k):
 
     # ---------------------------------------------------------------- the ends of a house, and its party walls: x = 0 is the line between two bays
     @piece
-    def Or_Quoins(p): [p.box((0, -.02, .20 + i * .40), (.92 if i % 2 else .60, .11, .375), "Stone", bev=.03, shade=1) for i in range(10)]
+    def Or_Quoins(p):
+        """Dressed stones let into the brick along the line between two houses, long and short by turns. They stand hardly prouder than the wall: anything more and they look stuck on."""
+        for i, z in enumerate((-1, *range(10))): w = p.rnd.uniform(.40, .44) if i % 2 else p.rnd.uniform(.25, .28); dressed(p, [(-w, .02), (-w, -.03), (w, -.03), (w, .02)], z * .4, .4) if z >= 0 else dressed(p, [(-.25, .02), (-.25, -.014), (.25, -.014), (.25, .02)], 0, 4., 0., .45)
+    def corner(p, q):
+        """The same where a house ends (q: 1 on the right, -1 on the left): every stone goes round the corner, long on one face and short on the other. The side wall stands .15 past the line."""
+        f, y = .15, .03
+        def out(a, b, d): c = .012; o = [(-a, .02), (-a, -d), (f + d - c, -d), (f + d, -d + c), (f + d, b), (f - .02, b)]; return [(q * u, v) for u, v in o][::q]
+        dressed(p, out(.25, .27, .014), 0, 4., 0., .45)
+        for i in range(10): a, b = (p.rnd.uniform(.44, .50), p.rnd.uniform(.28, .32)) if i % 2 else (p.rnd.uniform(.26, .30), p.rnd.uniform(.52, .60)); dressed(p, out(a, b, y), i * .4, .4)
+    @piece
+    def Or_QuoinsL(p): corner(p, -1)
+    @piece
+    def Or_QuoinsR(p): corner(p, 1)
     def capital(p, x, y, z, w):
         """Leaves, scrolls and an abacus, on a flat pilaster w wide; .5 high."""
         p.box((x, y, z + .22), (w, .16, .44), "Stone", bev=.02, shade=.9); p.box((x, y - .03, z + .47), (w + .22, .30, .07), "Stone", bev=.015, shade=1.05); p.box((x, y - .02, z + .02), (w + .07, .22, .05), "Stone", bev=.02)

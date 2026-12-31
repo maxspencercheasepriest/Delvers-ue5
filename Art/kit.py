@@ -359,9 +359,17 @@ class P:
                 q4 = [V((C[0], y0, z + C[1])), V((D[0], y0, z + D[1])), V((B[0], y1, z + B[1])), V((A[0], y1, z + A[1]))]; m = sum(q4, V((0, 0, 0))) / 4; n0 = len(s.f)
                 s.face(q4, rm, .78, both=False, out=m - (f + o)); s.light(n0, [f if abs(s.v[k].y - y0) < 1e-6 else o for k in s.f[n0]])
     def arch(s, c, r, zs, wide=.26, out=.07, deep=.3, n=13, mat="Stone", z=0.):
+        """Wedges cut to the curve and laid one against the next with a fine joint: square blocks set round it leave gaps, and look stuck on. The keystone is a little bigger."""
         for i in range(n):
-            a = pi * (i + .5) / n; k = i == n // 2; R = r + wide / 2 + (.05 if k else 0); L = pi * (r + wide / 2) / n - .008
-            s.box((c + cos(a) * R, deep / 2 - out - (.04 if k else 0), z + zs + sin(a) * R), (L, deep, wide + (.12 if k else 0)), mat, (0, 90 - math.degrees(a), 0), .02, wob=.004)
+            k = i == n // 2; r0, r1 = r - (.01 if k else 0), r + wide + (.11 if k else 0); y0, y1 = -out - (.04 if k else 0), deep - out; e = min(.010, wide * .06); m = max(1, round(pi / n * r1 / .11)); tone = s.rnd.uniform(.82, 1.12); mid = pi * (i + .5) / n
+            def at(R, t, y, ease=0.): R += ease if R == r0 else -ease; w = pi / n / 2 - (.004 + ease) / R; a = mid + (2 * t - 1) * w; return V((c + cos(a) * R, y, z + zs + sin(a) * R))
+            heart = at((r0 + r1) / 2, .5, (y0 + y1) / 2); T = [q / m for q in range(m + 1)]; yf = y0 + e
+            def put(f, look): s.face(f, mat, tone, out=sum(f, V((0, 0, 0))) / len(f) - look, both=False)
+            for t, u in zip(T, T[1:]):
+                x = at(1., (t + u) / 2, 0) - V((c, 0, z + zs)); x.y = 0; x.normalize(); front = V((0, -1, 0))
+                put([at(r0, t, y0, e), at(r0, u, y0, e), at(r1, u, y0, e), at(r1, t, y0, e)], front); put([at(r0, t, y1), at(r0, u, y1), at(r1, u, y1), at(r1, t, y1)], -front)
+                for R, d in ((r0, -x), (r1, x)): put([at(R, t, yf), at(R, u, yf), at(R, u, y1), at(R, t, y1)], d); put([at(R, t, y0, e), at(R, u, y0, e), at(R, u, yf), at(R, t, yf)], d + front)
+            for t, d in ((0., V((sin(mid), 0, -cos(mid)))), (1., V((-sin(mid), 0, cos(mid))))): put([at(r0, t, yf), at(r1, t, yf), at(r1, t, y1), at(r0, t, y1)], d); put([at(r0, t, y0, e), at(r1, t, y0, e), at(r1, t, yf), at(r0, t, yf)], d + V((0, -1, 0)))
     def window(s, c, w, z0, zs, arch, z=0., back=.3, cols=3, lit=True, sill=True):
         """lit: True, False (dark glass), "smashed" or "boarded"."""
         r = w / 2; N = around(r, 12); R = s.rnd; pts = [(c - r, z0)] + ([(c - r * cos(pi * i / N), zs + r * sin(pi * i / N)) for i in range(N + 1)] if arch else [(c - r, zs), (c + r, zs)]) + [(c + r, z0)]
@@ -526,7 +534,8 @@ def door(p, state):
     [p.box((x, 1.155, 1.42), (.075, .055, 2.12), "Panel", bev=.006, shade=.8) for x in (-.715, .715)]; p.box((0, 1.155, 2.455), (1.5, .055, .075), "Panel", bev=.006, shade=.8); p.box((0, 1.10, .366), (1.49, .19, .035), "Stone", bev=.012, shade=.8); p.box((0, 1.10, .387), (1.42, .05, .010), "OldBrass", bev=.003, shade=.7)   # the frame it shuts against, and a threshold
     if state == "boarded": planks(p, 1.75, .55, 2.6, -.02)
     p.box((0, 1.06, 2.5), (1.5, .14, .1), "Planks"); p.window(0, 1.44, 2.55, 2.56, True, back=1.12, cols=2, lit=False, sill=False); 
-    p.box((-1.15, -.03, 1.9), (.34, .05, .24), "Gilt", bev=.01); [p.box((q * 1.02, .06, 1.15), (.3, .3, 2.3), "Stone", bev=.03) for q in (-1, 1)]; [p.box((q * 1.02, .03, 2.4), (.42, .4, .2), "Stone", bev=.03) for q in (-1, 1)]
+    p.box((-1.15, -.03, 1.9), (.34, .05, .24), "Gilt", bev=.01); [p.box((q * 1.02, .07, 1.30), (.3, .28, 1.96), "Stone", bev=.012, shade=.95) for q in (-1, 1)]
+    for z, h, w in ((.10, .20, .10), (.26, .12, .06), (2.31, .06, .04), (2.38, .08, .08), (2.45, .06, .13)): [p.box((q * 1.02, .07 - w / 4, z), (.3 + w, .28 + w / 2, h), "Stone", bev=.012, shade=1) for q in (-1, 1)]   # a foot and a moulded head in steps, not one block on another
 @piece
 def Ground_Arch(p):
     p.face([(-1.6, -.1, .01), (1.6, -.1, .01), (1.6, 3.4, .01), (-1.6, 3.4, .01)], "Stone", .5)
@@ -874,7 +883,7 @@ def Int_SideHole(p): side(p, "hole")
 def End_Pier(p):
     """Stone-quoined pier that closes the open end of a terrace, between the front wall and the side wall. Origin on the bay line."""
     p.box((-.17, .42, 2), (.36, 1.0, 4), "Brick", bev=.004)
-    for i in range(6): p.box((-.17, .42 - .02 * (i % 2), .34 + i * .665), (.42 - .03 * (i % 2), 1.06 - .05 * (i % 2), .33), "Stone", bev=.02, wob=.006)
+    for i in range(10): d = 1.03 if i % 2 else .62; p.box((-.17, -.10 + d / 2, .2 + i * .4), (.40, d, .394), "Stone", bev=.006, shade=p.rnd.uniform(.82, 1.1))   # one on another, long and short by turns
 @piece
 def Int_Beam(p): p.box((2, 3.4, 3.6), (.22, 6, .26), "Planks", bev=.02); p.box((2, 3.6, 1.75), (.2, .2, 3.5), "Planks", bev=.02)
 @piece

@@ -2,7 +2,7 @@
 style of its own: what is over its windows, what runs under its cornice, what stands on it, and what marks the line between it and next door. The same place always gets the same style.
 What would run into something else, or can't be seen, is left out: Art/ornaments_fit.py finds those and keeps the list in ornaments_off.txt. Run it after moving anything near a front."""
 import math, os, random
-HERE = os.path.dirname(os.path.abspath(__file__)); OFF = {"lantern_row": HERE + "/ornaments_off_lantern_row.txt", "surface": HERE + "/ornaments_off_surface.txt"}
+HERE = os.path.dirname(os.path.abspath(__file__)); OFF = {"lantern_row": HERE + "/ornaments_off_lantern_row.txt", "surface": HERE + "/ornaments_off_surface.txt"}; CORNERS = {m: f"{HERE}/ornaments_corners_{m}.txt" for m in OFF}
 SASH, ARCH, SHOP, DOOR = ("Wall_Sash",), ("Wall_Arch",), ("Shopfront", "Shopdoor"), ("Door_",)
 ROOFS = ("Roof_Mansard", "Roof_Dormer", "Roof_Lean")
 WALLS = SASH + ARCH + SHOP + DOOR + ("Wall_Plain", "Wall_Overgrown", "Wall_Doorway", "Ground_Arch", "Wy_SmokeDoor")
@@ -108,5 +108,19 @@ def trim(P, layout):
 
 
 LAID = {}   # layout: what dress() put up, for ornaments_fit.py
+def round_corners(Q, layout):
+    """Where a house ends (ornaments_fit.py finds out where), stones go round the corner instead of running on into the air, and pilasters stand back on to the wall."""
+    try: ends = dict(l.rstrip("\n").rsplit(" ", 1) for l in open(CORNERS[layout]))
+    except OSError: ends = {}
+    out, been = [], []
+    for n, x, y, z, a, s in Q:
+        e = ends.get(key(n, x, y, z, a) + " %d" % (round(a) % 360)) if n.startswith(("Or_Quoins", "Or_Pilaster")) else None
+        if e:
+            if any(b[0] == n and math.dist(b[1:], (x, y, z)) < .3 for b in been): continue   # two fronts that meet: one set of stones is enough
+            been.append((n, x, y, z))
+            if n == "Or_Quoins": n += e
+            else: d = -.2 if e == "R" else .2; x += d * math.cos(math.radians(a)); y += d * math.sin(math.radians(a))
+        out.append((n, x, y, z, a, s))
+    return out
 def dress(P, layout):
-    off = left_out(layout); LAID[layout] = [q for q in trim(P, layout) if key(*q[:5]) not in off]; return LAID[layout]
+    off = left_out(layout); LAID[layout] = [q for q in round_corners(trim(P, layout), layout) if key(*q[:5]) not in off]; return LAID[layout]
