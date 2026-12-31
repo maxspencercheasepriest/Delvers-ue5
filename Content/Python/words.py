@@ -15,7 +15,7 @@ SMELL, LEFT = "They can smell it on you. Keep moving", "The proof stays here, an
 
 #      what you can come across down there (finds.py): every gun, because you can put one down and want it back, and what hangs on your belt
 ARMS = {"Rifle": "Martini rifle", "Turret": "turret rifle", "Shotgun": "coach gun", "Volley": "volley gun", "Harpoon": "harpoon gun", "Revolver": "constable's revolver", "Broomhandle": "broomhandle", "Harmonica": "harmonica pistol",
-        "Crank": "crank revolver", "Steam": "steam rifle", "Derringer": "derringer", "Musket": "musket", "Sabre": "cavalry sabre", "Sledge": "sledgehammer", "Axe": "fire axe", "Spear": "spear", "Cane": "sword cane", "Rapier": "rapier", "Machete": "machete", "Katana": "bone katana"}
+        "Crank": "crank revolver", "Steam": "steam rifle", "Derringer": "derringer", "Musket": "musket", "Flintlock": "flintlock pistol", "Triple": "three-barrelled pistol", "Krag": "Krag-Petersson", "Sabre": "cavalry sabre", "Sledge": "sledgehammer", "Axe": "fire axe", "Spear": "spear", "Cane": "sword cane", "Rapier": "rapier", "Machete": "machete", "Katana": "bone katana"}
 PICK, SWAP = "E   Take the %s", "E   Swap what you have for the %s"
 HURL, NO_SPEAR, DROWNED, NO_TRAP, NO_FLAT, MANY_OUT, LIFT, FULL_PACK = "G   Throw the spear", "You have no spear to throw", "The river took your spear", "You have no bear traps", "A trap won't lie flat there", "That's as many traps as you can watch", "E   Take up the trap", "Your pack is full. Open it and press a number to leave something"
 TRADED = "Bought. What you had is in your stash"
