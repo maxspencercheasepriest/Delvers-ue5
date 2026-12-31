@@ -7,7 +7,8 @@ import loot
 #        which         what proves it         shillings  where, as the poster puts it
 ALL = {"Verger":     ("Verger's chain",       300, "in the Minster"),
        "Lighterman": ("Lighterman's hook",    350, "under the Docks"),
-       "Turnkey":    ("Turnkey's manacles",   400, "in the Gaol")}
+       "Turnkey":    ("Turnkey's manacles",   400, "in the Gaol"),
+       "Surgeon":    ("Surgeon's bonesaw",    375, "in the Infirmary")}
 KINDS = list(ALL)
 ROOM, RATTLE, THANKS = 3., 2., 10                                      # room in the pack (the smallest holds 12); how much it clinks, as in loot.LOOT; reputation for bringing one up
 EVERY, REACH = (20., 30.), 80.                                         # how often they catch the smell of it, and from how far off
@@ -18,7 +19,7 @@ loot.also([(name, pays, ROOM, RATTLE, 0) for name, pays, _ in ALL.values()])
 
 proof = lambda kind: FIRST + KINDS.index(kind)                         # the number of the thing that proves it
 price = lambda kind: ALL[kind][1]
-after = lambda r: r.choice(KINDS)                                      # which of them it will be next trip: any of the three
+after = lambda r: r.choice(KINDS)                                      # which of them it will be next trip: any of the four
 proofs = lambda items: [i for i in items if FIRST <= i < FIRST + len(KINDS)]
 
 

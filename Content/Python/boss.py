@@ -1,8 +1,10 @@
-"""The big ones. There are three, and on any trip only one of them is down there, with the best things in the city beside it.
+"""The big ones. There are four, and on any trip only one of them is down there, with the best things in the city beside it.
   The Verger keeps the Minster. It charges: get it to charge a pillar, and shoot it while it reels.
   The Lighterman lives in the dock basin. It swims to the water nearest you, where a bullet can't reach it, stands up, and leaps out at where you are. Move, and shoot it while it
 gets its breath. On dry land it walks after you for a while and then goes back in. Never swim there.
   The Turnkey walks the Gaol. He is slow and never stops, and what grew over him is iron: shoot him from behind. When he lifts his arms, get away from the floor in front of him.
+  The Surgeon stands at the table in the Infirmary's operating theatre. Its right arm is a blade as long as you are. When it winds that back, get out of the way or round behind it, because it cuts
+everything in front of it, and is stuck for a while after. Its face has grown shut and bullets do little there: shoot the hole in its belly. Every quarter of its health its sacs swell and burst, so don't stand near.
 All of them sleep until there is noise, or they are hurt, or you come too close, and follow you out of their own district only after you have hurt them.
 Plain numbers, no Unreal, like hollowed.py. Metres and seconds. Scripts/test_loop.py and test_bosses.py fight them."""
 import math
@@ -161,21 +163,26 @@ class Boss(H.Hollowed):
         turn = (to - self.yaw + math.pi) % (2 * math.pi) - math.pi
         self.yaw += max(-most, min(most, turn))
 
+    def ahead(self, hunt, step):
+        """Where it is after going that much farther the way it is going, or None if there is something there, or nothing to stand on."""
+        x, y, z = self.at
+        to = (x + self.way[0] * step, y + self.way[1] * step, z)
+        n = hunt.map.nearest(to, 1.6)
+        if n is None or flat(hunt.map.at[n], to) > 1.1 or abs(hunt.map.at[n][2] - z) > .7 or not hunt.world.sees((x, y, z + 1.), (x + self.way[0] * (step + .9), y + self.way[1] * (step + .9), z + 1.)):
+            return None
+        ground = hunt.world.floor(*to)
+        return to if ground is None else (to[0], to[1], ground)
+
     def charge(self, hunt, dt, prey):
         self.pace = min(self.fastest, self.pace + 22. * dt)
-        x, y, z = self.at
-        step = self.pace * dt
-        to = (x + self.way[0] * step, y + self.way[1] * step, z)
-        ahead = (x + self.way[0] * (step + .9), y + self.way[1] * (step + .9), z + 1.)
-        ground = hunt.world.floor(*to)
-        n = hunt.map.nearest(to, 1.6)
-        if n is None or flat(hunt.map.at[n], to) > 1.1 or abs(hunt.map.at[n][2] - z) > .7 or not hunt.world.sees((x, y, z + 1.), ahead):
+        to = self.ahead(hunt, self.pace * dt)
+        if to is None:
             self.stop(hunt, "dazed")                                   # a pillar, a wall, or the edge of something
             return
         if not self.mind.follows(to):
             self.stop(hunt, None)
             return
-        self.at = to if ground is None else (to[0], to[1], ground)
+        self.at = to
         if not prey.gone and far(self.at, prey.at) < 1.5:
             hunt.said.append(("ram", self.at, self))
             self.stop(hunt, None)
@@ -453,7 +460,90 @@ class Turnkey(Boss):
         self.stop(hunt, "dazed")
 
 
-ALL = (Boss, Lighterman, Turnkey)
+class Cutter(Mind):
+    walk, fierce, drawn = 2.6, 3.6, 2.5
+
+
+class Surgeon(Boss):
+    name, kind, bellow = "The Surgeon", "Surgeon", 2.2
+    body, lair, looks, most, form, thinks = loot.BIG[3], (424.7, 230., -7.8), 2.77, 1250., "Swollen", Cutter   # bent over its table, with its back to the door
+    parts = (loot.PART["Infirmary"],)
+    reach, windup, again, harm = 3., .7, 1.4, 34.
+    tell, daze, between = 1.05, 2., (4., 7.)
+    range = 2.2, 5.5
+    word, near, awoke, killed = words.BIG["Surgeon"]
+    hoard = "instrument trolley", ("Relic", "Surgeon's case"), ("Gold sovereign", "Uncut diamond", "String of pearls")   # the one beside the table
+    leaves = ("Red-veined ichor", "Cutting of the growth"), ("Pocket watch", "Wedding ring", "Gold sovereign")
+    heavy = False                                                      # short legs: it takes stairs as the ordinary ones do
+    film = {"tell": "Reap", "reap": "Reap", "dazed": "Reap"}           # one long move for all of it (surgeon.py: it winds up for tell seconds)
+    LUNGE, FAST, SWEEP, WIDE, CUT = .27, 7., 3.9, .15, 50.             # the cut: seconds it lasts, m/s it comes forward meanwhile, m it reaches, how far round to the sides (the cosine), what it costs you
+    HOLE, SOFT = (.58, 1.32), 2.2                                      # how high up the hole in its belly is, and what a bullet does there, from in front
+    BURSTS, SWELLS, SPRAY, BURNS = (.75, .5, .25), .9, 4.2, 26.        # at how much of its health its sacs go; seconds of warning, m it reaches, what it costs you
+
+    def __init__(self, at, seed):
+        super().__init__(at, seed)
+        self.foe, self.gone = None, 0                                  # where you are; how many times it has burst
+
+    def shot(self, gun, metres, height, power=1., cart=None):
+        front = self.foe is not None and math.cos(math.atan2(self.foe[1] - self.at[1], self.foe[0] - self.at[0]) - self.yaw) > .3
+        if front and self.HOLE[0] < height < self.HOLE[1]:
+            return H.damage(gun, metres, self.shape[1] * .7, self.shape) * power * self.SOFT
+        return H.damage(gun, metres, min(height, self.shape[1]), self.shape) * power   # the head is no worse than the body: there is no face left
+
+    def takes(self, much):
+        return much
+
+    def reaches(self, prey, of=None):
+        x, y = (of or self.at)[:2]
+        return math.cos(math.atan2(prey.at[1] - y, prey.at[0] - x) - self.yaw) > self.WIDE
+
+    def special(self, hunt, dt, prey):
+        self.foe = prey.at
+        if not self.awake and self.health >= self.full:
+            self.gone = 0                                              # they have grown back
+        if self.awake and self.act is None and self.gone < len(self.BURSTS) and self.health < self.full * self.BURSTS[self.gone]:
+            self.gone += 1
+            self.mind.angry = self.mind.angry or self.gone > 1
+            self.begin("swell", self.SWELLS)
+            hunt.said.append(("swell", self.at, self))
+        if self.act not in ("swell", "reap"):
+            return super().special(hunt, dt, prey)
+        self.left -= dt
+        self.path, self.wind = [], 0.
+        if self.act == "swell":
+            self.pace = 0.
+            if self.left <= 0.:
+                self.burst(hunt, prey)
+            return True
+        self.pace = self.FAST
+        x, y, z = self.at
+        to = self.ahead(hunt, self.FAST * dt)
+        if to and (prey.gone or flat(to, prey.at) > 1.3):
+            self.at = to
+        if self.left <= 0.:
+            if self.hits(hunt, prey, self.SWEEP) and self.reaches(prey, self.start):   # (it comes forward past what was beside it)
+                self.ram = self.CUT
+                hunt.said.append(("ram", self.at, self))
+            self.stop(hunt, "dazed")
+        return True
+
+    def hits(self, hunt, prey, far_):
+        return not prey.gone and flat(self.at, prey.at) < far_ and abs(prey.at[2] - self.at[2]) < 1.2 and hunt.world.sees((*self.at[:2], self.at[2] + 1.), (*prey.at[:2], prey.at[2] + 1.))
+
+    def go(self, hunt, prey):
+        self.way, self.start = (math.cos(self.yaw), math.sin(self.yaw)), self.at
+        self.begin("reap", self.LUNGE)
+
+    def burst(self, hunt, prey):
+        hunt.said.append(("burst", self.at, self))
+        if self.hits(hunt, prey, self.SPRAY):
+            self.ram = self.BURNS
+            hunt.said.append(("ram", self.at, self))
+        self.act, self.cool = None, .8
+        self.mind.rest = max(self.mind.rest, 1.5)
+
+
+ALL = (Boss, Lighterman, Turnkey, Surgeon)
 KINDS = {b.kind: b for b in ALL}
 
 

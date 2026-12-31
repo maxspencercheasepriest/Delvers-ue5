@@ -123,6 +123,15 @@ Made by Art/free_sounds.py, which has the recipe for each. Anything not listed h
 - Step_Wood_1: cc0/100-cc0-sfx-2/sfx100v2_footstep_wood_02.ogg, oap/footsteps_shoe_wood_walk_02
 - Step_Wood_2: cc0/100-cc0-sfx-2/sfx100v2_footstep_wood_03.ogg, oap/footsteps_shoe_wood_walk_03
 - Step_Wood_3: cc0/100-cc0-sfx-2/sfx100v2_footstep_wood_04.ogg, oap/footsteps_shoe_wood_walk_04
+- Surgeon_Breath: cc0/80-CC0-creature-SFX/burble_01.ogg, oap/creepy_blood_squish_slimy_01, oap/voice_male_breathing_01
+- Surgeon_Burst: cc0/40-cc0-water-splash-slime-sfx/splash_07.ogg, oap/creepy_blood_squish_slimy_01, oap/creepy_blood_squish_slimy_02, oap/impact_punch_hardest_01
+- Surgeon_Crash: oap/creepy_impacts_reverb_01, oap/impact_metal_hit_surface_01, oap/interaction_whoosh_medium_01
+- Surgeon_Die: oap/creepy_blood_squish_slimy_02, oap/creepy_impacts_reverb_02, oap/voice_ogre_death_01
+- Surgeon_Hurt: oap/creepy_blood_squish_slimy_04, oap/voice_ogre_hurt_01
+- Surgeon_Roar: cc0/80-CC0-creature-SFX/burble_02.ogg, oap/creepy_creature_reverb_02, oap/voice_giant_effort_01, oap/voice_ogre_deathscream_01
+- Surgeon_Strike: cc0/kenney_rpgaudio/Audio/knifeSlice.ogg, oap/creepy_blood_squish_slimy_01, oap/impact_punch_harder_01, oap/interaction_whoosh_medium_02
+- Surgeon_Swell: cc0/80-CC0-creature-SFX/burble_02.ogg, oap/creepy_blood_squish_slimy_04, oap/creepy_creature_02
+- Surgeon_Wind: cc0/kenney_rpgaudio/Audio/knifeSlice2.ogg, oap/voice_giant_effort_01
 - Take: cc0/kenney_rpgaudio/Audio/cloth3.ogg, cc0/kenney_rpgaudio/Audio/handleSmallLeather.ogg
 - Train_Brakes: fs/400093
 - Train_Chuff_0: fs/623817
