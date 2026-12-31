@@ -40,7 +40,7 @@ MENU = os.path.join(ROOT, "Saved", "Menu.json")
 UNDER = "LanternRow"
 LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "Crank": 75., "Shotgun": 85., "Turret": 90., "Rifle": 95., "Volley": 120., "Musket": 110., "Derringer": 55., "Flintlock": 70., "Triple": 65., "Krag": 92.}   # how far each gun is heard, m
 SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun": (3.4, -12.2, .14)}}   # the counters at the apothecary and the outfitter
-SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water", "Wade_In", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows",
+SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Water", "Wade_In", "Trap_Set", "Trap_Snap", "Hurl", "Draw", "Clunk", "Ratchet", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows",
           "Train_Lever", "Train_Whistle", "Train_Rumble", "Train_Chuff_0", "Train_Chuff_1", "Train_Brakes", "Train_Steam")
 VOICES = ("Breath", "Roar", "Hurt", "Strike", "Wind", "Die", "Crash", "Keys", "Surface", "Swim", "Swell", "Burst")   # what each of the big ones can have of its own: Art/Sounds/Turnkey_Keys.wav and so on
 COMING = {"room": ("Bell", "Winch", "Train_Steam"), "hoist": ("Bell", "Winch", "Chain"), "trap": ("Bell", "Winch", "Creak_0")}   # what is heard while each way out is on its way
@@ -438,7 +438,7 @@ class Loop:
         if out:
             return out
         self.bind(dt, heal, sprint, self.pressed("mend", down("Mend")) and len(self.held.order) < 3 and not self.open)
-        if not self.finds.tick(tap) and not self.grab(tap):
+        if not self.finds.tick(tap) and not self.grab(tap) and not (self.bag and self.bag.lift(tap)):
             if not (self.hunt and self.jobs.tick(dt, use)):
                 self.rummage(dt, use and not self.binding)
                 if self.hunt:
@@ -1294,10 +1294,10 @@ class Loop:
         for k, n in zip(KEYS, T.SOLD if self.page == "gun" else self.shelf()):
             if self.pressed("buy" + k, down(k)):
                 if self.page != "gun":
-                    said = t.buy("bandage") if n == 0 else t.buy("pack") if n in (3, 4, 5) else t.buy_belt({1: B.MEDKIT, 2: B.TONIC, 6: B.DYNAMITE, 7: B.KEY}[n])
-                    if said == "bought":
+                    said = t.buy("bandage") if n == 0 else t.buy("pack") if n in (3, 4, 5) else t.buy_belt({1: B.MEDKIT, 2: B.TONIC, 6: B.DYNAMITE, 7: B.KEY, 8: B.SPEAR, 9: B.CANE, 10: B.TRAP, 11: B.MACHETE, 12: B.RAPIER}[n])
+                    if said in ("bought", "traded"):
                         self.play("Coins", .8)
-                    self.say({"bought": "Bought", "poor": "You can't afford that", "full": "They have nothing bigger than your pack" if n == 5 else "You can't carry any more of those"}[said], 2.5)
+                    self.say({"bought": "Bought", "traded": WO.TRADED, "poor": "You can't afford that", "full": "They have nothing bigger than your pack" if n == 5 else "You can't carry any more of those"}[said], 2.5)
                     continue
                 said = t.buy_gun(n)
                 if said == "bought":
@@ -1327,7 +1327,7 @@ class Loop:
         if self.page == "bandage":
             return [0, 1, 2]
         bigger = self.trip.bigger()
-        return [5 if not bigger else 3 if bigger[1] == 40 else 4, 6, 7]
+        return [5 if not bigger else 3 if bigger[1] == 40 else 4, 6, 7, 8, 11, 9, 12, 10]
 
     def counter(self):
         me = self.feet()
@@ -1415,7 +1415,8 @@ class Loop:
         elif n.startswith("Cap"):
             name = LL.CAPS[i][0]
             have = t.belt if self.under else t.kept["belt"]
-            on = name not in ("Throw", "Mend", "Drink") or have[("Throw", "Mend", "Drink").index(name)] > 0
+            uses = {"Throw": B.DYNAMITE, "Mend": B.MEDKIT, "Drink": B.TONIC, "Trap": B.TRAP}
+            on = name not in uses or have[uses[name]] > 0
             cell = LL.row(settings.ORDER.index(settings.key(name)), len(settings.ORDER))
         elif n == "HintKey":
             on, cell = self.held.dry, LL.row(settings.ORDER.index(settings.key("R")), len(settings.ORDER))
@@ -1465,10 +1466,15 @@ class Loop:
                         shift = (0., LL.ware_y(i) - LL._y(i))
         elif n in LL.BELT or n.startswith("BeltN"):
             have = t.belt if self.under else t.kept["belt"]
-            have = have[i if n.startswith("BeltN") else LL.BELT.index(n)]
+            have = have[LL.WORN[i if n.startswith("BeltN") else LL.BELT.index(n)]]
             on, cell = have > 0, HL.digit(have) if n.startswith("BeltN") else cell
         elif n in LL.SHELF:
             on = True
+            if n == "Knife" and n in self.held.ink:                    # or whatever you have to swing instead of it
+                b = B.blade(t.belt if self.under else t.kept["belt"]).name
+                if self.drawn.get(n) != b:
+                    self.drawn[n] = b
+                    self.held.ink[n].set_texture_parameter_value("Picture", unreal.load_asset("/Game/Kit/Hud/T_Hud_" + ("Knife" if b == "Knife" else "Blade_" + b)))
         elif n in ("Bandages", "BandagesN"):
             on, cell = True, HL.digit(t.bandages if self.under else t.kept["bandages"]) if n[-1] == "N" else cell
         elif n in self.figures:
