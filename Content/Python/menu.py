@@ -285,7 +285,8 @@ class Menu:
         elif what == "sellall":
             sold = t.sell_all(self.kept["taken"])
         elif what == "away":
-            sold = t.put_away(int(which)) and False
+            i = next((i for i in belt.MELEE if t.kept["belt"][i]), None) if which == "blade" else int(which)   # (the menu doesn't know which of them you have)
+            sold = i is not None and t.put_away(i) and False
         else:
             sold = (t.buy(which) if which in ("bandage", "pack") else t.buy_belt({"medkit": belt.MEDKIT, "tonic": belt.TONIC, "key": belt.KEY}[which])) == "bought"
         if sold and self.coins:
