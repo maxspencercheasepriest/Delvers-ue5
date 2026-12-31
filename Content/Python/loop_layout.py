@@ -30,7 +30,8 @@ RUMOURS = ["The Verger was only ever a big quiet man. He still keeps the candles
            "Somebody rings that barge bell most nights. Nobody gets off it.", "Best things are behind locks. Buy a key before you go, not after.", "Make it charge a pillar, the last one told me. He was the last one."]
 PROMPTS += RUMOURS + [AGAIN]
 MORE = ["Bargemen won't tie up at the Docks now. Ask where the last three went.", "Water moving at the Docks, and no wind? Get back from the edge.",
-        "The Turnkey never quit his post. He just stopped being let off it.", "Hear keys at the Gaol? Get behind him. He's iron in front."]
+        "The Turnkey never quit his post. He just stopped being let off it.", "Hear keys at the Gaol? Get behind him. He's iron in front.",
+        "They still operate at the Infirmary. Nobody told the Surgeon to stop.", "Don't aim for the Surgeon's face. It hasn't got one. Aim for the hole in it."]
 CALLS = {"lift": "E   Ring for the lift", "barge": "E   Signal the barge", "carriage": "E   Throw the signal for the carriage",
          "room": "E   Ring for the ascending room", "hoist": "E   Ring for the hoist", "trap": "E   Ring up to the flies"}   # the first of four lines for each
 PROMPTS += [CALLS["carriage"], "The carriage is coming. The whole line can hear it", "The carriage is here. Get in", "The carriage went without you",

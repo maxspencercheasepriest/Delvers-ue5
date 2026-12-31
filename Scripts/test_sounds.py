@@ -16,7 +16,7 @@ for f in sorted(named):
     if abs(x[-1]) > .02 and f not in ("River", "Cave_Air", "Square_Air", "Menu_Music"): odd.append(f)
     if f in ("River", "Cave_Air", "Square_Air", "Menu_Music") and abs(x[0] - x[-1]) > 4. * np.abs(np.diff(x)).max(): joins.append(f)
 ok("all one channel, 44100", not bad, str(bad)); ok("none silent or clipped", not quiet, str(quiet)); ok("none cut off with a click", not odd, str(odd)); ok("the long ones join up", not joins, str(joins))
-for who, more in (("Turnkey", ("Crash", "Keys")), ("Lighterman", ("Surface", "Swim"))): need = {who + "_" + k for k in ("Breath", "Roar", "Hurt", "Strike", "Wind", "Die") + more}; ok("the %s has a voice" % who, need <= have, str(need - have))
+for who, more in (("Turnkey", ("Crash", "Keys")), ("Lighterman", ("Surface", "Swim")), ("Surgeon", ("Crash", "Swell", "Burst"))): need = {who + "_" + k for k in ("Breath", "Roar", "Hurt", "Strike", "Wind", "Die") + more}; ok("the %s has a voice" % who, need <= have, str(need - have))
 for where, (loop, _, odd) in A.PLACES.items(): need = {loop} | {k + "_%d" % i if k in A.TAKES else k for k in odd for i in range(A.TAKES.get(k, 1))}; ok("%s has its air" % where, need <= have, str(need - have))
 def go(name, sec, hush=0.):
     u = MagicMock(); u.load_asset = lambda p: p.split("/")[-1]; hum, played = MagicMock(), []; u.GameplayStatics.spawn_sound2d = lambda *a: hum; u.GameplayStatics.play_sound_at_location = lambda w, s, *a: played.append(s)
