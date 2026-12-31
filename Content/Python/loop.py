@@ -201,7 +201,13 @@ class Loop:
         except Exception as why:
             unreal.log_error("The knife and the dynamite can't be used: %s" % why)
         held.full, held.landed, held.broke = False, None, None
-        self.gallery = None
+        self.bug = None
+        try:
+            import parasite_play
+            self.bug = parasite_play.Handler(self)
+        except Exception as why:
+            unreal.log_error("The parasite can't be used: %s" % why)
+        held.only, self.gallery = None, None
         if not self.under:
             try:
                 import gallery
@@ -374,6 +380,8 @@ class Loop:
             self.held.looting = False
             return self.die(dt)
         self.hush = {k for k in self.hush if down(k)}                  # keys that did something on a screen that has closed, until you let go
+        if self.steer(dt, down, yaw):                                  # your hands and feet are somebody else's for now
+            down = lambda *k: False
         use, heal, sort = down("E") and "E" not in self.hush, self.pressed("heal", down("H")), down("Tab") and "Tab" not in self.hush
         tap, shut = self.pressed("use", use), self.pressed("pack", sort)
         if self.haul:                                                  # the keys and the mouse are for that, except to walk
@@ -434,6 +442,8 @@ class Loop:
         out = self.leave(dt, tap, use)
         if out:
             return out
+        if self.bug and self.under and self.bug.pick_up(tap):
+            tap = use = False
         self.bind(dt, heal, sprint, self.pressed("mend", down("Mend")) and len(self.held.order) < 3 and not self.open)
         if not self.finds.tick(tap) and not self.grab(tap):
             if not (self.hunt and self.jobs.tick(dt, use)):
@@ -455,6 +465,31 @@ class Loop:
             self.topple(yaw)
             return "still"
         return None
+
+    steering = property(lambda self: bool(self.bug) and self.bug.steering)
+
+    def steer(self, dt, down, yaw):
+        """Something small that you have let go of (parasite_play.py). True while you are in its head."""
+        if not self.bug:
+            return False
+        try:
+            return self.bug.tick(dt, lambda *k: down(*k) and not any(q in self.hush for q in k), self.mouse, yaw)
+        except Exception as why:
+            unreal.log_error("The parasite stopped: %s" % why)
+            self.let_be()
+            self.bug = None
+            return False
+
+    def let_be(self):
+        """Into your own eyes again, whatever you were doing: the menu is about to open, or you are dead."""
+        if self.steering:
+            try:
+                self.bug.back()
+            except Exception as why:
+                unreal.log_error("Your own eyes: %s" % why)
+                self.bug.steering, self.held.only = False, None
+                self.pc.set_view_target_with_blend(self.pawn, 0.)
+                self.held.draw()
 
     def ready(self):
         """Could whoever goes down next learn something? Looked at once a second."""
@@ -516,6 +551,7 @@ class Loop:
 
     def topple(self, yaw):
         """Your own body goes limp where you stood, and you see it from behind. Without it, it only goes dark."""
+        self.let_be()
         try:
             end = Fallen(self, yaw)
         except Exception as why:

@@ -131,6 +131,9 @@ class Bag:
                         elif self.blade.daze:
                             l.hunt.reel(got[0], self.blade.daze)
                         l.play("Hit_Soft", .9, .5 + .5 * self.blade.pitch)
+            elif name == "Parasite":                                   # (parasite_play.py has it from here)
+                self.show(name, False)
+                l.bug.let_go()
             else:
                 self.show(name, False)
                 self.throw()
@@ -178,29 +181,30 @@ class Bag:
             x, y, z = left[0][1].at
             self.parts["Spark"].set_actor_location(V(x * 100., y * 100., z * 100. + 14.), False, True)
 
-    def bang(self, at):
-        l, up = self.loop, (at[0], at[1], at[2] + .35)
+    def bang(self, at, up=None, harm=B.HARM, reach=B.BLAST, loud=B.LOUD):
+        """up: a place just clear of whatever it is lying on, or clinging to."""
+        l, up = self.loop, up or (at[0], at[1], at[2] + .35)
         me = l.feet()
         l.play_at("Blast", at, 1.6)
         l.play("Blast", max(.15, 1. - math.dist(at, me) / 60.))
         middle = lambda p: (p[0], p[1], p[2] + 1.)
         if l.hunt:
-            l.hunt.noise(at, B.LOUD)
+            l.hunt.noise(at, loud)
             for h in l.hunt.all:
-                much = B.blast(at, middle(h.at), l.sees(up, middle(h.at))) if h.alive else 0.
+                much = B.blast(at, middle(h.at), l.sees(up, middle(h.at)), harm, reach) if h.alive else 0.
                 if much:
                     h.blow = limp.blow((h.at[0] - at[0], h.at[1] - at[1], 0.), **limp.BLAST)
                     dead = l.hunt.hurt(h, much)
                     self.held.struck(dead)
                     if dead:
                         l.felled(h)
-        yours = B.YOURS * B.blast(at, middle(me), l.sees(up, middle(me)))
+        yours = B.YOURS * B.blast(at, middle(me), l.sees(up, middle(me)), harm, reach)
         if yours > 1.:
             l.trip.health = max(0., l.trip.health - yours)
             l.hurt, l.binding = 1., 0.
             l.blow = limp.blow((me[0] - at[0], me[1] - at[1], 0.), **limp.BLAST)
         self.held.push += max(0., 9. - math.dist(at, me) * .4)
-        self.held.panes.blast(up)
+        self.held.panes.blast(up, 6. * reach / B.BLAST)
         self.held.impacts.scorch(at)
         self.boom = [at, 0.]
         for n in ["Puff%d" % i for i in range(SMOKE)] + ["Glare", "BlastLight"]:

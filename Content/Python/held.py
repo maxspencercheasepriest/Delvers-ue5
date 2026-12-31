@@ -371,6 +371,12 @@ class Held:
         self.back -= fall
         return self.droop() - before + up - fall
 
+    def elsewhere(self, pc, dt):
+        """Instead of tick, while you are seeing through something else's eyes: whatever you left in the air goes on without you."""
+        self.mark_[0] += dt
+        self.shots(min(dt, .1))
+        self.screen(pc)
+
     # ---- bullets (ballistics.py works in metres)
     def trace(self, a, b):
         """What is in the way from a to b. Where the glass has gone from a window there is nothing in the way."""
@@ -779,6 +785,7 @@ class Held:
                 on = self.lit
             elif n == "Hint":
                 on = not self.loaded and self.load is None and self.spare > 0
+            on = on and (not self.only or n in self.only)
             self.show("Hud_" + n, on)
             if not on:
                 continue
@@ -794,6 +801,7 @@ class Held:
                 for k, v in zip(("Left", "Top", "Wide", "High"), cell):
                     self.ink[n].set_scalar_parameter_value(k, float(v))
 
+    only = None                                                        # the only cards to show, while you are steering something (parasite_play.py)
     tool = {}                                                          # where your hands are while they are on something from your belt: kitbag.py says
     you, who = None, None                                              # your own body (yourself.py), and which of the menu's three you are: loop.py says
     exit, extra, hits, targets, bangs, sorting, looting, full, landed, broke = None, None, None, (), [], False, False, False, None, None   # extra and hits belong to loop.py: what its cards show, and who to tell when a bullet goes into something

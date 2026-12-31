@@ -496,6 +496,27 @@ def held(name):
         b = next(q for q in m.node_tree.nodes if q.type == "BSDF_PRINCIPLED"); [m.node_tree.links.remove(k) for k in list(b.inputs["Metallic"].links)]; b.inputs["Metallic"].default_value = .25
 
 
+@thing("Parasite", (24, 38))
+def _():
+    """Flick's model, from the files the game uses."""
+    standing()
+
+
+def standing():
+    """The parasite on its feet, with its pictures on."""
+    had = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=HERE + "/Models/SK_Parasite.fbx"); new = [o for o in bpy.data.objects if o not in had]
+    m = bpy.data.materials.new("Parasite"); m.use_nodes = True; t = m.node_tree; b = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED")
+    pic = lambda k: node(t, "TexImage", image=bpy.data.images.load(f"{HERE}/Models/T_Parasite_{k}.png"))
+    c, r, g, n = (pic(k) for k in "BRGN"); [setattr(q.image.colorspace_settings, "name", "Non-Color") for q in (r, n)]
+    rm, split, flip, join, bump = node(t, "SeparateColor"), node(t, "SeparateColor"), node(t, "Math", operation="SUBTRACT"), node(t, "CombineColor"), node(t, "NormalMap"); flip.inputs[0].default_value = 1.   # Unreal's green points the other way
+    for a, z in ((n.outputs[0], split.inputs[0]), (split.outputs[0], join.inputs[0]), (split.outputs[1], flip.inputs[1]), (flip.outputs[0], join.inputs[1]), (split.outputs[2], join.inputs[2]), (join.outputs[0], bump.inputs["Color"]), (bump.outputs[0], b.inputs["Normal"]),
+                 (c.outputs[0], b.inputs["Base Color"]), (r.outputs[0], rm.inputs[0]), (rm.outputs[0], b.inputs["Roughness"]), (rm.outputs[1], b.inputs["Metallic"]), (g.outputs[0], b.inputs["Emission Color"])): t.links.new(a, z)
+    b.inputs["Emission Strength"].default_value = 3.
+    for o in new:
+        if o.type == "MESH": o.data.materials.clear(); o.data.materials.append(m)
+    return new
+
+
 def grime(i):
     """The mottling the painted pictures have, laid over a rendered one so they belong together."""
     r = random.Random(i.width * 7 + i.height); m = Image.new("L", i.size, 128)
