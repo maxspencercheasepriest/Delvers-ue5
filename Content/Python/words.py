@@ -7,7 +7,9 @@ BIG = {"Verger": ("%ds for the Verger. It's in the Minster tonight" % bounty.pri
        "Lighterman": ("%ds for the Lighterman. It's under the Docks tonight" % bounty.price("Lighterman"),
                       "Something is moving under the water", "The Lighterman is awake. Keep back from the edge", "The Lighterman is dead. Take its hook and get out"),
        "Turnkey": ("%ds for the Turnkey. He's walking the Gaol tonight" % bounty.price("Turnkey"),
-                   "Something sits by the table at the end of the cells", "The Turnkey is coming", "The Turnkey is dead. Take his manacles and get out")}
+                   "Something sits by the table at the end of the cells", "The Turnkey is coming", "The Turnkey is dead. Take his manacles and get out"),
+       "Surgeon": ("%ds for the Surgeon. It's in the Infirmary tonight" % bounty.price("Surgeon"),
+                   "Something is bent over the operating table", "The Surgeon is awake", "The Surgeon is dead. Take its bonesaw and get out")}
 #      the price on them (bounty.py): when they smell it on you, when you put it down, and up top
 SMELL, LEFT = "They can smell it on you. Keep moving", "The proof stays here, and so does the money"
 
