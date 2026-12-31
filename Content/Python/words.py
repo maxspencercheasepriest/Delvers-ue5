@@ -19,4 +19,5 @@ HURL, NO_SPEAR, DROWNED, NO_TRAP, NO_FLAT, MANY_OUT, LIFT, FULL_PACK = "G   Thro
 TRADED = "Bought. What you had is in your stash"
 SETS = [HURL, NO_SPEAR, DROWNED, NO_TRAP, NO_FLAT, MANY_OUT, LIFT, TRADED]   # the spear and the bear traps (kitbag.py)
 ROUNDS, ENOUGH, SAME = "E   Take the cartridges out of it", "You can't carry any more cartridges for that", "You have one of those already"
+PAIR = "You need two pistols for that"                                # holding one in each hand (held.py)
 FINDS = [w % n for w in (PICK, SWAP) for n in ARMS.values()] + [ROUNDS, ENOUGH, SAME]
