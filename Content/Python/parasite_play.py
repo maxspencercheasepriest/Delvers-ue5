@@ -195,7 +195,7 @@ class Handler:
         """Puts its body where it is, feet to whatever it is on, and has it walk."""
         it, a = self.it, self.parts["Body"]
         a.set_actor_location_and_rotation(V(*[c * 100. for c in it.seen_at]), ML.make_rot_from_yz(V(*it.on), V(*it.up)), False, True)   # (the model faces its own +Y)
-        a.set_actor_hidden_in_game(self.steering and self.own > .7)
+        a.set_actor_hidden_in_game(self.steering and max(self.own, self.it.close) > .7)
         if "Light" in self.parts:
             self.parts["Light"].set_actor_location(V(*[c * 100. for c in P.add(P.add(it.seen_at, it.up, .8), it.on, -.15)]), False, True)
         name, rate = P.move(it.pace, it.v is not None)

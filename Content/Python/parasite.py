@@ -56,6 +56,7 @@ class Crawler:
         self.f = aside(way, self.n)                                    # ahead
         if not any(self.f):
             self.f = (1., 0., 0.)
+        self.want = self.close = 0.                                    # how far you have gone over to its own eyes, because there is no room behind it
         self.seen_at, self.up, self.on, self.pitch = at, self.n, self.f, LOOK   # the same, following more gently: what you see
         self.pace, self.air, self.stuck = 0., 0., False                # how fast it is going; seconds since it touched anything; whether it can't go that way
 
@@ -67,6 +68,7 @@ class Crawler:
         if not self.alive:
             return None
         self.left -= dt
+        self.close += (self.want - self.close) * min(1., dt * 9.)
         said = None
         if self.left <= 0.:
             self.alive, said = False, "dead"
@@ -180,7 +182,8 @@ class Crawler:
 
     def eye(self, hit, own=0.):
         """(where you see from, which way you look, which way is up). own: 0 from behind it, 1 through its eyes."""
-        p = math.radians(self.pitch)
+        own = max(own, self.close)
+        p = math.radians(self.pitch - LOOK * .8 * own)                 # (from behind you look down on it; its own eyes look ahead)
         way = tuple(a * math.cos(p) + b * math.sin(p) for a, b in zip(self.on, self.up))
         turn, clear = add(self.seen_at, self.up, SEE["pivot"]), add(self.at, self.n, .06 if self.v is None else 0.)
         h = hit(clear, turn)                                           # (half way round a corner that could be inside the wall)
@@ -194,8 +197,12 @@ class Crawler:
             over = add(back, self.up, .26 * (1. - room))               # with its back to something you look over it, not into it
             h = hit(back, over)
             back = add(back, self.up, max(0., math.dist(back, h[0]) - .06)) if h else over
+        self.want = max(0., min(1., 1.6 - math.dist(turn, back) / .25))   # in a gap too narrow to be followed into, you see through its eyes until it is out
         ahead, high = SEE["eyes"]
         eyes = add(add(self.seen_at, self.on, ahead), self.up, high)
+        h = hit(clear, eyes)
+        if h:
+            eyes = add(clear, add(eyes, clear, -1.), max(0., math.dist(clear, h[0]) - .05) / math.dist(clear, eyes))
         k = own * own * (3. - 2. * own)
         return add(back, add(eyes, back, -1.), k), way, self.up
 

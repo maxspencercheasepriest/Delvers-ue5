@@ -20,7 +20,7 @@ def walk(M, at, way, turns, seconds, every=30):
     """[(where, on, up, normal, pace, eye)] thirty to the second."""
     hit, c, out = feel(M), P.Crawler(at, way), []
     for k in range(int(seconds * 30)):
-        c.look(turns[min(len(turns) - 1, k // every)], 0.); c.tick(1 / 30., hit, 1., 0., True); out.append((c.seen_at, c.on, c.up, c.n, c.pace, c.eye(hit), c.v is not None))
+        c.look(turns[min(len(turns) - 1, k // every)], 0.); c.tick(1 / 30., hit, 1., 0., True); out.append((c.seen_at, c.on, c.up, c.n, c.pace, c.eye(hit), c.close > .7))
     return out
 
 
@@ -60,10 +60,11 @@ def main(out):
     for x, y, z, c, pw, r, kind in lamps: d = bpy.data.lights.new("l", "POINT"); d.color = c; d.energy = pw * 1.5; d.shadow_soft_size = r; o = bpy.data.objects.new("l", d); o.location = (x, y, z); sc.collection.objects.link(o)
     new = IA.standing(); arm = next(o for o in new if o.type == "ARMATURE"); had = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=HERE + "/Models/A_Parasite_Run.fbx"); extra = [o for o in bpy.data.objects if o not in had]; act = next(o for o in extra if o.animation_data and o.animation_data.action).animation_data.action
     arm.animation_data_create(); arm.animation_data.action = act; arm.animation_data.action_slot = act.slots[0]; [bpy.data.objects.remove(o) for o in extra]; a0, a1 = act.frame_range; grown = arm.matrix_world.copy(); hold = bpy.data.objects.new("hold", None); sc.collection.objects.link(hold); arm.parent = hold
-    g = bpy.data.lights.new("its", "POINT"); g.color = (1, .62, .36); g.energy = 7.; g.shadow_soft_size = .1; lit = bpy.data.objects.new("its", g); sc.collection.objects.link(lit); foot = 0.; feet = []
+    g = bpy.data.lights.new("its", "POINT"); g.color = (1, .62, .36); g.energy = 7.; g.shadow_soft_size = .1; g.use_shadow = False; lit = bpy.data.objects.new("its", g); sc.collection.objects.link(lit); foot = 0.; feet = []
     for q in w: feet.append(foot); foot += q[4] / 30. / P.RUN * P.move(P.RUN, False)[1]
     for i in range(opt("--from", 0), opt("--n", 1), opt("--step", 1)):
-        k = min(len(w) - 1, int(i * 30 / opt("--fps", 12))); at, on, up, n, pace, (eye, way, top), _ = w[k]; at, on, up = flip(at), flip(on), flip(up); y = -on; x = y.cross(up); m = Matrix((x, y, up)).transposed().to_4x4(); m.translation = at; hold.matrix_world = m
+        k = min(len(w) - 1, int(i * 30 / opt("--fps", 12))); at, on, up, n, pace, (eye, way, top), gone = w[k]; at, on, up = flip(at), flip(on), flip(up); y = -on; x = y.cross(up); m = Matrix((x, y, up)).transposed().to_4x4(); m.translation = at; hold.matrix_world = m
+        for o in new: o.hide_render = gone and not opt("--watch", 0)
         t = a0 + (feet[k] * sc.render.fps) % (a1 - a0); sc.frame_set(int(t), subframe=t % 1); lit.location = at + up * .8 - on * .15
         if opt("--watch", 0): e = kit.opt("--eye", ""); eye_ = V(tuple(map(float, e.split(",")))) if e else stand(seen, at, on, up, x); cam = kit.camera(sc, eye_, at + up * .1, opt("--lens", 28.))
         else:
