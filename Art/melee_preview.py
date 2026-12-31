@@ -1,14 +1,18 @@
-"""What you swing, throw and set, in the street, from the numbers the game uses (Content/Python/belt.py): a preview, not a grab from Unreal.
+"""What you swing, throw and set, in a yard, from the numbers the game uses (Content/Python/belt.py): a preview, not a grab from Unreal.
   python3 Art/melee_preview.py OUT.jpg [Spear@.30 Hurl@.36 Trap@.8 ...] [ground] [wall] [--w 800] [--spp 24]      ground: a trap set and one sprung; wall: a spear you threw"""
 import math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "Content", "Python")]
 import weapons_found as WF, kit, bpy, belt, held as H, hud_layout as HL, cv2, numpy as np
 from kit import V, Matrix
 def main(out, wants):
-    LR = kit.district("lantern_row"); sc = kit.scene(); w = kit.opt("--w", 800); kit.setup(sc, w, w * 9 // 16, kit.opt("--spp", 24)); near = V(LR.CAMS["street"][0]); [kit.place(*q, sc.collection) for q in LR.P if math.hypot(q[1] - near.x, q[2] - near.y) < 26]; kit.HAZE = getattr(LR, "FOG", kit.HAZE); shots, tmp = [], f"/tmp/mp{os.getpid()}"
+    sc = kit.scene(); w = kit.opt("--w", 800); kit.setup(sc, w, w * 9 // 16, kit.opt("--spp", 24)); shots, tmp = [], f"/tmp/mp{os.getpid()}"
+    def sheet(name, pts, mat, T):                                       # a yard: cobbles, and brick on two sides. (All of Lantern Row takes many minutes to put up)
+        me = bpy.data.meshes.new(name); me.from_pydata(pts, [], [(0, 1, 2, 3)]); me.materials.append(kit.material(mat)); uv = me.uv_layers.new(name="UVMap").data; col = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER").data; o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
+        for i, p in enumerate(pts): uv[i].uv = ((p[0] + p[1]) / T if pts[0][2] != pts[2][2] else p[0] / T, p[2] / T if pts[0][2] != pts[2][2] else p[1] / T); col[i].color = (.8, .8, .8, 1)
+    sheet("Ground", [(-4, -5, 0), (9, -5, 0), (9, 5, 0), (-4, 5, 0)], "Cobble", 2); sheet("Back", [(9, 5, 0), (9, -5, 0), (9, -5, 6), (9, 5, 6)], "Brick", 4 / 3); sheet("Side", [(-4, 3.2, 0), (9, 3.2, 0), (9, 3.2, 6), (-4, 3.2, 6)], "Brick", 4 / 3); lamps = [((5.5, 2.4, 3.2), (1, .55, .25), 260, .12), ((2., -3.4, 3.6), (.55, .7, 1.), 120, .5)]
     def lamp(at, c, e, r): d = bpy.data.lights.new("l", "POINT"); d.color = c; d.energy = e; d.shadow_soft_size = r; o = bpy.data.objects.new("l", d); o.location = at; sc.collection.objects.link(o)
-    for x, y, z, c, pw, r, kind in LR.L: math.hypot(x - near.x, y - near.y) < 40 and lamp((x, y, z), c, pw * 1.5, r)
-    eye0, to, _ = LR.CAMS["street"]; eye0 = V(eye0); d = V(to) - eye0; level = V((d.x, d.y, 0)).normalized(); yaw0 = math.atan2(level.y, level.x)
+    [lamp(*q) for q in lamps]
+    eye0 = V((0, 0, 1.65)); d = V((1, .08, 0)); level = V((d.x, d.y, 0)).normalized(); yaw0 = math.atan2(level.y, level.x)
     ray = lambda a, b: sc.ray_cast(bpy.context.evaluated_depsgraph_get(), a, b)
     def add(me, at): o = bpy.data.objects.new("m", me); sc.collection.objects.link(o); o.matrix_world = at
     for want in wants:
@@ -26,6 +30,6 @@ def main(out, wants):
             m = me @ H.ue(*belt.moved(name, t)); add(H.PARTS["Hand_Pistol"](), m); add({**WF.MELEE, "Trap": WF.trap_shut}[belt.MODEL.get(name, name)](), m @ H.ue(*belt.gripped(name, t))); o = belt.other(name, t)
             if o: add(H.PARTS["Hand_L"](), me @ H.ue(*o))
             if name == "Cane": add(WF.MM.load("Cane_Sheath"), me @ H.ue(*o) @ H.ue(*belt.SHEATH))
-        sc.render.filepath = tmp + ".exr"; bpy.ops.render.render(write_still=True); kit.grade(tmp + ".exr", tmp + ".jpg", cam, LR.L, exposure=kit.opt("--ev", 2.2)); shots.append(cv2.imread(tmp + ".jpg")); print("did", want, flush=True); [bpy.data.objects.remove(o) for o in set(sc.objects) - before]
+        sc.render.filepath = tmp + ".exr"; bpy.ops.render.render(write_still=True); kit.grade(tmp + ".exr", tmp + ".jpg", cam, [], exposure=kit.opt("--ev", 2.2)); shots.append(cv2.imread(tmp + ".jpg")); print("did", want, flush=True); [bpy.data.objects.remove(o) for o in set(sc.objects) - before]
     shots += [np.zeros_like(shots[0])] * (len(shots) % 2); cv2.imwrite(out, np.vstack([np.hstack(shots[i:i + 2]) for i in range(0, len(shots), 2)]), [cv2.IMWRITE_JPEG_QUALITY, 90])
 if __name__ == "__main__": main(sys.argv[1], [a for a in sys.argv[2:] if a.split("@")[0] in list(belt.MOVES) + ["ground", "wall"]])
