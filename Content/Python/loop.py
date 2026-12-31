@@ -42,7 +42,7 @@ LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "C
 SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun": (3.4, -12.2, .14)}}   # the counters at the apothecary and the outfitter
 SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Water", "Wade_In", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows",
           "Train_Lever", "Train_Whistle", "Train_Rumble", "Train_Chuff_0", "Train_Chuff_1", "Train_Brakes", "Train_Steam")
-VOICES = ("Breath", "Roar", "Hurt", "Strike", "Wind", "Die", "Crash", "Keys", "Surface", "Swim")   # what each of the big ones can have of its own: Art/Sounds/Turnkey_Keys.wav and so on
+VOICES = ("Breath", "Roar", "Hurt", "Strike", "Wind", "Die", "Crash", "Keys", "Surface", "Swim", "Swell", "Burst")   # what each of the big ones can have of its own: Art/Sounds/Turnkey_Keys.wav and so on
 COMING = {"room": ("Bell", "Winch", "Train_Steam"), "hoist": ("Bell", "Winch", "Chain"), "trap": ("Bell", "Winch", "Creak_0")}   # what is heard while each way out is on its way
 DYING = 3.
 FALLING = 5.                                                           # the same when you see yourself fall
@@ -51,6 +51,7 @@ OLD = "old"
 USUAL = {OLD: 4, L.TUNNELS: 3, L.STATION: 2, L.EXCHANGE: 4, **{L.PART[n]: q[1] for n, q in L.RING.items()}}
 ALWAYS = {L.PART["Robbers Cut"]: 2}                                    # it is the back way into the strongroom, so it is never empty
 NOT_OLD = {L.TUNNELS, L.STATION, L.EXCHANGE, L.VAULT, *L.PART.values()}
+SPRAY = (.24, .065, .018), 4.5, .75                                    # the cloud when the Surgeon's sacs burst: its colour, how big, how thick
 OPEN = 1.35                                                            # how much farther off they see you in the Gardens, where there is nothing between you
 SOUND = {}                                                             # the map of how sound travels, read once and kept until Unreal closes
 
@@ -172,7 +173,7 @@ class Loop:
         self.nearest = []
         self.shadeless = set()                                         # whose bodies cast no shadow because they are some way off
         self.gone = set()                                              # whose bodies are put away because they are far off
-        self.bodies, self.shapes, self.doing, self.busy, self.r = {}, {}, {}, {}, random.Random()
+        self.bodies, self.shapes, self.own, self.doing, self.busy, self.r = {}, {}, {}, {}, {}, random.Random()
         self.boss, self.warned = None, False
         self.scent, self.smelt, self.claims, self.told = BT.Scent(self.r), False, [], False   # what carrying the proof does; whether you know; where any proof lies that you haven't got; whether you have heard who there is a price on
         self.limp, self.left, self.blow, self.end = {}, None, None, None   # limp: the dead that physics has hold of; left: what the big one left to search; blow: what last hit you; end: your own body and the camera on it (Fallen)
@@ -192,6 +193,7 @@ class Loop:
             a.set_actor_enable_collision(False)
             t = [str(q) for q in a.get_editor_property("tags")]
             self.bodies[int(t[1][8:])] = (a, [unreal.load_asset(q) if q.startswith("/") else None for q in (t[3:10] + ["none"] * 7)[:7]] + [unreal.load_asset(q[6:]) for q in t if q.startswith("climb:")])   # idle, walk, run, strike, roar, die, search, then the stairs in the order of stairs.NAMES
+            self.own[int(t[1][8:])] = {q[4:].split("=")[0]: unreal.load_asset(q.split("=")[1]) for q in t if q.startswith("own:")}
             self.shapes[int(t[1][8:])] = next((H.SHAPES[q[6:]] for q in t if q.startswith("shape:") and q[6:] in H.SHAPES), None)
         held.extra, held.hits, held.bangs, held.sorting, held.looting = self.card, self.bullet, [], False, False
         self.mending, self.notes, self.bag = False, [], None           # mending: it is the medkit, not a bandage
@@ -572,8 +574,13 @@ class Loop:
                     self.held.splash_at(at, (0., 0., 1.), .35 if what == "swim" else 3.)
                     if what != "swim":
                         self.hunt.noise(at, 30., who)
+                if what == "burst":                                    # what was in its sacs goes everywhere
+                    self.hunt.noise(at, 45., who)
+                    for k in range(4):
+                        a = math.tau * k / 4. + self.r.random()
+                        self.held.puff_at((at[0] + .5 * math.cos(a), at[1] + .5 * math.sin(a), at[2] + .8 + .25 * k), (math.cos(a), math.sin(a), .4), SPRAY)
                 name = self.voice(who, {"tell": "wind", "splash": "surface"}.get(what, what).capitalize())
-                self.play_at(name, at, {"breath": .7, "wind": .9, "roar": 1.6, "crash": 1.4, "surface": 1.3, "swim": .6, "splash": 1.1}.get(what, 1.), self.r.uniform(.9, 1.08) * (.62 if who.boss and name[:7] == "Hollow_" and what not in ("roar", "crash") else 1.))
+                self.play_at(name, at, {"breath": .7, "wind": .9, "roar": 1.6, "crash": 1.4, "surface": 1.3, "swim": .6, "splash": 1.1, "burst": 1.4}.get(what, 1.), self.r.uniform(.9, 1.08) * (.62 if who.boss and name[:7] == "Hollow_" and what not in ("roar", "crash") else 1.))
         if self.scent.tick(dt, self.trip.pack.items):                  # they can smell what you took off it
             self.hunt.summon(p.at, BT.REACH, None)
             self.play("Hollow_Breath", .6, .7)
@@ -594,7 +601,7 @@ class Loop:
     def voice(self, who, what):
         """Which sound it makes: its own if it has one, or what they all share."""
         own = "%s_%s" % (who.kind, what) if who.boss else ""
-        return own if self.sounds.get(own) else {"Hollow_Surface": "Wade_In", "Hollow_Swim": "Hit_Water"}.get("Hollow_" + what, "Hollow_" + what)
+        return own if self.sounds.get(own) else {"Hollow_Surface": "Wade_In", "Hollow_Swim": "Hit_Water", "Hollow_Swell": "Hollow_Wind", "Hollow_Burst": "Hollow_Crash"}.get("Hollow_" + what, "Hollow_" + what)
 
     def shove(self, dt):
         """You can't stand inside one of them. A push, not a wall, so nobody gets stuck in a corner."""
@@ -668,9 +675,16 @@ class Loop:
             a.set_actor_location_and_rotation(V(x, y, z + lift), R(roll=0., pitch=0., yaw=math.degrees(h.yaw) - 90.), False, True)   # the model faces its own +Y
         if not moves[0]:
             return
+        film = h.film.get(h.act)
+        if film and self.own.get(h.i, {}).get(film):                   # one move from beginning to end, whatever it does meanwhile
+            if self.doing[h.i] != film:
+                self.doing[h.i], self.busy[h.i] = film, 0.
+                a.skeletal_mesh_component.play_animation(self.own[h.i][film], False)
+                a.skeletal_mesh_component.set_play_rate(1.)
+            return
         do = 2 if h.act == "under" and moves[2] else 0 if h.pace < .12 else 1 if h.pace < 3. or not moves[2] else 2
         c = a.skeletal_mesh_component
-        once = 3 if h.wind > 0. else 4 if h.act in ("roar", "tell", "rise") else None
+        once = 3 if h.wind > 0. else 4 if h.act in ("roar", "tell", "rise", "swell") else None
         if once and moves[once] and self.doing[h.i] != once:
             self.doing[h.i], self.busy[h.i] = once, self.clock + (1.3 if h.boss else .9)
             c.play_animation(moves[once], False)

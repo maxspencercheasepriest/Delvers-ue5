@@ -3,7 +3,7 @@ import random
 
 TOP = 50                                                               # the highest level, a Delver's and yours
 #         what a trip is worth, in experience. A Delver only gets any of it by coming back; the first three count towards your own level even if they don't
-FELLED, BIG, SEARCHED = 30, 400, 5                                     # for each Hollowed, for one of the three big ones, for each thing gone through
+FELLED, BIG, SEARCHED = 30, 400, 5                                     # for each Hollowed, for one of the big ones, for each thing gone through
 OUT, SHILLINGS, FETCHED = 100, 2, 80                                   # for getting out, for every so many shillings' worth in your pack, for each thing somebody asked for
 
 #        key, name, what it does (as short as the tile is), points, your own level before the mystic will teach it
