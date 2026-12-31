@@ -31,7 +31,7 @@ MADE = os.path.join(ROOT, "Content", "Data", "made.txt")  # which version the pi
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
 MORE = os.path.join(ROOT, "Saved", "More.txt")  # there while the models are only partly in, and Unreal has to be started again
-VERSION = 117  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 118  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 

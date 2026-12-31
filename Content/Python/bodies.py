@@ -3,7 +3,7 @@ build_lantern_row.py calls this. What the files are called says what they are:
   SK_Boss.fbx         a body with a skeleton                     A_Boss_Walk.fbx     one of its moves
   T_Boss_B/N/R/G.png  its colour, relief, roughness (red) with metal (green), and glow. Any but B can be left out
   T_WretchFlayed_B    the same body in other colours: LOOKS says whose, and what it lacks it borrows
-  SM_Show_Coat.fbx    a thing that doesn't move
+  SM_Show_Coat.fbx    a thing that doesn't move (SM_Bones_: the dead Delvers loose.py puts about, made by Art/bones.py)
 A body's moves are Idle, Walk, Run, Strike, Roar, Die and Search, and any can be left out. OWN are extra ones that only one body has. Up0 to DownFast2 are for stairs (stairs.py): all twelve or none.
 The Delvers, the men in the square and the mystic are Microsoft Rocketbox people (MIT, see ROCKETBOX-LICENSE.md there) dressed for the part."""
 import os
