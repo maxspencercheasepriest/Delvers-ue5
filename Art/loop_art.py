@@ -81,8 +81,8 @@ def people():
     rows("Wares", [(n, m) for n in G.ORDER for m in (0, 1)] + LL.GOODS, good)
     wants = dict(zip(LL.WANTS, (LL.loot.NAMES[q[0]] for q in LL.loot.REQUESTS))); of = lambda t: wants.get(t, t)
     rows("Notes", LL.NOTES, lambda s, w, y, q: (of(q[0]) in LL.loot.NAMES and icon(s, of(q[0]), 26, y, 50), s.text(64, y, q[0], F(31, "SemiBold"), BONE, "lm"), s.text(w - 20, y, q[1], F(29), GOLD, "rm")))
-    for n, art, key in (("Dynamite", "Dynamite", "3"), ("Medkit", "Medkit", "4"), ("Tonic", "Tonic", "5"), ("Key", "Keys", ""), ("Knife", "Knife", "V"), ("Journal", "Journal", "J")):
-        w, h = (round(v * S) for v in size(n)); s = A.Sheet(w, h); s.poly(A.notched(5, 5, w - 5, h - 5, 8), (9, 8, 8, 195), DIM, 2); s.art(art, (16, 18, w - 16, h - 16) if n in LL.SHELF else (18, 20, w - 18, h - 30), bright=1.15); s.save(n)
+    for n, art, key in (("Dynamite", "Dynamite", "3"), ("Medkit", "Medkit", "4"), ("Tonic", "Tonic", "5"), ("Key", "Keys", ""), ("Trap", "Items/Bear_trap", "6"), *[("Blade_" + k, "Items/" + IA.slug(B_.THINGS[i][0]), "V") for i, k in ((i, b.name) for i, b in B_.MELEE.items())], ("Knife", "Knife", "V"), ("Journal", "Journal", "J")):
+        blade = n.startswith("Blade_"); w, h = (round(v * S) for v in size("Knife" if blade else n)); s = A.Sheet(w, h); s.poly(A.notched(5, 5, w - 5, h - 5, 8), (9, 8, 8, 195), DIM, 2); s.art(art, (16, 18, w - 16, h - 16) if blade or n in LL.SHELF else (18, 20, w - 18, h - 30), bright=1.15); s.save(n)
     names = [tuning.LABELS[k] for k in tuning.ORDER]                    # the keys, which may have been moved: small on the belt, larger in front of a line of words
     semi = lambda n: F(n, "SemiBold"); rows("Caps", names, lambda s, w, y, t: s.text(6, y, t, F(23 if len(t) < 3 else 19, "SemiBold"), BONE, "lm")); rows("KeyNames", names, lambda s, w, y, t: s.text(w - 4, y, t, semi(32), BONE, "rm", .5))
     words = {}                                                          # where the words start, after the key, so the key can be changed

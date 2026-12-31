@@ -12,6 +12,10 @@ CACHE = os.environ.get("FREE_SOUNDS_CACHE") or os.path.join(tempfile.gettempdir(
 LIB, OAP, ESC = RAW + "Robj1925/free-sfx-library/HEAD/sounds/", RAW + "facebookincubator/Meta-open-sound/HEAD/corpora/oculus-audio-pack/", RAW + "karolpiczak/ESC-50/master/"
 # recordings from freesound.org, each checked to be CC0 on its own page: where the file is, who made it, what they called it
 FS = {"22417": ('22/22417_120830-hq.mp3', 'Lunardrive', 'Single Heartbeat HQ_BeatSmith.wav'),
+      "107589": ('107/107589_1855536-hq.mp3', 'Qat', 'unsheath_sword.wav'),
+      "278203": ('278/278203_1499685-hq.mp3', 'ThePriest909', 'Bear Trap'),
+      "581594": ('581/581594_5487341-hq.mp3', 'SamsterBirdies', 'Sword draw unsheathe'),
+      "644245": ('644/644245_13422217-hq.mp3', 'fractionalist', 'Steel Spring Bear Trap'),
       "377786": ('377/377786_4817223-hq.mp3', 'johanwestling', 'gun_.22mm_7.5mm_9mm_close_single_shots_m10.wav'),
       "379977": ('379/379977_5937039-hq.mp3', 'morganpurkis', 'Inserting Magazine.wav'),
       "385811": ('385/385811_5937039-hq.mp3', 'morganpurkis', 'Single Pistol Gunshot 3.wav'),
@@ -79,6 +83,9 @@ put("Take", .40, L(K + "handleSmallLeather.ogg"), L(K + "cloth3.ogg", g=.4)); pu
 put("Bandage", .35, L(K + "cloth1.ogg", t=.05), L(K + "cloth2.ogg", t=.5), L(K + "cloth4.ogg", t=.95), L(K + "cloth3.ogg", t=1.4), L("oap/action_tear_paper", b=.6, g=.4, t=1.8, lo=5000), sec=2.5)
 put("Drink", .28, L("esc/1-87565-A-29", 1.12, 1.75, hi=60), L("esc/1-87565-A-29", 2.62, 3.25, hi=60, t=.62)); put("Pant", .40, L("oap/voice_male_breathing_01", 0., 2.15, rate=1.35))
 put("Stab", .50, L(K + "knifeSlice.ogg", .05, .45), L("oap/impact_punch_regular_03", b=.3, g=.6, t=.08), L(M + "06.ogg", g=.5, t=.1)); put("Unlock", .55, L("oap/door_unlock_key_02", .15, 1.6))
+
+put("Trap_Set", .50, L("fs/795313", .80, 1.50, g=.6), L("fs/644245", 3.95, 4.9, rate=.9, g=.7, t=.55), sec=1.5); put("Trap_Snap", .90, L("fs/278203"), L("fs/644245", .82, 1.7, g=.8, t=.01), sec=1.1)
+put("Hurl", .45, L("oap/interaction_whoosh_medium_01", rate=1.1)); put("Draw", .34, L("fs/581594", .32, 1.35), L("fs/107589", g=.4), sec=1.1)
 
 # ---- the Hollowed (a man's groans and a creature's, slowed) and the Verger
 put("Hollow_Breath", .50, L("oap/voice_male_breathing_01", 0., 2.2, rate=.72, lo=3500), L(BEAST + "Growl.wav", g=.35, b=2.6), sec=3.)

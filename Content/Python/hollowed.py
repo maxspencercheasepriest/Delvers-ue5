@@ -183,7 +183,7 @@ class Hollowed:
         self.heard, self.stung, self.sees, self.dead = None, False, None, 0.   # dead: seconds since it fell
         self.clock, self.wind, self.cool, self.breath = .02 * i, 0., 0., 3. + 2. * i
         self.intent, self.path, self.goal, self.asking, self.since, self.pace, self.stuck = Intent(at), [], None, False, 9., 0., 0.
-        self.feet, self.reeling = stairs.Feet(self.heavy), 0.          # reeling: how much longer it is no use for anything
+        self.feet, self.reeling, self.caught = stairs.Feet(self.heavy), 0., 0.   # reeling: how much longer it is no use for anything; caught: how much longer something has it by the leg
 
     alive = property(lambda self: self.health > 0.)
 
@@ -296,6 +296,13 @@ class Hunt:
         if h.alive and not h.boss:
             h.reeling, h.wind, h.cool = max(h.reeling, seconds), 0., max(h.cool, .4)
 
+    def catch_leg(self, h, seconds):
+        """Something has shut on its leg. It can turn, and reach for you, and that is all. A big one is only stopped for a moment. Returns False if there was no holding it."""
+        if h.boss:
+            return h.snared(self)
+        h.caught, h.path, h.goal, h.pace = seconds, [], None, 0.
+        return True
+
     def tick(self, dt, prey, seconds=.002):
         """Returns what happened: [(what, where, which)], what being call, breath, wind, strike, hurt, die or douse."""
         self.jobs.run(seconds)
@@ -325,6 +332,7 @@ class Hunt:
                 h.breath = 5. + 9. * h.mind.r.random()
                 if h.mind.mood not in (DORMANT, LISTEN):
                     self.said.append(("breath", h.at, h))
+            h.caught = max(0., h.caught - dt)
             if not h.special(self, dt, prey):
                 self.move(h, dt, prey)
         said, self.said = self.said, []
@@ -413,7 +421,7 @@ class Hunt:
 
     def move(self, h, dt, prey):
         i = h.intent
-        want = abs(i.speed) if h.wind <= 0. else 0.
+        want = abs(i.speed) if h.wind <= 0. and h.caught <= 0. else 0.
         want = min(want, h.feet.limit())
         h.pace += (want - h.pace) * min(1., dt * (9. if want > h.pace else 14.))
         face, to, near = None, None, far(h.at, prey.at) < NEAR

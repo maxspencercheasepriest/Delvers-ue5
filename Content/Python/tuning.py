@@ -24,7 +24,7 @@ PICKS = [("quality", "Overall quality", QUALITY, 0), ("size", "Resolution", ["As
     + [(n, t, _own, 0) for n, t in (("ViewDistance", "View distance"), ("Shadow", "Shadows"), ("GlobalIllumination", "Bounced light"), ("Reflection", "Reflections"), ("Fog", "Fog"), ("Texture", "Textures"), ("Effects", "Smoke and effects"), ("AntiAliasing", "Smooth edges"), ("PostProcess", "Blur and glow"))]
 #          what the game calls it, what you read, the key it starts on
 ACTIONS = [("W", "Forward", "W"), ("S", "Back", "S"), ("A", "Left", "A"), ("D", "Right", "D"), ("LeftShift", "Run", "LeftShift"), ("LeftControl", "Creep", "LeftControl"), ("SpaceBar", "Jump", "SpaceBar"), ("E", "Use and search", "E"), ("Tab", "Your pack", "Tab"),
-           ("R", "Reload", "R"), ("Q", "Swap guns", "Q"), ("X", "Look the gun over", "X"), ("F", "Lantern", "F"), ("V", "Knife", "V"), ("H", "Bandage", "H"), ("Throw", "Dynamite", "Three"), ("Mend", "Medkit", "Four"), ("Drink", "Tonic", "Five"), ("J", "Journal", "J")]
+           ("R", "Reload", "R"), ("Q", "Swap guns", "Q"), ("X", "Look the gun over", "X"), ("F", "Lantern", "F"), ("V", "Knife, or what you carry", "V"), ("H", "Bandage", "H"), ("Throw", "Dynamite", "Three"), ("Mend", "Medkit", "Four"), ("Drink", "Tonic", "Five"), ("Trap", "Set a bear trap", "Six"), ("G", "Throw your spear", "G"), ("J", "Journal", "J")]
 #          every key you may choose, and what is painted on it. One and Two are your guns, M is the menu, Esc pauses (and P, until you put something on it), U gets you unstuck, T shows what shots did
 LABELS = {**{c: c for c in "ABCDEFGHIJKLNOPQRSVWXYZ"}, "Three": "3", "Four": "4", "Five": "5", "Six": "6", "Seven": "7", "Eight": "8", "Nine": "9", "LeftShift": "Shift", "LeftControl": "Ctrl", "LeftAlt": "Alt", "Tab": "Tab", "CapsLock": "Caps", "SpaceBar": "Space",
           "MiddleMouseButton": "Mouse 3", "ThumbMouseButton": "Mouse 4", "ThumbMouseButton2": "Mouse 5"}
@@ -46,6 +46,9 @@ class Settings:
             for k, _, can, v in PICKS:
                 self.picks[k] = max(0, min(len(can) - 1, int(old.get("picks", {}).get(k, old.get(k, v)))))
             mine = {a: k for a, k in old.get("keys", {}).items() if a in self.keys and k in LABELS}
+            for a in self.keys:                                        # one that is newer than your settings, on a key you had already given to something
+                if a not in mine and self.keys[a] in mine.values():
+                    mine[a] = next(k for k in ORDER if k not in {**self.keys, **mine}.values())
             if len(set({**self.keys, **mine}.values())) == len(self.keys):
                 self.keys.update(mine)
         except Exception:

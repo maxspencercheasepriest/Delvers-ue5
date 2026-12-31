@@ -54,7 +54,7 @@ class Component extends DCLogic {
 state = {};
 renderVals() { const btn = (x, y) => `position: absolute; left: ${x}px; top: ${y}px; width: 42px; height: 42px; box-sizing: border-box; text-align: center; font-size: 27px; line-height: 36px; border: 1px solid #57402b; background: rgba(0,0,0,.45)`;
 return { menu: !this.state.paused, paused: this.state.paused, rows: [['mouse', 'Mouse speed'], ['volume', 'Volume'], ['bright', 'Brightness'], ['wide', 'Field of view']].map(([id, name], i) => { const y = 82 + 82 * i; return { name, less: `set:${id}:-1`, more: `set:${id}:1`, box: `position: absolute; left: 30px; top: ${y + 6}px; font-size: 23px`, a: btn(200, y), b: btn(546, y), back: `position: absolute; left: 262px; top: ${y + 11}px; width: 264px; height: 20px; ` + 'background: rgba(0,0,0,.6); border: 1px solid #57402b; box-sizing: border-box' }; }),
-keys: this.state.actions.map(([id, name], i) => ({ name, act: 'bind:' + id, box: `position: absolute; left: ${30 + 414 * Math.floor(i / 10)}px; top: ${110 + 52 * (i % 10)}px; width: 396px; height: 50px; box-sizing: border-box; padding: 11px 8px; font-size: 21px; border-bottom: 1px solid #3f3021` })) }; }
+keys: this.state.actions.map(([id, name], i) => ({ name, act: 'bind:' + id, box: `position: absolute; left: ${30 + 414 * Math.floor(i / this.state.down)}px; top: ${110 + this.state.step * (i % this.state.down)}px; width: 396px; height: ${this.state.step - 2}px; box-sizing: border-box; padding: ${Math.floor((this.state.step - 30) / 2)}px 8px; font-size: 21px; border-bottom: 1px solid #3f3021` })) }; }
 }
 </script>
 </body>
