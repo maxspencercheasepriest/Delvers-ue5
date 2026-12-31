@@ -2111,6 +2111,33 @@ def bag(spawn):
             c.set_editor_property(k, v)
 
 
+def parasite(spawn):
+    """The one off your belt that you steer (parasite_play.py), parked out of sight: its body, a faint light it sees by, and the one in your hand."""
+    away = unreal.Vector(0, 0, -3000)
+    def park(a, *tags):
+        a.set_editor_property("tags", ["KitBuilt"] + list(tags))
+        a.set_editor_property("hidden", True)
+        return a
+    who = bodies.body("Parasite")
+    if not who:
+        raise RuntimeError("The parasite's body isn't here")
+    a = park(spawn(unreal.SkeletalMeshActor, away, None, "Parasite", "Bag"), "Body", "Bug", *["%s=%s" % (n, at) for n, at in who[2].items()])
+    c = a.skeletal_mesh_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    ghost(c)
+    bodies.dress(c, who)
+    a = park(spawn(unreal.StaticMeshActor, away, None, "Parasite in hand", "Bag"), "Parasite", "Bag")
+    c = a.static_mesh_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    c.set_static_mesh(bodies.asset("SM_Parasite"))
+    ghost(c)
+    a.set_actor_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
+    c = park(spawn(unreal.PointLight, away, None, "Parasite's light", "Bag"), "Light", "Bug").point_light_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    for k, v in dict(intensity_units=unreal.LightUnits.CANDELAS, intensity=1.6, light_color=unreal.Color(r=255, g=150, b=110, a=255), attenuation_radius=700., source_radius=8., cast_shadows=False).items():
+        c.set_editor_property(k, v)
+
+
 def instances(m, f, g, d=None, w=None, streaked=None):
     def make(name, parent, scalars, tint=None):
         path = f"{KIT}/Materials/{name}"
@@ -2687,7 +2714,7 @@ def you(spawn, start, facing):
 
 
 #        what is in both maps, and in each, besides what its .tsv lays down: (what to call it if it fails, what puts it there)
-SECTIONS = {"both": [("The guns and display", held), ("What is on your belt", bag), ("What bullets do to things", impact_things), ("Your own body", yours)],
+SECTIONS = {"both": [("The guns and display", held), ("What is on your belt", bag), ("The parasite", parasite), ("What bullets do to things", impact_things), ("Your own body", yours)],
             "lantern_row": [("What hunts you", hollowed), ("The things people want", asked), ("The things that move about", about), ("The weapons lying about", lying), ("The train", railway), ("The lifts", cages), ("The pictures of the districts", graded), ("The mist", misty_places), ("The light off the water", shimmer)],
             "surface": [("The people in the square", people), ("The women in the shops and the square", women), ("The mystic", mystic), ("The outfitter's windows", shown), ("The targets in the gallery", targets), ("The Delver in the gallery", runner)]}
 

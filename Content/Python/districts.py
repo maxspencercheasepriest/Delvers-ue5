@@ -115,8 +115,9 @@ class Switch:
         self.all = {n: list(find(world, "District:" + n)) for n in [OLD] + list(HALLS) + list(LINES) + [n for n in TRACKS if n not in WITH]}
         self.on, self.todo = {n: True for n in self.all}, []           # todo: [district, on, how far through it]
 
-    def tick(self, x, y, z):
-        want = seen(x, y, z)
+    def tick(self, x, y, z, also=None):
+        """also: somewhere else you can see from, if you can."""
+        want = seen(x, y, z) | (seen(*also) if also else set())
         for n in self.all:
             if self.on[n] != (n in want):
                 self.on[n] = n in want

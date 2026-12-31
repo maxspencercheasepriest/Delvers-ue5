@@ -203,7 +203,13 @@ class Loop:
         except Exception as why:
             unreal.log_error("The knife and the dynamite can't be used: %s" % why)
         held.full, held.landed, held.broke = False, None, None
-        self.gallery = None
+        self.bug = None
+        try:
+            import parasite_play
+            self.bug = parasite_play.Handler(self)
+        except Exception as why:
+            unreal.log_error("The parasite can't be used: %s" % why)
+        held.only, self.gallery = None, None
         if not self.under:
             try:
                 import gallery
@@ -377,6 +383,8 @@ class Loop:
             self.held.looting = False
             return self.die(dt)
         self.hush = {k for k in self.hush if down(k)}                  # keys that did something on a screen that has closed, until you let go
+        if self.steer(dt, down, yaw):                                  # your hands and feet are somebody else's for now
+            down = lambda *k: False
         use, heal, sort = down("E") and "E" not in self.hush, self.pressed("heal", down("H")), down("Tab") and "Tab" not in self.hush
         tap, shut = self.pressed("use", use), self.pressed("pack", sort)
         if self.haul:                                                  # the keys and the mouse are for that, except to walk
@@ -437,6 +445,8 @@ class Loop:
         out = self.leave(dt, tap, use)
         if out:
             return out
+        if self.bug and self.under and self.bug.pick_up(tap):
+            tap = use = False
         self.bind(dt, heal, sprint, self.pressed("mend", down("Mend")) and len(self.held.order) < 3 and not self.open)
         if not self.finds.tick(tap) and not self.grab(tap) and not (self.bag and self.bag.lift(tap)):
             if not (self.hunt and self.jobs.tick(dt, use)):
@@ -458,6 +468,31 @@ class Loop:
             self.topple(yaw)
             return "still"
         return None
+
+    steering = property(lambda self: bool(self.bug) and self.bug.steering)
+
+    def steer(self, dt, down, yaw):
+        """Something small that you have let go of (parasite_play.py). True while you are in its head."""
+        if not self.bug:
+            return False
+        try:
+            return self.bug.tick(dt, lambda *k: down(*k) and not any(q in self.hush for q in k), self.mouse, yaw)
+        except Exception as why:
+            unreal.log_error("The parasite stopped: %s" % why)
+            self.let_be()
+            self.bug = None
+            return False
+
+    def let_be(self):
+        """Into your own eyes again, whatever you were doing: the menu is about to open, or you are dead."""
+        if self.steering:
+            try:
+                self.bug.back()
+            except Exception as why:
+                unreal.log_error("Your own eyes: %s" % why)
+                self.bug.steering, self.held.only = False, None
+                self.pc.set_view_target_with_blend(self.pawn, 0.)
+                self.held.draw()
 
     def ready(self):
         """Could whoever goes down next learn something? Looked at once a second."""
@@ -520,6 +555,7 @@ class Loop:
 
     def topple(self, yaw):
         """Your own body goes limp where you stood, and you see it from behind. Without it, it only goes dark."""
+        self.let_be()
         try:
             end = Fallen(self, yaw)
         except Exception as why:
@@ -1294,7 +1330,7 @@ class Loop:
         for k, n in zip(KEYS, T.SOLD if self.page == "gun" else self.shelf()):
             if self.pressed("buy" + k, down(k)):
                 if self.page != "gun":
-                    said = t.buy("bandage") if n == 0 else t.buy("pack") if n in (3, 4, 5) else t.buy_belt({1: B.MEDKIT, 2: B.TONIC, 6: B.DYNAMITE, 7: B.KEY, 8: B.SPEAR, 9: B.CANE, 10: B.TRAP, 11: B.MACHETE, 12: B.RAPIER}[n])
+                    said = t.buy("bandage") if n == 0 else t.buy("pack") if n in (3, 4, 5) else t.buy_belt({1: B.MEDKIT, 2: B.TONIC, 6: B.DYNAMITE, 7: B.KEY, 8: B.SPEAR, 9: B.CANE, 10: B.TRAP, 11: B.MACHETE, 12: B.RAPIER, 13: B.PARASITE}[n])
                     if said in ("bought", "traded"):
                         self.play("Coins", .8)
                     self.say({"bought": "Bought", "traded": WO.TRADED, "poor": "You can't afford that", "full": "They have nothing bigger than your pack" if n == 5 else "You can't carry any more of those"}[said], 2.5)
@@ -1327,7 +1363,7 @@ class Loop:
         if self.page == "bandage":
             return [0, 1, 2]
         bigger = self.trip.bigger()
-        return [5 if not bigger else 3 if bigger[1] == 40 else 4, 6, 7, 8, 11, 9, 12, 10]
+        return [5 if not bigger else 3 if bigger[1] == 40 else 4, 6, 7, 8, 11, 9, 12, 10, 13]
 
     def counter(self):
         me = self.feet()
@@ -1415,7 +1451,7 @@ class Loop:
         elif n.startswith("Cap"):
             name = LL.CAPS[i][0]
             have = t.belt if self.under else t.kept["belt"]
-            uses = {"Throw": B.DYNAMITE, "Mend": B.MEDKIT, "Drink": B.TONIC, "Trap": B.TRAP}
+            uses = {"Throw": B.DYNAMITE, "Mend": B.MEDKIT, "Drink": B.TONIC, "Trap": B.TRAP, "Parasite": B.PARASITE}
             on = name not in uses or have[uses[name]] > 0
             cell = LL.row(settings.ORDER.index(settings.key(name)), len(settings.ORDER))
         elif n == "HintKey":
