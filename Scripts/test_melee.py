@@ -21,7 +21,7 @@ ok("it needs level ground", B.level_for(lambda x, y, z: 0., (0, 0, 0)) == (0, 0,
 
 # ---- what you own
 tmp = os.path.join(P.HOME, "Saved", "old.json"); os.makedirs(os.path.dirname(tmp), exist_ok=True)
-json.dump({"belt": [1, 0, 1, 2, 0, 0, 0]}, open(tmp, "w")); k = T.read(tmp); ok("an older save gets a spear and two traps to try", k["belt"] == [1, 0, 1, 2, 0, 0, 0, 1, 0, 2, 0, 0, 0], str(k["belt"]))
+json.dump({"belt": [1, 0, 1, 2, 0, 0, 0]}, open(tmp, "w")); k = T.read(tmp); ok("an older save gets a spear, two traps and a parasite to try", k["belt"] == [1, 0, 1, 2, 0, 0, 0, 1, 0, 2, 0, 0, 0, 1], str(k["belt"]))
 json.dump({"belt": [1, 0, 1, 2, 1, 0, 0]}, open(tmp, "w")); k = T.read(tmp); ok("or has the spear put by if there is a sabre on the belt", k["belt"][B.SABRE] == 1 and k["belt"][B.SPEAR] == 0 and k["stash"].get("Spear") == 1, str(k))
 t = T.Trip(tmp); t.kept["money"] = 500; t.kept["belt"], t.kept["stash"] = list(B.START), {}
 ok("buying a sword cane puts the spear in your stash", t.buy_belt(B.CANE) == "traded" and t.kept["belt"][B.CANE] == 1 and t.kept["belt"][B.SPEAR] == 0 and t.kept["stash"] == {"Spear": 1} and t.kept["money"] == 430, str(t.kept))
