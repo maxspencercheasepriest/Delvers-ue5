@@ -56,7 +56,8 @@ class Clothes:
         if sag: m = s.now[bone].mean(0); a = s.now[bone]; d = np.linalg.svd(a - m)[2][0]; axis = m + ((q - m) @ d)[:, None] * d; high = np.maximum(q[:, 2] - axis[:, 2], 0); q[:, 2] -= high * sag
         q = q.reshape(n, k, 3); shut = np.allclose(q[:, 0], q[:, -1])
         if holes or torn:
-            j = np.array([[[r.gauss(0, .0035) for _ in range(3)] for _ in range(k)] for _ in range(n)]); j[0] = 0; j[:, -1] = j[:, 0] if shut else j[:, -1]; q = q + j; q[..., 2] = np.maximum(q[..., 2], .004)
+            j = np.array([[[r.gauss(0, .0016) for _ in range(3)] for _ in range(k)] for _ in range(n)]); j[0] = 0; j[:, -1] = j[:, 0] if shut else j[:, -1]; q = q + j; q[..., 2] = np.maximum(q[..., 2], .004)
+        d = np.cross(np.gradient(q, axis=0), np.gradient(q, axis=1)); d /= np.maximum(np.linalg.norm(d, axis=2, keepdims=True), 1e-9); back = q + d * .0016   # its other side, a thread's width away, so that each is smooth by itself
         blobs = [(r.uniform(.15, 1.) * n, r.uniform(0, 1) * k, r.uniform(.6, 2.2), r.uniform(.6, 1.8)) for _ in range(holes)]; waves = [(r.uniform(.5, 1), w, r.uniform(0, 6.3)) for w in (2, 5, 11, 23)]
         lost = lambda c: torn * sum(h * abs(math.sin(w * c * 3.14 + o)) for h, w, o in waves) / 2.2
         for i in range(n - 1):
@@ -65,7 +66,7 @@ class Clothes:
                 for t in ((c,) if not (holes or torn) else (c[:3], [c[0], c[2], c[3]]) if (i + j) % 2 else (c[:2] + c[3:], c[1:])):
                     y, x = sum(a for a, _ in t) / len(t), sum(b for _, b in t) / len(t)
                     if y / (n - 1) > 1 - lost(x / k) or any(((y - a) / u) ** 2 + ((x - b) / v) ** 2 < 1 for a, b, u, v in blobs): continue
-                    s.p.face([tuple(q[a][b]) for a, b in t], mat, shade, True, both=1)
+                    s.p.face([tuple(q[a][b]) for a, b in t], mat, shade, True, both=False); s.p.face([tuple(back[a][b]) for a, b in t[::-1]], mat, shade, True, both=False)
     def coat(s):
         c = s.stand["chest"]; lo, hi = c.min(0), c.max(0); mid = (lo + hi) / 2; rows = []; deep, wide = (hi[0] - lo[0]) / 2 + .022, (hi[1] - lo[1]) / 2 + .026
         for i in range(13):                                            # from the collar down to the hips, open in front
@@ -112,9 +113,9 @@ def body(name, got, shapes):
         h = now["head"].mean(0); near = now["neck"].mean(0); shift = np.array((.10, -.26, 0)); q = turned(turned(now["head"], h, "X", 74), h, "Z", 35) + shift; now["head"] = rest(q, .002); j = now["jaw"].mean(0); now["jaw"] = rest(turned(now["jaw"], j, "Z", 130) + (.02, .16, 0), .002)
         k = now["left_fore_arm"].mean(0); [now.__setitem__(b, turned(now[b], k, "Z", 58) + (-.16, .13 * np.sign(k[1]), 0)) for b in ("left_fore_arm", "left_hand")]; both = min(now[b][:, 2].min() for b in ("left_fore_arm", "left_hand")); [now.__setitem__(b, now[b] - (0, 0, both - .002)) for b in ("left_fore_arm", "left_hand")]
         q = now["right_calf"]; k = q[np.argmin(np.linalg.norm(q - now["right_thigh"].mean(0), axis=1))]; [now.__setitem__(b, turned(now[b], k, "Z", 34 * np.sign(k[1]))) for b in ("right_calf", "right_foot")]
-    wear.coat(); [wear.boot(s) for s in ("left", "right")]; [wear.round_(s + "_up_arm", .02, .92, .046, "Wool", .5) for s in ("left", "right")]; [wear.round_(s + "_thigh", .06, 1., .072, "Canvas", .42) for s in ("left", "right")]
+    wear.coat(); [wear.boot(s) for s in ("left", "right")]; [wear.round_(s + "_up_arm", .02, .92, .046, "Wool", .5) for s in ("left", "right")]; [wear.round_(s + "_thigh", .06, 1., .072, "Canvas", .32) for s in ("left", "right")]
     if name != "Bones_Scattered": wear.round_("right_fore_arm", .0, .6, .042, "Wool", .5)
-    wear.round_("left_calf", .0, .5, .058, "Canvas", .4, 4, .5)
+    wear.round_("left_calf", .0, .5, .058, "Canvas", .32, 4, .5)
     top = now["head"].mean(0)
     if name == "Bones_Lying": hat(p, (top[0] + .20, top[1] - .30, 0)); satchel(p, (.44, .52, 0), 20); lantern(p, (.36, -.62, 0), 70)
     elif name == "Bones_Sitting": hat(p, (.34, -.52, 0)); satchel(p, (.20, .50, 0), -70)
