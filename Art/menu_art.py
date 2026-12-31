@@ -35,7 +35,7 @@ def main():
     for f in glob.glob(OUT + "T_Menu_*.png"): os.remove(f)
     done, screens = {}, {}
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome") if os.path.exists("/usr/bin/google-chrome") else None); now, page = None, None
+        b = p.chromium.launch(executable_path=os.environ.get("CHROME") or ("/usr/bin/google-chrome" if os.path.exists("/usr/bin/google-chrome") else None)); now, page = None, None
         for screen, key, state in STATES:
             if screen != now: page = b.new_page(viewport=dict(width=W, height=H), device_scale_factor=SHARP); page.goto(f"file://{OUT}src/{screen}.html"); page.add_script_tag(content=JS); now = screen
             r = page.evaluate("s => show(s)", state); cards = []

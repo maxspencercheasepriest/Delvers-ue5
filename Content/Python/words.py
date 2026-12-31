@@ -13,7 +13,7 @@ SMELL, LEFT = "They can smell it on you. Keep moving", "The proof stays here, an
 
 #      what you can come across down there (finds.py): every gun, because you can put one down and want it back, and what hangs on your belt
 ARMS = {"Rifle": "Martini rifle", "Turret": "turret rifle", "Shotgun": "coach gun", "Volley": "volley gun", "Harpoon": "harpoon gun", "Revolver": "constable's revolver", "Broomhandle": "broomhandle", "Harmonica": "harmonica pistol",
-        "Crank": "crank revolver", "Steam": "steam rifle", "Derringer": "derringer", "Musket": "musket", "Sabre": "cavalry sabre", "Sledge": "sledgehammer", "Axe": "fire axe"}
+        "Crank": "crank revolver", "Steam": "steam rifle", "Derringer": "derringer", "Musket": "musket", "Flintlock": "flintlock pistol", "Triple": "three-barrelled pistol", "Krag": "Krag-Petersson", "Sabre": "cavalry sabre", "Sledge": "sledgehammer", "Axe": "fire axe"}
 PICK, SWAP = "E   Take the %s", "E   Swap what you have for the %s"
 ROUNDS, ENOUGH, SAME = "E   Take the cartridges out of it", "You can't carry any more cartridges for that", "You have one of those already"
 PAIR = "You need two pistols for that"                                # holding one in each hand (held.py)

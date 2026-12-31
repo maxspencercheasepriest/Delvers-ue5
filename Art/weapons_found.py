@@ -107,8 +107,13 @@ def whole(g):
     bpy.ops.object.select_all(action="DESELECT"); [o.select_set(True) for o in obs]; bpy.context.view_layer.objects.active = obs[0]
     if len(obs) > 1: bpy.ops.object.join()
     return obs[0]
-def export():
+def export(only=()):
+    """only: just these guns, as they lie. Nothing else is written."""
     sc = kit.scene()
+    if only:
+        import guns as GU
+        for g in only: o = lie(whole(g)); o.name = "SM_Find_" + g; save(o, f"{kit.HERE}/Held/SM_Find_{g}.fbx")
+        return
     for d in NEW.values():
         for n in d: o = bpy.data.objects.new("SM_" + n, M_.build(n)); sc.collection.objects.link(o); save(o, f"{kit.HERE}/Weapons/SM_{n}.fbx")
     for n, f in MELEE.items(): o = bpy.data.objects.new("SM_" + n, f()); sc.collection.objects.link(o); save(o, f"{kit.HERE}/Held/SM_{n}.fbx")
@@ -136,4 +141,4 @@ def swing(out, only):
             sc.render.filepath = "/tmp/f.exr"; bpy.ops.render.render(write_still=True); kit.grade("/tmp/f.exr", "/tmp/f.jpg", cam, [], False, 1.7); im = cv2.imread("/tmp/f.jpg"); cv2.putText(im, f"{n} {t:.2f}", (8, 22), cv2.FONT_HERSHEY_DUPLEX, .6, (150, 205, 235), 1); row.append(im); [bpy.data.objects.remove(o) for o in list(sc.objects)]
         rows += [np.hstack(row[:3]), np.hstack(row[3:])]
     cv2.imwrite(out, np.vstack(rows), [cv2.IMWRITE_JPEG_QUALITY, 90])
-if __name__ == "__main__": render(sys.argv[2]) if sys.argv[1] == "render" else swing(sys.argv[2], [a for a in sys.argv[3:] if a in MELEE] or list(MELEE)) if sys.argv[1] == "swing" else export()
+if __name__ == "__main__": render(sys.argv[2]) if sys.argv[1] == "render" else swing(sys.argv[2], [a for a in sys.argv[3:] if a in MELEE] or list(MELEE)) if sys.argv[1] == "swing" else export(sys.argv[2:])

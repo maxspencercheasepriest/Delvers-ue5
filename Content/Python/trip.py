@@ -20,7 +20,7 @@ CARRY = 4                                                              # bandage
 PACKS = [(12., 0), (16., 40), (20., 110)]                              # room, and what the next size up costs
 BANDAGE_COST = 8
 #         what the gunsmith in the square asks for each. The two at 0 are the Company's: you always have them, and you can't lose them for good
-GUN_COSTS = {"Rifle": 0, "Revolver": 0, "Harmonica": 35, "Crank": 60, "Shotgun": 90, "Broomhandle": 120, "Harpoon": 140, "Turret": 190, "Volley": 260, "Steam": 320}
+GUN_COSTS = {"Rifle": 0, "Revolver": 0, "Flintlock": 25, "Harmonica": 35, "Crank": 60, "Shotgun": 90, "Broomhandle": 120, "Harpoon": 140, "Turret": 190, "Krag": 230, "Volley": 260, "Steam": 320}
 SOLD = [n for n in guns.ORDER if GUN_COSTS.get(n)]                     # what is on the gunsmith's list: not the Company's two, which you have already
 CARRIED = 2                                                            # guns you can take down with you
 ISSUE = [n for n in guns.ORDER if GUN_COSTS.get(n) == 0]                # (the ones with no price at all are only ever found)
