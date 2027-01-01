@@ -27,6 +27,7 @@ import hud_layout as HL
 import lifts
 import loose
 import loot
+import mates
 import menu_layout as ML
 import panes
 import quests
@@ -2006,6 +2007,11 @@ def yours(spawn):
     yourself.put_down(spawn, bodies, sys.modules[__name__])
 
 
+def others(spawn):
+    """The bodies, guns and lights of whoever you play with (see mates.py)."""
+    mates.put_down(spawn, bodies, sys.modules[__name__], crowd)
+
+
 def lying(spawn):
     """The weapons you can come across, parked out of sight until finds.py puts one or two of them somewhere."""
     for name, many in finds.MODELS:
@@ -2675,7 +2681,7 @@ def you(spawn, start, facing):
 
 
 #        what is in both maps, and in each, besides what its .tsv lays down: (what to call it if it fails, what puts it there)
-SECTIONS = {"both": [("The guns and display", held), ("What is on your belt", bag), ("The parasite", parasite), ("What bullets do to things", impact_things), ("Your own body", yours)],
+SECTIONS = {"both": [("The guns and display", held), ("What is on your belt", bag), ("The parasite", parasite), ("What bullets do to things", impact_things), ("Your own body", yours), ("The other players", others)],
             "lantern_row": [("What hunts you", hollowed), ("The things people want", asked), ("The things that move about", about), ("The weapons lying about", lying), ("The train", railway), ("The lifts", cages), ("The pictures of the districts", graded), ("The mist", misty_places), ("The light off the water", shimmer)],
             "surface": [("The people in the square", people), ("The women in the shops and the square", women), ("The mystic", mystic), ("The outfitter's windows", shown), ("The targets in the gallery", targets), ("The Delver in the gallery", runner)]}
 

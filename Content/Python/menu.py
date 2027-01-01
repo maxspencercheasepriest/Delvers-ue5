@@ -11,6 +11,7 @@ import ambience
 import belt
 import factions
 import guns as G
+import kept as KEPT
 import menu_layout as ML
 import perks as P
 import tuning as settings
@@ -18,15 +19,15 @@ from trip import HIRE
 
 S, V, R = unreal.GameplayStatics, unreal.Vector, unreal.Rotator
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
-SAVE = os.path.join(ROOT, "Saved", "Menu.json")
+SAVE = KEPT.file(ROOT, "Menu.json")
 SCREEN, CARDS = 14., ML.CARDS  # cm in front of the camera that the panels are drawn, and how many there can be
 SPEED = 14.                   # how far the pointer goes for a given push of the mouse
 DOWN_THERE = "/Game/Maps/LanternRow"
 
 
 class Menu:
-    def __init__(self, world, pc, pawn, name, trip, paused=False):
-        self.trip, self.paused = trip, paused
+    def __init__(self, world, pc, pawn, name, trip, paused=False, together=None):
+        self.trip, self.paused, self.together, self.was_there = trip, paused, together, None   # together: together.Together; was_there: what its screen last showed
         self.world, self.pc, self.pawn, self.name = world, pc, pawn, name
         self.parts = {str(a.get_editor_property("tags")[1]): a for a in S.get_all_actors_with_tag(world, "Menu")}
         for a in self.parts.values():
@@ -115,6 +116,8 @@ class Menu:
             shown = ML.loadout(self.screens, G.ORDER, mine["guns"], mine["kit"], self.above)
         elif self.screen == "delvers":
             shown = ML.delvers(self.screens, self.trip, self.look, k["main"], self.above)   # (nobody changes places half way through a trip)
+        elif self.screen == "together":
+            shown = ML.together(self.screens, self.was_there or self.together.shown())
         elif self.screen == "perks":
             shown = ML.lessons(self.screens, self.trip, self.look, self.above)
         else:
@@ -154,6 +157,11 @@ class Menu:
             self.listen(down)
             self.draw([])
             return "stay"
+        if self.screen == "together":                                  # others come and go, and an address is being typed
+            self.together.type(down)
+            there = self.together.shown()
+            if there != self.was_there:
+                self.was_there, self.dirty = there, True
         wide = self.view[0] / 2.
         if dx or dy:
             self.key_on = False
@@ -183,7 +191,9 @@ class Menu:
                 now = self.now()
                 spots = now["spots"]
                 boxes = [ML.on_screen(*s[1:], self.view[0]) for s in spots]
-        if (hit["click"] or hit["go"]) and 0 <= self.over < len(spots):
+        if self.screen == "together" and self.together.mode == "off" and hit["go"] and not 0 <= self.over < len(spots):   # Enter, once you have typed it
+            self.do("net:join")
+        elif (hit["click"] or hit["go"]) and 0 <= self.over < len(spots):
             if self.click:
                 S.play_sound2d(self.world, self.click, .5 * settings.now.loud, 1.2)
             out = self.do(spots[self.over][0])
@@ -201,6 +211,15 @@ class Menu:
             if {which, self.screen} != {"perks", "delvers"} or self.look != "new" and not self.trip.person(self.look):
                 self.look = k["who"]                                   # (between those two you go on looking at the same one)
             self.screen, self.page = "pause" if self.paused and which == "main" else which, 0
+            if which == "together":
+                if not self.together:
+                    self.screen = "main"
+                else:
+                    self.together.held, self.was_there = None, None
+        elif what == "net":
+            self.together.press(which)
+            self.was_there = None
+            return "stay"
         elif what == "pick":
             self.look = which
         elif what == "choose":
