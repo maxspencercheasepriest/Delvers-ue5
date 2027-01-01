@@ -1,6 +1,6 @@
 """Plays the game without Unreal: the Hollowed on the real map, being shot, loot, the pack, the ways out and the money.
   python3 Scripts/test_loop.py          (about half a minute)"""
-import math, os, random, sys, tempfile, types
+import math, os, random, struct, sys, tempfile, types
 from concurrent.futures import ProcessPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0] = [os.path.join(ROOT, "Content", "Python"), os.path.join(ROOT, "Art")]
 import boss as BO, guns as G, hollowed as H, loot as L, sound_map as SM, trip as T, tuning as TU
@@ -164,10 +164,11 @@ if __name__ == "__main__":
     w = HS.Screen(floor, c, floor); c.pack.items = [I("Tin of beef")]; w.tick(.03, (0, 0)); ok("with only your pack open the ground is on the left, and a number drops a thing", w.only and w.rows[0] == [(I("Relic"), 1, None)] and w.tick(.03, (0, 0), number=0) == "dropped" and sorted(floor.inside) == sorted([I("Relic"), I("Tin of beef")])); c.pack.room = .2; ok("no room for it is said, not done", pull(w, row(0), row(1))[0] == "full" and len(floor.inside) == 2 and w.says == "Room")
     import item_art as IA; bare = [t_ for t_ in LL.ICONS if not os.path.exists(IA.path(t_)) and not any(getattr(q_, "deed", None) and q_.thing == t_ for q_ in LL.quests.QUESTS)]; ok("there is a picture of everything you can carry", not bare, str(bare))
     import hud_layout as HL                                             # the display: all of it on the screen, on any shape of screen, and the pieces along the bottom clear of one another
-    cards = {c[0]: c for c in HL.CARDS}; low = ["Colours", "Eye", "Slots", "Bandages"] + LL.BELT + LL.SHELF + ["Ammo", "Blood", "WindBack", "Air"]
+    cards = {c[0]: c for c in HL.CARDS}; ok("there is a picture for every card, and none that Unreal won't take", not (bad := [c[1] for c in HL.CARDS if not os.path.exists(f := os.path.join(ROOT, "Art", "Hud", "T_Hud_%s.png" % c[1])) or max(struct.unpack(">II", open(f, "rb").read(24)[16:])) > 16384]), str(bad))
+    low = ["Colours", "Eye", "Slots", "Bandages", "Ammo", "AlsoAmmo", "Plate", "Other", "Blood", "WindBack", "Air"] + LL.BELT + LL.SHELF + ["MateFace%d" % i for i in range(LL.MATES)]; right = ["Place", "Purse"] + ["Job%d" % i for i in range(LL.JOBS)] + ["Found%d" % i for i in range(LL.FOUND)] + ["Plate"]
     for shape in (4 / 3., 16 / 9., 21 / 9.):
-        box = {k: (x - w / 2, y - h / 2, x + w / 2, y + h / 2) for k in low + ["Vitals", "Compass", "Place", "Purse"] for x, y, w, h in [HL.on_screen(cards[k], aspect=shape)]}
+        box = {k: (x - w / 2, y - h / 2, x + w / 2, y + h / 2) for k in {*low, *right, "Vitals", "Compass", "MateName0"} | {c for c in cards if c.startswith("Cap") and c != "Cap8"} for x, y, w, h in [HL.on_screen(cards[k], shift=(-LL.SECOND, 0.) if k in ("Knife", "Cap7") else (0., 0.), aspect=shape)]}   # (the blade where it is with two pistols)
         out = [k for k, b in box.items() if b[0] < -shape / 2 or b[2] > shape / 2 or b[1] < -.5 or b[3] > .5]; ok("the display fits a %.2f screen" % shape, not out, str(out))
-        over = [(a, b) for i, a in enumerate(low) for b in low[i + 1:] if min(box[a][2], box[b][2]) - max(box[a][0], box[b][0]) > .0005 and min(box[a][3], box[b][3]) - max(box[a][1], box[b][1]) > .0005]; ok("and nothing along the bottom covers anything else", not over, str(over))
-        ok("your health is in the middle, under the item bar", abs(sum(box["Blood"][::2])) < 1e-6 and abs(box["Slots"][0] + box["Journal"][2]) < .01 and box["Blood"][3] < box["Slots"][1])
+        over = [(a, b) for names in (low, right) for i, a in enumerate(names) for b in names[i + 1:] if min(box[a][2], box[b][2]) - max(box[a][0], box[b][0]) > .0005 and min(box[a][3], box[b][3]) - max(box[a][1], box[b][1]) > .0005]; ok("and nothing along the bottom or down the right covers anything else", not over, str(over))
+        ok("your health is in the middle at the bottom, what you can use at the left and guns at the right", abs(sum(box["Blood"][::2])) < 1e-6 and box["Blood"][3] < -.4 and box["Key"][2] < box["Slots"][0] and box["Colours"][2] < box["Knife"][0])
     print(n[0], "checks,", n[1], "failed"); sys.exit(bool(n[1]))

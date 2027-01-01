@@ -32,7 +32,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 129  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 130  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -657,6 +657,7 @@ class Walker:
                 self.loop.swimming = bool(self.river) and self.river.swim.swimming
                 self.loop.tired = self.river.swim.tired / 25. if self.river else 0.
                 self.loop.mouse = (dx, dy)
+                self.loop.company = self.together.match if self.together and self.together.on else None
                 if self.river:
                     self.river.swim.strong = 2. if self.loop.trip.can("swim") else 1.
                 out = self.loop.tick(dt, down, look.yaw, down("LeftShift") and ahead > 0 and not crouch, crouch)
