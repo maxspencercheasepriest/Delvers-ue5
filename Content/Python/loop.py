@@ -18,6 +18,7 @@ import crowd
 import dark
 import factions as FA
 import finds
+import flock
 import guns as G
 import haul_screen
 import hollowed as H
@@ -27,13 +28,16 @@ import lifts
 import limp
 import loop_layout as LL
 import loot as L
+import net
 import loose
 import perks as P
 import quests as Q
+import share
 import tuning as settings
 import sound_map as SM
 import stairs as ST
 import trip as T
+import versus
 import words as WO
 
 S, V, R, ML = unreal.GameplayStatics, unreal.Vector, unreal.Rotator, unreal.MathLibrary
@@ -163,9 +167,13 @@ class Fallen:
 
 
 class Loop:
-    def __init__(self, world, pc, pawn, held, name, trip):
+    def __init__(self, world, pc, pawn, held, name, trip, match=None):
+        """match: versus.Match, if you are playing with others."""
         self.world, self.pc, self.pawn, self.held, self.name, self.trip = world, pc, pawn, held, name, trip
         self.under = name == UNDER
+        self.match = match if match and match.ready and self.under else None   # the Delve is theirs too
+        self.share = share.Share(self, self.match) if self.match else None
+        self.dry, self.left_it = None, False                           # dry: where you last stood out of the water; left_it: is what you had on you lying there already
         self.hunt, self.spots, self.ways, self.reading, self.steps = None, [], [], None, 0.
         self.prey, self.swimming, self.tired = H.Prey(), False, 0.     # tired: how worn out the river says you are, 0 to 1
         self.line, self.said, self.bar, self.found = None, 0., None, []    # what the prompt says, for how much longer; how full the bar is; things just found
@@ -297,19 +305,37 @@ class Loop:
         m.lit = [True] * len(m.lamps)
         yield
         self.spots = L.spots(os.path.join(ROOT, "Art", "lantern_row.tsv"), m)
-        L.fill(self.spots, self.trip.taken, self.r)
-        B.scatter(self.spots, self.r)
-        which = BO.choose(self.r, self.bodies, self.trip.kept["wanted"])
+        both, r = bool(self.match), self.r
+        while both and (self.clock < 1. or self.match.end.silent > .5) and self.clock < 6.:
+            yield                                                      # the host may have said something about it while your map loaded
+        if both:                                                       # everybody makes the same one out of the same seed
+            delve, r = self.match.delve, random.Random(self.match.delve.seed)
+            self.trip.kept["wanted"] = delve.boss
+        L.fill(self.spots, [True] * 4 if both else self.trip.taken, r)
+        B.scatter(self.spots, r)
+        which = BO.choose(r, self.bodies, self.trip.kept["wanted"])
         if which:
             self.trip.kept["wanted"] = which.kind                      # (so the journal agrees, if this map hasn't got the other)
-        hoard = BO.hoard(self.spots, self.r, which) if which else None
+        hoard = BO.hoard(self.spots, r, which) if which else None
         yield
         self.goods, trails = yield from Q.hide(m, self.trip.kept["quests"], self.r)
         self.goods.update(self.jobs.place(m, trails, os.path.join(ROOT, "Art", "lantern_row.tsv")))
         for i in self.goods:
             self.show(i)
-        yield from self.loose.place(m)
-        yield from self.finds.place(m, self.spots, self.r, hoard)
+        yield from self.loose.place(m, delve.seed if both else None)
+        yield from self.finds.place(m, self.spots, random.Random(delve.seed + 1) if both else self.r, hoard)
+        if both:
+            self.share.number(self.spots)
+            hunt = flock.Shared(m, self, self.r.randrange(1 << 30), self.match, self.born)
+            hunt.keen = lambda p: OPEN if L.place(*p) == L.OPEN_AIR else 1.
+            self.which, self.hunt = which, hunt
+            self.held.targets, self.held.landed, self.held.broke = self.hunt.all, self.dark.shot, lambda at: self.hunt.noise(at, 14.)
+            at = delve.dead.get(which.body) if which else None
+            if at:                                                     # somebody has had it already
+                h = hunt.body(which.body, tuple(at))
+                h.health, h.dead = 0., .1
+                self.relic(h)
+            return
         hunt = H.Hunt(m, self, self.r.randrange(1 << 30))              # (nobody hunts until all of them are in their places)
         hunt.keen = lambda p: OPEN if L.place(*p) == L.OPEN_AIR else 1.
         parts = yield from L.parts(m)
@@ -324,6 +350,62 @@ class Loop:
         for h in self.hunt.all:                                        # a model of your own can say how it is built
             h.shape = self.shapes.get(h.i) or h.shape
         self.held.targets, self.held.landed, self.held.broke = self.hunt.all, self.dark.shot, lambda at: self.hunt.noise(at, 14.)
+
+    def born(self, h):
+        """One of the Hollowed, or the big one, is down here now (flock.py)."""
+        h.shape = self.shapes.get(h.i) or h.shape
+        if h.boss and h is not self.boss:
+            self.boss = h
+            if h.alive and self.match.delve.boss == h.kind and h.i not in self.match.delve.dead and self.open_to_say():
+                self.say(h.word, 6.)
+
+    def people_it(self):
+        """Puts the Hollowed down there, for everybody: you are the one who runs them (flock.py)."""
+        m, hunt = SOUND["map"], self.hunt
+        parts = yield from L.parts(m)
+        parts = {OLD: [n for k, some in parts.items() if k not in NOT_OLD for n in some], **parts}
+        at = {n: p for n, p, _ in arrivals.places()}
+        clear = [p.at for p in hunt.crowd] + [at[n] for n in self.match.starts if n in at]
+        starts = yield from arrivals.spread([i for i in self.bodies if i not in L.BIG], USUAL, parts, m.at, clear, self.r, ALWAYS)
+        if hunt.bare:
+            if self.which and self.which.body not in self.match.delve.dead:
+                b = BO.wake_up(hunt, self.which)
+                if b:
+                    self.born(b)
+            hunt.release(starts)
+
+    def relic(self, h):
+        """What the big one leaves, the same for everybody, once."""
+        if self.spots is None or any(getattr(s, "key", None) == versus.BOSS for s in self.spots):
+            return
+        s = BO.remains(h.at, random.Random(self.match.delve.seed + 2), type(h))
+        s.key = versus.BOSS
+        self.spots.append(s)
+        self.left = h, s
+        if s.key in self.match.delve.spots:
+            self.match.changed.add(s.key)
+
+    def leave_all(self, at=None):
+        """You are dead, and what you carried is there for whoever comes by. Once."""
+        t = self.trip
+        if not self.share or not self.share.on or self.left_it or not t.down:
+            return
+        self.left_it = True
+        self.close()
+        inside = [i for i in t.pack.items if not Q.FIRST <= i < B.FIRST] + [L.BANDAGE] * t.bandages + [B.FIRST + k for k, n in enumerate(t.belt) for _ in range(n)]
+        if inside:
+            at = at or self.feet()
+            s = L.Spot("body", at, L.place(*at), 1.8, 4., inside)
+            self.spots.append(s)
+            self.share.new(s)
+
+    def behind(self, dt, yaw):
+        """The menu is up. With others about nothing waits for you, and the Hollowed may be yours to run for all of them."""
+        if self.match and self.hunt and self.dying <= 0. and not self.trip.result and self.trip.health > 0.:
+            self.clock += dt
+            self.get_on(.003)
+            self.hunted(dt, yaw, False, False)
+            self.cry()
 
     def show(self, i):
         """Puts a thing you were asked for, or what somebody missing left behind, where it is this time."""
@@ -478,6 +560,8 @@ class Loop:
             self.tint()
             return None
         self.get_on(.005)
+        if self.share:
+            self.share.tick()
         me = self.feet()                                               # the compass shows the three nearest ways out
         self.nearest = sorted((getattr(w, "mark", w.at) for w in self.ways), key=lambda p: math.dist(p, me))[:3]
         self.held.exit = [c * 100. for c in self.nearest[0]] if self.nearest else None
@@ -505,6 +589,7 @@ class Loop:
         if t.health <= 0.:
             self.dying = DYING
             self.delver_dies()
+            self.leave_all()
             self.topple(yaw)
             return "still"
         return None
@@ -606,16 +691,20 @@ class Loop:
             self.held.stow()
 
     def drowned(self):
+        self.leave_all(self.dry)                                       # it washes up where you went in
         self.trip.end("drowned")
 
     def hunted(self, dt, yaw, sprint, crouch):
         """Tells them where you are and what you sounded like, then does whatever they did."""
+        if self.match and self.hunt.bare and not self.reading:
+            self.reading = self.people_it()
         p, v = self.prey, self.pawn.get_velocity()
         speed = math.hypot(v.x, v.y)
         p.at, p.yaw, p.moving = self.feet(), math.radians(yaw), speed > 20.
         p.gait = SM.STILL if not p.moving else SM.CROUCH if crouch else SM.SPRINT if speed > 420. else SM.WALK
         p.lantern, p.hurt, p.gone, p.swims = self.held.lit, self.trip.health < 40., self.swimming, self.swimming
         p.light = self.hunt.map.light(p.at)
+        self.dry = self.dry if self.swimming else p.at
         self.steps += speed * dt
         if self.steps > (190. if speed > 420. else 150. if speed > 200. else 105.):
             self.steps = 0.
@@ -629,8 +718,16 @@ class Loop:
             self.trip.tally.fired += 1
         self.held.bangs = []
         for what, at, who in self.hunt.tick(dt, p):
-            if what == "die":
+            if what == "die" and (not self.match or self.hunt.mine(who)):
                 self.trip.count[1 if who.boss else 0] += 1
+            if what == "die" and self.match:
+                if who.i in self.hunt.late:                            # you killed it, and have only now been told
+                    self.hunt.late.discard(who.i)
+                    self.held.struck(True)
+                    self.did(lambda t: setattr(t, "shot", t.shot + 1))
+                    self.felled(who)
+                elif who.boss:
+                    self.relic(who)
             if what in ("strike", "ram"):
                 self.trip.health = max(0., self.trip.health - (who.ram if what == "ram" else who.harm) * self.r.uniform(.85, 1.15) * (P.THICK if self.trip.can("thick") else 1.))
                 self.hurt, self.binding = 1., 0.
@@ -833,6 +930,8 @@ class Loop:
             self.gallery.hit(b, h, at, metres)
             return
         gun = G.GUNS[b.name]
+        if self.match and hasattr(h, "foe"):
+            h.foe = self.feet()                                        # which side of it you are on, not whoever it is after
         h.blow = limp.shot(getattr(b, "v", None) or [p - q for p, q in zip(h.at, self.prey.at)], G.share(gun), H.part(h.shape, at[2] - h.at[2]) > 1.)
         dead = self.hunt.hurt(h, h.shot(gun, metres, at[2] - h.at[2], getattr(b, "power", 1.), getattr(b, "shot", None)) * (FA.HOT if h.boss and "hot" in self.trip.perks else 1.))
         self.held.struck(dead)
@@ -845,7 +944,10 @@ class Loop:
         """The big one leaves something behind."""
         if h.boss:
             self.did(lambda t: setattr(t, "big", t.big + 1))
-        if h.boss and self.spots is not None:
+        if h.boss and self.match:
+            self.relic(h)
+            self.say(h.killed, 6.)
+        elif h.boss and self.spots is not None:
             self.spots.append(BO.remains(h.at, self.r, type(h)))
             self.left = h, self.spots[-1]
             self.say(h.killed, 6.)
@@ -1140,15 +1242,25 @@ class Loop:
     def rummage(self, dt, use):
         s = None if self.swimming else self.beside()
         if s is not self.spot:
+            if self.share and not self.haul:
+                self.share.free()
             self.spot, self.search = s, 0.
         if not s:
             return
+        if self.share and self.share.busy(s):
+            self.search = 0.
+            if not self.said or self.line in LL.OPENERS:
+                self.say(WO.BUSY, .05)
+            return
+        if self.share and not use and self.share.asked and not self.haul:                # you have let go of it
+            self.share.free()
         if s.locked:
             self.unlock(s, dt, use)
             return
         if getattr(s, "seen", False):                                  # you know what is in it
             if use:
-                self.look_in(s)
+                if not self.share or self.share.mine(s):
+                    self.look_in(s)
             elif not self.said or self.line in LL.OPENERS:
                 self.say(LL.AGAIN, .05)
             return
@@ -1160,6 +1272,7 @@ class Loop:
         if self.search < 0.:                                           # just finished with it: let go of E first
             return
         before = self.search
+        yours = not self.share or self.share.mine(s)
         self.held.touch((s.at[0], s.at[1], s.at[2] + .55), True)
         self.search += dt * (P.HANDS if self.trip.can("hands") else 1.)
         self.bar = min(1., self.search / s.seconds)
@@ -1167,12 +1280,14 @@ class Loop:
             self.play("Search_%d" % self.r.randrange(2), .6, self.r.uniform(.9, 1.1))
             if self.hunt:
                 self.hunt.noise(s.at, s.loud * (P.QUIET if self.trip.can("quiet") else 1.))
-        if self.search < s.seconds:
+        if self.search < s.seconds or not yours:
             return
         if s.kind != L.LEFT:                                           # (what you put down yourself teaches you nothing)
             self.trip.count[2] += 1
         if not s.inside:
             self.search, s.done = -1., True
+            if self.share:
+                self.share.tell(s)
             self.say("Nothing in it", 2.)
             return
         self.look_in(s)
@@ -1205,7 +1320,7 @@ class Loop:
     def dropped(self):
         """The things on the ground where you stand. An empty place isn't kept until something is put there."""
         me = self.feet()
-        here = min((s for s in self.spots if s.kind == L.LEFT and math.dist(s.at, me) < 1.5), key=lambda s: math.dist(s.at, me), default=None)
+        here = min((s for s in self.spots if s.kind == L.LEFT and not (self.share and self.share.busy(s)) and math.dist(s.at, me) < 1.5), key=lambda s: math.dist(s.at, me), default=None)
         return here or L.Spot(L.LEFT, me, 0, .6, 2., [])
 
     def sift(self, dt, down, everything, shut):
@@ -1216,10 +1331,23 @@ class Loop:
             if alone:                                                  # you can walk about with only your pack open
                 h.box = h.ground
         number = next((i for i, k in enumerate(NUMBERS) if self.pressed("sift" + k, down(k))), None)
-        did = h.tick(dt, self.mouse, down("LeftMouseButton") and "LeftMouseButton" not in self.hush, number, everything)
+        press, wait = down("LeftMouseButton") and "LeftMouseButton" not in self.hush, False
+        if self.share and self.under:
+            if not self.alone and self.share.busy(h.box):              # somebody else has it, after all
+                self.close()
+                return
+            wait = not self.share.mine(h.box if h.ground is h.box or not self.share.mine(h.box) else h.ground)
+        if wait:                                                       # (a moment, until the host says that it's yours)
+            press, number, everything = False, None, False
+        did = h.tick(dt, self.mouse, press, number, everything)
         h.guns = self.armed()
         if h.ground.inside and h.ground not in self.spots:
             self.spots.append(h.ground)
+            if self.share:
+                self.share.new(h.ground)
+        if self.share and did:
+            self.share.tell(h.box)
+            self.share.tell(h.ground)
         if h.ground in self.spots and h.ground is not h.box or self.alone:
             h.ground.done = not h.ground.inside
         if did:
@@ -1235,6 +1363,9 @@ class Loop:
     def close(self):
         if self.haul:
             self.haul.box.done = not self.haul.box.inside
+            if self.share:
+                self.share.tell(self.haul.box)
+                self.share.free()
             self.haul = None
             self.hush |= {"E", "Tab", "LeftMouseButton"}
 
@@ -1264,7 +1395,10 @@ class Loop:
         if self.search >= takes:
             if key:
                 self.trip.belt[B.KEY] -= 1
-            s.locked, self.search = False, -1.                         # let go of E, then search it
+            s.locked = False
+            if self.share:
+                self.share.tell(s)
+            self.search = -1.                         # let go of E, then search it
             self.play("Unlock", .8)
             if self.hunt:
                 self.hunt.noise(s.at, B.LOCK_LOUD)
@@ -1399,18 +1533,23 @@ class Loop:
         """Where the red mark on the compass points, or None: a thing you were asked for within 45 m, or somebody up top you have business with."""
         me, k = self.feet(), self.trip.kept["quests"]
         if self.under:
-            at = [p for p in list(self.goods.values()) + self.unclaimed() + (self.jobs.left if self.jobs.short() else []) if math.dist(p, me) < 45.]
+            at = [p for p in list(self.goods.values()) + self.unclaimed() + (self.jobs.left if self.jobs.short() else []) if math.dist(p, me) < 45.] + [p for p in self.carriers() if math.dist(p, me) < BT.CARRIED]
         else:
             says = [(i, Q.next_for(i, k)) for i in range(len(Q.PEOPLE))]
             says = [(k[q] != Q.FOUND, Q.PEOPLE[i][1]) for i, q in says if q is not None and k[q] != Q.ASKED]
             at = [p for later, p in says if later == min(s[0] for s in says)]   # whoever you owe something comes first
         return min(at, key=lambda p: math.dist(p, me)) if at else None
 
+    def carriers(self):
+        """Where anybody of another team is who has the proof on them."""
+        m = self.match
+        return [s.at for n, s in m.others().items() if s.flags & net.PROOF and s.flags & net.DOWN and not s.flags & net.DEAD and not m.friend(n)] if m and not m.ended else []
+
     def unclaimed(self):
         """Where the proof is, if the big one is dead and you haven't got it on you. Looked for twice a second."""
-        if self.boss and not self.boss.alive and self.clock > getattr(self, "looked", -9.) + .5:
+        if (self.match or self.boss and not self.boss.alive) and self.clock > getattr(self, "looked", -9.) + .5:
             self.looked = self.clock
-            self.claims = [s.at for s in self.spots if BT.proofs(s.inside)]
+            self.claims = [s.at for s in self.spots if BT.proofs(s.inside)]   # (in a match it may be on somebody who died)
         return self.claims
 
     def shelf(self):

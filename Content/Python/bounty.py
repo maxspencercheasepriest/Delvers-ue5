@@ -12,6 +12,7 @@ ALL = {"Verger":     ("Verger's chain",       300, "in the Minster"),
 KINDS = list(ALL)
 ROOM, RATTLE, THANKS = 3., 2., 10                                      # room in the pack (the smallest holds 12); how much it clinks, as in loot.LOOT; reputation for bringing one up
 EVERY, REACH = (20., 30.), 80.                                         # how often they catch the smell of it, and from how far off
+CARRIED = 150.                                                         # the same for somebody of another team who has one on them
 SEEN = 45.                                                             # how near the compass marks one that is lying about
 
 FIRST = belt.FIRST + len(belt.THINGS)                                  # in the pack they are numbered on from the belt things

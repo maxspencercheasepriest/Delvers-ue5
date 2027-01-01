@@ -284,6 +284,18 @@ class Hunt:
         if what and (h.heard is None or what.level > h.heard.level):
             h.heard = what
 
+    def whom(self, h, prey):
+        """Which of you it is after. There is more than one only in a match (flock.py)."""
+        return prey
+
+    def round_(self, h, prey):
+        """Everybody a blow that reaches all round it could hit."""
+        return [prey]
+
+    def blow(self, what, h, prey):
+        """It has hit somebody. what: strike or ram."""
+        self.said.append((what, h.at, h))
+
     def hurt(self, h, much):
         """Returns True if that killed it."""
         if not h.alive:
@@ -310,11 +322,12 @@ class Hunt:
     def tick(self, dt, prey, seconds=.002):
         """Returns what happened: [(what, where, which)], what being call, breath, wind, strike, hurt, die or douse."""
         self.jobs.run(seconds)
-        self.now = prey
+        you = prey
         for h in self.all:
             if not h.alive:
                 h.dead += dt
                 continue
+            prey = self.whom(h, you)
             if h.heard is None and not h.stung and h.mind.mood in (DORMANT, WANDER, LISTEN) and far(h.at, prey.at) > REST:
                 continue
             if h.reeling > 0.:
@@ -329,7 +342,7 @@ class Hunt:
             if h.wind > 0.:
                 h.wind -= dt
                 if h.wind <= 0. and not prey.gone and far(h.at, prey.at) < h.reach and h.sees is not None and h.reaches(prey):
-                    self.said.append(("strike", h.at, h))
+                    self.blow("strike", h, prey)
                     if not h.boss and h.mind.r.random() < .4:          # hits and runs
                         h.mind.go(RETREAT, 4. + 5. * h.mind.r.random())
             if h.breath <= 0.:

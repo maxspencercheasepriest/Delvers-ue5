@@ -184,7 +184,7 @@ class Boss(H.Hollowed):
             return
         self.at = to
         if not prey.gone and far(self.at, prey.at) < 1.5:
-            hunt.said.append(("ram", self.at, self))
+            hunt.blow("ram", self, prey)
             self.stop(hunt, None)
         elif self.left <= 0.:
             self.stop(hunt, None)
@@ -364,7 +364,7 @@ class Lighterman(Boss):
         if wet:
             if d < 1.7 and self.cool <= 0.:
                 self.cool = 1.5
-                hunt.said.append(("strike", self.at, self))
+                hunt.blow("strike", self, prey)
         elif self.awake and self.cool <= 0. and m.rest <= 0. and self.sees is not None and d < 1.5 and not prey.gone and m.follows(prey.at) and flat(self.at, prey.at) < self.LEAPS and self.lands(hunt, prey):
             if not self.clear(hunt.world, self.at):
                 self.aside, m.rest = -3. if self.aside > 0. else 3., .4
@@ -411,7 +411,7 @@ class Lighterman(Boss):
         self.mind.wet = False
         hunt.said.append(("crash", b, self))
         if not prey.gone and far(b, prey.at) < 1.7:
-            hunt.said.append(("ram", b, self))
+            hunt.blow("ram", self, prey)
             self.act, self.cool = None, .8
         else:
             self.begin("dazed", self.daze)                             # it missed
@@ -455,8 +455,9 @@ class Turnkey(Boss):
 
     def go(self, hunt, prey):
         """Both arms into the floor. It reaches everything round him that is standing on it."""
-        if not prey.gone and flat(self.at, prey.at) < self.SLAM and abs(prey.at[2] - self.at[2]) < .7 and hunt.world.sees((*self.at[:2], self.at[2] + 1.), (*prey.at[:2], prey.at[2] + 1.)):
-            hunt.said.append(("ram", self.at, self))
+        for p in hunt.round_(self, prey):
+            if not p.gone and flat(self.at, p.at) < self.SLAM and abs(p.at[2] - self.at[2]) < .7 and hunt.world.sees((*self.at[:2], self.at[2] + 1.), (*p.at[:2], p.at[2] + 1.)):
+                hunt.blow("ram", self, p)
         self.stop(hunt, "dazed")
 
 
@@ -521,9 +522,10 @@ class Surgeon(Boss):
         if to and (prey.gone or flat(to, prey.at) > 1.3):
             self.at = to
         if self.left <= 0.:
-            if self.hits(hunt, prey, self.SWEEP) and self.reaches(prey, self.start):   # (it comes forward past what was beside it)
-                self.ram = self.CUT
-                hunt.said.append(("ram", self.at, self))
+            self.ram = self.CUT
+            for p in hunt.round_(self, prey):
+                if self.hits(hunt, p, self.SWEEP) and self.reaches(p, self.start):   # (it comes forward past what was beside it)
+                    hunt.blow("ram", self, p)
             self.stop(hunt, "dazed")
         return True
 
@@ -536,9 +538,10 @@ class Surgeon(Boss):
 
     def burst(self, hunt, prey):
         hunt.said.append(("burst", self.at, self))
-        if self.hits(hunt, prey, self.SPRAY):
-            self.ram = self.BURNS
-            hunt.said.append(("ram", self.at, self))
+        self.ram = self.BURNS
+        for p in hunt.round_(self, prey):
+            if self.hits(hunt, p, self.SPRAY):
+                hunt.blow("ram", self, p)
         self.act, self.cool = None, .8
         self.mind.rest = max(self.mind.rest, 1.5)
 

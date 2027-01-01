@@ -156,6 +156,7 @@ ok("the hole in its belly is the place, and only from in front", hole > 2. * che
 ok("its head is no better than its body", head == chest)
 class Hall:
     """Just enough of a hunt for one blow."""
+    round_, blow = H.Hunt.round_, H.Hunt.blow
     def __init__(self): self.said, self.world, self.map = [], World(), m
 def cut(way, off):
     h = Hall(); b = BO.wake_up(H.Hunt(m, World(), 1), SU); b.mind.go(H.INVESTIGATE, 0.); b.yaw = 2.77 + math.pi; p = H.Prey(); a = b.yaw + way; p.at = (b.at[0] + off * math.cos(a), b.at[1] + off * math.sin(a), b.at[2]); b.go(h, p)

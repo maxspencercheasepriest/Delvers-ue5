@@ -34,7 +34,7 @@ MADE = os.path.join(ROOT, "Content", "Data", "made.txt")  # which version the pi
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
 MORE = os.path.join(ROOT, "Saved", "More.txt")  # there while the models are only partly in, and Unreal has to be started again
-VERSION = 126  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 127  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -454,7 +454,7 @@ class Walker:
             import loop
             import trip
             self.trip = self.trip or trip.Trip(kept.file(ROOT, "Delver.json"))
-            self.loop = loop.Loop(world, pc, pawn, self.held, name, self.trip)
+            self.loop = loop.Loop(world, pc, pawn, self.held, name, self.trip, self.together.match if self.together and self.together.on else None)
             if name in LIFTS:
                 gone = loop.missing(self.loop)
                 unreal.SystemLibrary.print_string(world, "Delvers version %d. %s" % (VERSION, "Something hunts you here." if self.loop.under else "%d people in the square." % len(self.loop.people)), True, False, unreal.LinearColor(.8, .75, .65, 1.), 8.)
@@ -496,6 +496,10 @@ class Walker:
                     self.menu, self.menu_key, self.esc = None, True, True
                     if self.held:
                         self.held.draw()
+            if self.together.on and self.trip and self.together.match.delve.boss:
+                self.trip.kept["wanted"] = self.together.match.delve.boss   # everybody is after the same one
+            if self.menu and self.loop and self.loop.under:
+                self.loop.behind(dt, pc.get_control_rotation().yaw)
         except Exception:
             why = report("Playing together stopped working.", traceback.format_exc())
             on_screen(world, "playing together broke, so you are on your own now. Send Claude Saved/LanternRow-error.txt (" + why.strip().split("\n")[-1][:140] + ")")
@@ -506,8 +510,19 @@ class Walker:
                     pass
             self.together, self.mates = False, None
 
+    def leaving(self, how):
+        """The others have to know before the next map loads, because you can't say anything while it does."""
+        try:
+            if self.together and self.together.on and self.loop and self.loop.under:
+                if how == "home":
+                    self.loop.leave_all()
+                self.together.match.went_up(how)
+        except Exception:
+            report("The others could not be told that you left.", traceback.format_exc())
+
     def go_up(self, world, how):
         """Back to the surface, however the trip ended."""
+        self.leaving(how)
         self.rode = how == "lift"                                      # otherwise you come to in the square
         unreal.GameplayStatics.open_level(world, "/Game/Maps/Surface")
 
@@ -642,6 +657,7 @@ class Walker:
                     elif out == "menu":
                         self.open_menu(world, pc, pawn, name)
                     elif out == "home":                                # as if you had never gone down: nothing of a trip is written until it is over
+                        self.leaving("home")
                         self.trip, self.asked = None, False
                         unreal.GameplayStatics.open_level(world, MAP)
                     elif out == "deploy" and name == "Surface":

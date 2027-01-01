@@ -1,14 +1,17 @@
 """Playing with others: up to four teams of up to four, each trying to get out of the same Delve alive. Plain numbers, no Unreal, checked by Scripts/test_net.py.
 net.py carries what is said; mates.py draws the others and lets you shoot them.
 
-Every computer runs its own Delve. What the host settles for everybody: who is in which team, where each team starts, and what a shot does. Your own health is
-kept by your own game, which is told when somebody has hurt you and says so when it has killed you.
-Not shared yet: the Hollowed, what there is to find, and doors, glass and lamps. Each of you has your own."""
+What the host settles for everybody: who is in which team, where each team starts, what a shot does, and what has become of the Delve (class Delve): which of the big ones it is,
+who is dead, and what is left in everything that has been opened. Your own health is kept by your own game, which is told when somebody has hurt you and says so when it has killed you.
+The Hollowed are run by one of those who are down there, the keeper, whom the host picks (flock.py). It can't always be the host, who may be in the square or dead.
+Not shared yet: found weapons, lamps, glass, traps, and the lifts and the train. Each of you has your own."""
 import collections
 import math
 import random
 
 import arrivals
+import bounty
+import flock
 import guns as G
 import net
 
@@ -22,6 +25,10 @@ OLD = 8.                                                               # seconds
 JUMP = 6.                                                              # m between two states that is not walking: they were put somewhere else
 GUNS = G.ORDER
 HEALTH = 100.
+LAPSE = 2.5                                                            # seconds without news of the keeper until somebody else who is down there runs the Hollowed
+TO_KEEPER = ("noise", "bite", "daze", "summon")                        # what the others tell the keeper
+FROM_KEEPER = ("struck", "heard", "fell")
+BOSS = "boss"                                                          # what the big one's body is called among the things to search
 
 
 def harm(gun, head, power, had=0.):
@@ -85,6 +92,13 @@ class Track:
         return s._replace(at=tuple(p + v * on for p, v in zip(s.at, s.v)), v=s.v if t - s.when < AHEAD else (0., 0., 0.), when=t)
 
 
+class Delve:
+    """What everybody has to agree on about the one that is being searched. It goes on for as long as anybody is down there."""
+    def __init__(self, n=0, seed=0, boss=""):
+        self.n, self.seed, self.boss, self.keeper = n, seed, boss, None   # boss: one of bounty.KINDS
+        self.dead, self.spots, self.held = {}, {}, {}                  # dead: {which of the Hollowed: where}; spots: {which: (what it is, where if it wasn't there from the start, what is in it, locked)}; held: {which: who has it open}
+
+
 class Match:
     """end: a net.Host or a net.Join. tick() gives back what there is to do about it, a list of words:
       came, left {who, name, team}; shot {by, gun, at}; hurt {by, harm, head, gun, way}: you have been; mark {to, head, way}: somebody else was hurt; died {who, by, gun}; over {why}"""
@@ -92,10 +106,14 @@ class Match:
         self.end, self.name, self.r = end, clean(name), r or random.Random()
         self.hosting = isinstance(end, net.Host)
         self.roster, self.starts, self.near = {}, [], near             # roster: {who: (team, name)}
+        self.delve, self.tidings, self.changed, self.empty = Delve(), collections.deque(maxlen=600), set(), -1.   # tidings: words for flock.py; changed: spots share.py hasn't looked at; empty: how long nobody has been down there, or -1 if nobody has yet
+        self.herd = None                                               # the last bytes that told where all of the Hollowed are
+        self.herds = collections.deque(maxlen=8)
         self.tracks, self.felt, self.idle, self.todo, self.ended = {}, {}, {}, [], False   # felt: {(who shot, whom): (cartridge, what it has done)}; idle: how long each team that has been down has been up
         if self.hosting:
             self.roster[0] = (0, self.name or "The host")
             self.starts = starts(self.r, near=near)
+            self.delve = Delve(1, self.r.randrange(1 << 30), bounty.after(self.r))
             end.accept = lambda n, q: None if self.room() is not None else "The match is full"
 
     me = property(lambda self: self.end.me)
@@ -174,9 +192,167 @@ class Match:
             self.end.tell(w)
 
     def leave(self):
+        self.ended = True
         self.end.leave()
 
+    # ---- the Delve you share
+    keeping = property(lambda self: self.ready and self.delve.keeper == self.me)
+
+    def went_up(self, how):
+        """You are about to leave the Delve. Said at once, because nothing can be said while the next map loads. how: out, dead, drowned or home."""
+        if not self.ready or self.ended:
+            return
+        mine = self.end.mine
+        proof = bool(mine and mine.flags & net.PROOF)
+        if mine:
+            self.end.mine = mine._replace(flags=mine.flags & ~(net.DOWN | net.PROOF | net.READY), when=self.now % 4096.)
+        self.say({"is": "up", "how": how, "proof": proof and how == "out"})
+        if self.hosting:
+            self.keep()
+        self.end.hurry()
+
+    def ask(self, k):
+        """May you open something? You may once delve.held says so."""
+        self.say({"is": "ask", "k": k})
+
+    def free(self, k):
+        self.say({"is": "free", "k": k})
+
+    def leaves(self, k, kind, at, inside, locked=False):
+        """What is in something now. at: where, if it wasn't there when the Delve was made."""
+        at = at and [round(v, 2) for v in at]
+        self.delve.spots[k] = kind, at, list(inside), bool(locked)
+        self.say({"is": "spot", "k": k, "kind": kind, "at": at, "in": list(inside), "locked": bool(locked)})
+
+    def drive(self, d, whole):
+        """The keeper: where the Hollowed are, as bytes."""
+        if whole:
+            self.herd = d
+        if self.hosting:
+            self.hand_on(0, d, whole)
+        else:
+            self.end.cast(d)
+
+
     # ---- the host's part
+    def post(self, to, w):
+        """A word for one of them, or for the host's own game."""
+        if to == 0:
+            self.tidings.append(w)
+        elif to in self.roster:
+            self.end.tell(w, to=to)
+
+    def hand_on(self, by, d, whole):
+        """Where the Hollowed are, to whoever is down there and near enough to care."""
+        for n in self.roster:
+            if n in (0, by) or not self.below(n):
+                continue
+            part = d if whole else flock.near(d, self.end.states[n].at)
+            if part:
+                self.end.cast(part, n)
+
+    def below(self, n):
+        """Is somebody down there, as far as anybody knows? One whose game has stopped for a while still is."""
+        s = self.end.mine if n == self.me else self.end.states.get(n)
+        return bool(s) and bool(s.flags & net.DOWN) and not s.flags & net.DEAD
+
+    def keep(self):
+        """Who runs the Hollowed. Whoever does goes on doing it for as long as they can."""
+        d, now = self.delve, self.now
+        able = [n for n in self.roster if self.below(n) and (n == 0 or n in self.tracks and now - self.tracks[n].came < LAPSE)]
+        ready = [n for n in able if (self.end.mine if n == 0 else self.end.states[n]).flags & net.READY]
+        new = d.keeper if d.keeper in ready else ready[0] if ready else None
+        if new is None and d.keeper is not None and d.keeper in self.roster and self.below(d.keeper):
+            new = d.keeper                                             # nobody better
+        if new != d.keeper:
+            d.keeper = new
+            if new and self.herd:
+                self.end.cast(self.herd, new)
+            self.tell_delve()
+
+    def tell_delve(self, to=None):
+        d = self.delve
+        self.end.tell({"is": "delve", "n": d.n, "seed": d.seed, "boss": d.boss, "keeper": d.keeper}, to=to)
+
+    def explain(self, to):
+        """Everything that has happened to this Delve, for somebody new."""
+        d = self.delve
+        self.tell_delve(to)
+        dead = [[i, *at] for i, at in d.dead.items()]
+        for k in range(0, len(dead), 20):
+            self.end.tell({"is": "dead", "all": dead[k:k + 20]}, to=to)
+        for k, (kind, at, inside, locked) in d.spots.items():
+            self.end.tell({"is": "spot", "k": k, "kind": kind, "at": at, "in": inside, "locked": locked}, to=to)
+        for k, who in d.held.items():
+            self.end.tell({"is": "held", "k": k, "by": who}, to=to)
+
+    def renew(self, dt):
+        """When everybody has been up for a while, the next to go down find it all as it was, and another of the big ones."""
+        if any(self.below(n) for n in self.roster):
+            self.empty = 0.
+        elif self.empty >= 0.:
+            self.empty += dt
+            if self.empty > AFTER:
+                self.empty, self.herd = -1., None
+                self.delve = Delve(self.delve.n + 1, self.r.randrange(1 << 30), bounty.after(self.r))
+                self.tell_delve()
+        for k, who in list(self.delve.held.items()):
+            if not self.below(who):
+                self.hold(k, None)
+
+    def hold(self, k, who):
+        if who is None:
+            self.delve.held.pop(k, None)
+        else:
+            self.delve.held[k] = who
+        self.end.tell({"is": "held", "k": k, "by": who})
+
+    def about(self, by, what, w):
+        """Something about the Delve, from one of them. Gives back what there is to say about it."""
+        d = self.delve
+        if what in TO_KEEPER:
+            if d.keeper is not None and d.keeper != by:
+                self.post(d.keeper, dict(checked(w), by=by))
+        elif what in FROM_KEEPER:
+            if by != d.keeper:
+                return []
+            w = checked(w)
+            if what == "struck":
+                self.post(w["to"], w)
+                return []
+            if what == "fell":
+                d.dead[w["i"]] = w["at"]
+            self.end.tell(w, but=by)
+            if by:
+                self.tidings.append(w)
+            return [w] if what == "fell" else []
+        elif what == "ask":
+            k = str(w["k"])[:24]
+            if k not in d.held and self.below(by):
+                self.hold(k, by)
+        elif what == "free":
+            k = str(w["k"])[:24]
+            if d.held.get(k) == by:
+                self.hold(k, None)
+        elif what == "spot":
+            k, spot = a_spot(w)
+            if d.held.get(k, by) == by:
+                d.spots[k] = spot
+                self.end.tell(w, but=by)
+                if by:
+                    self.changed.add(k)
+        elif what == "up":
+            s = self.end.states.get(by)
+            if s and by:
+                self.end.states[by] = s._replace(flags=s.flags & ~(net.DOWN | net.PROOF | net.READY))
+                self.tracks.pop(by, None)
+            self.keep()
+            if w.get("proof") is True:
+                new = {"is": "paid", "who": by}
+                self.end.tell(new)
+                return [new]
+        return []
+
     def spread(self):
         self.end.tell({"is": "roster", "who": [[n, t, name] for n, (t, name) in self.roster.items()], "starts": self.starts, "near": self.near})
 
@@ -190,6 +366,12 @@ class Match:
         """What one of them says, as the host sees it. Gives back what the host itself has to do about it, and tells the others."""
         what = w["is"]
         if what == "gone":
+            s = self.end.last.pop(by, None)
+            if s and s.flags & net.PROOF and s.flags & net.DOWN:       # what the whole match is about doesn't go with them
+                k, spot = "gone%d.%d" % (by, len(self.delve.spots)), ("body", list(s.at), [bounty.proof(self.delve.boss)], False)
+                self.delve.spots[k] = spot
+                self.changed.add(k)
+                self.end.tell({"is": "spot", "k": k, "kind": spot[0], "at": spot[1], "in": spot[2], "locked": False})
             had = self.roster.pop(by, None)
             self.tracks.pop(by, None)
             self.spread()
@@ -199,6 +381,7 @@ class Match:
             hello = w.get("hello") or {}
             self.roster[by] = (0 if team is None else team, clean(hello.get("name")) or "Player %d" % (by + 1))
             self.spread()
+            self.explain(by)
             return [{"is": "came", "who": by, "team": self.roster[by][0], "name": self.roster[by][1]}]
         if by not in self.roster:
             return []
@@ -227,6 +410,8 @@ class Match:
             new = {"is": "died", "who": by, "by": killer, "gun": str(w["gun"])[:20]}
             self.end.tell(new)
             return [new]
+        else:
+            return self.about(by, what, w)
         return []
 
     def felt_by(self, w):
@@ -262,11 +447,23 @@ class Match:
             except (KeyError, ValueError, TypeError, IndexError, AttributeError, OverflowError):
                 continue                                               # nonsense, or a version we don't know
         now = self.now
+        for by, d in self.end.herds:
+            whole = flock.whole(d)
+            if whole is None or self.hosting and by != self.delve.keeper or flock.which(d) != self.delve.n & 255:
+                continue
+            if whole:
+                self.herd = d
+            self.herds.append(d)
+            if self.hosting:
+                self.hand_on(by, d, whole)
+        self.end.herds = []
         for n, s in self.end.states.items():
             if n != self.me:
                 self.tracks.setdefault(n, Track()).hear(s, now)
         if self.hosting:
             self.reseat(dt)
+            self.keep()
+            self.renew(dt)
         elif self.end.wrong:
             self.ended = True
             out.append({"is": "over", "why": self.end.wrong})
@@ -288,12 +485,60 @@ class Match:
         if what == "hurt":
             number(w["harm"]), place(w["way"]), G.GUNS[w["gun"]]
             return [self.felt_by(w)]
-        return [w] if what == "died" else []
+        d = self.delve
+        if what == "delve":
+            n, seed, boss = whole(w["n"]), whole(w["seed"]), w["boss"]
+            if n != d.n:
+                self.delve, self.herd = Delve(n, seed, boss if boss in bounty.KINDS else bounty.KINDS[0]), None
+                self.changed.clear()
+            self.delve.keeper = w["keeper"]
+        elif what == "dead":
+            d.dead.update({whole(i): place(at) for i, *at in w["all"]})
+        elif what == "spot":
+            k, spot = a_spot(w)
+            d.spots[k] = spot
+            self.changed.add(k)
+        elif what == "held":
+            if w["by"] is None:
+                d.held.pop(w["k"], None)
+            else:
+                d.held[w["k"]] = whole(w["by"])
+        elif what in TO_KEEPER + FROM_KEEPER:
+            w = checked(w)
+            self.tidings.append(w)
+            if what == "fell":
+                d.dead[w["i"]] = w["at"]
+                return [w]
+        return [w] if what in ("died", "paid") else []
 
 
 def clean(name):
     """A name as it may be shown: plain letters, and not too many."""
     return "".join(c for c in str(name or "") if c.isascii() and c.isprintable())[:20].strip()
+
+
+def checked(w):
+    """A word about the Hollowed, if it makes sense."""
+    what, out = w["is"], dict(w)
+    for k in ("i", "to"):
+        if k in w:
+            whole(w[k])
+    for k in ("carry", "much", "s", "harm", "reach"):
+        if k in w:
+            out[k] = number(w[k])
+    for k in ("at", "way"):
+        if w.get(k) is not None:
+            out[k] = place(w[k])
+    need = {"noise": ("at", "carry"), "bite": ("i", "much"), "daze": ("i", "how", "s"), "summon": ("at", "reach"), "struck": ("to", "i", "what", "harm"), "fell": ("i", "at", "by"), "heard": ("all",)}[what]
+    if any(k not in w for k in need):
+        raise ValueError(w)
+    if what == "heard":
+        out["all"] = [[str(q[0]), whole(q[1]), place(q[2]), q[3] if q[3] is None else whole(q[3])] for q in w["all"]]
+    return out
+
+
+def a_spot(w):
+    return str(w["k"])[:24], (str(w["kind"])[:30], w["at"] and place(w["at"]), [whole(i) for i in w["in"]], w["locked"] is True)
 
 
 def whole(v):
