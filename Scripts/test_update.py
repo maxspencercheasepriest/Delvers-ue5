@@ -109,7 +109,7 @@ def look(): return {m: sorted(map(repr, map(said, q))) for m, q in g.maps.items(
 def afresh():
     """Everything put down again from nothing, to compare with. Leaves things as it found them."""
     q = (g.assets, g.maps); shutil.copytree(HOME + "/Saved", HOME + "/Kept"); g.assets, g.maps = dict(g.assets), {}; os.remove(HOME + "/Saved/Built.json"); os.remove(HOME + "/Saved/LanternRow.built"); opens(); got = look(); g.assets, g.maps = q; shutil.rmtree(HOME + "/Saved"); os.rename(HOME + "/Kept", HOME + "/Saved"); return got
-q = opens(); every, all_drawn = q.put, len(q.drawn); ok("the first time everything is made", sum("posed" in a.p for a in g.maps["/Game/Maps/LanternRow"]) == 6 and every > 11000 and len(q.brought) > 2000 and all_drawn > 30 and not B.WRONG and "ready" in told[-1], str((every, len(q.brought), all_drawn, B.WRONG[:2], told)))
+q = opens(); every, all_drawn = q.put, len(q.drawn); ok("the first time everything is made", sum("posed" in a.p for a in g.maps["/Game/Maps/LanternRow"]) == 6 + B.mates.LOOKS * B.mates.EACH and every > 11000 and len(q.brought) > 2000 and all_drawn > 30 and not B.WRONG and "ready" in told[-1], str((every, len(q.brought), all_drawn, B.WRONG[:2], told)))
 q = opens(); ok("opened again, nothing is", (q.brought, q.drawn, q.put, q.opened, told) == ([], [], 0, ["Surface"], []), str((q.brought[:3], q.drawn[:3], q.put, q.opened)))
 one, two = (subprocess.run([sys.executable, __file__, "print", HOME], capture_output=True, text=True, env=dict(os.environ, PYTHONHASHSEED=str(i))).stdout for i in (1, 2)); ok("it is reckoned the same whenever Unreal is started", one == two == open(HOME + "/Saved/LanternRow.built").read() + "\n", one + two)
 # what lets the dead go limp
