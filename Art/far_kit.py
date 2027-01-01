@@ -233,6 +233,7 @@ def scene(k, p, name):
         put(town.gasholder, -17 * q, 48, 12, h(.54, 48), .55); put(town.gasholder, 34 * q, 88, 15, h(.60, 88), .8); put(town.gasholder, 2 * q, 100, 14, h(.56, 100), .3); put(town.mill, 15 * q, 52, 30, h(.32, 52)); put(town.mill, -34 * q, 94, 40, h(.42, 94))
         for t, d, e in ((8, 58, .74), (22, 60, .86), (26, 60, .80), (-30, 100, .78), (-38, 102, .88), (-46, 104, .74), (50, 118, .74), (17, 122, .76)): put(town.stack, t * q, d, .9 + d / 110, h(e, d))
         put(town.tower, -4 * q, 76, 7, h(.48, 76), 20, False); put(town.crane, 6 * q, 36, h(.52, 36), q); d = 70; town.viaduct((-v.half(d) + 4, d), (v.half(d + 14) - 4, d + 14), v.base(d) + h(.24, d) - 15, 15., 12.)
+        if name == "Far_Gardens": p.v[:] = [V((q[0], q[1], max(q[2], 8.))) if v.into(q)[1] > 12 else q for q in p.v]   # the Dead Line runs underneath, and its feet must not stand in it
 
 
 # ---------------------------------------------------------------- the Old Town's drowned streets

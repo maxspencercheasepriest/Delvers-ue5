@@ -49,4 +49,12 @@ for n in ONLY:
         gap = (np.abs(d) < 3.5) & (np.hypot(t / v.wide, (z - v.mid) / v.high) < 1.)
         if gap.sum() > 3 and not q.name.startswith(("St_Growth", "Growth_Root")): hanging.append((q.name, int(gap.sum())))   # (those stand on the ground, in front of it)
     ok(n + ": nothing else of the map stands in the view", not inside, str(sorted(set(inside))[:8])); ok(n + ": nothing of the map hangs in the gap", not hanging, str(hanging[:8]))
+import ways_kit
+FAR = [(n, BVHTree.FromPolygons(one(n).out(R.model(n)["v"]).tolist(), R.model(n)["t"].tolist())) for n in F.VIEWS]; poke = set()
+for way, w in ways_kit.WAYS.items():
+    for i in range(int(w.long / 3)):
+        if ways_kit.gone(way, i * 3.): continue
+        c, wide, high, d = w.at(i * 3.); e = V((c.x, c.y, c.z - 8 + high * .45)); side = V((-d.y, d.x, 0))
+        for to, far in ((side, wide - .2), (-side, wide - .2), (V((0, 0, 1)), high * .5), (V((0, 0, -1)), high * .4), (d, 3.)): poke |= {(way, n) for n, T in FAR if T.ray_cast(e, to.normalized(), far)[0] is not None}
+ok("none of it stands in a tunnel", not poke, str(sorted(poke)))
 print("\n%d wrong" % len(bad) if bad else "\nall right"); sys.exit(bool(bad))
