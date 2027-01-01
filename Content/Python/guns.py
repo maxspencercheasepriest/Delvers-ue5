@@ -491,7 +491,7 @@ def _clockwork_load():
             "show": {"Round_12_2": (_CF, e - .04)}, "cues": cues + [(e + .42, "Pump"), (e + .62, "Ratchet"), (e + .80, "Bolt")]}
 
 
-GUNS["Clockwork"] = gun("Clockwork", label="Clockwork shotgun", calibre="12 BORE, TUBE", holds=5, carry=20, shot="Shot_Shotgun", stance=LONG, sight=aimed(22., 10.4, (78.3, CLOCK["bead"])), fov=62., muzzle=(80., CLOCK["bore"]), damage=14, pellets=9, reach=24.,
+GUNS["Clockwork"] = gun("Clockwork", label="Clockwork shotgun", calibre="12 BORE", holds=5, carry=20, shot="Shot_Shotgun", stance=LONG, sight=aimed(22., 10.4, (78.3, CLOCK["bead"])), fov=62., muzzle=(80., CLOCK["bore"]), damage=14, pellets=9, reach=24.,
     ballistics=dict(speed=370., drag=.0120, zero=20., keep=70.), spread=dict(aim=1.5, hip=2.3, walk=.7, air=2.2), kick=(8., 1.2, 11.), climb=2.9, smoke=1.1,
     parts={"Clockwork_Body": Part(), "Clockwork_Pump": Part("slide"), "Clockwork_Bolt": Part("slide"), "Clockwork_Trigger": Part("turn", (5.3, .9)), **{"Clockwork_Gear" + n: Part("turn", q[:2]) for n, q in zip("ABC", CLOCK["gears"])},
            "Round_12_2": Part("free", mesh="Round_12", hidden=True), "Case_12_2": Part("free", mesh="Case_12", hidden=True), "Hand_L": Part("free", rest=_CL), "Hand_R": Part("free")}, trigger=("Clockwork_Trigger", -10.),
