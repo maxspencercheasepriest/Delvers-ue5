@@ -187,6 +187,10 @@ def add(k):
             rows = [[a + v + (v - mid).normalized() * out + d * (on + (.34 * N(V((j * .7, out * 2, a.x))) if out else 0)) - o for j, v in enumerate(ring)] for out, on in tears]
             for n, (A, B) in enumerate(zip(rows, rows[1:])):
                 for j in range(len(A) - 1): p.face([A[j], A[j + 1], B[j + 1], B[j]], mat if n < 2 else "CaveRock", .55 if n < 2 else .35, n == 2, out=a - o + mid - d * 9, both=False)
+            sleeve = [[a + v + (v - mid).normalized() * .36 + d * on - o for v in ring] for on in (.04, -.5, -1.9)]   # behind the join, so that nothing shows through it
+            for A, B in zip(sleeve, sleeve[1:]):
+                for j in range(len(A) - 1): p.face([A[j], A[j + 1], B[j + 1], B[j]], mat, .3, both=True)
+            p.box(a - d * .1 - u * .28 - o, (.34, 2 * wide + .8, .52), "Stone" if mat == "MossStone" else "CaveRock", (0, 0, math.degrees(math.atan2(d.y, d.x))), .02, shade=.42)   # and a sill where its floor stops
             if mat == "MossStone":  # stones that hang on round the edge
                 for j in range(1, len(ring) - 1, 1):
                     if r.random() < .7: v = ring[j]; q = a + v + (v - mid).normalized() * r.uniform(.1, .5) + d * r.uniform(.1, .5) - o; p.box(q, (r.uniform(.3, .6), r.uniform(.3, .6), r.uniform(.22, .36)), "Brick" if r.random() < .5 else "Stone", (r.uniform(-25, 25), r.uniform(-25, 25), r.uniform(0, 90)), .02, shade=r.uniform(.4, .8), wob=.02)
