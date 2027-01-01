@@ -219,7 +219,7 @@ class Handler:
         self.show("Light", False)
         l.play_at("Hit_Soft", it.at, 1.4, .6)
         if l.bag:
-            l.bag.bang(it.at, P.add(it.at, it.n, .35), P.HARM, P.REACH, P.LOUD)
+            l.bag.bang(it.at, P.add(it.at, it.n, .35), P.HARM, P.REACH, P.LOUD, "Parasite")
         l.trip.tally.fired += 1                                        # (no quieter than a gun)
 
     def finish(self, lies):

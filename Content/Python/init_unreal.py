@@ -34,7 +34,7 @@ MADE = os.path.join(ROOT, "Content", "Data", "made.txt")  # which version the pi
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
 MORE = os.path.join(ROOT, "Saved", "More.txt")  # there while the models are only partly in, and Unreal has to be started again
-VERSION = 127  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 129  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -480,7 +480,7 @@ class Walker:
         return place and (place[0], *mates.beside(pawn, place[1], place[2], *where[1:]))
 
     def others(self, world, pc, pawn, name, dt):
-        """Everybody else in the match: what they did, where they are, and telling them where you are. If it fails you play on alone."""
+        """Everybody else in the match: what they did, where they are, and telling them where you are. If it fails you play on alone. Returns True if you are on your way to another level."""
         if self.together is False:
             return
         try:
@@ -499,7 +499,12 @@ class Walker:
             if self.together.on and self.trip and self.together.match.delve.boss:
                 self.trip.kept["wanted"] = self.together.match.delve.boss   # everybody is after the same one
             if self.menu and self.loop and self.loop.under:
-                self.loop.behind(dt, pc.get_control_rotation().yaw)
+                out = self.loop.behind(dt, pc.get_control_rotation().yaw)
+                if out:                                                # the lift you were standing in has gone up with you
+                    self.menu.close()
+                    self.menu, self.menu_key, self.esc = None, True, True
+                    self.go_up(world, out)
+                    return True
         except Exception:
             why = report("Playing together stopped working.", traceback.format_exc())
             on_screen(world, "playing together broke, so you are on your own now. Send Claude Saved/LanternRow-error.txt (" + why.strip().split("\n")[-1][:140] + ")")
@@ -632,7 +637,8 @@ class Walker:
         except Exception:
             self.ease = None
             report("Upscaling stopped looking after itself.", traceback.format_exc())
-        self.others(world, pc, pawn, name, dt)
+        if self.others(world, pc, pawn, name, dt):
+            return
         m = down("M")
         if (not self.asked and name in MENU_FIRST) or (m and not self.menu_key and not self.menu and not (self.loop and self.loop.end)):
             self.menu_key = True

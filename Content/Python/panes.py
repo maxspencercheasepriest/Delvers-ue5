@@ -27,6 +27,7 @@ def plain(name):
 class Panes:
     def __init__(self, held):
         self.held, self.broken, self.next, self.falling = held, {}, 0, []
+        self.tell, self.quiet = None, None                             # tell: whom a new hole is told to (things.py); quiet: one that isn't yours, "new" or "old"
 
     # ---- holes
     def inside(self, thing, at):
@@ -91,8 +92,24 @@ class Panes:
         for ink in inks:
             ink.set_vector_parameter_value("Break%d" % k, unreal.LinearColor(p[0], p[1], p[2], r))
             ink.set_vector_parameter_value("Face%d" % k, unreal.LinearColor(n[0], n[1], n[2], 0.))
-        self.shower(at, face, way, wide / 100.)
+        if self.quiet != "old":
+            self.shower(at, face, way, wide / 100.)
+        if self.tell and not self.quiet:
+            self.tell(at, face, way, wide)
         return True
+
+    def copy(self, at, face, way, wide, live):
+        """A hole that another player has made. live: just now."""
+        for w in (way, face, tuple(-c for c in face)):
+            a, b = (tuple(p + k * c for p, c in zip(at, w)) for k in (-.3, .3))
+            h = self.held.trace(a, b)
+            if h and h[3] is not None and h[2][3:] in GLASS:
+                self.quiet = "new" if live else "old"
+                try:
+                    return self.smash(h[3], tuple(at), tuple(face), tuple(way), wide)
+                finally:
+                    self.quiet = None
+        return False
 
     # ---- what falls out
     def shower(self, at, face, way, wide):

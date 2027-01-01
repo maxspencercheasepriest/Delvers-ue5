@@ -157,18 +157,20 @@ class Lift(WayOut):
     """One that carries you up its shaft. It comes down when you ring; get in and it counts down, and if you are still in it at the end, up it goes. Nobody gets in, and it goes without them.
     lifts.py moves the cage by state and left. riding: you are in it and on your way."""
     COUNT = 5.                                                         # how long you have to stand in it
+    count_out = 8.                                                     # how long after its time it still waits for another player who is in it
 
     def __init__(self, name, at, near, yaw, comes, waits, loud, ride):
         super().__init__(name, at, near, 2.2, self.COUNT, comes, waits, loud)
         self.yaw, self.RIDE, self.LEAVES, self.riding = yaw, ride, ride + 1., False
+        self.go = False                                                # somebody else's count is up, so it leaves now (things.py)
 
     count = property(lambda self: max(1, math.ceil(self.board - self.aboard)))
 
     def inside(self, p):
         return lifts.within(self.name, self.at, self.yaw, p)
 
-    def tick(self, dt, p):
-        """Returns "here" when it is down, "leaving" when it starts up, "gone" if that was without you, "out" when you are away, or None."""
+    def tick(self, dt, p, others=()):
+        """Returns "here" when it is down, "leaving" when it starts up, "gone" if that was without you, "out" when you are away, or None. others: where the other players are: it waits for them as it does for you, and their own games say when it goes."""
         if self.state == "idle":
             return None
         self.left -= dt
@@ -178,8 +180,8 @@ class Lift(WayOut):
                 return "here"
         elif self.state == "open":
             self.aboard = self.aboard + dt if self.inside(p) else 0.
-            if self.aboard >= self.board or self.left <= 0. and not self.aboard:
-                self.state, self.left, self.riding = "leaving", self.LEAVES, self.aboard > 0.
+            if self.go or self.aboard >= self.board or self.left <= 0. and not self.aboard and (self.left < -self.count_out or not any(self.inside(q) for q in others)):
+                self.state, self.left, self.riding, self.go = "leaving", self.LEAVES, self.aboard > 0., False
                 return "leaving" if self.riding else "gone"
         elif self.riding and self.left <= self.LEAVES - self.RIDE:
             return "out"

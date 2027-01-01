@@ -2,6 +2,7 @@
 import math
 
 import loot
+import parasite as P
 import quests                                                          # (first, so its things keep their numbers)
 
 #         name, how many you can have, price in the square, what it fetches if you sell it, room if it has to go in your pack, where it turns up
@@ -88,12 +89,14 @@ def stab(everyone, me, yaw, what=KNIFE, more=1.):
 
 # ---- dynamite
 FUSE, SPEED, UP, BLAST, HARM, LOUD = 3.2, 11., 3.2, 7.5, 340., 140.    # seconds; how it leaves your hand; how far it reaches, m; at the middle of it; how far it is heard
+BANGS = {"Dynamite": (HARM, BLAST, LOUD), "Parasite": (P.HARM, P.REACH, P.LOUD)}   # whatever goes off: how hard, how far it reaches, how far it is heard
 YOURS = .27                                                            # how much of that you take yourself
 
 
 class Stick:
     """One in the air or on the ground. hit(a, b) is the first thing in the way: (place, which way it faces) or None; wet(a, b): is that through water."""
     def __init__(self, at, way):
+        self.way_out = at, way                                         # where it left the hand, and which way
         self.at, self.v, self.left, self.turn, self.still = at, (way[0] * SPEED, way[1] * SPEED, way[2] * SPEED + UP), FUSE, 0., False
 
     def tick(self, dt, hit, wet):
@@ -128,6 +131,11 @@ def blast(at, who, clear, harm=HARM, reach=BLAST):
     d = math.dist(at, who)
     return harm * (1. - d / reach) ** 1.2 if d < reach and clear else 0.
 
+
+# ---- what these do to another player, who has 100. Three cuts with the knife, two with anything better, and the heaviest all but kill
+PLAYER = {"Knife": 38., "Sabre": 55., "Sledge": 90., "Axe": 72., "Spear": 62., "Cane": 45., "Rapier": 58., "Machete": 56., "Katana": 78., "Hurl": 85., "Trap": 40.}   # Hurl: the spear, thrown. In the head it kills
+ARM = 6.                                                               # m between two players past which the host doesn't believe in a stab
+STUCK = 3.                                                             # seconds a trap holds a player
 
 # ---- the spear, thrown. It stays in whatever it hits, and you can have it back
 THROW, LIFT, THROW_WIND, THROWN, THROWN_BIG, LASTS = 21., 1.0, 18., 140., 230., 8.   # m/s, and how much of that upwards; stamina; what it does to an ordinary one (who has 130) and to a big one, in the body; seconds before it is lost
@@ -167,7 +175,7 @@ def speared(big, head):
 
 
 # ---- bear traps. They know nothing of whose foot it is, except yours: you know where you put it
-SET_AT, JAWS, BITE, BITE_BIG, HOLDS, SNAP, SET_LOUD, OUT = 1.0, .45, 65., 120., 8., 30., 7., 5   # m in front of you; how near a foot has to come; what it does to one (half its health) and to a big one; seconds it holds one; how far the snap is heard, and setting it; how many can be out at once
+SET_AT, JAWS, BITE, BITE_BIG, HOLDS, SNAP, SET_LOUD, OUT, LAID = 1.0, .45, 65., 120., 8., 30., 7., 5, 20   # m in front of you; how near a foot has to come; what it does to one (half its health) and to a big one; seconds it holds one; how far the snap is heard, and setting it; how many can be out at once; and with everybody's that you can see
 
 
 class Snare:

@@ -33,6 +33,7 @@ import loose
 import perks as P
 import quests as Q
 import share
+import things
 import tuning as settings
 import sound_map as SM
 import stairs as ST
@@ -173,6 +174,8 @@ class Loop:
         self.under = name == UNDER
         self.match = match if match and match.ready and self.under else None   # the Delve is theirs too
         self.share = share.Share(self, self.match) if self.match else None
+        self.things = things.Things(self, self.match) if self.match else None   # lamps, glass, found weapons, the ways out (things.py)
+        self.blame, self.stuck = None, None                            # blame: whose dynamite or trap has just hurt you, and which; stuck: where a trap has you by the leg, and for how long yet
         self.dry, self.left_it = None, False                           # dry: where you last stood out of the water; left_it: is what you had on you lying there already
         self.hunt, self.spots, self.ways, self.reading, self.steps = None, [], [], None, 0.
         self.prey, self.swimming, self.tired = H.Prey(), False, 0.     # tired: how worn out the river says you are, 0 to 1
@@ -216,6 +219,7 @@ class Loop:
         except Exception as why:
             unreal.log_error("The knife and the dynamite can't be used: %s" % why)
         held.full, held.landed, held.broke = False, None, None
+        held.panes.tell = self.things and self.things.glass
         self.bug = None
         try:
             import parasite_play
@@ -335,6 +339,7 @@ class Loop:
                 h = hunt.body(which.body, tuple(at))
                 h.health, h.dead = 0., .1
                 self.relic(h)
+            self.things.begin()
             return
         hunt = H.Hunt(m, self, self.r.randrange(1 << 30))              # (nobody hunts until all of them are in their places)
         hunt.keen = lambda p: OPEN if L.place(*p) == L.OPEN_AIR else 1.
@@ -398,14 +403,19 @@ class Loop:
             s = L.Spot("body", at, L.place(*at), 1.8, 4., inside)
             self.spots.append(s)
             self.share.new(s)
+        self.finds.drop_all(tuple(at or self.feet()))
 
     def behind(self, dt, yaw):
-        """The menu is up. With others about nothing waits for you, and the Hollowed may be yours to run for all of them."""
+        """The menu is up. With others about nothing waits for you, and the Hollowed may be yours to run for all of them. Returns how you left, if a lift you stood in has taken you."""
         if self.match and self.hunt and self.dying <= 0. and not self.trip.result and self.trip.health > 0.:
             self.clock += dt
             self.get_on(.003)
+            self.share.tick()
+            self.things.tick()
+            out = self.leave(dt, False, False)
             self.hunted(dt, yaw, False, False)
             self.cry()
+            return out
 
     def show(self, i):
         """Puts a thing you were asked for, or what somebody missing left behind, where it is this time."""
@@ -490,7 +500,7 @@ class Loop:
     # ---- every frame
     def tick(self, dt, down, yaw, sprint, crouch):
         """Returns None, "still" if you can't move, or how you left: "lift", "barge" or "dead"."""
-        dt = min(dt, .1)
+        real, dt = min(dt, 1.), min(dt, .1)
         self.clock += dt
         self.said = max(0., self.said - dt)
         self.hurt = max(0., self.hurt - dt * 1.4)
@@ -562,10 +572,12 @@ class Loop:
         self.get_on(.005)
         if self.share:
             self.share.tick()
+            self.things.tick()
+            self.hold_leg(dt)
         me = self.feet()                                               # the compass shows the three nearest ways out
         self.nearest = sorted((getattr(w, "mark", w.at) for w in self.ways), key=lambda p: math.dist(p, me))[:3]
         self.held.exit = [c * 100. for c in self.nearest[0]] if self.nearest else None
-        out = self.leave(dt, tap, use)
+        out = self.leave(real if self.match else dt, tap, use)         # (the lifts keep the same time for everybody, however slowly this computer draws)
         if out:
             return out
         if self.bug and self.under and self.bug.pick_up(tap):
@@ -737,6 +749,8 @@ class Loop:
             elif what == "douse":
                 self.hunt.map.lit[who] = True                          # (so that putting it out does something)
                 self.dark.put(who, False)
+                if self.herd:
+                    self.dark.tell(who)
                 self.play_at("Search_1", at, .7, .8)
             else:
                 if what == "roar":                                     # everything for a long way round comes to see
@@ -953,6 +967,24 @@ class Loop:
             self.say(h.killed, 6.)
 
     # ---- what you can do
+    herd = property(lambda self: self.hunt if getattr(self.hunt, "runs", True) else None)   # for what happens of itself, on everybody's computer: only whoever runs the Hollowed tells them
+
+    def others(self):
+        """Where the other players are who are down here and alive."""
+        return [s.at for s in self.match.others().values() if s.flags & net.DOWN and not s.flags & net.DEAD] if self.match else ()
+
+    def rang(self, w):
+        """You have called a way out, or are on your way up in it."""
+        if self.things:
+            self.things.way(w)
+
+    def hold_leg(self, dt):
+        if self.stuck:
+            (x, y), left = self.stuck
+            p = self.pawn.get_actor_location()
+            self.pawn.set_actor_location(V(p.x + (x * 100. - p.x) * .25, p.y + (y * 100. - p.y) * .25, p.z), False, True)
+            self.stuck = ((x, y), left - dt) if left > dt else None
+
     def leave(self, dt, tap, use):
         me = self.feet()
         for w in self.ways:
@@ -975,6 +1007,7 @@ class Loop:
             by = w.by(me)
             if w.state == "idle" and by and not self.swimming:
                 if tap and w.call():
+                    self.rang(w)
                     self.held.touch((w.at[0], w.at[1], w.at[2] + 1.2))
                     self.rung = 0.
                     tap = False
@@ -989,7 +1022,7 @@ class Loop:
                     self.rung = 4.
                     for sound in COMING.get(w.name, ("Bell", "Winch")):
                         self.play_at(sound, w.at)
-                    if self.hunt:
+                    if self.herd:
                         self.hunt.noise(w.at, w.loud)
             said = w.tick(dt, me)
             if w.state == "open" and w.aboard:
@@ -1017,12 +1050,13 @@ class Loop:
         by = w.by(me)
         if w.state == "idle" and by and not self.swimming:
             if tap and w.call():
+                self.rang(w)
                 self.rung = 0.
                 self.say(lines[1], 5.)
             elif not self.said:
                 self.say(lines[0], .05)
         before = w.count
-        said = w.tick(dt, me)
+        said = w.tick(dt, me, self.others())
         h = self.lifts.tick(w) if self.lifts else lifts.height(w.state, w.left, w.LEAVES)
         if w.state in ("coming", "leaving"):                           # it is slow, and it is loud
             self.rung -= dt
@@ -1032,7 +1066,7 @@ class Loop:
                 self.rung = 4.
                 for sound in COMING.get(w.name, ("Bell", "Winch"))[w.riding:]:   # no bell on the way up
                     self.play_at(sound, me if w.riding else w.at)
-                if self.hunt:
+                if self.herd:
                     self.hunt.noise(w.at, w.loud)
         if w.state == "open" and w.aboard:
             self.bar = w.aboard / w.board
@@ -1049,6 +1083,7 @@ class Loop:
             self.say(lines[3], 6.)
             self.play_at("Bell", w.at, 1., .8)
         elif said == "leaving":
+            self.rang(w)
             self.say("", 0.)
             self.rung = 1.2
             self.play_at("Bell", w.at, 1., .8)
@@ -1111,6 +1146,7 @@ class Loop:
         front = n.front if n else w.at
         if w.can_call(me) and not self.swimming:
             if tap and w.call():
+                self.rang(w)
                 self.say(lines[1], 6.)
                 self.play_at("Train_Lever", w.signal)
                 if self.hunt:
@@ -1127,7 +1163,7 @@ class Loop:
                 self.afar("Train_Whistle", front, 600. if what == "answer" else 400., .6 if what == "answer" else 1., .94 if what == "answer" else 1.)
             if what == "warning" and not w.aboard and math.dist(me, w.at) < 60.:
                 self.say(lines[4], 4.)
-            if far and self.hunt:
+            if far and self.herd:
                 self.hunt.summon(w.at, far, self.platform(w))
         speed = n.speed if n else 0.
         if w.state in ("coming", "leaving"):                           # the rails sing long before you see it
@@ -1163,7 +1199,7 @@ class Loop:
             if n.hits(*me):
                 self.trip.health, self.hurt = 0., 1.
                 self.blow = limp.blow((*n.moved, 0.), **limp.TRAIN)
-            for h in self.hunt.all if self.hunt else ():
+            for h in self.hunt.all if self.herd else ():
                 if not h.alive or not n.hits(*h.at):
                     continue
                 h.blow = limp.blow((*n.moved, 0.), **limp.TRAIN)
@@ -1188,6 +1224,8 @@ class Loop:
                 t.belt[B.KEY] -= 1
             self.play("Unlock" if key else "Hollow_Crash", .8)
             self.say("The grate is open", 2.5)
+            if self.things:
+                self.things.grate()
             if self.hunt:
                 self.hunt.noise(w.at, w.QUIET if key else w.LOUD * 1.3)
         elif use:

@@ -19,7 +19,7 @@ SPARE = 2                                                              # how man
 KEPT = {"Sabre": B.SABRE, "Sledge": B.SLEDGE, "Axe": B.AXE, "Spear": B.SPEAR, "Cane": B.CANE, "Rapier": B.RAPIER, "Machete": B.MACHETE, "Katana": B.KATANA}   # model -> which of belt.THINGS
 #         half as long as it is, m (Art/weapons_found.py prints them)
 HALF = {"Rifle": .63, "Turret": .62, "Shotgun": .42, "Volley": .49, "Harpoon": .55, "Revolver": .14, "Broomhandle": .16, "Harmonica": .19, "Crank": .22, "Steam": .55, "Derringer": .07, "Musket": .72, "Flintlock": .23, "Triple": .16, "Krag": .66, "Clockwork": .57, "Sabre": .48, "Sledge": .43, "Axe": .42, "Spear": .98, "Cane": .47, "Rapier": .55, "Machete": .30, "Katana": .54}
-MODELS = [(n, 2) for n in G.ORDER + list(KEPT)]                        # two of each, because you can put one down where there is another
+MODELS = [(n, 5) for n in G.ORDER + list(KEPT)]                        # several of each, because you can put one down where there is another, and the dead leave theirs
 NEAR, HIGHER = 1.9, 1.7                                                # how close you have to be to one, across and up
 LIES = [(0., 0.), (.95, 0.), (-.95, 0.)] + [(.19 * i, y) for i in range(-4, 5) for y in (-.06, .06)]   # where it is felt for: along it, as a share of half its length, and across, m
 GUARD = (1.5, 6.)                                                      # how far from what the big one keeps
@@ -47,6 +47,7 @@ class Finds:
     def __init__(self, loop, actors):
         """actors: {"Musket": [actors], ...}, hidden to begin with."""
         self.loop, self.actors, self.all = loop, actors, []
+        self.want = None                                               # the one you have asked the host for, and since when
 
     # ---- putting them about
     def flat(self, at, half, r, up=1.5, least=0.):
@@ -68,8 +69,8 @@ class Finds:
                     return (mx, my, max(z)), yaw
         return None
 
-    def lay(self, what, spot, rounds=None):
-        """Puts one there, if there is a model of it to spare."""
+    def lay(self, what, spot, rounds=None, yours=True):
+        """Puts one there, if there is a model of it to spare. yours: it is you who does it, so the others have to know."""
         a = next((a for a in self.actors.get(what, []) if all(f.actor is not a for f in self.all)), None)
         if not a or not spot:
             return None
@@ -78,7 +79,17 @@ class Finds:
         self.loop.stand_at(a, f.at, f.yaw)
         a.set_actor_hidden_in_game(False)
         self.all.append(f)
+        if yours and self.loop.things:
+            self.loop.things.laid(f)
         return f
+
+    def drop_all(self, at):
+        """You are dead: your guns lie round you."""
+        l = self.loop
+        for k, n in enumerate(l.trip.carrying):
+            a = math.tau * (k / 3.) + .6
+            by = at[0] + .6 * math.cos(a), at[1] + .6 * math.sin(a), at[2]
+            self.lay(n, self.flat(by, HALF[n], l.r, up=1.) or (at, 60. * k), dict(l.held.guns[n]))
 
     def place(self, m, spots, r, hoard=None):
         """A generator, like the rest of what is done as a trip begins. hoard: where the big one keeps its things."""
@@ -142,6 +153,7 @@ class Finds:
     def tick(self, tap):
         """Returns True if there is one in front of you."""
         l = self.loop
+        self.wanted()
         if not self.all or l.swimming or l.open or l.haul or l.page is not None:
             return False
         p, ahead, _, _ = l.held.camera()
@@ -150,14 +162,39 @@ class Finds:
             return False
         l.spot = None
         if tap:
-            self.take(f)
+            self.get(f)
         elif l.open_to_say():
             l.say(self.line(f), .05)
         return True
 
-    def gone(self, f):
+    def gone(self, f, yours=True):
         self.all.remove(f)
         f.actor.set_actor_hidden_in_game(True)
+        if yours and self.loop.things:
+            self.loop.things.gone(f)
+
+    def get(self, f):
+        """You want it. With others about only one of you can have it, and the host says who."""
+        s = self.loop.share
+        if not s or not getattr(f, "key", None):
+            self.take(f)
+        elif s.busy(f):
+            self.loop.say(said.BUSY)
+        elif not self.want:
+            self.want = f, self.loop.clock
+            self.wanted()
+
+    def wanted(self):
+        if not self.want:
+            return
+        (f, since), s = self.want, self.loop.share
+        if f not in self.all or s.busy(f) or self.loop.clock - since > 2.:   # somebody was quicker
+            self.want = None
+            s.free(f)
+        elif s.mine(f):
+            self.want = None
+            self.take(f)
+            s.free(f)
 
     def take(self, f):
         l, t, left, old = self.loop, self.loop.trip, None, None        # left: what you put down for it, and what was in that
