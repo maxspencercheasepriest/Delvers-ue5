@@ -29,7 +29,6 @@ lantern_row	Break_Foot	369.396	-518.908	-8.000	324.34	1.123
 lantern_row	Break_Crack	478.410	-472.180	-2.294	157.09	1.116
 lantern_row	Break_Crack	461.924	-138.494	-1.105	215.59	0.999
 lantern_row	Break_Small	25.654	7.240	2.260	0.00	1.145
-lantern_row	Break_Wide	581.171	-201.653	-5.842	115.62	0.930
 lantern_row	Break_Small	456.816	-385.037	-2.194	168.34	0.987
 lantern_row	Break_Tall	573.605	-317.460	-5.121	184.09	0.966
 lantern_row	Break_Low	491.537	-307.103	-8.000	4.09	1.058
@@ -48,7 +47,6 @@ lantern_row	Break_Low	317.500	-23.265	-6.820	169.21	1.008
 lantern_row	Break_Low	30.300	24.494	-8.000	270.00	0.980
 lantern_row	Break_Low	473.040	-131.751	1.000	125.59	1.101
 lantern_row	Break_Tall	528.817	-480.813	-6.235	67.09	0.990
-lantern_row	Break_Foot	584.954	-209.854	-7.940	113.90	0.883
 lantern_row	Break_Small	491.537	-91.786	7.834	125.59	0.961
 lantern_row	Break_Small	548.446	-152.474	-6.324	129.27	1.005
 lantern_row	Break_Tall	84.985	30.000	6.236	0.00	1.002
@@ -72,11 +70,9 @@ lantern_row	Break_Small	436.997	-108.620	0.513	215.59	1.133
 lantern_row	Break_Foot	447.835	-101.111	-1.940	35.59	1.029
 lantern_row	Break_Small	453.395	-140.042	-2.423	125.59	0.957
 lantern_row	Break_Tall	308.808	-116.430	1.577	232.84	0.914
-lantern_row	Break_Wide	590.922	-207.032	-5.428	293.90	0.980
 lantern_row	Break_Low	279.610	-42.776	-6.990	244.09	0.917
 lantern_row	Break_Small	-60.000	-16.023	2.345	270.00	1.107
 lantern_row	Break_Low	386.614	-523.386	-8.000	144.34	0.933
-lantern_row	Break_Low	579.036	-183.348	-7.940	299.66	0.991
 lantern_row	Break_Small	608.114	-362.541	-6.427	83.39	0.958
 lantern_row	Break_Small	314.114	-110.160	2.278	52.84	1.054
 lantern_row	Break_Foot	414.215	-217.885	-8.000	291.34	0.998
@@ -84,7 +80,6 @@ lantern_row	Break_Foot	400.775	-209.867	-8.000	291.34	1.081
 lantern_row	Break_Wide	423.169	-221.787	-5.434	201.34	0.896
 lantern_row	Break_Wide	601.865	-236.929	-6.309	285.89	1.043
 lantern_row	Break_Small	384.960	-479.869	-7.293	234.34	0.982
-lantern_row	Break_Wide	584.797	-194.080	-6.640	296.83	0.904
 lantern_row	Break_Wide	516.326	-488.380	-3.113	247.09	0.972
 lantern_row	Break_Low	574.649	-176.014	-7.940	302.12	0.965
 lantern_row	Break_Small	370.886	-497.824	2.003	144.34	1.134
@@ -171,7 +166,6 @@ lantern_row	Break_Small	374.058	-494.008	-9.198	144.34	1.027
 lantern_row	Break_Foot	461.978	-123.233	-2.000	215.59	1.034
 lantern_row	Break_Tall	391.982	-482.930	-5.640	144.34	0.948
 lantern_row	Break_Small	499.638	-478.235	-1.478	67.09	0.949
-lantern_row	Break_Crack	574.841	-189.357	-5.795	118.84	0.968
 lantern_row	Break_Wide	-2.000	21.123	-5.404	90.00	1.121
 lantern_row	Break_Small	360.049	-105.855	0.976	334.15	1.094
 lantern_row	Break_Small	564.569	-161.869	-5.853	308.00	0.895
@@ -260,7 +254,6 @@ lantern_row	Break_Rubble_A	457.588	-128.029	-2.000	125.59	0.928
 lantern_row	Break_Rubble_B	553.079	-158.119	-7.940	129.34	1.062
 lantern_row	Break_Rubble_A	443.785	-119.739	-5.000	305.59	0.919
 lantern_row	Break_Rubble_A	405.997	-479.199	-8.000	324.34	0.987
-lantern_row	Break_Rubble_A	580.536	-186.018	-7.940	299.04	1.039
 lantern_row	Break_Rubble_A	387.426	-479.661	-8.000	144.34	1.109
 lantern_row	Break_Rubble_B	279.416	-43.177	-6.990	244.09	1.037
 lantern_row	Break_Rubble_A	568.410	-178.501	-7.940	122.81	0.991
@@ -278,7 +271,6 @@ lantern_row	Break_Rubble_B	607.379	-368.020	-7.940	81.56	0.965
 lantern_row	Break_Rubble_A	478.130	-472.062	-7.960	157.09	1.000
 lantern_row	Break_Rubble_A	-81.719	10.850	-4.000	0.00	1.119
 lantern_row	Break_Rubble_B	296.613	-132.516	0.020	232.84	1.084
-lantern_row	Break_Rubble_A	589.843	-204.625	-7.940	294.35	1.054
 lantern_row	Break_Rubble_B	614.952	-360.729	-7.940	264.19	1.022
 lantern_row	Break_Rubble_A	405.802	-61.480	-5.240	117.28	0.916
 lantern_row	Break_Rubble_A	32.400	8.366	0.010	90.00	0.905

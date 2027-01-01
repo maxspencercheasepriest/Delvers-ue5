@@ -16,7 +16,7 @@ STANDS = {"In_Growth_Isolation": (26.5, 26.5, 0), "Th_Growth_House": (0, 28, 1.5
 PROUD = .30                                        # metres
 APART = 9.                                         # growths closer together than this are one wound
 EVERY = 6                                          # one length of railway tunnel in so many has something in it
-SKIP = ("Fx_", "Ooze_", "Litter_", "Trace_", "Set_", "Blight_", "Papers", "Cobble_Back", "Sky_Dome", "Cave_Veins", "Cave_Sacs", "Cave_Webs", "Railing", "IchorLamp", "Blackout", "Water", "Sewer_Water", "Sewer_Pool", "Canal_Ichor", "Works_Water", "Do_Water", "Wy_Water", "Ga_Pond", "Ga_Lily", "Te_Washing")
+SKIP = ("Fx_", "Ooze_", "Litter_", "Trace_", "Set_", "Blight_", "Papers", "Cobble_Back", "Sky_Dome", "Cave_Veins", "Cave_Sacs", "Cave_Webs", "Railing", "IchorLamp", "Blackout", "Water", "Sewer_Water", "Sewer_Pool", "Canal_Ichor", "Works_Water", "Do_Water", "Wy_Water", "Bl_", "Ga_Pond", "Ga_Lily", "Te_Washing")
 AIRBORNE = ("Do_Growth_Ribs", "In_Growth_Theatre", "Growth_Span", "Growth_Shaft", "Ga_Growth", "Do_Growth_Stern")  # hang, or stand in water, where there is nothing to spread over
 #        tints: they multiply the pictures. Most of it is dark: bruise, liver and tar, with raw red only where it is freshest
 RAW, LIVER, BRUISE, TAR, SINEW = (.80, .50, .44), (.34, .19, .17), (.30, .22, .34), (.06, .045, .062), (.86, .76, .64)

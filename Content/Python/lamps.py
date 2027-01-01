@@ -11,7 +11,7 @@ ON = True                                                              # False: 
 # ---- where you are: the districts, with the old town in its parts
 def zone(x, y, z):
     d = districts.of(x, y, z)
-    if d in districts.HALLS:
+    if d in districts.HALLS or d == "Bloodmere":
         return d
     if d != districts.OLD:
         return "Railway" if d.startswith("Line") else "Ways"
@@ -35,7 +35,8 @@ ZONES = {"OldTown": ("Amber", "Amber", "Straw", COLD), "Works": ("Furnace", "Amb
          "Sewer": ("Leaf", "Leaf", "Amber", (.34, .60, .64)), "Mine": ("Mine", "Mine", "Straw", COLD), "Railway": ("Straw", "Straw", "Pale", COLD), "Ways": ("Mine", "Mine", "Pale", COLD),
          "Lowgate": ("Straw", "Champagne", "Amber", (.46, .57, .68)), "Exchange": ("Champagne", "Champagne", "Amber", (.47, .57, .68)), "Terraces": ("Amber", "Amber", "Candle", (.46, .54, .72)),
          "Infirmary": ("Pale", "Pale", "Amber", (.40, .61, .66)), "Gardens": ("Leaf", "Leaf", "Amber", (.42, .62, .56)), "Docks": ("Straw", "Amber", "Pale", (.24, .62, .74)),
-         "Gaol": ("Steel", "Steel", "Amber", (.38, .57, .84)), "Theatre": ("Gold", "Gold", "Champagne", (.52, .53, .76))}
+         "Gaol": ("Steel", "Steel", "Amber", (.38, .57, .84)), "Theatre": ("Gold", "Gold", "Champagne", (.52, .53, .76)),
+         "Bloodmere": ("Candle", "Candle", "Mine", (.72, .46, .42))}
 VARY, LEAN = .22, .10                                                  # how much brighter or dimmer than its neighbours a lamp may be, and how much warmer or cooler
 ODD = .80                                                              # above this a stretch of street has the odd lamps, as if on another main
 
@@ -188,7 +189,8 @@ HOUSE = ((.90, 1., 1.14), (1.06, 1., .90), .97, 1.02)
 GRADES = {"Infirmary": ((.88, 1.04, 1.06), (.98, 1.02, .97), .84, 1.05), "Gaol": ((.88, .99, 1.17), (.99, 1., 1.02), .80, 1.07), "Docks": ((.84, 1.03, 1.14), (1.07, 1., .88), .96, 1.03),
           "Gardens": ((.90, 1.06, 1.00), (1.03, 1.02, .88), 1.04, 1.), "Exchange": ((.92, 1., 1.12), (1.03, 1., .95), .90, 1.04), "Theatre": ((.95, .98, 1.20), (1.06, 1., .86), .94, 1.),
           "Terraces": ((.94, .99, 1.10), (1.08, .99, .86), 1.00, 1.02), "Lowgate": ((.92, 1., 1.10), (1.04, 1., .92), .92, 1.03), "Works": ((.96, .98, 1.08), (1.10, .98, .82), 1.02, 1.06),
-          "Minster": ((.88, .98, 1.22), (1.08, 1., .86), .98, 1.03), "Sewer": ((.88, 1.05, 1.04), (1., 1.02, .90), .88, 1.02)}
+          "Minster": ((.88, .98, 1.22), (1.08, 1., .86), .98, 1.03), "Sewer": ((.88, 1.05, 1.04), (1., 1.02, .90), .88, 1.02),
+          "Bloodmere": ((1.12, .95, .96), (1.06, 1., .90), 1.02, 1.04)}
 FADE = 2.5                                                             # seconds from one district's picture to the next
 
 

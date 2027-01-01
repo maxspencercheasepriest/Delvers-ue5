@@ -6,7 +6,7 @@ import heapq
 import math
 import time
 
-STONE, WOOD, IRON, ICHOR, RUBBLE = range(5)
+STONE, WOOD, IRON, ICHOR, RUBBLE, BLOOD = range(6)                       # ICHOR: the river, where nothing goes. BLOOD: the Bloodmere's fords, where everything does
 STILL, CROUCH, WALK, SPRINT = range(4)
 FLOOR_LOSS = 4.5                                                       # metres of carry lost for each floor or wall
 FAR = 1e9
@@ -17,7 +17,7 @@ flat = lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1])
 
 def step_carry(gait, under):
     """How far a footstep carries across open ground."""
-    return (0., 2., 11., 24.)[gait] * (1., 1.25, 1.7, 1.8, 1.4)[under]
+    return (0., 2., 11., 24.)[gait] * (1., 1.25, 1.7, 1.8, 1.4, 1.8)[under]
 
 
 def seen_from(light, gait, lantern):

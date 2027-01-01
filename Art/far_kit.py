@@ -22,7 +22,7 @@ VIEWS = {"Far_Docks": ("docks", "Do_Cave", 121., 15.5, 17., 7.2, 150., .42, "cor
          "Far_Infirmary": ("infirmary", "In_Cave", 72., 15.5, 13., 6.6, 130., .36, "core"),
          "Far_Theatre": ("theatre", "Th_Cave", 112., 15.0, 13., 6.2, 130., .42, "core"),
          "Far_Terraces": ("terraces", "Te_Cave", 262., 22.5, 12., 6.4, 50., .24, "core"),
-         "Far_Gardens": ("gardens", "Ga_Cave", 155., 15.5, 17., 7.0, 140., .42, "outer"),
+         "Far_Gardens": ("gardens", "Ga_Cave", 108., 15.5, 17., 7.0, 140., .42, "outer"),
          "Far_Gaol": ("gaol", "Go_Cave", 66., 15.0, 15., 6.8, 150., .42, "outer")}
 MIDDLE = {"Do_Cave": (57., 50., 45.), "In_Cave": (53., 42., 25.), "Th_Cave": (46., 44., 38.5), "Te_Cave": (46., 47., 41.), "Ga_Cave": (55., 49., 44.), "Go_Cave": (49., 50., 45.)}   # half as long, half as wide, and how far in the middle is
 #        what the air glows with a long way off (before the haze), and how dark the nearest roofs are

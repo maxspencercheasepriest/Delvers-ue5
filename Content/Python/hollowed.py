@@ -6,6 +6,7 @@ import random
 import guns as G
 import sound_map as SM
 import stairs
+import water
 from sound_map import far, flat
 
 DORMANT, WANDER, LISTEN, INVESTIGATE, SEARCH, STALK, RUSH, RETREAT = range(8)
@@ -425,7 +426,7 @@ class Hunt:
     def move(self, h, dt, prey):
         i = h.intent
         want = abs(i.speed) if h.wind <= 0. and h.caught <= 0. else 0.
-        want = min(want, h.feet.limit())
+        want = min(want, h.feet.limit()) * water.mire(h.at[0] * 100., h.at[1] * 100., h.at[2] * 100.)   # blood slows them as it slows you
         h.pace += (want - h.pace) * min(1., dt * (9. if want > h.pace else 14.))
         face, to, near = None, None, far(h.at, prey.at) < NEAR
         if not near:

@@ -4937,9 +4937,6 @@ mesh	Fx_Plume	47208.6	8092.9	1000.0	48.41	1.000
 mesh	Fx_Ash	44051.2	13303.5	-800.0	54.41	1.000
 mesh	Fx_Ash	46490.9	11557.7	0.0	54.41	1.000
 mesh	St_Tunnel	43585.0	16585.5	-800.0	58.16	1.000
-mesh	St_Tunnel	43998.1	17270.6	-800.0	59.66	1.000
-mesh	St_Tunnel	44393.0	17966.2	-800.0	61.16	1.000
-mesh	St_Tunnel	44769.6	18671.9	-800.0	62.66	1.000
 mesh	St_Tunnel	45127.7	19387.3	-800.0	64.16	1.000
 mesh	St_Tunnel	45466.8	20111.7	-800.0	65.66	1.000
 mesh	St_Tunnel	45786.9	20844.8	-800.0	67.16	1.000
@@ -4949,7 +4946,6 @@ mesh	St_Tunnel	46630.5	23090.9	-800.0	71.66	1.000
 mesh	Rubble	46965.6	23148.4	-800.0	41.66	1.300
 mesh	Growth_Root	47066.6	23262.4	-800.0	71.66	1.030
 mesh	IchorLamp_Wall	44006.6	16559.2	-570.0	58.16	1.000
-mesh	IchorLamp_WallDead	44815.4	17962.0	-570.0	61.16	1.000
 mesh	IchorLamp_Wall	45549.6	19405.2	-570.0	64.16	1.000
 mesh	IchorLamp_Wall	46207.4	20884.8	-570.0	67.16	1.000
 mesh	IchorLamp_WallDead	46786.7	22396.8	-570.0	70.16	1.000
@@ -4958,13 +4954,9 @@ mesh	In_Stretcher	45316.3	20070.1	-800.0	135.66	1.000
 mesh	In_Body	45316.3	20070.1	-713.0	135.66	1.000
 mesh	In_Litter_A	45750.0	20860.4	-800.0	67.16	1.000
 mesh	In_Litter_C	45216.2	19455.5	-800.0	64.16	1.000
-mesh	St_Litter_A	44393.0	17966.2	-800.0	61.16	1.000
-mesh	St_Luggage_B	44620.1	18861.8	-800.0	-7.34	1.000
 mesh	Fx_Mist	43585.0	16585.5	-800.0	58.16	0.750
-mesh	Fx_Mist	44769.6	18671.9	-800.0	-78.34	0.750
 mesh	Fx_Mist	45786.9	20844.8	-800.0	-34.84	0.750
 mesh	Fx_Mist	46369.0	22334.9	-800.0	54.16	0.750
-mesh	St_Ballast	43998.1	17270.6	-799.0	59.66	1.000
 mesh	St_Ballast	45127.7	19387.3	-799.0	64.16	1.000
 mesh	In_Ground	44038.5	22386.5	-800.0	-111.34	1.000
 mesh	In_Cave	44038.5	22386.5	-800.0	-111.34	1.000
@@ -6729,13 +6721,9 @@ mesh	Wy_Mourners_2	15802.9	1402.1	-100.0	0.00	1.000
 mesh	Wy_Mourners_3	17741.7	1492.3	-100.0	0.00	1.000
 mesh	Wy_Mourners_4	19667.4	1439.1	-700.0	0.00	1.000
 mesh	Wy_Cut_1	32643.0	17647.0	0.0	0.00	1.000
-mesh	Wy_Cut_2	34368.8	18664.0	-453.3	0.00	1.000
-mesh	Wy_Cut_3	36087.3	19685.5	-640.5	0.00	1.000
+mesh	Wy_Cut_3	36207.9	19748.2	-790.9	0.00	1.000
 mesh	Wy_Cleft_1	46860.0	15790.0	-500.0	0.00	1.000
-mesh	Wy_Cleft_2	48118.0	17618.5	-535.2	0.00	1.000
-mesh	Wy_Cleft_3	49255.2	19525.4	-1327.6	0.00	1.000
-mesh	Wy_Cleft_4	50352.3	21454.7	-580.2	0.00	1.000
-mesh	Wy_Cleft_5	51301.5	23461.8	-697.4	0.00	1.000
+mesh	Wy_Cleft_3	51499.5	23886.6	-725.7	0.00	1.000
 mesh	Wy_Canal_1	37940.0	47999.0	-1090.0	0.00	1.000
 mesh	Wy_Canal_2	38971.2	46315.7	-1360.0	0.00	1.000
 mesh	Wy_Canal_3	39649.1	44472.2	-1360.0	0.00	1.000
@@ -6760,24 +6748,23 @@ mesh	Wy_Convict_4	49543.7	42478.5	-796.0	0.00	1.000
 mesh	Wy_Post_1	28779.1	17156.8	0.0	0.00	1.000
 mesh	Wy_Post_2	28932.0	18511.0	0.0	0.00	1.000
 mesh	Wy_Post_3	29968.0	20461.4	-794.0	0.00	1.000
-mesh	Wy_Post_4	30979.1	22429.1	-795.3	0.00	1.000
-mesh	Wy_Post_5	31885.0	24447.7	-805.0	0.00	1.000
-mesh	Wy_Post_6	32733.7	26490.7	-820.8	0.00	1.000
-mesh	Wy_Post_7	33400.0	28600.0	-840.0	0.00	1.000
-mesh	Wy_Post_8	33888.4	30717.3	-886.4	0.00	1.000
-mesh	Wy_Post_9	34195.7	32867.3	-890.3	0.00	1.000
-mesh	Wy_Post_10	34600.0	35000.0	-840.0	0.00	1.000
-mesh	Wy_Post_11	35031.4	37036.5	-806.6	0.00	1.000
-mesh	Wy_Post_12	35493.5	39066.2	-794.0	0.00	1.000
-mesh	Wy_Post_13	36112.6	41047.7	-794.0	0.00	1.000
-mesh	Wy_Post_14	37026.8	42917.5	-794.0	0.00	1.000
+mesh	Wy_Post_5	31256.7	23030.2	-797.4	0.00	1.000
+mesh	Wy_Post_6	31885.0	24447.7	-805.0	0.00	1.000
+mesh	Wy_Post_7	32733.7	26490.7	-820.8	0.00	1.000
+mesh	Wy_Post_8	33400.0	28600.0	-840.0	0.00	1.000
+mesh	Wy_Post_9	33888.4	30717.3	-886.4	0.00	1.000
+mesh	Wy_Post_10	34195.7	32867.3	-890.3	0.00	1.000
+mesh	Wy_Post_11	34600.0	35000.0	-840.0	0.00	1.000
+mesh	Wy_Post_12	35031.4	37036.5	-806.6	0.00	1.000
+mesh	Wy_Post_13	35493.5	39066.2	-794.0	0.00	1.000
+mesh	Wy_Post_14	36112.6	41047.7	-794.0	0.00	1.000
+mesh	Wy_Post_15	37026.8	42917.5	-794.0	0.00	1.000
 mesh	Wy_Dead_1	51263.7	12010.1	706.0	0.00	1.000
 mesh	Wy_Dead_2	52615.6	12590.8	-44.0	0.00	1.000
 mesh	Wy_Dead_3	54258.2	14009.6	-794.0	0.00	1.000
 mesh	Wy_Dead_4	55635.8	15691.6	-794.0	0.00	1.000
 mesh	Wy_Dead_5	56953.1	17420.6	-794.0	0.00	1.000
-mesh	Wy_Dead_6	58051.5	19295.9	-794.0	0.00	1.000
-mesh	Wy_Dead_7	58976.1	21263.4	-794.0	0.00	1.000
+mesh	Wy_Dead_7	58977.5	21266.6	-794.0	0.00	1.000
 mesh	Wy_Dead_8	59727.4	23302.5	-794.0	0.00	1.000
 mesh	Wy_Dead_9	60300.0	25400.0	-794.0	0.00	1.000
 mesh	Wy_Dead_10	60792.8	27776.3	-794.0	0.00	1.000
@@ -6845,38 +6832,17 @@ mesh	In_Body	18919.3	1465.0	-396.7	-4.00	1.000
 mesh	Fx_Mist	17075.0	1460.0	-100.0	-68.09	0.400
 mesh	Fx_Mist	19646.1	1447.0	-700.0	-46.28	0.400
 mesh	Fx_Mist	20935.6	911.4	-700.0	-153.97	0.400
-mesh	IchorLamp_Wall	33200.6	17869.4	-25.1	28.06	1.000
-mesh	IchorLamp_Wall	36683.5	20198.2	-556.5	-143.48	1.000
-mesh	Tools_Dropped	34131.2	18465.7	-436.4	-28.75	1.000
-mesh	Crate	35318.3	19447.1	-544.0	15.62	0.900
-mesh	Barrel	35435.4	19511.6	-559.8	25.90	0.900
-mesh	Crate	35538.2	19555.2	-573.2	-54.85	0.800
-mesh	In_Body	35271.4	19199.1	-524.4	20.05	1.000
-mesh	Suitcase_Open	35733.4	19419.8	-585.8	-35.35	1.000
-mesh	Suitcase_Open	35795.3	19668.2	-605.3	-65.28	1.000
-mesh	Fx_Mist	34766.8	18956.1	-485.7	-58.60	0.350
-mesh	Fx_Mist	37074.4	20342.5	-776.5	-69.40	0.350
-mesh	Wy_Bridge	48206.2	17760.0	-534.1	59.90	1.000
+mesh	IchorLamp_Wall	33200.7	17869.1	-16.7	28.01	1.000
+mesh	IchorLamp_Wall	36682.3	20197.3	-615.0	-143.48	1.000
+mesh	Tools_Dropped	34133.7	18460.3	-736.3	-29.10	1.000
+mesh	Fx_Mist	37073.1	20341.6	-790.0	-69.40	0.350
 mesh	IchorLamp_Wall	47268.2	16109.9	-325.0	53.51	1.000
-mesh	Mine_Lamp	48192.4	17592.7	-372.8	0.00	1.000
-mesh	Mine_Lamp	50516.9	21602.4	-412.3	0.00	1.000
 mesh	IchorLamp_Wall	51871.7	24985.8	-601.3	-115.80	1.000
-mesh	Growth_Root_C	49278.2	18709.7	-1150.7	-30.96	0.932
-mesh	Growth_Root_C	48971.4	19945.8	-1317.8	148.77	1.000
-mesh	Growth_Root_D	50141.0	20178.3	-1112.0	-30.53	0.800
-mesh	Growth_Root_C	51111.9	22721.8	-652.1	-25.09	0.527
-mesh	In_Body	49495.4	19768.3	-1286.9	18.65	1.000
-mesh	In_Body	49103.8	19584.1	-1320.5	-101.00	1.000
-mesh	Suitcase_Open	49438.4	19943.6	-1256.0	-11.42	1.000
-mesh	Planks_Fallen	49463.9	19600.7	-1328.0	28.85	1.000
-mesh	Rubble	48836.1	19371.9	-1238.2	58.96	1.000
-mesh	Rubble	49813.1	20020.2	-1189.1	-21.24	0.800
-mesh	Barrel	48067.0	17313.1	-526.3	57.50	0.900
-mesh	Crate	50421.8	22008.4	-605.2	44.50	0.900
-mesh	Fx_Mist	49003.9	19107.5	-1202.2	1.05	0.900
-mesh	Fx_Mist	49573.0	20048.9	-1214.9	23.71	0.900
-mesh	Fx_Mist	49313.1	19621.7	-1043.5	-100.97	0.900
-mesh	Fx_Mist	51238.2	23325.2	-688.3	-78.34	0.400
+mesh	Growth_Root	51839.8	24278.1	-750.5	-25.55	0.440
+mesh	Barrel	47667.9	16703.6	-503.8	55.94	0.900
+mesh	Crate	51813.7	24800.9	-768.7	44.23	0.900
+mesh	In_Body	47571.6	16936.9	-508.1	44.32	1.000
+mesh	Fx_Mist	51930.2	24789.1	-770.2	24.23	0.400
 mesh	IchorLamp_Wall	38520.4	47406.4	-1185.0	-234.29	1.000
 mesh	IchorLamp_Wall	39301.9	46000.6	-1185.0	-246.56	1.000
 mesh	IchorLamp_Wall	39479.6	44510.6	-1185.0	-90.19	1.000
@@ -6977,15 +6943,10 @@ mesh	IchorLamp_Wall	28918.5	17156.6	175.0	98.16	1.000
 mesh	IchorLamp_WallDead	28952.9	17983.2	175.0	78.28	1.000
 mesh	IchorLamp_Wall	29420.4	19157.6	-222.0	60.75	1.000
 mesh	Wy_Pigeonholes	30541.8	20699.7	-794.0	62.73	1.000
-mesh	Wy_Pigeonholes	30697.4	21001.3	-794.0	62.63	1.000
-mesh	Wy_Sacks	30138.6	21335.7	-794.0	22.61	1.000
 mesh	Wy_Sacks	29900.5	20918.0	-794.0	-137.29	1.000
 mesh	Bench	29948.2	21163.3	-794.0	62.72	0.900
 mesh	Papers_E	30384.0	20961.1	-793.5	32.71	0.988
-mesh	Papers	30423.0	21210.8	-793.5	-67.41	0.834
 mesh	Mine_Lamp	30347.6	20912.3	-524.0	62.73	1.000
-mesh	Wy_PostCar	30287.1	21078.6	-790.0	62.70	1.000
-mesh	IchorLamp_Wall	31242.4	22643.9	-621.3	65.20	1.000
 mesh	IchorLamp_Wall	31786.7	24591.6	-630.7	-113.77	1.000
 mesh	IchorLamp_Wall	32934.3	26609.5	-647.4	70.38	1.000
 mesh	IchorLamp_WallDead	33041.5	27895.0	-658.3	-106.68	1.000
@@ -7026,8 +6987,6 @@ mesh	IchorLamp_Wall	53488.4	13110.9	-257.9	40.24	1.000
 mesh	IchorLamp_Wall	54927.9	14318.7	-619.0	51.56	1.000
 mesh	IchorLamp_Wall	55125.9	15571.4	-619.0	-129.41	1.000
 mesh	IchorLamp_Wall	56354.3	17123.1	-619.0	-126.20	1.000
-mesh	IchorLamp_Wall	57443.2	18837.2	-619.0	-119.15	1.000
-mesh	IchorLamp_Wall	59281.1	21167.9	-619.0	66.96	1.000
 mesh	IchorLamp_Wall	59570.2	23894.8	-619.0	-105.85	1.000
 mesh	IchorLamp_Wall	61610.5	33405.6	-619.0	90.72	1.000
 mesh	IchorLamp_Wall	60933.4	34889.3	-619.0	-87.16	1.000
@@ -7071,6 +7030,126 @@ mesh	Fx_Mist	59007.4	43400.0	-794.0	106.73	0.700
 mesh	IchorLamp_Post	39557.1	35085.1	-800.0	101.63	1.000
 mesh	IchorLamp_Post	57172.1	32894.1	-680.0	-94.08	1.000
 mesh	IchorLamp_Post	40042.9	42771.9	-800.0	-78.36	1.000
+mesh	Bl_Rock_1	29300.0	22900.0	-900.0	0.00	1.000
+mesh	Bl_Bed_1	29300.0	22900.0	-900.0	0.00	1.000
+mesh	Bl_Blood_1	29300.0	22900.0	-900.0	0.00	1.000
+mesh	Bl_Rock_2	31950.0	21400.0	-900.0	0.00	1.000
+mesh	Bl_Bed_2	31950.0	21400.0	-900.0	0.00	1.000
+mesh	Bl_Blood_2	31950.0	21400.0	-900.0	0.00	1.000
+mesh	Bl_Rock_3	34150.0	19975.0	-900.0	0.00	1.000
+mesh	Bl_Bed_3	34150.0	19975.0	-900.0	0.00	1.000
+mesh	Bl_Blood_3	34150.0	19975.0	-900.0	0.00	1.000
+mesh	Bl_Rock_4	36250.0	18275.0	-900.0	0.00	1.000
+mesh	Bl_Bed_4	36250.0	18275.0	-900.0	0.00	1.000
+mesh	Bl_Blood_4	36250.0	18275.0	-900.0	0.00	1.000
+mesh	Bl_Rock_5	38550.0	16900.0	-900.0	0.00	1.000
+mesh	Bl_Bed_5	38550.0	16900.0	-900.0	0.00	1.000
+mesh	Bl_Blood_5	38550.0	16900.0	-900.0	0.00	1.000
+mesh	Bl_Rock_6	41050.0	16800.0	-900.0	0.00	1.000
+mesh	Bl_Bed_6	41050.0	16800.0	-900.0	0.00	1.000
+mesh	Bl_Blood_6	41050.0	16800.0	-900.0	0.00	1.000
+mesh	Bl_Rock_7	43300.0	17475.0	-900.0	0.00	1.000
+mesh	Bl_Bed_7	43300.0	17475.0	-900.0	0.00	1.000
+mesh	Bl_Blood_7	43300.0	17475.0	-900.0	0.00	1.000
+mesh	Bl_Rock_8	45450.0	18075.0	-900.0	0.00	1.000
+mesh	Bl_Bed_8	45450.0	18075.0	-900.0	0.00	1.000
+mesh	Bl_Blood_8	45450.0	18075.0	-900.0	0.00	1.000
+mesh	Bl_Rock_9	47750.0	18950.0	-900.0	0.00	1.000
+mesh	Bl_Bed_9	47750.0	18950.0	-900.0	0.00	1.000
+mesh	Bl_Blood_9	47750.0	18950.0	-900.0	0.00	1.000
+mesh	Bl_Rock_10	50300.0	20200.0	-900.0	0.00	1.000
+mesh	Bl_Bed_10	50300.0	20200.0	-900.0	0.00	1.000
+mesh	Bl_Blood_10	50300.0	20200.0	-900.0	0.00	1.000
+mesh	Bl_Rock_11	53250.0	20800.0	-900.0	0.00	1.000
+mesh	Bl_Bed_11	53250.0	20800.0	-900.0	0.00	1.000
+mesh	Bl_Blood_11	53250.0	20800.0	-900.0	0.00	1.000
+mesh	Bl_Rock_12	56300.0	20400.0	-900.0	0.00	1.000
+mesh	Bl_Bed_12	56300.0	20400.0	-900.0	0.00	1.000
+mesh	Bl_Blood_12	56300.0	20400.0	-900.0	0.00	1.000
+mesh	Bl_Rock_13	59000.0	19800.0	-900.0	0.00	1.000
+mesh	Bl_Bed_13	59000.0	19800.0	-900.0	0.00	1.000
+mesh	Bl_Blood_13	59000.0	19800.0	-900.0	0.00	1.000
+mesh	Bl_Rock_14	60900.0	19450.0	-900.0	0.00	1.000
+mesh	Bl_Bed_14	60900.0	19450.0	-900.0	0.00	1.000
+mesh	Bl_Blood_14	60900.0	19450.0	-900.0	0.00	1.000
+mesh	Bl_Mouths	50300.0	20200.0	-900.0	0.00	1.000
+mesh	Bl_Ribs	50300.0	20200.0	-900.0	0.00	1.000
+mesh	Bl_Veins	50300.0	20200.0	-900.0	0.00	1.000
+mesh	Bl_Source	27360.0	23860.0	-900.0	-28.00	1.000
+mesh	Bl_Rails	43791.0	16916.7	-800.0	59.66	1.000
+mesh	St_CarriageDead	43862.8	18346.2	-1030.0	50.66	1.000
+mesh	Bl_Pier	44547.2	17238.8	-900.0	-30.34	1.000
+mesh	Bl_Pier	45009.8	18068.9	-900.0	-30.34	1.000
+mesh	IchorLamp_Post	44184.8	16975.9	-809.9	149.66	1.000
+mesh	IchorLamp_PostDead	44576.3	18929.5	-809.9	-27.34	1.000
+mesh	In_Body	45012.2	18749.2	-810.2	-40.00	1.000
+mesh	St_Luggage_B	45138.1	18796.7	-810.5	-20.00	1.000
+mesh	Suitcase_Open	43754.7	17250.8	-810.3	-70.00	1.000
+mesh	IchorLamp_Post	30714.3	21251.5	-811.3	152.63	1.000
+mesh	IchorLamp_Post	36154.1	19469.1	-831.6	-241.63	1.000
+mesh	Wy_PostCar	31034.9	21783.7	-1000.0	28.63	1.000
+mesh	Wy_PostCar	30664.8	22574.3	-1010.0	-94.46	1.000
+mesh	Wy_Sacks	31323.7	22911.8	-807.2	-30.00	0.700
+mesh	Planks_Fallen	34427.7	18574.6	-768.4	-30.00	1.000
+mesh	Barrel	36023.0	19796.1	-801.0	0.00	0.900
+mesh	Minecart	58348.8	18983.1	-990.0	35.93	1.000
+mesh	Minecart	59040.4	20369.8	-1000.0	-183.12	1.000
+mesh	IchorLamp_Post	57894.2	18437.4	-806.1	149.93	1.000
+mesh	Rubble	59157.8	20950.3	-806.1	-30.00	1.000
+mesh	Bl_Jetty	48320.0	17980.0	-850.0	52.00	1.000
+mesh	Bl_Jetty	50600.0	23290.0	-850.0	-128.00	1.000
+mesh	Wy_Punt	48980.0	18160.0	-900.0	-20.00	1.000
+mesh	Wy_Punt	50020.0	22940.0	-900.0	-100.00	1.000
+mesh	Wy_Punt	53660.0	20420.0	-905.0	35.00	1.000
+mesh	IchorLamp_Post	48040.0	17290.0	-533.6	-20.00	1.000
+mesh	IchorLamp_Post	51000.0	23640.0	-772.3	-190.00	1.000
+mesh	Tent_Plain	52340.0	21060.0	-791.9	-24.00	1.000
+mesh	Do_Chest	52660.0	21140.0	-798.0	-200.00	1.000
+mesh	Crate	52040.0	20520.0	-788.4	-14.00	1.000
+mesh	Crate	52030.0	20660.0	-788.7	-50.00	0.800
+mesh	Barrel	52120.0	20390.0	-789.6	0.00	0.900
+mesh	In_Body	52620.0	20620.0	-792.2	-70.00	1.000
+mesh	In_Body	53160.0	21120.0	-798.6	-190.00	1.000
+mesh	Papers	52460.0	20740.0	-795.3	-0.00	0.890
+mesh	Ichor_Portable	52440.0	20630.0	-792.9	-0.00	1.000
+mesh	IchorLamp_Post	52860.0	20660.0	-795.9	-150.00	1.000
+mesh	Tomb	50560.0	19740.0	-830.3	-30.00	1.000
+mesh	Suitcase_Open	50790.0	19560.0	-835.4	-110.00	1.000
+mesh	Barrel	50320.0	19500.0	-824.4	-0.00	1.000
+mesh	Do_Chest	51720.0	22420.0	-847.1	-130.00	1.000
+mesh	In_Body	51440.0	22340.0	-851.6	-20.00	1.000
+mesh	Rubble	45750.0	17190.0	-887.4	0.00	1.000
+mesh	Rubble	54880.0	18460.0	-861.7	-70.00	1.000
+mesh	Rubble	54900.0	23290.0	-858.3	-20.00	1.000
+mesh	Rubble	47400.0	20500.0	-872.5	-110.00	1.000
+mesh	Crate	55920.0	18860.0	-869.1	-30.00	1.000
+mesh	Suitcase_Open	53540.0	23460.0	-879.2	-40.00	1.000
+mesh	Barrel	49700.0	22940.0	-853.7	-0.00	1.000
+mesh	IchorLamp_PostDead	53100.0	18240.0	-930.3	-10.00	1.000
+mesh	IchorLamp_Post	56340.0	22460.0	-916.8	-215.00	1.000
+mesh	IchorLamp_PostDead	47040.0	20080.0	-873.4	-300.00	1.000
+mesh	Bl_Scum	49300.0	20700.0	-900.0	0.00	0.800
+mesh	Bl_Scum	53600.0	22200.0	-900.0	-67.00	0.900
+mesh	Bl_Scum	55600.0	20000.0	-900.0	-134.00	1.000
+mesh	Bl_Scum	50500.0	21300.0	-900.0	-201.00	1.100
+mesh	Bl_Scum	57200.0	20700.0	-900.0	-268.00	0.800
+mesh	Bl_Scum	46800.0	18400.0	-900.0	-335.00	0.900
+mesh	Bl_Scum	53100.0	19200.0	-900.0	-402.00	1.000
+mesh	Bl_Scum	43200.0	17400.0	-900.0	-469.00	1.100
+mesh	Bl_Scum	31800.0	21600.0	-900.0	-536.00	0.800
+mesh	Bl_Scum	36000.0	18500.0	-900.0	-603.00	0.900
+mesh	Fx_Mist	46800.0	17700.0	-900.0	-36.00	0.600
+mesh	Fx_Mist	48800.0	19900.0	-900.0	-76.00	1.100
+mesh	Fx_Mist	50900.0	18900.0	-900.0	-163.00	1.100
+mesh	Fx_Mist	51000.0	21700.0	-900.0	-30.00	1.100
+mesh	Fx_Mist	53300.0	20100.0	-900.0	-31.00	1.100
+mesh	Fx_Mist	54100.0	22400.0	-900.0	-47.00	1.100
+mesh	Fx_Mist	56300.0	20900.0	-900.0	-1.00	1.100
+mesh	Fx_Mist	58300.0	19900.0	-900.0	-41.00	0.600
+mesh	Fx_Mist	44400.0	18000.0	-900.0	-168.00	0.600
+mesh	Fx_Mist	42000.0	16900.0	-900.0	-120.00	0.600
+mesh	Fx_Mist	35200.0	19200.0	-900.0	-164.00	0.600
+mesh	Fx_Mist	31000.0	22000.0	-900.0	-170.00	0.600
 mesh	Out_Room	53320.0	32050.0	-800.0	115.00	1.000
 mesh	Out_Hoist	54000.0	47100.0	-800.0	90.00	1.000
 mesh	Out_Trap	37840.0	48380.0	-800.0	-54.34	1.000
@@ -8204,10 +8283,7 @@ mesh	Blight_374_m485_m8	37407.8	48534.3	-800.0	0.00	1.000
 mesh	Blight_390_m289_m15	39033.9	28865.4	-1450.0	0.00	1.000
 mesh	Blight_393_m300_m15	39265.6	30002.0	-1450.0	0.00	1.000
 mesh	Blight_175_m12_m1	17483.2	1203.9	-100.0	0.00	1.000
-mesh	Blight_493_m187_m12	49278.2	18709.7	-1150.7	0.00	1.000
-mesh	Blight_490_m199_m13	48971.4	19945.8	-1317.8	0.00	1.000
-mesh	Blight_501_m202_m11	50141.0	20178.3	-1112.0	0.00	1.000
-mesh	Blight_511_m227_m7	51111.9	22721.8	-652.1	0.00	1.000
+mesh	Blight_518_m243_m8	51839.8	24278.1	-750.5	0.00	1.000
 mesh	Blight_399_m48_m5	39923.2	4773.1	-548.6	0.00	1.000
 mesh	Blight_393_m105_0	39293.4	10534.7	-30.0	0.00	1.000
 mesh	Blight_478_m282_m2	47762.7	28169.5	-250.0	0.00	1.000
@@ -8224,7 +8300,9 @@ mesh	Blight_157_55_m8	15692.4	-5534.6	-800.0	0.00	1.000
 mesh	Blight_315_m33_m8	31520.4	3335.1	-800.0	0.00	1.000
 mesh	Blight_360_m46_m8	36007.5	4614.4	-800.0	0.00	1.000
 mesh	Blight_408_m127_m8	40790.3	12689.0	-800.0	0.00	1.000
-mesh	Blight_481_m373_m8	48071.9	37294.6	-800.0	0.00	1.000
+mesh	Blight_451_m194_m8	45127.7	19387.3	-800.0	0.00	1.000
+mesh	Blight_483_m349_m8	48277.3	34904.1	-800.0	0.00	1.000
+mesh	Blight_432_m507_m8	43197.2	50720.4	-800.0	0.00	1.000
 mesh	Blight_Organ_128_5_11	12816.0	-500.0	1075.0	0.00	1.000
 mesh	Blight_Organ_246_m7_2	24608.4	651.7	220.0	0.00	1.000
 mesh	Blight_Organ_290_m155_7	29021.5	15529.4	700.0	0.00	1.000
@@ -8287,17 +8365,17 @@ mesh	Trace_Dummy	38799.7	10526.3	-795.0	133.91	1.000
 mesh	Trace_Dummy	41467.4	13504.6	-795.0	-38.59	1.000
 mesh	Trace_LineHut	39202.0	10523.2	-797.0	45.41	1.000
 mesh	Trace_LineHut	42350.7	14200.7	-797.0	54.41	1.000
-mesh	Trace_Points	43739.1	17422.1	-798.0	59.66	1.000
-mesh	Trace_Points	44130.2	18110.9	-798.0	61.16	1.000
-mesh	Trace_Points	44503.1	18809.7	-798.0	62.66	1.000
+mesh	Fx_Ash	39940.1	23987.5	-800.0	-111.34	1.000
+mesh	Fx_Ash	44783.6	22095.5	-800.0	-111.34	1.000
+mesh	Fx_Plume	41549.7	27008.9	-200.0	-113.34	1.000
 mesh	Trace_Points	44857.6	19518.0	-798.0	64.16	1.000
 mesh	Trace_Points	45193.5	20235.4	-798.0	65.66	1.000
 mesh	Trace_Points	45510.4	20961.3	-798.0	67.16	1.000
 mesh	Trace_Points	45808.2	21695.2	-798.0	68.66	1.000
 mesh	Trace_Points	46086.8	22436.7	-798.0	70.16	1.000
-mesh	Trace_Dummy	44527.2	18189.1	-795.0	151.16	1.000
+mesh	Fx_Plume	38103.3	21484.2	-400.0	-141.34	1.000
 mesh	Trace_Dummy	46191.6	21824.6	-795.0	-21.34	1.000
-mesh	Trace_LineHut	44912.3	18305.5	-797.0	62.66	1.000
+mesh	Fx_Steam	39771.2	21906.2	-800.0	-271.34	1.000
 mesh	Trace_Points	46820.7	24700.6	-798.0	73.91	1.000
 mesh	Trace_Points	47030.2	25464.5	-798.0	75.41	1.000
 mesh	Trace_Points	47219.6	26233.6	-798.0	76.91	1.000
@@ -8710,7 +8788,7 @@ mesh	Litter_OldTown_m1_0_0	-1530.0	-340.0	10.0	0.00	1.000
 mesh	Litter_OldTown_0_m1_0	1610.0	650.0	10.0	0.00	1.000
 mesh	Litter_OldTown_m1_m1_0	-1500.0	490.0	10.0	0.00	1.000
 mesh	Litter_OldTown_0_0_1	1150.0	-930.0	580.0	0.00	1.000
-mesh	Litter_OldTown_1_0_0	5000.0	-1150.0	-10.0	0.00	1.000
+mesh	Litter_OldTown_1_0_0	4990.0	-1140.0	-10.0	0.00	1.000
 mesh	Litter_OldTown_1_m1_0	4760.0	1040.0	-0.0	0.00	1.000
 mesh	Litter_OldTown_m2_0_0	-5140.0	-480.0	10.0	0.00	1.000
 mesh	Litter_OldTown_m2_m1_0	-4810.0	710.0	10.0	0.00	1.000
@@ -8741,11 +8819,11 @@ mesh	Litter_OldTown_2_1_1	7000.0	-3430.0	600.0	0.00	1.000
 mesh	Litter_OldTown_2_m1_2	8960.0	490.0	1220.0	0.00	1.000
 mesh	Litter_OldTown_2_0_2	9000.0	-1510.0	1210.0	0.00	1.000
 mesh	Litter_OldTown_0_m1_m1	1220.0	930.0	-800.0	0.00	1.000
-mesh	Litter_OldTown_m4_m1_m1	-10980.0	450.0	-800.0	0.00	1.000
+mesh	Litter_OldTown_m4_m1_m1	-10970.0	440.0	-800.0	0.00	1.000
 mesh	Litter_OldTown_m3_0_m2	-8360.0	-2690.0	-950.0	0.00	1.000
 mesh	Litter_OldTown_2_m1_3	8600.0	370.0	1830.0	0.00	1.000
 mesh	Litter_OldTown_m1_m1_m1	-1120.0	960.0	-800.0	0.00	1.000
-mesh	Litter_OldTown_m2_m1_m2	-4740.0	2820.0	-1070.0	0.00	1.000
+mesh	Litter_OldTown_m2_m1_m2	-4720.0	2800.0	-1060.0	0.00	1.000
 mesh	Litter_OldTown_3_m1_2	11150.0	550.0	1200.0	0.00	1.000
 mesh	Litter_OldTown_2_0_3	8660.0	-830.0	1860.0	0.00	1.000
 mesh	Litter_OldTown_0_0_m1	1240.0	-1700.0	-800.0	0.00	1.000
@@ -8757,12 +8835,12 @@ mesh	Litter_OldTown_4_0_1	13270.0	-1490.0	510.0	0.00	1.000
 mesh	Litter_OldTown_m2_m2_m2	-5680.0	3830.0	-1450.0	0.00	1.000
 mesh	Litter_OldTown_2_0_4	8520.0	-1520.0	2450.0	0.00	1.000
 mesh	Litter_OldTown_4_m1_1	13300.0	1350.0	500.0	0.00	1.000
-mesh	Litter_OldTown_m2_m2_m3	-6060.0	4100.0	-1510.0	0.00	1.000
-mesh	Litter_OldTown_m4_m1_m2	-12170.0	1710.0	-1170.0	0.00	1.000
+mesh	Litter_OldTown_m2_m2_m3	-6050.0	4100.0	-1510.0	0.00	1.000
+mesh	Litter_OldTown_m4_m1_m2	-12170.0	1700.0	-1170.0	0.00	1.000
 mesh	Litter_OldTown_m1_0_m1	-590.0	-740.0	-790.0	0.00	1.000
-mesh	Litter_OldTown_m3_m2_m2	-6480.0	3910.0	-1500.0	0.00	1.000
-mesh	Litter_OldTown_m3_m2_m3	-6920.0	4680.0	-1820.0	0.00	1.000
-mesh	Litter_OldTown_m4_0_m2	-11160.0	-2320.0	-1040.0	0.00	1.000
+mesh	Litter_OldTown_m3_m2_m2	-6480.0	3930.0	-1500.0	0.00	1.000
+mesh	Litter_OldTown_m3_m2_m3	-6920.0	4690.0	-1820.0	0.00	1.000
+mesh	Litter_OldTown_m4_0_m2	-11160.0	-2310.0	-1030.0	0.00	1.000
 mesh	Litter_OldTown_0_1_m1	2900.0	-3350.0	-800.0	0.00	1.000
 mesh	Litter_OldTown_4_m1_2	13150.0	550.0	1200.0	0.00	1.000
 mesh	Litter_Line1_0_1_m1	2080.0	-3990.0	-790.0	0.00	1.000
@@ -8770,11 +8848,11 @@ mesh	Litter_OldTown_4_0_2	13150.0	-1540.0	1200.0	0.00	1.000
 mesh	Litter_Line1_1_1_m1	4800.0	-3950.0	-790.0	0.00	1.000
 mesh	Litter_OldTown_m4_m1_m3	-11970.0	2870.0	-1680.0	0.00	1.000
 mesh	Litter_OldTown_m5_m1_m3	-12890.0	2900.0	-1600.0	0.00	1.000
-mesh	Litter_OldTown_m4_1_m2	-10590.0	-4200.0	-1200.0	0.00	1.000
+mesh	Litter_OldTown_m4_1_m2	-10600.0	-4200.0	-1200.0	0.00	1.000
 mesh	Litter_OldTown_m4_m2_m3	-12340.0	3730.0	-1800.0	0.00	1.000
 mesh	Litter_OldTown_m3_m2_m4	-8860.0	4970.0	-2460.0	0.00	1.000
 mesh	Litter_OldTown_m5_m2_m3	-12880.0	3830.0	-1800.0	0.00	1.000
-mesh	Litter_OldTown_m4_m2_m4	-10630.0	4910.0	-2450.0	0.00	1.000
+mesh	Litter_OldTown_m4_m2_m4	-10620.0	4900.0	-2450.0	0.00	1.000
 mesh	Litter_Line1_2_1_m1	8000.0	-3680.0	-790.0	0.00	1.000
 mesh	Litter_OldTown_m3_m3_m4	-9440.0	6470.0	-2490.0	0.00	1.000
 mesh	Litter_OldTown_m4_m3_m4	-10160.0	6500.0	-2490.0	0.00	1.000
@@ -8792,7 +8870,7 @@ mesh	Litter_Lowgate_6_0_m1	20830.0	-1840.0	-790.0	0.00	1.000
 mesh	Litter_MournersWay_6_m1_m1	20320.0	1190.0	-690.0	0.00	1.000
 mesh	Litter_Lowgate_8_m1_m1	27100.0	1600.0	-740.0	0.00	1.000
 mesh	Litter_MournersWay_5_m1_m1	19000.0	1500.0	-420.0	0.00	1.000
-mesh	Litter_MournersWay_5_m1_0	17250.0	1450.0	-100.0	0.00	1.000
+mesh	Litter_MournersWay_5_m1_0	17240.0	1450.0	-100.0	0.00	1.000
 mesh	Litter_Lowgate_8_m1_0	27100.0	1680.0	-300.0	0.00	1.000
 mesh	Litter_Lowgate_7_m2_m1	25370.0	3350.0	-630.0	0.00	1.000
 mesh	Litter_Lowgate_8_m2_m1	27000.0	3710.0	-710.0	0.00	1.000
@@ -8827,14 +8905,14 @@ mesh	Litter_Exchange_10_m3_0	33750.0	8890.0	-0.0	0.00	1.000
 mesh	Litter_TheMain_12_m2_m1	39790.0	4850.0	-550.0	0.00	1.000
 mesh	Litter_Exchange_10_m4_0	33470.0	10870.0	10.0	0.00	1.000
 mesh	Litter_Exchange_11_m3_0	35510.0	9360.0	0.0	0.00	1.000
-mesh	Litter_Exchange_11_m4_0	35490.0	10010.0	0.0	0.00	1.000
+mesh	Litter_Exchange_11_m4_0	35500.0	10010.0	0.0	0.00	1.000
 mesh	Litter_Line3_11_m3_m1	37760.0	9390.0	-790.0	0.00	1.000
 mesh	Litter_Exchange_10_m3_1	33490.0	9110.0	320.0	0.00	1.000
 mesh	Litter_Line3_11_m4_m1	38010.0	9980.0	-790.0	0.00	1.000
 mesh	Litter_SmokeGallery_11_m4_0	36910.0	10870.0	-20.0	0.00	1.000
 mesh	Litter_Line3_12_m4_m1	39720.0	11400.0	-790.0	0.00	1.000
 mesh	Litter_Exchange_9_m4_0	31230.0	11600.0	20.0	0.00	1.000
-mesh	Litter_Exchange_10_m4_1	33130.0	11520.0	400.0	0.00	1.000
+mesh	Litter_Exchange_10_m4_1	33140.0	11510.0	400.0	0.00	1.000
 mesh	Litter_TheMain_12_m3_m1	41230.0	7200.0	-510.0	0.00	1.000
 mesh	Litter_SmokeGallery_12_m4_0	39410.0	10940.0	-50.0	0.00	1.000
 mesh	Litter_Exchange_10_m5_0	32310.0	13360.0	10.0	0.00	1.000
@@ -8847,241 +8925,279 @@ mesh	Litter_SmokeGallery_12_m4_m1	41040.0	11240.0	-600.0	0.00	1.000
 mesh	Litter_Line3_12_m5_m1	41180.0	13310.0	-790.0	0.00	1.000
 mesh	Litter_SmokeGallery_13_m4_m1	42020.0	11420.0	-800.0	0.00	1.000
 mesh	Litter_Line3_13_m5_m1	42450.0	14790.0	-790.0	0.00	1.000
-mesh	Litter_Terraces_13_m4_m1	43330.0	11460.0	-640.0	0.00	1.000
+mesh	Litter_Terraces_13_m4_m1	43340.0	11460.0	-640.0	0.00	1.000
 mesh	Litter_Terraces_13_m3_m1	42940.0	9350.0	-500.0	0.00	1.000
 mesh	Litter_Exchange_9_m6_0	30740.0	16570.0	0.0	0.00	1.000
 mesh	Litter_Exchange_8_m5_0	28450.0	15010.0	0.0	0.00	1.000
-mesh	Litter_Terraces_13_m5_m1	43790.0	13890.0	-780.0	0.00	1.000
+mesh	Litter_Terraces_13_m5_m1	43790.0	13880.0	-780.0	0.00	1.000
 mesh	Litter_Exchange_8_m6_0	28750.0	16020.0	0.0	0.00	1.000
 mesh	Litter_Exchange_10_m6_0	32320.0	17040.0	0.0	0.00	1.000
-mesh	Litter_PostTube_9_m6_0	28990.0	18110.0	-60.0	0.00	1.000
+mesh	Litter_PostTube_9_m6_0	28990.0	18140.0	-60.0	0.00	1.000
 mesh	Litter_PostTube_8_m6_0	28720.0	17480.0	0.0	0.00	1.000
 mesh	Litter_Line3_13_m6_m1	43360.0	16300.0	-790.0	0.00	1.000
 mesh	Litter_Terraces_13_m4_0	44200.0	10600.0	-180.0	0.00	1.000
 mesh	Litter_Terraces_14_m4_m1	45510.0	12200.0	-540.0	0.00	1.000
 mesh	Litter_Terraces_14_m5_m1	45850.0	14670.0	-610.0	0.00	1.000
-mesh	Litter_RobbersCut_10_m6_0	33000.0	17870.0	-110.0	0.00	1.000
+mesh	Litter_RobbersCut_10_m6_0	33000.0	17870.0	-100.0	0.00	1.000
 mesh	Litter_Terraces_14_m4_0	46220.0	11280.0	0.0	0.00	1.000
-mesh	Litter_Line4_13_m6_m1	44170.0	17660.0	-790.0	0.00	1.000
-mesh	Litter_RobbersCut_10_m6_m1	34250.0	18590.0	-440.0	0.00	1.000
+mesh	Litter_Line4_13_m6_m1	43890.0	17200.0	-800.0	0.00	1.000
+mesh	Litter_RobbersCut_10_m6_m1	34120.0	18510.0	-690.0	0.00	1.000
+mesh	Litter_Bloodmere_13_m6_m1	44240.0	17620.0	-860.0	0.00	1.000
+mesh	Litter_Bloodmere_13_m6_m2	43970.0	17710.0	-960.0	0.00	1.000
 mesh	Litter_Terraces_13_m3_0	44130.0	8790.0	-60.0	0.00	1.000
 mesh	Litter_PostTube_9_m6_m1	29290.0	19120.0	-330.0	0.00	1.000
-mesh	Litter_PostTube_9_m7_m1	30140.0	20830.0	-760.0	0.00	1.000
+mesh	Litter_PostTube_9_m7_m1	30050.0	20650.0	-760.0	0.00	1.000
 mesh	Litter_Terraces_14_m3_0	45110.0	8900.0	110.0	0.00	1.000
 mesh	Litter_Terraces_14_m5_0	47050.0	13790.0	-110.0	0.00	1.000
+mesh	Litter_Bloodmere_14_m6_m1	46010.0	18020.0	-860.0	0.00	1.000
 mesh	Litter_Terraces_14_m3_1	46580.0	8500.0	580.0	0.00	1.000
+mesh	Litter_Bloodmere_14_m6_m2	46110.0	18150.0	-960.0	0.00	1.000
 mesh	Litter_Terraces_14_m4_1	47160.0	10620.0	450.0	0.00	1.000
 mesh	Litter_Terraces_14_m6_m1	46220.0	16080.0	-800.0	0.00	1.000
-mesh	Litter_Line4_14_m6_m1	45020.0	18720.0	-790.0	0.00	1.000
+mesh	Litter_Bloodmere_10_m6_m1	34480.0	18860.0	-890.0	0.00	1.000
+mesh	Litter_Bloodmere_10_m6_m2	34710.0	18920.0	-960.0	0.00	1.000
+mesh	Litter_Bloodmere_10_m7_m2	34590.0	19300.0	-1000.0	0.00	1.000
 mesh	Litter_Cleft_14_m5_m1	47030.0	15800.0	-520.0	0.00	1.000
-mesh	Litter_RobbersCut_10_m7_m1	35080.0	19280.0	-510.0	0.00	1.000
-mesh	Litter_RobbersCut_11_m6_m1	35260.0	19140.0	-520.0	0.00	1.000
-mesh	Litter_RobbersCut_11_m7_m1	36490.0	19960.0	-680.0	0.00	1.000
+mesh	Litter_Bloodmere_11_m6_m2	35770.0	19080.0	-1000.0	0.00	1.000
+mesh	Litter_Line4_14_m6_m1	45110.0	18940.0	-800.0	0.00	1.000
+mesh	Litter_Bloodmere_11_m7_m2	35680.0	19470.0	-960.0	0.00	1.000
 mesh	Litter_Line4_13_m7_m1	44730.0	19310.0	-790.0	0.00	1.000
-mesh	Litter_Cleft_14_m6_m1	47610.0	16970.0	-510.0	0.00	1.000
+mesh	Litter_Cleft_14_m6_m1	47540.0	17190.0	-600.0	0.00	1.000
 mesh	Litter_Line4_14_m7_m1	45760.0	20800.0	-790.0	0.00	1.000
 mesh	Litter_Terraces_15_m4_1	49220.0	11190.0	660.0	0.00	1.000
 mesh	Litter_Terraces_15_m5_0	48560.0	14170.0	50.0	0.00	1.000
+mesh	Litter_RobbersCut_11_m7_m1	36640.0	20020.0	-810.0	0.00	1.000
+mesh	Litter_Bloodmere_9_m7_m2	30810.0	21880.0	-970.0	0.00	1.000
+mesh	Litter_Bloodmere_9_m7_m1	30840.0	21620.0	-890.0	0.00	1.000
+mesh	Litter_Bloodmere_11_m7_m1	35750.0	19700.0	-900.0	0.00	1.000
+mesh	Litter_Bloodmere_14_m7_m2	47290.0	20000.0	-940.0	0.00	1.000
+mesh	Litter_PostTube_9_m7_m2	30720.0	21380.0	-910.0	0.00	1.000
 mesh	Litter_Terraces_13_m3_1	44720.0	7690.0	400.0	0.00	1.000
+mesh	Litter_Bloodmere_14_m7_m1	47170.0	20150.0	-880.0	0.00	1.000
+mesh	Litter_Cleft_14_m6_m2	47640.0	17910.0	-920.0	0.00	1.000
 mesh	Litter_Terraces_15_m4_0	48130.0	12680.0	120.0	0.00	1.000
 mesh	Litter_Terraces_15_m3_1	48850.0	8910.0	700.0	0.00	1.000
 mesh	Litter_Terraces_15_m5_1	49330.0	13390.0	450.0	0.00	1.000
+mesh	Litter_Cleft_15_m6_m1	48230.0	17470.0	-690.0	0.00	1.000
 mesh	Litter_Terraces_14_m5_1	47830.0	13030.0	400.0	0.00	1.000
-mesh	Litter_Cleft_15_m6_m1	48460.0	18070.0	-670.0	0.00	1.000
-mesh	Litter_PostTube_9_m8_m1	31490.0	23560.0	-800.0	0.00	1.000
+mesh	Litter_Bloodmere_9_m8_m2	30890.0	22680.0	-950.0	0.00	1.000
+mesh	Litter_Bloodmere_15_m6_m2	49670.0	18610.0	-960.0	0.00	1.000
+mesh	Litter_Bloodmere_9_m8_m1	31010.0	22640.0	-890.0	0.00	1.000
+mesh	Litter_Bloodmere_15_m6_m1	49730.0	18160.0	-870.0	0.00	1.000
+mesh	Litter_PostTube_9_m8_m2	30950.0	22580.0	-910.0	0.00	1.000
 mesh	Litter_Terraces_15_m4_2	49560.0	10280.0	1030.0	0.00	1.000
+mesh	Litter_PostTube_9_m8_m1	31440.0	23430.0	-810.0	0.00	1.000
 mesh	Litter_Terraces_15_m3_2	49030.0	9310.0	1050.0	0.00	1.000
 mesh	Litter_Infirmary_14_m7_m1	45080.0	21740.0	-800.0	0.00	1.000
-mesh	Litter_Cleft_15_m6_m2	48920.0	18750.0	-1090.0	0.00	1.000
 mesh	Litter_Infirmary_11_m7_m1	38010.0	21430.0	-800.0	0.00	1.000
-mesh	Litter_DeadLine_15_m4_1	50890.0	11920.0	710.0	0.00	1.000
-mesh	Litter_Infirmary_12_m7_m1	40010.0	20810.0	-800.0	0.00	1.000
+mesh	Litter_Bloodmere_15_m7_m2	49570.0	20890.0	-960.0	0.00	1.000
+mesh	Litter_Infirmary_12_m7_m1	40010.0	20800.0	-800.0	0.00	1.000
 mesh	Litter_Line4_14_m8_m1	46620.0	23110.0	-790.0	0.00	1.000
+mesh	Litter_DeadLine_15_m4_1	50890.0	11920.0	710.0	0.00	1.000
 mesh	Litter_Infirmary_13_m7_m1	43090.0	20930.0	-780.0	0.00	1.000
-mesh	Litter_Cleft_15_m7_m2	49510.0	20040.0	-1170.0	0.00	1.000
 mesh	Litter_Infirmary_14_m8_m1	45350.0	24040.0	-800.0	0.00	1.000
+mesh	Litter_Bloodmere_15_m7_m1	50320.0	20050.0	-850.0	0.00	1.000
 mesh	Litter_DeadLine_16_m4_1	51680.0	12150.0	540.0	0.00	1.000
 mesh	Litter_Infirmary_13_m8_m1	43190.0	24010.0	-770.0	0.00	1.000
-mesh	Litter_Cleft_15_m7_m1	50160.0	21110.0	-680.0	0.00	1.000
+mesh	Litter_Bloodmere_16_m6_m1	52550.0	18240.0	-880.0	0.00	1.000
 mesh	Litter_PostTube_10_m8_m1	32190.0	25070.0	-810.0	0.00	1.000
 mesh	Litter_Infirmary_11_m8_m1	38040.0	23680.0	-800.0	0.00	1.000
+mesh	Litter_Bloodmere_16_m6_m2	52880.0	18450.0	-940.0	0.00	1.000
 mesh	Litter_Infirmary_12_m8_m1	40010.0	23990.0	-790.0	0.00	1.000
 mesh	Litter_DeadLine_16_m4_0	52520.0	12540.0	70.0	0.00	1.000
+mesh	Litter_Bloodmere_16_m7_m2	52660.0	21020.0	-960.0	0.00	1.000
 mesh	Litter_Line5_14_m8_m1	47150.0	24700.0	-790.0	0.00	1.000
 mesh	Litter_Infirmary_12_m6_m1	40550.0	18780.0	-760.0	0.00	1.000
+mesh	Litter_Bloodmere_16_m7_m1	52500.0	20900.0	-830.0	0.00	1.000
 mesh	Litter_PostTube_10_m9_m1	32960.0	27170.0	-830.0	0.00	1.000
 mesh	Litter_DeadLine_16_m5_0	53060.0	12950.0	-180.0	0.00	1.000
+mesh	Litter_Bloodmere_15_m8_m1	50340.0	23030.0	-840.0	0.00	1.000
 mesh	Litter_Infirmary_12_m8_m2	40810.0	22450.0	-1050.0	0.00	1.000
+mesh	Litter_Bloodmere_15_m8_m2	50550.0	22690.0	-950.0	0.00	1.000
 mesh	Litter_Infirmary_12_m7_m2	41060.0	21870.0	-1130.0	0.00	1.000
 mesh	Litter_DeadRoad_12_m7_m2	40580.0	22330.0	-1090.0	0.00	1.000
 mesh	Litter_DeadRoad_12_m8_m2	39850.0	23790.0	-1320.0	0.00	1.000
 mesh	Litter_DeadLine_16_m5_m1	53830.0	13630.0	-650.0	0.00	1.000
 mesh	Litter_Infirmary_14_m9_m1	45080.0	25920.0	-800.0	0.00	1.000
 mesh	Litter_Line5_14_m9_m1	47700.0	27170.0	-790.0	0.00	1.000
+mesh	Litter_Bloodmere_17_m6_m1	55820.0	18710.0	-860.0	0.00	1.000
 mesh	Litter_Infirmary_13_m6_m1	42310.0	18870.0	-800.0	0.00	1.000
 mesh	Litter_Infirmary_12_m6_0	39840.0	18520.0	-280.0	0.00	1.000
 mesh	Litter_Infirmary_13_m9_m1	43000.0	26820.0	-790.0	0.00	1.000
+mesh	Litter_Bloodmere_17_m6_m2	55400.0	18830.0	-930.0	0.00	1.000
 mesh	Litter_Infirmary_12_m9_m1	40360.0	26560.0	-790.0	0.00	1.000
 mesh	Litter_Infirmary_13_m7_m2	41650.0	21540.0	-980.0	0.00	1.000
 mesh	Litter_Infirmary_13_m8_m2	41600.0	22420.0	-1140.0	0.00	1.000
 mesh	Litter_NavviesCrossing_13_m9_m1	44440.0	26910.0	-800.0	0.00	1.000
-mesh	Litter_Cleft_15_m8_m1	50990.0	22840.0	-650.0	0.00	1.000
+mesh	Litter_Bloodmere_16_m8_m1	52500.0	23190.0	-860.0	0.00	1.000
+mesh	Litter_Bloodmere_16_m8_m2	53030.0	22880.0	-950.0	0.00	1.000
 mesh	Litter_DeadLine_17_m5_m1	55170.0	15050.0	-790.0	0.00	1.000
+mesh	Litter_Bloodmere_17_m7_m2	56420.0	21110.0	-960.0	0.00	1.000
+mesh	Litter_Cleft_16_m8_m1	51720.0	24240.0	-760.0	0.00	1.000
 mesh	Litter_Line5_15_m9_m1	48130.0	28020.0	-790.0	0.00	1.000
+mesh	Litter_Cleft_15_m8_m1	51150.0	23700.0	-760.0	0.00	1.000
 mesh	Litter_NavviesCrossing_14_m9_m1	45220.0	27580.0	-560.0	0.00	1.000
 mesh	Litter_PostTube_10_m10_m1	33880.0	30650.0	-870.0	0.00	1.000
-mesh	Litter_Cleft_16_m8_m1	51750.0	24410.0	-750.0	0.00	1.000
+mesh	Litter_DeadLine_17_m6_m1	56770.0	17260.0	-790.0	0.00	1.000
+mesh	Litter_Bloodmere_17_m7_m1	57140.0	21630.0	-880.0	0.00	1.000
+mesh	Litter_DeadLine_18_m6_m1	57810.0	18490.0	-810.0	0.00	1.000
 mesh	Litter_Line5_14_m10_m1	47880.0	30050.0	-790.0	0.00	1.000
+mesh	Litter_Bloodmere_18_m6_m1	57970.0	18860.0	-880.0	0.00	1.000
 mesh	Litter_NavviesCrossing_14_m9_0	47020.0	28460.0	-240.0	0.00	1.000
+mesh	Litter_Bloodmere_18_m6_m2	58130.0	18950.0	-950.0	0.00	1.000
+mesh	Litter_Bloodmere_18_m7_m2	58410.0	20110.0	-970.0	0.00	1.000
+mesh	Litter_Bloodmere_17_m8_m2	55680.0	22780.0	-950.0	0.00	1.000
 mesh	Litter_Line5_15_m10_m1	48310.0	30530.0	-790.0	0.00	1.000
-mesh	Litter_DeadRoad_12_m9_m2	39150.0	27040.0	-1380.0	0.00	1.000
-mesh	Litter_DeadLine_17_m6_m1	56750.0	17200.0	-790.0	0.00	1.000
-mesh	Litter_PostTube_10_m10_m2	33980.0	31730.0	-900.0	0.00	1.000
-mesh	Litter_PostTube_10_m11_m1	34290.0	33240.0	-870.0	0.00	1.000
-mesh	Litter_NavviesCrossing_14_m10_0	47490.0	28880.0	-240.0	0.00	1.000
-mesh	Litter_Gardens_16_m8_m1	53190.0	25540.0	-760.0	0.00	1.000
+mesh	Litter_Gardens_16_m8_m1	52770.0	25500.0	-780.0	0.00	1.000
+mesh	Litter_DeadRoad_12_m9_m2	39150.0	27030.0	-1380.0	0.00	1.000
+mesh	Litter_Bloodmere_17_m8_m1	55180.0	23020.0	-880.0	0.00	1.000
 mesh	Litter_Gardens_16_m9_m1	52770.0	27220.0	-760.0	0.00	1.000
+mesh	Litter_PostTube_10_m10_m2	33980.0	31730.0	-900.0	0.00	1.000
+mesh	Litter_PostTube_10_m11_m1	34280.0	33240.0	-870.0	0.00	1.000
+mesh	Litter_NavviesCrossing_14_m10_0	47490.0	28880.0	-240.0	0.00	1.000
+mesh	Litter_Bloodmere_18_m7_m1	58200.0	21050.0	-860.0	0.00	1.000
+mesh	Litter_Gardens_15_m9_m1	50470.0	27780.0	-770.0	0.00	1.000
+mesh	Litter_DeadLine_18_m7_m1	59110.0	21510.0	-800.0	0.00	1.000
 mesh	Litter_NavviesCrossing_15_m9_0	48490.0	28320.0	-250.0	0.00	1.000
 mesh	Litter_Gardens_15_m10_m1	50110.0	30350.0	-790.0	0.00	1.000
 mesh	Litter_NavviesCrossing_15_m10_0	48190.0	28840.0	-240.0	0.00	1.000
+mesh	Litter_NavviesCrossing_15_m9_m1	49910.0	26840.0	-710.0	0.00	1.000
 mesh	Litter_Line5_15_m11_m1	48320.0	32650.0	-790.0	0.00	1.000
 mesh	Litter_Line5_14_m11_m1	47960.0	32560.0	-790.0	0.00	1.000
-mesh	Litter_Gardens_15_m9_m1	50470.0	27780.0	-770.0	0.00	1.000
-mesh	Litter_NavviesCrossing_15_m9_m1	49910.0	26840.0	-710.0	0.00	1.000
+mesh	Litter_DeadLine_18_m7_m2	59380.0	20850.0	-900.0	0.00	1.000
 mesh	Litter_DeadRoad_12_m10_m2	39550.0	30270.0	-1400.0	0.00	1.000
+mesh	Litter_Gardens_16_m10_m1	52910.0	30380.0	-770.0	0.00	1.000
 mesh	Litter_Line6_15_m11_m1	48340.0	34230.0	-790.0	0.00	1.000
 mesh	Litter_Line6_14_m11_m1	47960.0	34360.0	-790.0	0.00	1.000
-mesh	Litter_DeadLine_18_m6_m1	57870.0	18710.0	-790.0	0.00	1.000
 mesh	Litter_Gardens_15_m11_m1	50410.0	33180.0	-800.0	0.00	1.000
-mesh	Litter_Gardens_16_m10_m1	52910.0	30380.0	-770.0	0.00	1.000
-mesh	Litter_PostTube_10_m12_m1	34910.0	36500.0	-810.0	0.00	1.000
+mesh	Litter_DeadLine_18_m8_m1	59930.0	23990.0	-790.0	0.00	1.000
 mesh	Litter_Gardens_17_m9_m1	55830.0	27330.0	-670.0	0.00	1.000
-mesh	Litter_DeadLine_18_m7_m1	58770.0	20790.0	-790.0	0.00	1.000
 mesh	Litter_Gardens_15_m9_0	51090.0	27660.0	-280.0	0.00	1.000
 mesh	Litter_Gardens_16_m9_0	51200.0	27400.0	-290.0	0.00	1.000
+mesh	Litter_PostTube_10_m12_m1	34910.0	36500.0	-810.0	0.00	1.000
+mesh	Litter_Gardens_17_m10_m1	56100.0	30370.0	-670.0	0.00	1.000
 mesh	Litter_Line6_15_m12_m1	48240.0	36650.0	-790.0	0.00	1.000
 mesh	Litter_Line6_14_m12_m1	47840.0	37130.0	-790.0	0.00	1.000
-mesh	Litter_Gardens_17_m10_m1	56100.0	30370.0	-670.0	0.00	1.000
 mesh	Litter_Gardens_17_m8_m1	54880.0	25530.0	-680.0	0.00	1.000
+mesh	Litter_Gardens_17_m9_0	56780.0	26960.0	-220.0	0.00	1.000
 mesh	Litter_Gardens_16_m11_m1	52800.0	33630.0	-780.0	0.00	1.000
 mesh	Litter_DeadRoad_12_m11_m2	40000.0	33590.0	-1300.0	0.00	1.000
 mesh	Litter_PostTube_11_m12_m1	35300.0	37910.0	-790.0	0.00	1.000
-mesh	Litter_Gardens_17_m9_0	56780.0	26960.0	-230.0	0.00	1.000
+mesh	Litter_DeadLine_18_m9_m1	60500.0	27110.0	-790.0	0.00	1.000
+mesh	Litter_Gardens_17_m9_m2	55530.0	28370.0	-1040.0	0.00	1.000
+mesh	Litter_Gardens_18_m9_m1	57660.0	28630.0	-680.0	0.00	1.000
+mesh	Litter_Gardens_17_m10_m2	55490.0	28990.0	-1040.0	0.00	1.000
+mesh	Litter_Gardens_18_m10_m1	57900.0	30550.0	-680.0	0.00	1.000
+mesh	Litter_Gardens_17_m11_m1	55930.0	33480.0	-680.0	0.00	1.000
+mesh	Litter_Gardens_17_m10_0	55370.0	30490.0	-160.0	0.00	1.000
 mesh	Litter_Line6_14_m13_m1	47530.0	40150.0	-790.0	0.00	1.000
 mesh	Litter_Line6_15_m13_m1	48100.0	38980.0	-790.0	0.00	1.000
 mesh	Litter_PostTube_11_m13_m1	35900.0	40340.0	-790.0	0.00	1.000
-mesh	Litter_Gardens_17_m9_m2	55530.0	28370.0	-1040.0	0.00	1.000
-mesh	Litter_Gardens_18_m9_m1	57660.0	28630.0	-680.0	0.00	1.000
-mesh	Litter_Gardens_17_m11_m1	55930.0	33480.0	-680.0	0.00	1.000
+mesh	Litter_DeadLine_19_m9_m1	61080.0	27800.0	-790.0	0.00	1.000
 mesh	Litter_Gardens_16_m12_m1	53230.0	35430.0	-770.0	0.00	1.000
-mesh	Litter_DeadLine_18_m8_m1	59930.0	23990.0	-790.0	0.00	1.000
-mesh	Litter_Gardens_17_m10_m2	55490.0	28990.0	-1040.0	0.00	1.000
-mesh	Litter_Gardens_18_m10_m1	57900.0	30550.0	-680.0	0.00	1.000
-mesh	Litter_Gardens_17_m10_0	55370.0	30490.0	-160.0	0.00	1.000
 mesh	Litter_Gardens_16_m12_0	52790.0	35250.0	-290.0	0.00	1.000
 mesh	Litter_Docks_12_m11_m2	39810.0	35120.0	-910.0	0.00	1.000
 mesh	Litter_Docks_12_m11_m1	40580.0	34420.0	-780.0	0.00	1.000
 mesh	Litter_Docks_12_m12_m1	39970.0	36770.0	-800.0	0.00	1.000
 mesh	Litter_Docks_14_m13_m1	45850.0	39700.0	-790.0	0.00	1.000
+mesh	Litter_DeadLine_18_m10_m1	60660.0	29800.0	-780.0	0.00	1.000
+mesh	Litter_DeadLine_19_m10_m1	61260.0	30410.0	-790.0	0.00	1.000
+mesh	Litter_Gardens_18_m11_m1	57830.0	32550.0	-660.0	0.00	1.000
 mesh	Litter_Gardens_17_m12_m1	54790.0	35320.0	-680.0	0.00	1.000
+mesh	Litter_Gardens_16_m10_0	54360.0	30150.0	-160.0	0.00	1.000
+mesh	Litter_Gardens_17_m11_m2	56950.0	33150.0	-910.0	0.00	1.000
 mesh	Litter_Docks_14_m12_m1	45960.0	37040.0	-750.0	0.00	1.000
+mesh	Litter_Gullet_17_m11_m2	57100.0	34200.0	-1260.0	0.00	1.000
 mesh	Litter_Line6_14_m14_m1	47190.0	41810.0	-790.0	0.00	1.000
-mesh	Litter_Docks_13_m11_m1	43120.0	34240.0	-790.0	0.00	1.000
+mesh	Litter_Docks_13_m11_m1	43130.0	34240.0	-790.0	0.00	1.000
 mesh	Litter_Docks_13_m12_m1	43620.0	36850.0	-720.0	0.00	1.000
 mesh	Litter_PostTube_11_m14_m1	36960.0	42870.0	-790.0	0.00	1.000
 mesh	Litter_Docks_11_m12_m1	37990.0	37540.0	-800.0	0.00	1.000
 mesh	Litter_Line7_14_m14_m1	46670.0	43550.0	-790.0	0.00	1.000
-mesh	Litter_Gardens_18_m11_m1	57830.0	32550.0	-660.0	0.00	1.000
 mesh	Litter_Docks_13_m13_m1	44190.0	39740.0	-610.0	0.00	1.000
-mesh	Litter_Gardens_16_m10_0	54360.0	30150.0	-160.0	0.00	1.000
-mesh	Litter_Gardens_17_m11_m2	56950.0	33150.0	-910.0	0.00	1.000
-mesh	Litter_Gullet_17_m11_m2	57100.0	34200.0	-1260.0	0.00	1.000
-mesh	Litter_DeadLine_18_m9_m1	60500.0	27110.0	-790.0	0.00	1.000
 mesh	Litter_Docks_14_m14_m1	45270.0	42090.0	-800.0	0.00	1.000
 mesh	Litter_Docks_13_m12_m2	42700.0	36210.0	-980.0	0.00	1.000
 mesh	Litter_Docks_12_m13_m1	39700.0	39980.0	-790.0	0.00	1.000
 mesh	Litter_Docks_13_m13_m2	43950.0	39790.0	-900.0	0.00	1.000
-mesh	Litter_DeadLine_19_m9_m1	61080.0	27800.0	-790.0	0.00	1.000
-mesh	Litter_Docks_13_m14_m1	42900.0	42790.0	-770.0	0.00	1.000
-mesh	Litter_Docks_11_m13_m1	37970.0	39780.0	-800.0	0.00	1.000
 mesh	Litter_Gullet_17_m12_m2	57450.0	35820.0	-1350.0	0.00	1.000
+mesh	Litter_Docks_13_m14_m1	42900.0	42790.0	-770.0	0.00	1.000
+mesh	Litter_DeadLine_19_m11_m1	61290.0	33460.0	-790.0	0.00	1.000
+mesh	Litter_Docks_11_m13_m1	37970.0	39780.0	-800.0	0.00	1.000
+mesh	Litter_Gullet_18_m12_m2	57920.0	37380.0	-1380.0	0.00	1.000
 mesh	Litter_Docks_14_m11_m1	45290.0	34820.0	-790.0	0.00	1.000
 mesh	Litter_Docks_14_m12_m2	45190.0	36480.0	-960.0	0.00	1.000
 mesh	Litter_Docks_13_m13_0	44150.0	38650.0	-260.0	0.00	1.000
 mesh	Litter_ConvictsWalk_13_m14_m1	44480.0	43260.0	-780.0	0.00	1.000
 mesh	Litter_Line7_14_m15_m1	45590.0	46280.0	-790.0	0.00	1.000
-mesh	Litter_Gullet_18_m12_m2	57920.0	37380.0	-1380.0	0.00	1.000
 mesh	Litter_Docks_13_m11_0	43850.0	34320.0	70.0	0.00	1.000
 mesh	Litter_Docks_12_m13_m2	40940.0	40980.0	-980.0	0.00	1.000
-mesh	Litter_DeadLine_18_m10_m1	60660.0	29800.0	-780.0	0.00	1.000
 mesh	Litter_PostTube_11_m15_m1	37660.0	45140.0	-800.0	0.00	1.000
 mesh	Litter_Docks_12_m14_m1	40400.0	42610.0	-780.0	0.00	1.000
 mesh	Litter_ConvictsWalk_14_m14_m1	46330.0	43770.0	-460.0	0.00	1.000
-mesh	Litter_DeadLine_19_m10_m1	61260.0	30410.0	-790.0	0.00	1.000
 mesh	Litter_Gaol_14_m15_m1	47230.0	46590.0	-770.0	0.00	1.000
 mesh	Litter_Theatre_11_m15_m1	36910.0	46730.0	-790.0	0.00	1.000
 mesh	Litter_Docks_11_m14_m1	38320.0	41760.0	-800.0	0.00	1.000
+mesh	Litter_DeadLine_19_m12_m1	61120.0	36730.0	-790.0	0.00	1.000
 mesh	Litter_Theatre_12_m15_m1	39750.0	46450.0	-800.0	0.00	1.000
 mesh	Litter_ConvictsWalk_14_m14_0	46410.0	44220.0	-170.0	0.00	1.000
 mesh	Litter_Docks_12_m14_m2	39800.0	42750.0	-920.0	0.00	1.000
 mesh	Litter_SceneryCanal_12_m14_m2	39680.0	43890.0	-1280.0	0.00	1.000
 mesh	Litter_Gullet_18_m13_m2	58770.0	40070.0	-1410.0	0.00	1.000
 mesh	Litter_Gaol_15_m15_m1	49580.0	46490.0	-740.0	0.00	1.000
+mesh	Litter_DeadLine_18_m12_m1	60690.0	37740.0	-790.0	0.00	1.000
 mesh	Litter_Gaol_14_m14_m1	47720.0	44540.0	-800.0	0.00	1.000
 mesh	Litter_Gaol_14_m16_m1	47330.0	49450.0	-750.0	0.00	1.000
 mesh	Litter_Line7_13_m15_m1	44680.0	47650.0	-780.0	0.00	1.000
 mesh	Litter_SceneryCanal_12_m15_m2	39050.0	46080.0	-1390.0	0.00	1.000
-mesh	Litter_DeadLine_19_m11_m1	61290.0	33460.0	-790.0	0.00	1.000
 mesh	Litter_Line8_14_m16_m1	44920.0	48260.0	-790.0	0.00	1.000
 mesh	Litter_Line7_14_m16_m1	44920.0	48020.0	-780.0	0.00	1.000
 mesh	Litter_Gaol_15_m14_m1	49650.0	44100.0	-760.0	0.00	1.000
 mesh	Litter_Line8_13_m15_m1	44530.0	47910.0	-790.0	0.00	1.000
 mesh	Litter_Line8_13_m16_m1	43790.0	49610.0	-790.0	0.00	1.000
+mesh	Litter_DeadLine_19_m13_m1	60910.0	38900.0	-790.0	0.00	1.000
 mesh	Litter_Theatre_10_m15_m1	34890.0	47450.0	-800.0	0.00	1.000
+mesh	Litter_DeadLine_18_m13_m1	60300.0	40180.0	-790.0	0.00	1.000
 mesh	Litter_Gaol_14_m15_0	47860.0	47580.0	-290.0	0.00	1.000
 mesh	Litter_Theatre_12_m16_m1	40000.0	49800.0	-660.0	0.00	1.000
 mesh	Litter_Theatre_11_m15_m2	37330.0	47840.0	-1060.0	0.00	1.000
 mesh	Litter_ConvictsWalk_15_m14_m1	49780.0	42900.0	-780.0	0.00	1.000
-mesh	Litter_Theatre_11_m16_m1	36730.0	49550.0	-790.0	0.00	1.000
+mesh	Litter_Theatre_11_m16_m1	36730.0	49550.0	-780.0	0.00	1.000
 mesh	Litter_Gaol_15_m15_0	50270.0	47060.0	-210.0	0.00	1.000
 mesh	Litter_Gaol_15_m16_m1	49670.0	49550.0	-780.0	0.00	1.000
+mesh	Litter_Gullet_18_m14_m2	58180.0	42640.0	-1400.0	0.00	1.000
 mesh	Litter_Theatre_11_m16_m2	37610.0	48930.0	-1040.0	0.00	1.000
 mesh	Litter_Theatre_10_m16_m1	34720.0	49510.0	-800.0	0.00	1.000
 mesh	Litter_SceneryCanal_11_m15_m2	38180.0	47650.0	-1210.0	0.00	1.000
 mesh	Litter_SceneryCanal_11_m16_m2	38000.0	48050.0	-1090.0	0.00	1.000
 mesh	Litter_Theatre_13_m15_m1	41940.0	47360.0	-790.0	0.00	1.000
 mesh	Litter_Gaol_14_m16_0	47420.0	48760.0	-290.0	0.00	1.000
-mesh	Litter_Gullet_18_m14_m2	58180.0	42640.0	-1400.0	0.00	1.000
 mesh	Litter_Theatre_11_m15_0	37630.0	47600.0	-130.0	0.00	1.000
 mesh	Litter_Gaol_16_m15_m1	52780.0	46500.0	-780.0	0.00	1.000
-mesh	Litter_DeadLine_19_m12_m1	61120.0	36730.0	-790.0	0.00	1.000
 mesh	Litter_Theatre_13_m16_m1	42100.0	49450.0	-800.0	0.00	1.000
 mesh	Litter_Gaol_15_m14_0	49360.0	44210.0	-290.0	0.00	1.000
 mesh	Litter_Gaol_16_m16_m1	52720.0	49440.0	-750.0	0.00	1.000
 mesh	Litter_Theatre_11_m16_0	36710.0	48910.0	-130.0	0.00	1.000
+mesh	Litter_Gullet_17_m14_m2	57190.0	44140.0	-1370.0	0.00	1.000
 mesh	Litter_Theatre_12_m16_0	39700.0	49890.0	-270.0	0.00	1.000
 mesh	Litter_Theatre_12_m16_m2	38740.0	48620.0	-940.0	0.00	1.000
+mesh	Litter_DeadLine_18_m14_m1	59060.0	43230.0	-790.0	0.00	1.000
 mesh	Litter_Gaol_15_m17_m1	49770.0	51700.0	-800.0	0.00	1.000
 mesh	Litter_ConvictsWalk_16_m14_m1	51360.0	43490.0	-800.0	0.00	1.000
 mesh	Litter_Gaol_16_m14_m1	52510.0	44200.0	-800.0	0.00	1.000
-mesh	Litter_DeadLine_18_m12_m1	60690.0	37740.0	-790.0	0.00	1.000
-mesh	Litter_Theatre_11_m17_m1	36790.0	52280.0	-790.0	0.00	1.000
+mesh	Litter_Theatre_11_m17_m1	36800.0	52280.0	-790.0	0.00	1.000
 mesh	Litter_Line8_13_m17_m1	42290.0	52140.0	-790.0	0.00	1.000
 mesh	Litter_Theatre_10_m17_m1	35000.0	51650.0	-800.0	0.00	1.000
 mesh	Litter_Gaol_14_m17_m1	47830.0	51310.0	-710.0	0.00	1.000
-mesh	Litter_Gullet_17_m14_m2	57190.0	44140.0	-1370.0	0.00	1.000
 mesh	Litter_Gaol_16_m16_0	52320.0	48660.0	-190.0	0.00	1.000
 mesh	Litter_Theatre_12_m15_m2	38650.0	48000.0	-930.0	0.00	1.000
 mesh	Litter_Gaol_17_m15_m1	54760.0	46870.0	-800.0	0.00	1.000
-mesh	Litter_DeadLine_19_m13_m1	60910.0	38900.0	-790.0	0.00	1.000
+mesh	Litter_Gullet_17_m15_m2	56010.0	46330.0	-1320.0	0.00	1.000
 mesh	Litter_Gaol_15_m16_0	50570.0	48370.0	-190.0	0.00	1.000
 mesh	Litter_Theatre_12_m17_m1	39770.0	52120.0	-790.0	0.00	1.000
 mesh	Litter_DeadLine_17_m15_m1	55880.0	46410.0	-800.0	0.00	1.000
-mesh	Litter_DeadLine_18_m13_m1	60300.0	40180.0	-790.0	0.00	1.000
 mesh	Litter_Theatre_13_m17_m1	41850.0	51540.0	-800.0	0.00	1.000
 mesh	Litter_Gaol_16_m16_m2	53670.0	50090.0	-1180.0	0.00	1.000
 mesh	Litter_Gaol_16_m17_m1	52450.0	51750.0	-800.0	0.00	1.000
-mesh	Litter_Gullet_17_m15_m2	56010.0	46340.0	-1320.0	0.00	1.000
 mesh	Litter_Gaol_16_m15_0	51880.0	47720.0	-180.0	0.00	1.000
 mesh	Litter_Gaol_17_m16_m1	54790.0	49310.0	-800.0	0.00	1.000
 mesh	Litter_Theatre_12_m17_0	39380.0	51250.0	-300.0	0.00	1.000
@@ -9091,7 +9207,6 @@ mesh	Litter_Gullet_16_m16_m2	54360.0	49120.0	-1270.0	0.00	1.000
 mesh	Litter_Gullet_17_m16_m2	54820.0	48860.0	-1280.0	0.00	1.000
 mesh	Litter_Gaol_17_m16_m2	54710.0	49960.0	-1250.0	0.00	1.000
 mesh	Litter_Gaol_16_m17_m2	53480.0	51310.0	-1260.0	0.00	1.000
-mesh	Litter_DeadLine_18_m14_m1	59060.0	43240.0	-790.0	0.00	1.000
 mesh	Litter_DeadLine_18_m15_m1	57960.0	45110.0	-790.0	0.00	1.000
 mesh	Break_Foot	58529.2	43611.9	-794.0	-62.75	1.033
 mesh	Break_Tall	60203.6	41564.8	-583.8	-248.46	0.918
@@ -9124,7 +9239,6 @@ mesh	Break_Foot	36939.6	51890.8	-800.0	-324.34	1.123
 mesh	Break_Crack	47841.0	47218.0	-229.4	-157.09	1.116
 mesh	Break_Crack	46192.4	13849.4	-110.5	-215.59	0.999
 mesh	Break_Small	2565.4	-724.0	226.0	-0.00	1.145
-mesh	Break_Wide	58117.1	20165.3	-584.2	-115.62	0.930
 mesh	Break_Small	45681.6	38503.7	-219.4	-168.34	0.987
 mesh	Break_Tall	57360.5	31746.0	-512.1	-184.09	0.966
 mesh	Break_Low	49153.7	30710.3	-800.0	-4.09	1.058
@@ -9143,7 +9257,6 @@ mesh	Break_Low	31750.0	2326.5	-682.0	-169.21	1.008
 mesh	Break_Low	3030.0	-2449.4	-800.0	-270.00	0.980
 mesh	Break_Low	47304.0	13175.1	100.0	-125.59	1.101
 mesh	Break_Tall	52881.7	48081.3	-623.5	-67.09	0.990
-mesh	Break_Foot	58495.4	20985.4	-794.0	-113.90	0.883
 mesh	Break_Small	49153.7	9178.6	783.4	-125.59	0.961
 mesh	Break_Small	54844.6	15247.4	-632.4	-129.27	1.005
 mesh	Break_Tall	8498.5	-3000.0	623.6	-0.00	1.002
@@ -9167,11 +9280,9 @@ mesh	Break_Small	43699.7	10862.0	51.3	-215.59	1.133
 mesh	Break_Foot	44783.5	10111.1	-194.0	-35.59	1.029
 mesh	Break_Small	45339.5	14004.2	-242.3	-125.59	0.957
 mesh	Break_Tall	30880.8	11643.0	157.7	-232.84	0.914
-mesh	Break_Wide	59092.2	20703.2	-542.8	-293.90	0.980
 mesh	Break_Low	27961.0	4277.6	-699.0	-244.09	0.917
 mesh	Break_Small	-6000.0	1602.3	234.5	-270.00	1.107
 mesh	Break_Low	38661.4	52338.6	-800.0	-144.34	0.933
-mesh	Break_Low	57903.6	18334.8	-794.0	-299.66	0.991
 mesh	Break_Small	60811.4	36254.1	-642.7	-83.39	0.958
 mesh	Break_Small	31411.4	11016.0	227.8	-52.84	1.054
 mesh	Break_Foot	41421.5	21788.5	-800.0	-291.34	0.998
@@ -9179,7 +9290,6 @@ mesh	Break_Foot	40077.5	20986.7	-800.0	-291.34	1.081
 mesh	Break_Wide	42316.9	22178.7	-543.4	-201.34	0.896
 mesh	Break_Wide	60186.5	23692.9	-630.9	-285.89	1.043
 mesh	Break_Small	38496.0	47986.9	-729.3	-234.34	0.982
-mesh	Break_Wide	58479.7	19408.0	-664.0	-296.83	0.904
 mesh	Break_Wide	51632.6	48838.0	-311.3	-247.09	0.972
 mesh	Break_Low	57464.9	17601.4	-794.0	-302.12	0.965
 mesh	Break_Small	37088.6	49782.4	200.3	-144.34	1.134
@@ -9266,7 +9376,6 @@ mesh	Break_Small	37405.8	49400.8	-919.8	-144.34	1.027
 mesh	Break_Foot	46197.8	12323.3	-200.0	-215.59	1.034
 mesh	Break_Tall	39198.2	48293.0	-564.0	-144.34	0.948
 mesh	Break_Small	49963.8	47823.5	-147.8	-67.09	0.949
-mesh	Break_Crack	57484.1	18935.7	-579.5	-118.84	0.968
 mesh	Break_Wide	-200.0	-2112.3	-540.4	-90.00	1.121
 mesh	Break_Small	36004.9	10585.5	97.6	-334.15	1.094
 mesh	Break_Small	56456.9	16186.9	-585.3	-308.00	0.895
@@ -9355,7 +9464,6 @@ mesh	Break_Rubble_A	45758.8	12802.9	-200.0	-125.59	0.928
 mesh	Break_Rubble_B	55307.9	15811.9	-794.0	-129.34	1.062
 mesh	Break_Rubble_A	44378.5	11973.9	-500.0	-305.59	0.919
 mesh	Break_Rubble_A	40599.7	47919.9	-800.0	-324.34	0.987
-mesh	Break_Rubble_A	58053.6	18601.8	-794.0	-299.04	1.039
 mesh	Break_Rubble_A	38742.6	47966.1	-800.0	-144.34	1.109
 mesh	Break_Rubble_B	27941.6	4317.7	-699.0	-244.09	1.037
 mesh	Break_Rubble_A	56841.0	17850.1	-794.0	-122.81	0.991
@@ -9373,7 +9481,6 @@ mesh	Break_Rubble_B	60737.9	36802.0	-794.0	-81.56	0.965
 mesh	Break_Rubble_A	47813.0	47206.2	-796.0	-157.09	1.000
 mesh	Break_Rubble_A	-8171.9	-1085.0	-400.0	-0.00	1.119
 mesh	Break_Rubble_B	29661.3	13251.6	2.0	-232.84	1.084
-mesh	Break_Rubble_A	58984.3	20462.5	-794.0	-294.35	1.054
 mesh	Break_Rubble_B	61495.2	36072.9	-794.0	-264.19	1.022
 mesh	Break_Rubble_A	40580.2	6148.0	-524.0	-117.28	0.916
 mesh	Break_Rubble_A	3240.0	-836.6	1.0	-90.00	0.905
@@ -9520,7 +9627,7 @@ mesh	Trace_OldTown_m1_0_0	-1530.0	-340.0	10.0	0.00	1.000
 mesh	Trace_OldTown_0_m1_0	1610.0	650.0	10.0	0.00	1.000
 mesh	Trace_OldTown_m1_m1_0	-1500.0	490.0	10.0	0.00	1.000
 mesh	Trace_OldTown_0_0_1	1150.0	-930.0	580.0	0.00	1.000
-mesh	Trace_OldTown_1_0_0	5000.0	-1150.0	-10.0	0.00	1.000
+mesh	Trace_OldTown_1_0_0	4990.0	-1140.0	-10.0	0.00	1.000
 mesh	Trace_OldTown_1_m1_0	4760.0	1040.0	-0.0	0.00	1.000
 mesh	Trace_OldTown_m2_0_0	-5140.0	-480.0	10.0	0.00	1.000
 mesh	Trace_OldTown_m2_m1_0	-4810.0	710.0	10.0	0.00	1.000
@@ -9551,11 +9658,11 @@ mesh	Trace_OldTown_2_1_1	7000.0	-3430.0	600.0	0.00	1.000
 mesh	Trace_OldTown_2_m1_2	8960.0	490.0	1220.0	0.00	1.000
 mesh	Trace_OldTown_2_0_2	9000.0	-1510.0	1210.0	0.00	1.000
 mesh	Trace_OldTown_0_m1_m1	1220.0	930.0	-800.0	0.00	1.000
-mesh	Trace_OldTown_m4_m1_m1	-10980.0	450.0	-800.0	0.00	1.000
+mesh	Trace_OldTown_m4_m1_m1	-10970.0	440.0	-800.0	0.00	1.000
 mesh	Trace_OldTown_m3_0_m2	-8360.0	-2690.0	-950.0	0.00	1.000
 mesh	Trace_OldTown_2_m1_3	8600.0	370.0	1830.0	0.00	1.000
 mesh	Trace_OldTown_m1_m1_m1	-1120.0	960.0	-800.0	0.00	1.000
-mesh	Trace_OldTown_m2_m1_m2	-4740.0	2820.0	-1070.0	0.00	1.000
+mesh	Trace_OldTown_m2_m1_m2	-4720.0	2800.0	-1060.0	0.00	1.000
 mesh	Trace_OldTown_3_m1_2	11150.0	550.0	1200.0	0.00	1.000
 mesh	Trace_OldTown_2_0_3	8660.0	-830.0	1860.0	0.00	1.000
 mesh	Trace_OldTown_0_0_m1	1240.0	-1700.0	-800.0	0.00	1.000
@@ -9567,12 +9674,12 @@ mesh	Trace_OldTown_4_0_1	13270.0	-1490.0	510.0	0.00	1.000
 mesh	Trace_OldTown_m2_m2_m2	-5680.0	3830.0	-1450.0	0.00	1.000
 mesh	Trace_OldTown_2_0_4	8520.0	-1520.0	2450.0	0.00	1.000
 mesh	Trace_OldTown_4_m1_1	13300.0	1350.0	500.0	0.00	1.000
-mesh	Trace_OldTown_m2_m2_m3	-6060.0	4100.0	-1510.0	0.00	1.000
-mesh	Trace_OldTown_m4_m1_m2	-12170.0	1710.0	-1170.0	0.00	1.000
+mesh	Trace_OldTown_m2_m2_m3	-6050.0	4100.0	-1510.0	0.00	1.000
+mesh	Trace_OldTown_m4_m1_m2	-12170.0	1700.0	-1170.0	0.00	1.000
 mesh	Trace_OldTown_m1_0_m1	-590.0	-740.0	-790.0	0.00	1.000
-mesh	Trace_OldTown_m3_m2_m2	-6480.0	3910.0	-1500.0	0.00	1.000
-mesh	Trace_OldTown_m3_m2_m3	-6920.0	4680.0	-1820.0	0.00	1.000
-mesh	Trace_OldTown_m4_0_m2	-11160.0	-2320.0	-1040.0	0.00	1.000
+mesh	Trace_OldTown_m3_m2_m2	-6480.0	3930.0	-1500.0	0.00	1.000
+mesh	Trace_OldTown_m3_m2_m3	-6920.0	4690.0	-1820.0	0.00	1.000
+mesh	Trace_OldTown_m4_0_m2	-11160.0	-2310.0	-1030.0	0.00	1.000
 mesh	Trace_OldTown_0_1_m1	2900.0	-3350.0	-800.0	0.00	1.000
 mesh	Trace_OldTown_4_m1_2	13150.0	550.0	1200.0	0.00	1.000
 mesh	Trace_Line1_0_1_m1	2080.0	-3990.0	-790.0	0.00	1.000
@@ -9580,11 +9687,11 @@ mesh	Trace_OldTown_4_0_2	13150.0	-1540.0	1200.0	0.00	1.000
 mesh	Trace_Line1_1_1_m1	4800.0	-3950.0	-790.0	0.00	1.000
 mesh	Trace_OldTown_m4_m1_m3	-11970.0	2870.0	-1680.0	0.00	1.000
 mesh	Trace_OldTown_m5_m1_m3	-12890.0	2900.0	-1600.0	0.00	1.000
-mesh	Trace_OldTown_m4_1_m2	-10590.0	-4200.0	-1200.0	0.00	1.000
+mesh	Trace_OldTown_m4_1_m2	-10600.0	-4200.0	-1200.0	0.00	1.000
 mesh	Trace_OldTown_m4_m2_m3	-12340.0	3730.0	-1800.0	0.00	1.000
 mesh	Trace_OldTown_m3_m2_m4	-8860.0	4970.0	-2460.0	0.00	1.000
 mesh	Trace_OldTown_m5_m2_m3	-12880.0	3830.0	-1800.0	0.00	1.000
-mesh	Trace_OldTown_m4_m2_m4	-10630.0	4910.0	-2450.0	0.00	1.000
+mesh	Trace_OldTown_m4_m2_m4	-10620.0	4900.0	-2450.0	0.00	1.000
 mesh	Trace_Line1_2_1_m1	8000.0	-3680.0	-790.0	0.00	1.000
 mesh	Trace_OldTown_m3_m3_m4	-9440.0	6470.0	-2490.0	0.00	1.000
 mesh	Trace_OldTown_m4_m3_m4	-10160.0	6500.0	-2490.0	0.00	1.000
@@ -9602,7 +9709,7 @@ mesh	Trace_Lowgate_6_0_m1	20830.0	-1840.0	-790.0	0.00	1.000
 mesh	Trace_MournersWay_6_m1_m1	20320.0	1190.0	-690.0	0.00	1.000
 mesh	Trace_Lowgate_8_m1_m1	27100.0	1600.0	-740.0	0.00	1.000
 mesh	Trace_MournersWay_5_m1_m1	19000.0	1500.0	-420.0	0.00	1.000
-mesh	Trace_MournersWay_5_m1_0	17250.0	1450.0	-100.0	0.00	1.000
+mesh	Trace_MournersWay_5_m1_0	17240.0	1450.0	-100.0	0.00	1.000
 mesh	Trace_Lowgate_8_m1_0	27100.0	1680.0	-300.0	0.00	1.000
 mesh	Trace_Lowgate_7_m2_m1	25370.0	3350.0	-630.0	0.00	1.000
 mesh	Trace_Lowgate_8_m2_m1	27000.0	3710.0	-710.0	0.00	1.000
@@ -9637,14 +9744,14 @@ mesh	Trace_Exchange_10_m3_0	33750.0	8890.0	-0.0	0.00	1.000
 mesh	Trace_TheMain_12_m2_m1	39790.0	4850.0	-550.0	0.00	1.000
 mesh	Trace_Exchange_10_m4_0	33470.0	10870.0	10.0	0.00	1.000
 mesh	Trace_Exchange_11_m3_0	35510.0	9360.0	0.0	0.00	1.000
-mesh	Trace_Exchange_11_m4_0	35490.0	10010.0	0.0	0.00	1.000
+mesh	Trace_Exchange_11_m4_0	35500.0	10010.0	0.0	0.00	1.000
 mesh	Trace_Line3_11_m3_m1	37760.0	9390.0	-790.0	0.00	1.000
 mesh	Trace_Exchange_10_m3_1	33490.0	9110.0	320.0	0.00	1.000
 mesh	Trace_Line3_11_m4_m1	38010.0	9980.0	-790.0	0.00	1.000
 mesh	Trace_SmokeGallery_11_m4_0	36910.0	10870.0	-20.0	0.00	1.000
 mesh	Trace_Line3_12_m4_m1	39720.0	11400.0	-790.0	0.00	1.000
 mesh	Trace_Exchange_9_m4_0	31230.0	11600.0	20.0	0.00	1.000
-mesh	Trace_Exchange_10_m4_1	33130.0	11520.0	400.0	0.00	1.000
+mesh	Trace_Exchange_10_m4_1	33140.0	11510.0	400.0	0.00	1.000
 mesh	Trace_TheMain_12_m3_m1	41230.0	7200.0	-510.0	0.00	1.000
 mesh	Trace_SmokeGallery_12_m4_0	39410.0	10940.0	-50.0	0.00	1.000
 mesh	Trace_Exchange_10_m5_0	32310.0	13360.0	10.0	0.00	1.000
@@ -9657,241 +9764,279 @@ mesh	Trace_SmokeGallery_12_m4_m1	41040.0	11240.0	-600.0	0.00	1.000
 mesh	Trace_Line3_12_m5_m1	41180.0	13310.0	-790.0	0.00	1.000
 mesh	Trace_SmokeGallery_13_m4_m1	42020.0	11420.0	-800.0	0.00	1.000
 mesh	Trace_Line3_13_m5_m1	42450.0	14790.0	-790.0	0.00	1.000
-mesh	Trace_Terraces_13_m4_m1	43330.0	11460.0	-640.0	0.00	1.000
+mesh	Trace_Terraces_13_m4_m1	43340.0	11460.0	-640.0	0.00	1.000
 mesh	Trace_Terraces_13_m3_m1	42940.0	9350.0	-500.0	0.00	1.000
 mesh	Trace_Exchange_9_m6_0	30740.0	16570.0	0.0	0.00	1.000
 mesh	Trace_Exchange_8_m5_0	28450.0	15010.0	0.0	0.00	1.000
-mesh	Trace_Terraces_13_m5_m1	43790.0	13890.0	-780.0	0.00	1.000
+mesh	Trace_Terraces_13_m5_m1	43790.0	13880.0	-780.0	0.00	1.000
 mesh	Trace_Exchange_8_m6_0	28750.0	16020.0	0.0	0.00	1.000
 mesh	Trace_Exchange_10_m6_0	32320.0	17040.0	0.0	0.00	1.000
-mesh	Trace_PostTube_9_m6_0	28990.0	18110.0	-60.0	0.00	1.000
+mesh	Trace_PostTube_9_m6_0	28990.0	18140.0	-60.0	0.00	1.000
 mesh	Trace_PostTube_8_m6_0	28720.0	17480.0	0.0	0.00	1.000
 mesh	Trace_Line3_13_m6_m1	43360.0	16300.0	-790.0	0.00	1.000
 mesh	Trace_Terraces_13_m4_0	44200.0	10600.0	-180.0	0.00	1.000
 mesh	Trace_Terraces_14_m4_m1	45510.0	12200.0	-540.0	0.00	1.000
 mesh	Trace_Terraces_14_m5_m1	45850.0	14670.0	-610.0	0.00	1.000
-mesh	Trace_RobbersCut_10_m6_0	33000.0	17870.0	-110.0	0.00	1.000
+mesh	Trace_RobbersCut_10_m6_0	33000.0	17870.0	-100.0	0.00	1.000
 mesh	Trace_Terraces_14_m4_0	46220.0	11280.0	0.0	0.00	1.000
-mesh	Trace_Line4_13_m6_m1	44170.0	17660.0	-790.0	0.00	1.000
-mesh	Trace_RobbersCut_10_m6_m1	34250.0	18590.0	-440.0	0.00	1.000
+mesh	Trace_Line4_13_m6_m1	43890.0	17200.0	-800.0	0.00	1.000
+mesh	Trace_RobbersCut_10_m6_m1	34120.0	18510.0	-690.0	0.00	1.000
+mesh	Trace_Bloodmere_13_m6_m1	44240.0	17620.0	-860.0	0.00	1.000
+mesh	Trace_Bloodmere_13_m6_m2	43970.0	17710.0	-960.0	0.00	1.000
 mesh	Trace_Terraces_13_m3_0	44130.0	8790.0	-60.0	0.00	1.000
 mesh	Trace_PostTube_9_m6_m1	29290.0	19120.0	-330.0	0.00	1.000
-mesh	Trace_PostTube_9_m7_m1	30140.0	20830.0	-760.0	0.00	1.000
+mesh	Trace_PostTube_9_m7_m1	30050.0	20650.0	-760.0	0.00	1.000
 mesh	Trace_Terraces_14_m3_0	45110.0	8900.0	110.0	0.00	1.000
 mesh	Trace_Terraces_14_m5_0	47050.0	13790.0	-110.0	0.00	1.000
+mesh	Trace_Bloodmere_14_m6_m1	46010.0	18020.0	-860.0	0.00	1.000
 mesh	Trace_Terraces_14_m3_1	46580.0	8500.0	580.0	0.00	1.000
+mesh	Trace_Bloodmere_14_m6_m2	46110.0	18150.0	-960.0	0.00	1.000
 mesh	Trace_Terraces_14_m4_1	47160.0	10620.0	450.0	0.00	1.000
 mesh	Trace_Terraces_14_m6_m1	46220.0	16080.0	-800.0	0.00	1.000
-mesh	Trace_Line4_14_m6_m1	45020.0	18720.0	-790.0	0.00	1.000
+mesh	Trace_Bloodmere_10_m6_m1	34480.0	18860.0	-890.0	0.00	1.000
+mesh	Trace_Bloodmere_10_m6_m2	34710.0	18920.0	-960.0	0.00	1.000
+mesh	Trace_Bloodmere_10_m7_m2	34590.0	19300.0	-1000.0	0.00	1.000
 mesh	Trace_Cleft_14_m5_m1	47030.0	15800.0	-520.0	0.00	1.000
-mesh	Trace_RobbersCut_10_m7_m1	35080.0	19280.0	-510.0	0.00	1.000
-mesh	Trace_RobbersCut_11_m6_m1	35260.0	19140.0	-520.0	0.00	1.000
-mesh	Trace_RobbersCut_11_m7_m1	36490.0	19960.0	-680.0	0.00	1.000
+mesh	Trace_Bloodmere_11_m6_m2	35770.0	19080.0	-1000.0	0.00	1.000
+mesh	Trace_Line4_14_m6_m1	45110.0	18940.0	-800.0	0.00	1.000
+mesh	Trace_Bloodmere_11_m7_m2	35680.0	19470.0	-960.0	0.00	1.000
 mesh	Trace_Line4_13_m7_m1	44730.0	19310.0	-790.0	0.00	1.000
-mesh	Trace_Cleft_14_m6_m1	47610.0	16970.0	-510.0	0.00	1.000
+mesh	Trace_Cleft_14_m6_m1	47540.0	17190.0	-600.0	0.00	1.000
 mesh	Trace_Line4_14_m7_m1	45760.0	20800.0	-790.0	0.00	1.000
 mesh	Trace_Terraces_15_m4_1	49220.0	11190.0	660.0	0.00	1.000
 mesh	Trace_Terraces_15_m5_0	48560.0	14170.0	50.0	0.00	1.000
+mesh	Trace_RobbersCut_11_m7_m1	36640.0	20020.0	-810.0	0.00	1.000
+mesh	Trace_Bloodmere_9_m7_m2	30810.0	21880.0	-970.0	0.00	1.000
+mesh	Trace_Bloodmere_9_m7_m1	30840.0	21620.0	-890.0	0.00	1.000
+mesh	Trace_Bloodmere_11_m7_m1	35750.0	19700.0	-900.0	0.00	1.000
+mesh	Trace_Bloodmere_14_m7_m2	47290.0	20000.0	-940.0	0.00	1.000
+mesh	Trace_PostTube_9_m7_m2	30720.0	21380.0	-910.0	0.00	1.000
 mesh	Trace_Terraces_13_m3_1	44720.0	7690.0	400.0	0.00	1.000
+mesh	Trace_Bloodmere_14_m7_m1	47170.0	20150.0	-880.0	0.00	1.000
+mesh	Trace_Cleft_14_m6_m2	47640.0	17910.0	-920.0	0.00	1.000
 mesh	Trace_Terraces_15_m4_0	48130.0	12680.0	120.0	0.00	1.000
 mesh	Trace_Terraces_15_m3_1	48850.0	8910.0	700.0	0.00	1.000
 mesh	Trace_Terraces_15_m5_1	49330.0	13390.0	450.0	0.00	1.000
+mesh	Trace_Cleft_15_m6_m1	48230.0	17470.0	-690.0	0.00	1.000
 mesh	Trace_Terraces_14_m5_1	47830.0	13030.0	400.0	0.00	1.000
-mesh	Trace_Cleft_15_m6_m1	48460.0	18070.0	-670.0	0.00	1.000
-mesh	Trace_PostTube_9_m8_m1	31490.0	23560.0	-800.0	0.00	1.000
+mesh	Trace_Bloodmere_9_m8_m2	30890.0	22680.0	-950.0	0.00	1.000
+mesh	Trace_Bloodmere_15_m6_m2	49670.0	18610.0	-960.0	0.00	1.000
+mesh	Trace_Bloodmere_9_m8_m1	31010.0	22640.0	-890.0	0.00	1.000
+mesh	Trace_Bloodmere_15_m6_m1	49730.0	18160.0	-870.0	0.00	1.000
+mesh	Trace_PostTube_9_m8_m2	30950.0	22580.0	-910.0	0.00	1.000
 mesh	Trace_Terraces_15_m4_2	49560.0	10280.0	1030.0	0.00	1.000
+mesh	Trace_PostTube_9_m8_m1	31440.0	23430.0	-810.0	0.00	1.000
 mesh	Trace_Terraces_15_m3_2	49030.0	9310.0	1050.0	0.00	1.000
 mesh	Trace_Infirmary_14_m7_m1	45080.0	21740.0	-800.0	0.00	1.000
-mesh	Trace_Cleft_15_m6_m2	48920.0	18750.0	-1090.0	0.00	1.000
 mesh	Trace_Infirmary_11_m7_m1	38010.0	21430.0	-800.0	0.00	1.000
-mesh	Trace_DeadLine_15_m4_1	50890.0	11920.0	710.0	0.00	1.000
-mesh	Trace_Infirmary_12_m7_m1	40010.0	20810.0	-800.0	0.00	1.000
+mesh	Trace_Bloodmere_15_m7_m2	49570.0	20890.0	-960.0	0.00	1.000
+mesh	Trace_Infirmary_12_m7_m1	40010.0	20800.0	-800.0	0.00	1.000
 mesh	Trace_Line4_14_m8_m1	46620.0	23110.0	-790.0	0.00	1.000
+mesh	Trace_DeadLine_15_m4_1	50890.0	11920.0	710.0	0.00	1.000
 mesh	Trace_Infirmary_13_m7_m1	43090.0	20930.0	-780.0	0.00	1.000
-mesh	Trace_Cleft_15_m7_m2	49510.0	20040.0	-1170.0	0.00	1.000
 mesh	Trace_Infirmary_14_m8_m1	45350.0	24040.0	-800.0	0.00	1.000
+mesh	Trace_Bloodmere_15_m7_m1	50320.0	20050.0	-850.0	0.00	1.000
 mesh	Trace_DeadLine_16_m4_1	51680.0	12150.0	540.0	0.00	1.000
 mesh	Trace_Infirmary_13_m8_m1	43190.0	24010.0	-770.0	0.00	1.000
-mesh	Trace_Cleft_15_m7_m1	50160.0	21110.0	-680.0	0.00	1.000
+mesh	Trace_Bloodmere_16_m6_m1	52550.0	18240.0	-880.0	0.00	1.000
 mesh	Trace_PostTube_10_m8_m1	32190.0	25070.0	-810.0	0.00	1.000
 mesh	Trace_Infirmary_11_m8_m1	38040.0	23680.0	-800.0	0.00	1.000
+mesh	Trace_Bloodmere_16_m6_m2	52880.0	18450.0	-940.0	0.00	1.000
 mesh	Trace_Infirmary_12_m8_m1	40010.0	23990.0	-790.0	0.00	1.000
 mesh	Trace_DeadLine_16_m4_0	52520.0	12540.0	70.0	0.00	1.000
+mesh	Trace_Bloodmere_16_m7_m2	52660.0	21020.0	-960.0	0.00	1.000
 mesh	Trace_Line5_14_m8_m1	47150.0	24700.0	-790.0	0.00	1.000
 mesh	Trace_Infirmary_12_m6_m1	40550.0	18780.0	-760.0	0.00	1.000
+mesh	Trace_Bloodmere_16_m7_m1	52500.0	20900.0	-830.0	0.00	1.000
 mesh	Trace_PostTube_10_m9_m1	32960.0	27170.0	-830.0	0.00	1.000
 mesh	Trace_DeadLine_16_m5_0	53060.0	12950.0	-180.0	0.00	1.000
+mesh	Trace_Bloodmere_15_m8_m1	50340.0	23030.0	-840.0	0.00	1.000
 mesh	Trace_Infirmary_12_m8_m2	40810.0	22450.0	-1050.0	0.00	1.000
+mesh	Trace_Bloodmere_15_m8_m2	50550.0	22690.0	-950.0	0.00	1.000
 mesh	Trace_Infirmary_12_m7_m2	41060.0	21870.0	-1130.0	0.00	1.000
 mesh	Trace_DeadRoad_12_m7_m2	40580.0	22330.0	-1090.0	0.00	1.000
 mesh	Trace_DeadRoad_12_m8_m2	39850.0	23790.0	-1320.0	0.00	1.000
 mesh	Trace_DeadLine_16_m5_m1	53830.0	13630.0	-650.0	0.00	1.000
 mesh	Trace_Infirmary_14_m9_m1	45080.0	25920.0	-800.0	0.00	1.000
 mesh	Trace_Line5_14_m9_m1	47700.0	27170.0	-790.0	0.00	1.000
+mesh	Trace_Bloodmere_17_m6_m1	55820.0	18710.0	-860.0	0.00	1.000
 mesh	Trace_Infirmary_13_m6_m1	42310.0	18870.0	-800.0	0.00	1.000
 mesh	Trace_Infirmary_12_m6_0	39840.0	18520.0	-280.0	0.00	1.000
 mesh	Trace_Infirmary_13_m9_m1	43000.0	26820.0	-790.0	0.00	1.000
+mesh	Trace_Bloodmere_17_m6_m2	55400.0	18830.0	-930.0	0.00	1.000
 mesh	Trace_Infirmary_12_m9_m1	40360.0	26560.0	-790.0	0.00	1.000
 mesh	Trace_Infirmary_13_m7_m2	41650.0	21540.0	-980.0	0.00	1.000
 mesh	Trace_Infirmary_13_m8_m2	41600.0	22420.0	-1140.0	0.00	1.000
 mesh	Trace_NavviesCrossing_13_m9_m1	44440.0	26910.0	-800.0	0.00	1.000
-mesh	Trace_Cleft_15_m8_m1	50990.0	22840.0	-650.0	0.00	1.000
+mesh	Trace_Bloodmere_16_m8_m1	52500.0	23190.0	-860.0	0.00	1.000
+mesh	Trace_Bloodmere_16_m8_m2	53030.0	22880.0	-950.0	0.00	1.000
 mesh	Trace_DeadLine_17_m5_m1	55170.0	15050.0	-790.0	0.00	1.000
+mesh	Trace_Bloodmere_17_m7_m2	56420.0	21110.0	-960.0	0.00	1.000
+mesh	Trace_Cleft_16_m8_m1	51720.0	24240.0	-760.0	0.00	1.000
 mesh	Trace_Line5_15_m9_m1	48130.0	28020.0	-790.0	0.00	1.000
+mesh	Trace_Cleft_15_m8_m1	51150.0	23700.0	-760.0	0.00	1.000
 mesh	Trace_NavviesCrossing_14_m9_m1	45220.0	27580.0	-560.0	0.00	1.000
 mesh	Trace_PostTube_10_m10_m1	33880.0	30650.0	-870.0	0.00	1.000
-mesh	Trace_Cleft_16_m8_m1	51750.0	24410.0	-750.0	0.00	1.000
+mesh	Trace_DeadLine_17_m6_m1	56770.0	17260.0	-790.0	0.00	1.000
+mesh	Trace_Bloodmere_17_m7_m1	57140.0	21630.0	-880.0	0.00	1.000
+mesh	Trace_DeadLine_18_m6_m1	57810.0	18490.0	-810.0	0.00	1.000
 mesh	Trace_Line5_14_m10_m1	47880.0	30050.0	-790.0	0.00	1.000
+mesh	Trace_Bloodmere_18_m6_m1	57970.0	18860.0	-880.0	0.00	1.000
 mesh	Trace_NavviesCrossing_14_m9_0	47020.0	28460.0	-240.0	0.00	1.000
+mesh	Trace_Bloodmere_18_m6_m2	58130.0	18950.0	-950.0	0.00	1.000
+mesh	Trace_Bloodmere_18_m7_m2	58410.0	20110.0	-970.0	0.00	1.000
+mesh	Trace_Bloodmere_17_m8_m2	55680.0	22780.0	-950.0	0.00	1.000
 mesh	Trace_Line5_15_m10_m1	48310.0	30530.0	-790.0	0.00	1.000
-mesh	Trace_DeadRoad_12_m9_m2	39150.0	27040.0	-1380.0	0.00	1.000
-mesh	Trace_DeadLine_17_m6_m1	56750.0	17200.0	-790.0	0.00	1.000
-mesh	Trace_PostTube_10_m10_m2	33980.0	31730.0	-900.0	0.00	1.000
-mesh	Trace_PostTube_10_m11_m1	34290.0	33240.0	-870.0	0.00	1.000
-mesh	Trace_NavviesCrossing_14_m10_0	47490.0	28880.0	-240.0	0.00	1.000
-mesh	Trace_Gardens_16_m8_m1	53190.0	25540.0	-760.0	0.00	1.000
+mesh	Trace_Gardens_16_m8_m1	52770.0	25500.0	-780.0	0.00	1.000
+mesh	Trace_DeadRoad_12_m9_m2	39150.0	27030.0	-1380.0	0.00	1.000
+mesh	Trace_Bloodmere_17_m8_m1	55180.0	23020.0	-880.0	0.00	1.000
 mesh	Trace_Gardens_16_m9_m1	52770.0	27220.0	-760.0	0.00	1.000
+mesh	Trace_PostTube_10_m10_m2	33980.0	31730.0	-900.0	0.00	1.000
+mesh	Trace_PostTube_10_m11_m1	34280.0	33240.0	-870.0	0.00	1.000
+mesh	Trace_NavviesCrossing_14_m10_0	47490.0	28880.0	-240.0	0.00	1.000
+mesh	Trace_Bloodmere_18_m7_m1	58200.0	21050.0	-860.0	0.00	1.000
+mesh	Trace_Gardens_15_m9_m1	50470.0	27780.0	-770.0	0.00	1.000
+mesh	Trace_DeadLine_18_m7_m1	59110.0	21510.0	-800.0	0.00	1.000
 mesh	Trace_NavviesCrossing_15_m9_0	48490.0	28320.0	-250.0	0.00	1.000
 mesh	Trace_Gardens_15_m10_m1	50110.0	30350.0	-790.0	0.00	1.000
 mesh	Trace_NavviesCrossing_15_m10_0	48190.0	28840.0	-240.0	0.00	1.000
+mesh	Trace_NavviesCrossing_15_m9_m1	49910.0	26840.0	-710.0	0.00	1.000
 mesh	Trace_Line5_15_m11_m1	48320.0	32650.0	-790.0	0.00	1.000
 mesh	Trace_Line5_14_m11_m1	47960.0	32560.0	-790.0	0.00	1.000
-mesh	Trace_Gardens_15_m9_m1	50470.0	27780.0	-770.0	0.00	1.000
-mesh	Trace_NavviesCrossing_15_m9_m1	49910.0	26840.0	-710.0	0.00	1.000
+mesh	Trace_DeadLine_18_m7_m2	59380.0	20850.0	-900.0	0.00	1.000
 mesh	Trace_DeadRoad_12_m10_m2	39550.0	30270.0	-1400.0	0.00	1.000
+mesh	Trace_Gardens_16_m10_m1	52910.0	30380.0	-770.0	0.00	1.000
 mesh	Trace_Line6_15_m11_m1	48340.0	34230.0	-790.0	0.00	1.000
 mesh	Trace_Line6_14_m11_m1	47960.0	34360.0	-790.0	0.00	1.000
-mesh	Trace_DeadLine_18_m6_m1	57870.0	18710.0	-790.0	0.00	1.000
 mesh	Trace_Gardens_15_m11_m1	50410.0	33180.0	-800.0	0.00	1.000
-mesh	Trace_Gardens_16_m10_m1	52910.0	30380.0	-770.0	0.00	1.000
-mesh	Trace_PostTube_10_m12_m1	34910.0	36500.0	-810.0	0.00	1.000
+mesh	Trace_DeadLine_18_m8_m1	59930.0	23990.0	-790.0	0.00	1.000
 mesh	Trace_Gardens_17_m9_m1	55830.0	27330.0	-670.0	0.00	1.000
-mesh	Trace_DeadLine_18_m7_m1	58770.0	20790.0	-790.0	0.00	1.000
 mesh	Trace_Gardens_15_m9_0	51090.0	27660.0	-280.0	0.00	1.000
 mesh	Trace_Gardens_16_m9_0	51200.0	27400.0	-290.0	0.00	1.000
+mesh	Trace_PostTube_10_m12_m1	34910.0	36500.0	-810.0	0.00	1.000
+mesh	Trace_Gardens_17_m10_m1	56100.0	30370.0	-670.0	0.00	1.000
 mesh	Trace_Line6_15_m12_m1	48240.0	36650.0	-790.0	0.00	1.000
 mesh	Trace_Line6_14_m12_m1	47840.0	37130.0	-790.0	0.00	1.000
-mesh	Trace_Gardens_17_m10_m1	56100.0	30370.0	-670.0	0.00	1.000
 mesh	Trace_Gardens_17_m8_m1	54880.0	25530.0	-680.0	0.00	1.000
+mesh	Trace_Gardens_17_m9_0	56780.0	26960.0	-220.0	0.00	1.000
 mesh	Trace_Gardens_16_m11_m1	52800.0	33630.0	-780.0	0.00	1.000
 mesh	Trace_DeadRoad_12_m11_m2	40000.0	33590.0	-1300.0	0.00	1.000
 mesh	Trace_PostTube_11_m12_m1	35300.0	37910.0	-790.0	0.00	1.000
-mesh	Trace_Gardens_17_m9_0	56780.0	26960.0	-230.0	0.00	1.000
+mesh	Trace_DeadLine_18_m9_m1	60500.0	27110.0	-790.0	0.00	1.000
+mesh	Trace_Gardens_17_m9_m2	55530.0	28370.0	-1040.0	0.00	1.000
+mesh	Trace_Gardens_18_m9_m1	57660.0	28630.0	-680.0	0.00	1.000
+mesh	Trace_Gardens_17_m10_m2	55490.0	28990.0	-1040.0	0.00	1.000
+mesh	Trace_Gardens_18_m10_m1	57900.0	30550.0	-680.0	0.00	1.000
+mesh	Trace_Gardens_17_m11_m1	55930.0	33480.0	-680.0	0.00	1.000
+mesh	Trace_Gardens_17_m10_0	55370.0	30490.0	-160.0	0.00	1.000
 mesh	Trace_Line6_14_m13_m1	47530.0	40150.0	-790.0	0.00	1.000
 mesh	Trace_Line6_15_m13_m1	48100.0	38980.0	-790.0	0.00	1.000
 mesh	Trace_PostTube_11_m13_m1	35900.0	40340.0	-790.0	0.00	1.000
-mesh	Trace_Gardens_17_m9_m2	55530.0	28370.0	-1040.0	0.00	1.000
-mesh	Trace_Gardens_18_m9_m1	57660.0	28630.0	-680.0	0.00	1.000
-mesh	Trace_Gardens_17_m11_m1	55930.0	33480.0	-680.0	0.00	1.000
+mesh	Trace_DeadLine_19_m9_m1	61080.0	27800.0	-790.0	0.00	1.000
 mesh	Trace_Gardens_16_m12_m1	53230.0	35430.0	-770.0	0.00	1.000
-mesh	Trace_DeadLine_18_m8_m1	59930.0	23990.0	-790.0	0.00	1.000
-mesh	Trace_Gardens_17_m10_m2	55490.0	28990.0	-1040.0	0.00	1.000
-mesh	Trace_Gardens_18_m10_m1	57900.0	30550.0	-680.0	0.00	1.000
-mesh	Trace_Gardens_17_m10_0	55370.0	30490.0	-160.0	0.00	1.000
 mesh	Trace_Gardens_16_m12_0	52790.0	35250.0	-290.0	0.00	1.000
 mesh	Trace_Docks_12_m11_m2	39810.0	35120.0	-910.0	0.00	1.000
 mesh	Trace_Docks_12_m11_m1	40580.0	34420.0	-780.0	0.00	1.000
 mesh	Trace_Docks_12_m12_m1	39970.0	36770.0	-800.0	0.00	1.000
 mesh	Trace_Docks_14_m13_m1	45850.0	39700.0	-790.0	0.00	1.000
+mesh	Trace_DeadLine_18_m10_m1	60660.0	29800.0	-780.0	0.00	1.000
+mesh	Trace_DeadLine_19_m10_m1	61260.0	30410.0	-790.0	0.00	1.000
+mesh	Trace_Gardens_18_m11_m1	57830.0	32550.0	-660.0	0.00	1.000
 mesh	Trace_Gardens_17_m12_m1	54790.0	35320.0	-680.0	0.00	1.000
+mesh	Trace_Gardens_16_m10_0	54360.0	30150.0	-160.0	0.00	1.000
+mesh	Trace_Gardens_17_m11_m2	56950.0	33150.0	-910.0	0.00	1.000
 mesh	Trace_Docks_14_m12_m1	45960.0	37040.0	-750.0	0.00	1.000
+mesh	Trace_Gullet_17_m11_m2	57100.0	34200.0	-1260.0	0.00	1.000
 mesh	Trace_Line6_14_m14_m1	47190.0	41810.0	-790.0	0.00	1.000
-mesh	Trace_Docks_13_m11_m1	43120.0	34240.0	-790.0	0.00	1.000
+mesh	Trace_Docks_13_m11_m1	43130.0	34240.0	-790.0	0.00	1.000
 mesh	Trace_Docks_13_m12_m1	43620.0	36850.0	-720.0	0.00	1.000
 mesh	Trace_PostTube_11_m14_m1	36960.0	42870.0	-790.0	0.00	1.000
 mesh	Trace_Docks_11_m12_m1	37990.0	37540.0	-800.0	0.00	1.000
 mesh	Trace_Line7_14_m14_m1	46670.0	43550.0	-790.0	0.00	1.000
-mesh	Trace_Gardens_18_m11_m1	57830.0	32550.0	-660.0	0.00	1.000
 mesh	Trace_Docks_13_m13_m1	44190.0	39740.0	-610.0	0.00	1.000
-mesh	Trace_Gardens_16_m10_0	54360.0	30150.0	-160.0	0.00	1.000
-mesh	Trace_Gardens_17_m11_m2	56950.0	33150.0	-910.0	0.00	1.000
-mesh	Trace_Gullet_17_m11_m2	57100.0	34200.0	-1260.0	0.00	1.000
-mesh	Trace_DeadLine_18_m9_m1	60500.0	27110.0	-790.0	0.00	1.000
 mesh	Trace_Docks_14_m14_m1	45270.0	42090.0	-800.0	0.00	1.000
 mesh	Trace_Docks_13_m12_m2	42700.0	36210.0	-980.0	0.00	1.000
 mesh	Trace_Docks_12_m13_m1	39700.0	39980.0	-790.0	0.00	1.000
 mesh	Trace_Docks_13_m13_m2	43950.0	39790.0	-900.0	0.00	1.000
-mesh	Trace_DeadLine_19_m9_m1	61080.0	27800.0	-790.0	0.00	1.000
-mesh	Trace_Docks_13_m14_m1	42900.0	42790.0	-770.0	0.00	1.000
-mesh	Trace_Docks_11_m13_m1	37970.0	39780.0	-800.0	0.00	1.000
 mesh	Trace_Gullet_17_m12_m2	57450.0	35820.0	-1350.0	0.00	1.000
+mesh	Trace_Docks_13_m14_m1	42900.0	42790.0	-770.0	0.00	1.000
+mesh	Trace_DeadLine_19_m11_m1	61290.0	33460.0	-790.0	0.00	1.000
+mesh	Trace_Docks_11_m13_m1	37970.0	39780.0	-800.0	0.00	1.000
+mesh	Trace_Gullet_18_m12_m2	57920.0	37380.0	-1380.0	0.00	1.000
 mesh	Trace_Docks_14_m11_m1	45290.0	34820.0	-790.0	0.00	1.000
 mesh	Trace_Docks_14_m12_m2	45190.0	36480.0	-960.0	0.00	1.000
 mesh	Trace_Docks_13_m13_0	44150.0	38650.0	-260.0	0.00	1.000
 mesh	Trace_ConvictsWalk_13_m14_m1	44480.0	43260.0	-780.0	0.00	1.000
 mesh	Trace_Line7_14_m15_m1	45590.0	46280.0	-790.0	0.00	1.000
-mesh	Trace_Gullet_18_m12_m2	57920.0	37380.0	-1380.0	0.00	1.000
 mesh	Trace_Docks_13_m11_0	43850.0	34320.0	70.0	0.00	1.000
 mesh	Trace_Docks_12_m13_m2	40940.0	40980.0	-980.0	0.00	1.000
-mesh	Trace_DeadLine_18_m10_m1	60660.0	29800.0	-780.0	0.00	1.000
 mesh	Trace_PostTube_11_m15_m1	37660.0	45140.0	-800.0	0.00	1.000
 mesh	Trace_Docks_12_m14_m1	40400.0	42610.0	-780.0	0.00	1.000
 mesh	Trace_ConvictsWalk_14_m14_m1	46330.0	43770.0	-460.0	0.00	1.000
-mesh	Trace_DeadLine_19_m10_m1	61260.0	30410.0	-790.0	0.00	1.000
 mesh	Trace_Gaol_14_m15_m1	47230.0	46590.0	-770.0	0.00	1.000
 mesh	Trace_Theatre_11_m15_m1	36910.0	46730.0	-790.0	0.00	1.000
 mesh	Trace_Docks_11_m14_m1	38320.0	41760.0	-800.0	0.00	1.000
+mesh	Trace_DeadLine_19_m12_m1	61120.0	36730.0	-790.0	0.00	1.000
 mesh	Trace_Theatre_12_m15_m1	39750.0	46450.0	-800.0	0.00	1.000
 mesh	Trace_ConvictsWalk_14_m14_0	46410.0	44220.0	-170.0	0.00	1.000
 mesh	Trace_Docks_12_m14_m2	39800.0	42750.0	-920.0	0.00	1.000
 mesh	Trace_SceneryCanal_12_m14_m2	39680.0	43890.0	-1280.0	0.00	1.000
 mesh	Trace_Gullet_18_m13_m2	58770.0	40070.0	-1410.0	0.00	1.000
 mesh	Trace_Gaol_15_m15_m1	49580.0	46490.0	-740.0	0.00	1.000
+mesh	Trace_DeadLine_18_m12_m1	60690.0	37740.0	-790.0	0.00	1.000
 mesh	Trace_Gaol_14_m14_m1	47720.0	44540.0	-800.0	0.00	1.000
 mesh	Trace_Gaol_14_m16_m1	47330.0	49450.0	-750.0	0.00	1.000
 mesh	Trace_Line7_13_m15_m1	44680.0	47650.0	-780.0	0.00	1.000
 mesh	Trace_SceneryCanal_12_m15_m2	39050.0	46080.0	-1390.0	0.00	1.000
-mesh	Trace_DeadLine_19_m11_m1	61290.0	33460.0	-790.0	0.00	1.000
 mesh	Trace_Line8_14_m16_m1	44920.0	48260.0	-790.0	0.00	1.000
 mesh	Trace_Line7_14_m16_m1	44920.0	48020.0	-780.0	0.00	1.000
 mesh	Trace_Gaol_15_m14_m1	49650.0	44100.0	-760.0	0.00	1.000
 mesh	Trace_Line8_13_m15_m1	44530.0	47910.0	-790.0	0.00	1.000
 mesh	Trace_Line8_13_m16_m1	43790.0	49610.0	-790.0	0.00	1.000
+mesh	Trace_DeadLine_19_m13_m1	60910.0	38900.0	-790.0	0.00	1.000
 mesh	Trace_Theatre_10_m15_m1	34890.0	47450.0	-800.0	0.00	1.000
+mesh	Trace_DeadLine_18_m13_m1	60300.0	40180.0	-790.0	0.00	1.000
 mesh	Trace_Gaol_14_m15_0	47860.0	47580.0	-290.0	0.00	1.000
 mesh	Trace_Theatre_12_m16_m1	40000.0	49800.0	-660.0	0.00	1.000
 mesh	Trace_Theatre_11_m15_m2	37330.0	47840.0	-1060.0	0.00	1.000
 mesh	Trace_ConvictsWalk_15_m14_m1	49780.0	42900.0	-780.0	0.00	1.000
-mesh	Trace_Theatre_11_m16_m1	36730.0	49550.0	-790.0	0.00	1.000
+mesh	Trace_Theatre_11_m16_m1	36730.0	49550.0	-780.0	0.00	1.000
 mesh	Trace_Gaol_15_m15_0	50270.0	47060.0	-210.0	0.00	1.000
 mesh	Trace_Gaol_15_m16_m1	49670.0	49550.0	-780.0	0.00	1.000
+mesh	Trace_Gullet_18_m14_m2	58180.0	42640.0	-1400.0	0.00	1.000
 mesh	Trace_Theatre_11_m16_m2	37610.0	48930.0	-1040.0	0.00	1.000
 mesh	Trace_Theatre_10_m16_m1	34720.0	49510.0	-800.0	0.00	1.000
 mesh	Trace_SceneryCanal_11_m15_m2	38180.0	47650.0	-1210.0	0.00	1.000
 mesh	Trace_SceneryCanal_11_m16_m2	38000.0	48050.0	-1090.0	0.00	1.000
 mesh	Trace_Theatre_13_m15_m1	41940.0	47360.0	-790.0	0.00	1.000
 mesh	Trace_Gaol_14_m16_0	47420.0	48760.0	-290.0	0.00	1.000
-mesh	Trace_Gullet_18_m14_m2	58180.0	42640.0	-1400.0	0.00	1.000
 mesh	Trace_Theatre_11_m15_0	37630.0	47600.0	-130.0	0.00	1.000
 mesh	Trace_Gaol_16_m15_m1	52780.0	46500.0	-780.0	0.00	1.000
-mesh	Trace_DeadLine_19_m12_m1	61120.0	36730.0	-790.0	0.00	1.000
 mesh	Trace_Theatre_13_m16_m1	42100.0	49450.0	-800.0	0.00	1.000
 mesh	Trace_Gaol_15_m14_0	49360.0	44210.0	-290.0	0.00	1.000
 mesh	Trace_Gaol_16_m16_m1	52720.0	49440.0	-750.0	0.00	1.000
 mesh	Trace_Theatre_11_m16_0	36710.0	48910.0	-130.0	0.00	1.000
+mesh	Trace_Gullet_17_m14_m2	57190.0	44140.0	-1370.0	0.00	1.000
 mesh	Trace_Theatre_12_m16_0	39700.0	49890.0	-270.0	0.00	1.000
 mesh	Trace_Theatre_12_m16_m2	38740.0	48620.0	-940.0	0.00	1.000
+mesh	Trace_DeadLine_18_m14_m1	59060.0	43230.0	-790.0	0.00	1.000
 mesh	Trace_Gaol_15_m17_m1	49770.0	51700.0	-800.0	0.00	1.000
 mesh	Trace_ConvictsWalk_16_m14_m1	51360.0	43490.0	-800.0	0.00	1.000
 mesh	Trace_Gaol_16_m14_m1	52510.0	44200.0	-800.0	0.00	1.000
-mesh	Trace_DeadLine_18_m12_m1	60690.0	37740.0	-790.0	0.00	1.000
-mesh	Trace_Theatre_11_m17_m1	36790.0	52280.0	-790.0	0.00	1.000
+mesh	Trace_Theatre_11_m17_m1	36800.0	52280.0	-790.0	0.00	1.000
 mesh	Trace_Line8_13_m17_m1	42290.0	52140.0	-790.0	0.00	1.000
 mesh	Trace_Theatre_10_m17_m1	35000.0	51650.0	-800.0	0.00	1.000
 mesh	Trace_Gaol_14_m17_m1	47830.0	51310.0	-710.0	0.00	1.000
-mesh	Trace_Gullet_17_m14_m2	57190.0	44140.0	-1370.0	0.00	1.000
 mesh	Trace_Gaol_16_m16_0	52320.0	48660.0	-190.0	0.00	1.000
 mesh	Trace_Theatre_12_m15_m2	38650.0	48000.0	-930.0	0.00	1.000
 mesh	Trace_Gaol_17_m15_m1	54760.0	46870.0	-800.0	0.00	1.000
-mesh	Trace_DeadLine_19_m13_m1	60910.0	38900.0	-790.0	0.00	1.000
+mesh	Trace_Gullet_17_m15_m2	56010.0	46330.0	-1320.0	0.00	1.000
 mesh	Trace_Gaol_15_m16_0	50570.0	48370.0	-190.0	0.00	1.000
 mesh	Trace_Theatre_12_m17_m1	39770.0	52120.0	-790.0	0.00	1.000
 mesh	Trace_DeadLine_17_m15_m1	55880.0	46410.0	-800.0	0.00	1.000
-mesh	Trace_DeadLine_18_m13_m1	60300.0	40180.0	-790.0	0.00	1.000
 mesh	Trace_Theatre_13_m17_m1	41850.0	51540.0	-800.0	0.00	1.000
 mesh	Trace_Gaol_16_m16_m2	53670.0	50090.0	-1180.0	0.00	1.000
 mesh	Trace_Gaol_16_m17_m1	52450.0	51750.0	-800.0	0.00	1.000
-mesh	Trace_Gullet_17_m15_m2	56010.0	46340.0	-1320.0	0.00	1.000
 mesh	Trace_Gaol_16_m15_0	51880.0	47720.0	-180.0	0.00	1.000
 mesh	Trace_Gaol_17_m16_m1	54790.0	49310.0	-800.0	0.00	1.000
 mesh	Trace_Theatre_12_m17_0	39380.0	51250.0	-300.0	0.00	1.000
@@ -9901,14 +10046,13 @@ mesh	Trace_Gullet_16_m16_m2	54360.0	49120.0	-1270.0	0.00	1.000
 mesh	Trace_Gullet_17_m16_m2	54820.0	48860.0	-1280.0	0.00	1.000
 mesh	Trace_Gaol_17_m16_m2	54710.0	49960.0	-1250.0	0.00	1.000
 mesh	Trace_Gaol_16_m17_m2	53480.0	51310.0	-1260.0	0.00	1.000
-mesh	Trace_DeadLine_18_m14_m1	59060.0	43240.0	-790.0	0.00	1.000
 mesh	Trace_DeadLine_18_m15_m1	57960.0	45110.0	-790.0	0.00	1.000
 mesh	Fit_OldTown_0_0_0	1380.0	-550.0	20.0	0.00	1.000
 mesh	Fit_OldTown_m1_0_0	-1530.0	-340.0	10.0	0.00	1.000
 mesh	Fit_OldTown_0_m1_0	1610.0	650.0	10.0	0.00	1.000
 mesh	Fit_OldTown_m1_m1_0	-1500.0	490.0	10.0	0.00	1.000
 mesh	Fit_OldTown_0_0_1	1150.0	-930.0	580.0	0.00	1.000
-mesh	Fit_OldTown_1_0_0	5000.0	-1150.0	-10.0	0.00	1.000
+mesh	Fit_OldTown_1_0_0	4990.0	-1140.0	-10.0	0.00	1.000
 mesh	Fit_OldTown_1_m1_0	4760.0	1040.0	-0.0	0.00	1.000
 mesh	Fit_OldTown_m2_0_0	-5140.0	-480.0	10.0	0.00	1.000
 mesh	Fit_OldTown_m2_m1_0	-4810.0	710.0	10.0	0.00	1.000
@@ -9957,7 +10101,7 @@ mesh	Fit_Lowgate_7_0_m1	23950.0	-870.0	-730.0	0.00	1.000
 mesh	Fit_MournersWay_6_m1_m1	20320.0	1190.0	-690.0	0.00	1.000
 mesh	Fit_Lowgate_8_m1_m1	27100.0	1600.0	-740.0	0.00	1.000
 mesh	Fit_MournersWay_5_m1_m1	19000.0	1500.0	-420.0	0.00	1.000
-mesh	Fit_MournersWay_5_m1_0	17250.0	1450.0	-100.0	0.00	1.000
+mesh	Fit_MournersWay_5_m1_0	17240.0	1450.0	-100.0	0.00	1.000
 mesh	Fit_Lowgate_8_m1_0	27100.0	1680.0	-300.0	0.00	1.000
 mesh	Fit_Lowgate_8_m2_m1	27000.0	3710.0	-710.0	0.00	1.000
 mesh	Fit_MournersWay_4_m1_0	15530.0	1370.0	50.0	0.00	1.000
@@ -9973,19 +10117,19 @@ mesh	Fit_TheMain_11_m1_m1	36190.0	2810.0	-620.0	0.00	1.000
 mesh	Fit_Exchange_10_m3_0	33750.0	8890.0	-0.0	0.00	1.000
 mesh	Fit_Exchange_10_m4_0	33470.0	10870.0	10.0	0.00	1.000
 mesh	Fit_Exchange_9_m4_0	31230.0	11600.0	20.0	0.00	1.000
-mesh	Fit_Exchange_10_m4_1	33130.0	11520.0	400.0	0.00	1.000
+mesh	Fit_Exchange_10_m4_1	33140.0	11510.0	400.0	0.00	1.000
 mesh	Fit_SmokeGallery_12_m4_0	39410.0	10940.0	-50.0	0.00	1.000
 mesh	Fit_Exchange_10_m5_0	32310.0	13360.0	10.0	0.00	1.000
 mesh	Fit_Exchange_10_m5_1	32340.0	13410.0	410.0	0.00	1.000
 mesh	Fit_Exchange_9_m4_1	31480.0	11790.0	400.0	0.00	1.000
 mesh	Fit_Exchange_9_m5_0	30370.0	14400.0	10.0	0.00	1.000
 mesh	Fit_Exchange_9_m5_1	30940.0	13770.0	400.0	0.00	1.000
-mesh	Fit_Terraces_13_m4_m1	43330.0	11460.0	-640.0	0.00	1.000
+mesh	Fit_Terraces_13_m4_m1	43340.0	11460.0	-640.0	0.00	1.000
 mesh	Fit_Terraces_13_m3_m1	42940.0	9350.0	-500.0	0.00	1.000
 mesh	Fit_Exchange_9_m6_0	30740.0	16570.0	0.0	0.00	1.000
 mesh	Fit_Exchange_8_m5_0	28450.0	15010.0	0.0	0.00	1.000
-mesh	Fit_Terraces_13_m5_m1	43790.0	13890.0	-780.0	0.00	1.000
-mesh	Fit_PostTube_9_m6_0	28990.0	18110.0	-60.0	0.00	1.000
+mesh	Fit_Terraces_13_m5_m1	43790.0	13880.0	-780.0	0.00	1.000
+mesh	Fit_PostTube_9_m6_0	28990.0	18140.0	-60.0	0.00	1.000
 mesh	Fit_PostTube_8_m6_0	28720.0	17480.0	0.0	0.00	1.000
 mesh	Fit_Terraces_13_m4_0	44200.0	10600.0	-180.0	0.00	1.000
 mesh	Fit_Terraces_14_m4_m1	45510.0	12200.0	-540.0	0.00	1.000
@@ -9993,7 +10137,7 @@ mesh	Fit_Terraces_14_m5_m1	45850.0	14670.0	-610.0	0.00	1.000
 mesh	Fit_Terraces_14_m4_0	46220.0	11280.0	0.0	0.00	1.000
 mesh	Fit_Terraces_13_m3_0	44130.0	8790.0	-60.0	0.00	1.000
 mesh	Fit_PostTube_9_m6_m1	29290.0	19120.0	-330.0	0.00	1.000
-mesh	Fit_PostTube_9_m7_m1	30140.0	20830.0	-760.0	0.00	1.000
+mesh	Fit_PostTube_9_m7_m1	30050.0	20650.0	-760.0	0.00	1.000
 mesh	Fit_Terraces_14_m3_0	45110.0	8900.0	110.0	0.00	1.000
 mesh	Fit_Terraces_14_m5_0	47050.0	13790.0	-110.0	0.00	1.000
 mesh	Fit_Terraces_14_m3_1	46580.0	8500.0	580.0	0.00	1.000
@@ -10004,11 +10148,11 @@ mesh	Fit_Terraces_15_m4_0	48130.0	12680.0	120.0	0.00	1.000
 mesh	Fit_Terraces_15_m3_1	48850.0	8910.0	700.0	0.00	1.000
 mesh	Fit_Terraces_15_m5_1	49330.0	13390.0	450.0	0.00	1.000
 mesh	Fit_Terraces_14_m5_1	47830.0	13030.0	400.0	0.00	1.000
-mesh	Fit_PostTube_9_m8_m1	31490.0	23560.0	-800.0	0.00	1.000
 mesh	Fit_Terraces_15_m4_2	49560.0	10280.0	1030.0	0.00	1.000
+mesh	Fit_PostTube_9_m8_m1	31440.0	23430.0	-810.0	0.00	1.000
 mesh	Fit_Terraces_15_m3_2	49030.0	9310.0	1050.0	0.00	1.000
 mesh	Fit_Infirmary_14_m7_m1	45080.0	21740.0	-800.0	0.00	1.000
-mesh	Fit_Infirmary_12_m7_m1	40010.0	20810.0	-800.0	0.00	1.000
+mesh	Fit_Infirmary_12_m7_m1	40010.0	20800.0	-800.0	0.00	1.000
 mesh	Fit_Infirmary_13_m7_m1	43090.0	20930.0	-780.0	0.00	1.000
 mesh	Fit_Infirmary_14_m8_m1	45350.0	24040.0	-800.0	0.00	1.000
 mesh	Fit_Infirmary_13_m8_m1	43190.0	24010.0	-770.0	0.00	1.000
@@ -10023,23 +10167,23 @@ mesh	Fit_Infirmary_13_m9_m1	43000.0	26820.0	-790.0	0.00	1.000
 mesh	Fit_Infirmary_12_m9_m1	40360.0	26560.0	-790.0	0.00	1.000
 mesh	Fit_Infirmary_13_m7_m2	41650.0	21540.0	-980.0	0.00	1.000
 mesh	Fit_Infirmary_13_m8_m2	41600.0	22420.0	-1140.0	0.00	1.000
-mesh	Fit_DeadRoad_12_m9_m2	39150.0	27040.0	-1380.0	0.00	1.000
-mesh	Fit_DeadLine_17_m6_m1	56750.0	17200.0	-790.0	0.00	1.000
-mesh	Fit_PostTube_10_m11_m1	34290.0	33240.0	-870.0	0.00	1.000
-mesh	Fit_Gardens_15_m10_m1	50110.0	30350.0	-790.0	0.00	1.000
+mesh	Fit_DeadLine_17_m6_m1	56770.0	17260.0	-790.0	0.00	1.000
+mesh	Fit_DeadRoad_12_m9_m2	39150.0	27030.0	-1380.0	0.00	1.000
+mesh	Fit_PostTube_10_m11_m1	34280.0	33240.0	-870.0	0.00	1.000
 mesh	Fit_Gardens_15_m9_m1	50470.0	27780.0	-770.0	0.00	1.000
+mesh	Fit_Gardens_15_m10_m1	50110.0	30350.0	-790.0	0.00	1.000
 mesh	Fit_DeadRoad_12_m10_m2	39550.0	30270.0	-1400.0	0.00	1.000
 mesh	Fit_PostTube_10_m12_m1	34910.0	36500.0	-810.0	0.00	1.000
 mesh	Fit_Gardens_17_m10_m1	56100.0	30370.0	-670.0	0.00	1.000
 mesh	Fit_DeadRoad_12_m11_m2	40000.0	33590.0	-1300.0	0.00	1.000
 mesh	Fit_PostTube_11_m12_m1	35300.0	37910.0	-790.0	0.00	1.000
-mesh	Fit_PostTube_11_m13_m1	35900.0	40340.0	-790.0	0.00	1.000
 mesh	Fit_Gardens_17_m9_m2	55530.0	28370.0	-1040.0	0.00	1.000
 mesh	Fit_Gardens_17_m10_m2	55490.0	28990.0	-1040.0	0.00	1.000
+mesh	Fit_PostTube_11_m13_m1	35900.0	40340.0	-790.0	0.00	1.000
 mesh	Fit_Docks_12_m12_m1	39970.0	36770.0	-800.0	0.00	1.000
 mesh	Fit_Docks_14_m13_m1	45850.0	39700.0	-790.0	0.00	1.000
 mesh	Fit_Docks_14_m12_m1	45960.0	37040.0	-750.0	0.00	1.000
-mesh	Fit_Docks_13_m11_m1	43120.0	34240.0	-790.0	0.00	1.000
+mesh	Fit_Docks_13_m11_m1	43130.0	34240.0	-790.0	0.00	1.000
 mesh	Fit_PostTube_11_m14_m1	36960.0	42870.0	-790.0	0.00	1.000
 mesh	Fit_Docks_13_m13_m1	44190.0	39740.0	-610.0	0.00	1.000
 mesh	Fit_Docks_12_m13_m1	39700.0	39980.0	-790.0	0.00	1.000
@@ -10056,10 +10200,11 @@ mesh	Fit_Gaol_15_m15_m1	49580.0	46490.0	-740.0	0.00	1.000
 mesh	Fit_Gaol_14_m16_m1	47330.0	49450.0	-750.0	0.00	1.000
 mesh	Fit_SceneryCanal_12_m15_m2	39050.0	46080.0	-1390.0	0.00	1.000
 mesh	Fit_Gaol_15_m14_m1	49650.0	44100.0	-760.0	0.00	1.000
+mesh	Fit_DeadLine_18_m13_m1	60300.0	40180.0	-790.0	0.00	1.000
 mesh	Fit_Theatre_12_m16_m1	40000.0	49800.0	-660.0	0.00	1.000
 mesh	Fit_Theatre_11_m15_m2	37330.0	47840.0	-1060.0	0.00	1.000
 mesh	Fit_ConvictsWalk_15_m14_m1	49780.0	42900.0	-780.0	0.00	1.000
-mesh	Fit_Theatre_11_m16_m1	36730.0	49550.0	-790.0	0.00	1.000
+mesh	Fit_Theatre_11_m16_m1	36730.0	49550.0	-780.0	0.00	1.000
 mesh	Fit_Gaol_15_m15_0	50270.0	47060.0	-210.0	0.00	1.000
 mesh	Fit_Gaol_15_m16_m1	49670.0	49550.0	-780.0	0.00	1.000
 mesh	Fit_Theatre_11_m16_m2	37610.0	48930.0	-1040.0	0.00	1.000
@@ -10070,13 +10215,12 @@ mesh	Fit_Gaol_16_m16_m1	52720.0	49440.0	-750.0	0.00	1.000
 mesh	Fit_Theatre_11_m16_0	36710.0	48910.0	-130.0	0.00	1.000
 mesh	Fit_Theatre_12_m16_0	39700.0	49890.0	-270.0	0.00	1.000
 mesh	Fit_Theatre_12_m16_m2	38740.0	48620.0	-940.0	0.00	1.000
-mesh	Fit_Theatre_11_m17_m1	36790.0	52280.0	-790.0	0.00	1.000
+mesh	Fit_Theatre_11_m17_m1	36800.0	52280.0	-790.0	0.00	1.000
 mesh	Fit_Line8_13_m17_m1	42290.0	52140.0	-790.0	0.00	1.000
 mesh	Fit_Gaol_16_m16_0	52320.0	48660.0	-190.0	0.00	1.000
 mesh	Fit_Theatre_12_m15_m2	38650.0	48000.0	-930.0	0.00	1.000
 mesh	Fit_Gaol_15_m16_0	50570.0	48370.0	-190.0	0.00	1.000
 mesh	Fit_Theatre_12_m17_m1	39770.0	52120.0	-790.0	0.00	1.000
-mesh	Fit_DeadLine_18_m13_m1	60300.0	40180.0	-790.0	0.00	1.000
 mesh	Fit_Theatre_13_m17_m1	41850.0	51540.0	-800.0	0.00	1.000
 mesh	Fit_Gaol_16_m16_m2	53670.0	50090.0	-1180.0	0.00	1.000
 mesh	Fit_Gaol_16_m15_0	51880.0	47720.0	-180.0	0.00	1.000
@@ -10791,19 +10935,11 @@ light	Fire	17115.0	1461.9	30.0	1	0.5	0.18	40	10.0
 light	Inside	19359.3	1490.0	-498.1	0.6	0.55	0.62	26	30.0
 light	Inside	15262.0	1400.0	398.9	0.6	0.55	0.62	24	30.0
 light	Growth	17440.6	1256.9	-30.0	0.95	0.6	0.34	26	30.0
-light	Lamp	33173.3	17920.5	-15.1	1	0.6	0.26	100	10.0
-light	Fire	34134.5	18555.8	-388.1	1	0.5	0.18	40	8.0
-light	Fire	35567.5	19353.3	-505.9	1	0.5	0.18	46	8.0
-light	Lamp	36718.1	20151.6	-546.5	1	0.6	0.26	100	10.0
+light	Lamp	33173.4	17920.3	-6.7	1	0.6	0.26	100	10.0
+light	Lamp	36716.8	20150.7	-605.0	1	0.6	0.26	100	10.0
 light	Lamp	47221.6	16144.4	-315.0	1	0.6	0.26	110	10.0
-light	Lamp	48192.4	17592.7	-372.8	1	0.6	0.26	150	10.0
-light	Lamp	50516.9	21602.4	-412.3	1	0.6	0.26	150	10.0
-light	Growth	49192.4	18761.2	-1030.7	0.74	0.46	0.58	130	60.0
-light	Growth	49056.9	19894.0	-1177.8	0.74	0.46	0.58	190	60.0
-light	Growth	50054.9	20229.0	-952.0	0.74	0.46	0.58	120	60.0
-light	Inside	49313.1	19621.7	-43.5	0.6	0.55	0.62	260	150.0
-light	Growth	51021.4	22764.2	-472.1	1	0.34	0.22	50	40.0
 light	Lamp	51924.0	24960.6	-591.3	1	0.6	0.26	110	10.0
+light	Growth	51749.6	24321.2	-570.5	1	0.34	0.22	50	40.0
 light	Lamp	38473.3	47372.5	-1175.0	1	0.6	0.26	110	10.0
 light	Lamp	39248.6	45977.5	-1175.0	1	0.6	0.26	130	10.0
 light	Lamp	39537.6	44510.4	-1175.0	1	0.6	0.26	130	10.0
@@ -10849,8 +10985,6 @@ light	Fire	46660.2	43936.4	-90.0	1	0.5	0.18	36	8.0
 light	Lamp	28861.1	17148.3	185.0	1	0.6	0.26	120	10.0
 light	Lamp	29369.8	19185.9	-212.0	1	0.6	0.26	110	10.0
 light	Lamp	30347.6	20912.3	-534.0	1	0.6	0.26	210	10.0
-light	Fire	30254.7	21320.7	-744.0	1	0.5	0.18	38	8.0
-light	Lamp	31189.7	22668.3	-611.3	1	0.6	0.26	120	10.0
 light	Lamp	31839.8	24568.2	-620.7	1	0.6	0.26	170	10.0
 light	Lamp	32879.6	26629.0	-637.4	1	0.6	0.26	170	10.0
 light	Lamp	34806.9	36406.7	-632.2	1	0.6	0.26	160	10.0
@@ -10873,8 +11007,6 @@ light	Lamp	53450.9	13155.2	-247.9	1	0.6	0.26	120	10.0
 light	Lamp	54882.5	14354.8	-609.0	1	0.6	0.26	230	10.0
 light	Lamp	55170.7	15534.6	-609.0	1	0.6	0.26	230	10.0
 light	Lamp	56401.1	17088.8	-609.0	1	0.6	0.26	210	10.0
-light	Lamp	57493.9	18809.0	-609.0	1	0.6	0.26	210	10.0
-light	Lamp	59227.7	21190.6	-609.0	1	0.6	0.26	210	10.0
 light	Lamp	59626.0	23878.9	-609.0	1	0.6	0.26	210	10.0
 light	Lamp	61552.5	33404.9	-609.0	1	0.6	0.26	220	10.0
 light	Lamp	60991.3	34892.1	-609.0	1	0.6	0.26	220	10.0
@@ -10892,6 +11024,29 @@ light	Growth	59967.8	41827.9	-664.0	0.66	0.62	0.38	60	40.0
 light	Lamp	39557.1	35085.1	-470.0	1	0.6	0.26	260	12.0
 light	Lamp	57172.1	32894.1	-350.0	1	0.6	0.26	260	12.0
 light	Lamp	40042.9	42771.9	-470.0	1	0.6	0.26	260	12.0
+light	Lamp	44138.3	16896.5	-529.9	1	0.6	0.26	240	9.0
+light	Lamp	30672.0	21169.8	-531.3	1	0.6	0.26	230	9.0
+light	Lamp	36073.1	19425.4	-551.6	1	0.6	0.26	200	9.0
+light	Lamp	57848.1	18357.8	-526.1	1	0.6	0.26	220	9.0
+light	Lamp	48071.5	17376.5	-253.6	1	0.6	0.26	230	9.0
+light	Lamp	50984.0	23549.4	-492.3	1	0.6	0.26	230	9.0
+light	Lamp	52440.0	20630.0	-742.9	1	0.6	0.26	40	6.0
+light	Lamp	52906.0	20580.3	-515.9	1	0.6	0.26	260	9.0
+light	Lamp	56287.2	22384.6	-636.8	1	0.6	0.26	200	9.0
+light	Cave	27740.0	23660.0	-660.0	1	0.22	0.12	2090.0	200.0
+light	Cave	29000.0	23100.0	-540.0	1	0.22	0.12	1710.0	200.0
+light	Cave	30800.0	22100.0	-440.0	1	0.22	0.12	1330.0	200.0
+light	Cave	33100.0	20700.0	-540.0	1	0.22	0.12	798.0	200.0
+light	Cave	35200.0	19250.0	-440.0	1	0.22	0.12	1330.0	200.0
+light	Cave	38500.0	16900.0	-540.0	1	0.22	0.12	798.0	200.0
+light	Cave	41100.0	16750.0	-520.0	1	0.22	0.12	798.0	200.0
+light	Cave	44400.0	17850.0	-300.0	1	0.22	0.12	1710.0	200.0
+light	Cave	47100.0	18500.0	-150.0	1	0.22	0.12	2850.0	200.0
+light	Cave	49300.0	19800.0	150.0	1	0.22	0.12	5320.0	200.0
+light	Cave	51700.0	20600.0	350.0	1	0.22	0.12	8740.0	200.0
+light	Cave	54500.0	20800.0	300.0	1	0.22	0.12	7980.0	200.0
+light	Cave	57200.0	20200.0	-50.0	1	0.22	0.12	3230.0	200.0
+light	Cave	59700.0	19700.0	-440.0	1	0.22	0.12	1140.0	200.0
 light	Lamp	53188.1	31481.0	-470.0	1	0.47	0.17	260	10.0
 light	Inside	53084.4	31940.1	-500.0	1	0.47	0.17	150	20.0
 light	Lamp	53700.0	47370.0	-470.0	1	0.47	0.17	260	10.0
@@ -10935,8 +11090,6 @@ light	Ambient	30344.0	4563.0	-510.0	0.42	0.58	0.72	44	600.0
 light	Ambient	31941.0	5393.0	-510.0	0.42	0.58	0.72	44	600.0
 light	Ambient	32721.0	5842.0	-510.0	0.42	0.58	0.72	44	600.0
 light	Ambient	37459.0	9305.0	-510.0	0.42	0.58	0.72	44	600.0
-light	Ambient	44073.0	17402.0	-510.0	0.42	0.58	0.72	44	600.0
-light	Ambient	44509.0	18189.0	-510.0	0.42	0.58	0.72	44	600.0
 light	Ambient	47379.0	25633.0	-510.0	0.42	0.58	0.72	44	600.0
 light	Ambient	47765.0	27391.0	-510.0	0.42	0.58	0.72	44	600.0
 light	Ambient	48309.0	33350.0	-510.0	0.42	0.58	0.72	44	600.0
@@ -10954,15 +11107,6 @@ light	Ambient	39051.0	26915.0	-1164.0	0.42	0.58	0.72	44	600.0
 light	Ambient	40005.0	32202.0	-1164.0	0.42	0.58	0.72	44	600.0
 light	Ambient	40100.0	33095.0	-1163.0	0.42	0.58	0.72	44	600.0
 light	Ambient	39996.0	33989.0	-1156.0	0.42	0.58	0.72	44	600.0
-light	Ambient	33809.0	18322.0	-212.0	0.42	0.58	0.72	44	600.0
-light	Ambient	34566.0	18807.0	-249.0	0.42	0.58	0.72	44	600.0
-light	Ambient	35310.0	19312.0	-296.0	0.42	0.58	0.72	44	600.0
-light	Ambient	36121.0	19702.0	-431.0	0.42	0.58	0.72	44	600.0
-light	Ambient	47646.0	16887.0	-218.0	0.42	0.58	0.72	44	600.0
-light	Ambient	48593.0	18418.0	-651.0	0.42	0.58	0.72	44	600.0
-light	Ambient	50781.0	22346.0	-337.0	0.42	0.58	0.72	44	600.0
-light	Ambient	51162.0	23161.0	-387.0	0.42	0.58	0.72	44	600.0
-light	Ambient	51542.0	23977.0	-467.0	0.42	0.58	0.72	44	600.0
 light	Ambient	39660.0	43492.0	-1116.0	0.42	0.58	0.72	44	600.0
 light	Ambient	32409.0	2265.0	-432.0	0.42	0.58	0.72	44	600.0
 light	Ambient	36845.0	2967.0	-370.0	0.42	0.58	0.72	44	600.0
@@ -10974,9 +11118,6 @@ light	Ambient	44862.0	27242.0	-575.0	0.42	0.58	0.72	44	600.0
 light	Ambient	49239.0	27365.0	-324.0	0.42	0.58	0.72	44	600.0
 light	Ambient	49214.0	42555.0	-564.0	0.42	0.58	0.72	44	600.0
 light	Ambient	28940.0	18548.0	240.0	0.42	0.58	0.72	44	600.0
-light	Ambient	29795.0	20128.0	-509.0	0.42	0.58	0.72	44	600.0
-light	Ambient	30629.0	21723.0	-504.0	0.42	0.58	0.72	44	600.0
-light	Ambient	31401.0	23349.0	-550.0	0.42	0.58	0.72	44	600.0
 light	Ambient	32475.0	25826.0	-568.0	0.42	0.58	0.72	44	600.0
 light	Ambient	33082.0	27520.0	-582.0	0.42	0.58	0.72	44	600.0
 light	Ambient	33338.0	28383.0	-590.0	0.42	0.58	0.72	44	600.0
@@ -10989,10 +11130,6 @@ light	Ambient	36730.0	42314.0	-504.0	0.42	0.58	0.72	44	600.0
 light	Ambient	52678.0	12634.0	196.0	0.42	0.58	0.72	44	600.0
 light	Ambient	54054.0	13791.0	-554.0	0.42	0.58	0.72	44	600.0
 light	Ambient	55779.0	15867.0	-504.0	0.42	0.58	0.72	44	600.0
-light	Ambient	57357.0	18055.0	-504.0	0.42	0.58	0.72	44	600.0
-light	Ambient	58223.0	19632.0	-504.0	0.42	0.58	0.72	44	600.0
-light	Ambient	58613.0	20444.0	-504.0	0.42	0.58	0.72	44	600.0
-light	Ambient	59318.0	22100.0	-504.0	0.42	0.58	0.72	44	600.0
 light	Ambient	59616.0	22949.0	-504.0	0.42	0.58	0.72	44	600.0
 light	Ambient	60113.0	24678.0	-504.0	0.42	0.58	0.72	44	600.0
 light	Ambient	60338.0	25550.0	-504.0	0.42	0.58	0.72	44	600.0

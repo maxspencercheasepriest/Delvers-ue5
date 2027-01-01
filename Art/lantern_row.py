@@ -165,6 +165,8 @@ import theatre as TH  # and the Theatre
 P += TH.P; L += TH.L; CAMS.update(TH.CAMS)
 import ways as WY  # and the ways between them that are not the railway
 P += WY.P; L += WY.L; CAMS.update(WY.CAMS)
+import blood as BL  # and the blood that runs across the middle of them all
+P += BL.P; L += BL.L; CAMS.update(BL.CAMS)
 import exits as OUT  # and the ways out in the south
 P += OUT.P; L += OUT.L; CAMS.update(OUT.CAMS)
 import perches as PE  # and the high places to shoot from

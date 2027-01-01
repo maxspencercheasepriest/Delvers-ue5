@@ -659,7 +659,8 @@ def join(a, out, b, into):
 #        water          the big waves: how wide (cm) and which way they go (cm a second); the small ones; how steep; what each cm swallows, and throws back; its colour if it can't be clear
 WATERS = {"SewerWater": ((210., 4., 2.), (95., -2., 3.), .13, (.0100, .0135, .0230), (.0085, .0070, .0036), (.016, .013, .007)),   # brown, gone by knee depth
           "DeepWater": ((870., 16., 9.), (263., -9., 13.), .24, (.0085, .0062, .0066), (.0010, .0017, .0016), (.007, .011, .011)),  # the Docks and the pond: dark and slow
-          "RiverWater": ((610., 5., 110.), (223., -8., 150.), .30, (.0075, .0072, .0095), (.0022, .0021, .0014), (.012, .011, .008))}  # runs with the current in water.py
+          "RiverWater": ((610., 5., 110.), (223., -8., 150.), .30, (.0075, .0072, .0095), (.0022, .0021, .0014), (.012, .011, .008)),  # runs with the current in water.py
+          "BloodWater": ((740., 7., 46.), (241., -7., 62.), .22, (.0210, .0900, .1050), (.0110, .0004, .0003), (.060, .0036, .0028))}  # the Bloodmere: thick, red at the edges and nearly black where it is deep
 # the graphics card's side of all the moving water: small waves, a ring from every footfall, and the churn round your legs. Gives back which way the surface leans, and how much froth
 WATER = """float2 lean = (A.xy + B.xy) * LEAN; float froth = 0.;
 float4 all[RINGS] = { ALL };
@@ -1019,6 +1020,7 @@ def cave_materials():
     for n, q in CL.THROB.items():
         attempt("Throbbing: " + n, throb_or_plain, n, *q)
     attempt("Oozing ichor", ooze, "OozeDark", (.30, .34, .55), .0, .035)
+    attempt("Pouring blood", ooze, "OozeBlood", (1.1, .10, .07), .0, .16)
     attempt("Glowing ooze", ooze, "OozeHot", (1.6, .42, .10), .35, .05)
     for n, q in CL.SMOKE.items():
         attempt("Smoke: " + n, smoke, n, *q)
@@ -2362,7 +2364,7 @@ def meshes():
             mi = EAL.load_asset(f"{KIT}/Materials/MI_{slot[2:]}") if slot.startswith("M_") else None
             if slot[2:] in CL.THROB and not f.startswith("SM_Litter_") and EAL.does_asset_exist(f"{KIT}/Materials/MI_Live{slot[2:]}"):
                 mi = EAL.load_asset(f"{KIT}/Materials/MI_Live{slot[2:]}")  # it throbs. The plain one stands in if that couldn't be made
-            see_through |= slot in ("M_Pane", "M_Hud", "M_SacSkin", "M_SewerWater", "M_DeepWater", "M_RiverWater") or slot.startswith("M_Fx")
+            see_through |= slot in ("M_Pane", "M_Hud", "M_SacSkin", "M_SewerWater", "M_DeepWater", "M_RiverWater", "M_BloodWater") or slot.startswith("M_Fx")
             if slot == "M_Hud":  # each card gets its own picture when it is placed
                 mesh.set_material(i, EAL.load_asset(f"{KIT}/Materials/M_Hud"))
             elif mi:
@@ -2560,9 +2562,9 @@ def put_down(spawn, layout, line):
                 ghost(c)
                 c.set_editor_property("cast_shadow", False)
                 attempt("How far off what people left is drawn", c.set_cull_distance, 12000. if q[1] in ("Trace_Moorings", "Trace_Cells") else 6500.)  # (those two are as big as the place they are in)
-            if q[1] in ("Sewer_Water", "Sewer_Pool", "Canal_Ichor", "Do_Water", "Ga_Pond", "Wy_Water"):  # wading.py moves it
+            if q[1] in ("Sewer_Water", "Sewer_Pool", "Canal_Ichor", "Do_Water", "Ga_Pond", "Wy_Water") or q[1].startswith("Bl_Blood"):  # wading.py moves it
                 a.set_editor_property("tags", ["KitBuilt", "MovingWater"])
-            if q[1].startswith(("Ooze_", "Te_Washing", "Ga_Pond", "Ga_Lily", "Do_Water", "Sewer_Water", "Sewer_Pool", "Wy_Water")):
+            if q[1].startswith(("Ooze_", "Te_Washing", "Ga_Pond", "Ga_Lily", "Do_Water", "Sewer_Water", "Sewer_Pool", "Wy_Water", "Bl_Blood", "Bl_Scum", "Bl_Veins")):
                 ghost(c)
                 c.set_editor_property("cast_shadow", False)
             if q[1].startswith(("Growth_", "St_Growth", "Te_Growth", "In_Growth", "Ga_Growth", "Do_Growth", "Go_Growth", "Th_Growth", "Heart_", "Cave_Trunks")):  # these throb: only up close, and without their shadows being drawn again every frame

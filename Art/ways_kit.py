@@ -2,7 +2,7 @@
 The Dead Road runs from the Infirmary's mortuary to the yard behind the Docks: burial shelves, a round room walled with skulls, a drain you can wade or keep to the side of.
 The Gullet starts in the diggings under the Gaol, where the prisoners broke through into something, and comes up behind the Gardens' glasshouse.
 The Mourners' Way is the tiled passage funerals took from the Minster's graveyard down to Lowgate Station. The Robbers' Cut was dug out of the Exchange's
-strongroom, and comes through the cave behind the Infirmary. The Cleft is a crack in the rock from the Terraces to the Gardens, with a rope bridge over the deep part.
+strongroom, and comes through the cave behind the Infirmary. The Cleft is a crack in the rock from the Terraces to the Gardens. Its deep part is under the Bloodmere now (blood_kit.py).
 The Scenery Canal runs from under the Theatre's stage to the Docks: painted flats were floated in along it. The Main is the gallery the great ichor pipe runs in,
 from Lowgate's north platform to the first lane of the Terraces.
 Three go over the top of the railway, from the core's side of it to the other. The Smoke Gallery let the engines' smoke out, from the Exchange to the Terraces, and has a
@@ -14,6 +14,7 @@ Each is one line of bends, in the layouts' own metres with heights from the rail
 must stay below -1.5, which is where the caves end."""
 import math
 import bpy  # (mathutils comes with it)
+from blood_kit import GAPS
 from math import sin, cos, pi
 from mathutils import Matrix, Vector as V
 from mathutils.bvhtree import BVHTree
@@ -30,7 +31,7 @@ GULLET = [(547.0, -490.95, -4.8, 1.25, 2.3, "dug"), (549.6, -485.0, -4.8, 1.2, 2
 
 MOURNERS = [(138.62, -14., 13., 1.3, 2.9, "tile"), (147., -14., 13., 1.3, 2.9, "stair"), (157.5, -14., 7., 1.3, 2.9, "tile"), (162.5, -14.2, 7., 1.3, 2.9, "tile"), (166.5, -14.4, 7., 3.0, 4.2, "tile"), (175., -14.8, 7., 3.0, 4.2, "tile"),
             (179., -15., 7., 1.3, 2.9, "tile"), (184., -15.2, 7., 1.3, 2.9, "stair"), (194.5, -15.2, 1., 1.3, 2.9, "tile"), (203., -12., 1., 1.3, 2.9, "tile"), (209.9, -9.05, 1., 1.3, 2.9, "tile"), (214.4, -11.24, 1., 1.3, 2.9, "end")]
-CUT = [(326.43, -176.47, 8., .95, 2.55, "dug"), (328.54, -178.07, 8., 1.2, 2.65, "stair"), (334.6, -181.3, 3.9, 1.2, 2.65, "dug"), (342., -185.5, 3.6, 1.25, 2.65, "dug"), (352., -192.5, 2.8, 1.8, 3.0, "dug"), (363., -198., 1.3, 1.25, 2.65, "dug"), (371., -203.6, .2, 1.25, 2.65, "dug"), (377.6, -207.9, 0., 1.25, 2.65, "end")]
+CUT = [(326.43, -176.47, 8., .95, 2.55, "dug"), (328.54, -178.07, 8., 1.2, 2.65, "stair"), (339.5, -183.9, .9, 1.2, 2.65, "dug"), (344.5, -187., .1, 1.35, 2.75, "dug"), (352., -192.5, 0., 1.8, 3.0, "dug"), (363., -198., .1, 1.25, 2.65, "dug"), (371., -203.6, .1, 1.25, 2.65, "dug"), (377.6, -207.9, 0., 1.25, 2.65, "end")]
 CLEFT = [(468.6, -157.9, 3., 1.35, 2.9, "rock"), (475., -166.7, 3., 1.7, 3.6, "rock"), (482., -177.5, 2.6, 4.0, 8., "rock"), (487., -186., -2.5, 5.4, 16., "rock"), (493., -196., -5.5, 6., 19., "rock"), (499., -206., -2.5, 5.4, 16., "rock"),
          (503.5, -214.5, 2.2, 4.0, 8., "rock"), (509., -226., 1.6, 1.8, 3.8, "rock"), (516., -241., .6, 1.6, 3.3, "rock"), (522.57, -254.66, 0., 1.45, 2.9, "end")]
 
@@ -87,6 +88,14 @@ CUTS = {n: [w.long * i / round(w.long / CHUNK) for i in range(round(w.long / CHU
 ALIVE = ("flesh", "belly", "dug")  # what gullet() makes; the rest is sleeve()'s
 for n in LONG:  # these change from one to the other on the way, and a length is all one or all the other
     w = WAYS[n]; joins = [0.] + [s for (_, a), (s, b) in zip(w.kinds, w.kinds[1:]) if (a in ALIVE) != (b in ALIVE)] + [w.long]; CUTS[n] = [0.] + [a + (b - a) * (i + 1) / m for a, b in zip(joins, joins[1:]) for m in [max(1, round((b - a) / CHUNK))] for i in range(m)]
+for n, (a, b) in GAPS.items():  # and where the Bloodmere washed them away, that is one length, and there is no model for it
+    def cut(q):  # no end of another length within 4 m of it
+        for g in (a, b): q = [s for s in q if abs(s - g) > 4. or s in (0., WAYS[n].long)] + [g]
+        return sorted(s for s in q if not a < s < b)
+    CUTS[n] = cut(CUTS[n])
+def gone(way, s, more=0.):
+    """Whether that much of the way along is now blood."""
+    a, b = GAPS.get(way, (1e9, 1e9)); return a - more < s < b + more
 def start(way, i):
     """How far along it the origin of a length is. (The first of the Smoke Gallery's is a little way in, so that districts.py doesn't take the house fronts round its door for part of it.)"""
     return 5.2 if (way, i) == ("Smoke", 0) else 8.4 if (way, i) == ("Post", 0) else 7. if (way, i) == ("Dead", 0) else CUTS[way][i]
@@ -108,12 +117,6 @@ def opened(cave, c):
 SKEW = (-.2, .55, -.42)                            # how the caves' walls lie across the mouths of the Cut, the Cleft and the Main: metres on for every metre to the left
 WATER, BEDDED, SIDE = -.14, -.72, 1.1            # in the drain: how high the water stands, how deep its bed is, and how wide the dry side is, all from the floor
 
-
-
-def bridge_ends():
-    """Where the rope bridge is tied: on the lip at each side of the Cleft's deep part, in the layouts' metres with heights from the railway's level."""
-    w = WAYS["Cleft"]; deep = [q[0] for q in w.fine if q[3] < 1.9]; lo, hi = deep[0], [s for s in deep if w.at(s)[0].z < 1.9 and s < w.long * .62][-1]
-    return [w.at(s)[0] + V((0, 0, .12)) for s in (lo - 1.4, hi + 1.4)]
 
 
 def add(k):
@@ -383,6 +386,7 @@ def add(k):
     for name, make in (("Road", sleeve), ("Gullet", gullet), ("Mourners", sleeve), ("Cut", gullet), ("Cleft", gullet), ("Canal", sleeve), ("Main", sleeve), ("Smoke", sleeve), ("Navvy", gullet), ("Convict", sleeve), ("Post", None), ("Dead", None)):
         w, cuts = WAYS[name], CUTS[name]
         for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
+            if gone(name, (a + b) / 2): continue
             def fn(p, w=w, a=a, b=b, make=make or (gullet if w.kind((a + b) / 2) in ALIVE else sleeve), o=w.at(start(name, i))[0].copy(), first=i == 0, last=i == len(cuts) - 2):
                 make(p, w, o, a, b, *((first, last) if make is sleeve else ()))
             fn.__name__ = f"Wy_{name}_{i + 1}"; fn.__doc__ = f"The {dict(Road='Dead Road', Mourners='Mourners’ Way', Cut='Robbers’ Cut', Canal='Scenery Canal', Smoke='Smoke Gallery', Navvy='Navvies’ Crossing', Convict='Convicts’ Walk', Post='Post Tube', Dead='Dead Line').get(name, name)}, length {i + 1}."; piece(fn)
@@ -508,21 +512,6 @@ def add(k):
         R_, n, m = 4.36, 14, 14; at = lambda i, j: V((-5.5 + 11 * j / m, R_ * cos(pi * (.5 + (i / n - .5) * .46)), 1.4 + R_ * sin(pi * (.5 + (i / n - .5) * .46)) + .025 * N(V((i * .9, j * 1.3, 2)))))
         for i in range(n):
             for j in range(m): p.face([at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)], "Brick", p.rnd.uniform(.5, .75), True, [(v.x / 2, v.y / 2) for v in (at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j))], out=(0, 0, -9), both=False)
-    BRIDGE = bridge_ends()
-    @piece
-    def Wy_Bridge(p):
-        """The rope bridge over the deep part of the Cleft. Origin at its Terraces end, on the rock; it runs along X. A few boards have gone, none that would let you through."""
-        r = p.rnd; (a, b) = BRIDGE; L = math.dist(a[:2], b[:2]); rise = b.z - a.z; sag = lambda x: rise * x / L - 1.5 * 4 * (x / L) * (1 - x / L); m = round(L / .27)
-        for i in range(m + 1):
-            x = L * i / m
-            if 6 < i < m - 6 and r.random() < .05: continue
-            slope = math.degrees(math.atan2(sag(x + .1) - sag(x - .1), .2)); p.box((x, r.uniform(-.03, .03), sag(x) + .03), (.23, 1.3 + r.uniform(-.08, .1), .05), "Planks", (r.uniform(-1.5, 1.5), -slope, r.uniform(-2, 2)), .006, shade=r.uniform(.45, .9))
-        X = [L * i / 60 for i in range(61)]
-        for q in (-1, 1):
-            p.tube([(x, q * .56, sag(x)) for x in X], .028, ROPE, 6, .5); hand = lambda x: sag(x) + 1.02 + .5 * (2 * x / L - 1) ** 8; p.tube([(x, q * (.68 + .04 * sin(x)), hand(x)) for x in X], .022, ROPE, 6, .5)
-            for x in X[1:-1:2]: p.tube([(x, q * .58, sag(x) + .02), (x + r.uniform(-.1, .1), q * (.68 + .04 * sin(x)), hand(x))], .011, ROPE, 5, .5)
-            for x, z, lean in ((0, 0, -.12), (L, rise, .12)): p.beam((x, q * .74, z - .7), (x + lean, q * .72, z + 1.75), .17, "Planks", .17, bev=.02, shade=.6); p.tube([(x + lean * .8, q * .72, z + 1.5), (x + math.copysign(1.9, lean), q * .9, z - .3)], .02, ROPE, 5, .5)
-        for x, z, lean in ((0, 0, -.12), (L, rise, .12)): p.box((x + lean * .6, 0, z - .08), (.5, 1.6, .16), "Planks", bev=.02, shade=.55)
     @piece
     def Wy_MainWall(p):
         """St_End with an iron door frame in it at the platform's height, and the door standing open."""

@@ -13,7 +13,7 @@ import read_fbx as R, weather as W
 MAPS = {"lantern_row": HERE + "/../Content/Data/underground_sound.tsv", "surface": HERE + "/surface_floor.tsv"}   # where you can stand
 #        what each thing in a map does, by how its name starts (or by a word in it)
 GROWTHS = ("Growth_", "Heart_Great", "Heart_Veins", "Ooze_Pool", "Wall_Overgrown", "Blight_"); GROWS = "_Growth"
-WET = ("Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Works_Water", "Do_Water", "Wy_Water", "Ga_Pond")
+WET = ("Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Works_Water", "Do_Water", "Wy_Water", "Ga_Pond", *(f"Bl_Blood_{i}" for i in range(1, 15)))
 PIPES = ("Pipe", "Downpipe", "Sewer_Main", "Ichor_Tank", "Boiler", "Tank_Large", "Wy_Main_")
 PLASTERED = {"Int_": .75, "House_Room": .7, "Hall_": .6, "Te_House": .35, "Te_Doss": .5, "In_": .7, "Th_": .55, "Do_Customs": .6, "Do_House": .55, "Go_Block": .4, "Go_Governor": .7, "Wy_Mourners": .5, "St_Waiting": .6, "St_Booking": .6, "St_Tea": .6, "Wall_Broken": .3, "End_Pier": .4, "Out_Room": .4}
 AIRY = ("Fx_", "Litter_", "Trace_", "Fit_", "Blight_", "Ooze_", "Blackout", "Papers", "Water", "Sky_", "Cobble_Back", "Cave_", "Canal_Ichor", "Sewer_Water", "Sewer_Pool", "Do_Water", "Wy_Water", "Ga_Pond", "Ga_Lily", "St_Litter", "Ex_Litter", "Do_Litter", "Ga_Litter", "In_Litter", "Go_Litter", "Th_Litter", "St_Ballast", "Te_Washing", "Break_")   # nothing here meets the ground, or it is all ground
