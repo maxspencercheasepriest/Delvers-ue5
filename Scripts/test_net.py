@@ -33,7 +33,7 @@ for _ in range(2000):
     s = N.State(r.randrange(16), r.randrange(3), r.randrange(256), r.randrange(16), tuple(r.uniform(-900, 900) for _ in range(3)), r.uniform(-180, 180), r.uniform(-85, 85), (r.uniform(-7, 7), r.uniform(-7, 7), 0.), r.randrange(60, 170), r.uniform(0, 4096)); q = N.unpack(N.pack(s))
     worst = max(worst, math.dist(s.at, q.at), math.dist(s.v, q.v), abs(s.yaw - q.yaw), abs(s.pitch - q.pitch), abs(s.when - q.when)); assert q[:4] == s[:4] and q.eye == s.eye
 ok("somebody comes out of a packet as they went in", worst < .02, worst); ok("sixteen of them and some words fit in one", N.HEAD.size + N.ACK.size + N.MOST * N.STATE.size < 700)
-ok("nonsense is nobody", N.unpack(N.STATE.pack(1, 1, 1, 1, math.nan, 0, 0, 0, 0, 0, 0, 0, 0)) is None and N.unpack(N.STATE.pack(1, 1, 1, 1, 1e9, 0, 0, 0, 0, 0, 0, 0, 0)) is None)
+ok("nonsense is nobody", N.unpack(N.STATE.pack(1, 1, 1, 1, math.nan, 0, 0, 0, 0, 0, 0, 0, 0, 0)) is None and N.unpack(N.STATE.pack(1, 1, 1, 1, 1e9, 0, 0, 0, 0, 0, 0, 0, 0, 0)) is None)
 ok("addresses", N.address("100.64.0.9") == ("100.64.0.9", N.PORT) and N.address(" 192.168.001.7:99 ") == ("192.168.1.7", 99) and not any(map(N.address, ("", "100.64.0", "1.2.3.256", "1.2.3.4:", "a.b.c.d", "1.2.3.4:99999")[:3] + ("a.b.c.d", "1.2.3.4:99999"))))
 ok("which of them are Tailscale's", N.tailscale("100.64.0.1") and N.tailscale("100.127.9.9") and not N.tailscale("100.128.0.1") and not N.tailscale("192.168.1.1"))
 

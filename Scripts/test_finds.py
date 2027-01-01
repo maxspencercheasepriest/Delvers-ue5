@@ -7,6 +7,7 @@ BO, n = P.LOOP.BO, [0, 0]
 def ok(name, good, note=""): n[0] += 1; n[1] += not good; print(("ok    " if good else "FAIL  ") + name, "" if good else note)
 m = load(); now(L.parts(m)); places = L.spots(os.path.join(ROOT, "Art", "lantern_row.tsv"), m); TOPS = [s for s in places if s.kind in F.ON]
 class World:
+    things = None
     """Tables are a metre and a half long and 80 cm high; everything else is flat floor."""
     def line_to(self, a, b):
         on = next((s for s in near if math.hypot(s.at[0] - a[0], s.at[1] - a[1]) < .8 and abs(s.at[2] - b[2]) < 1.), None); z = on.at[2] + .8 if on else self.z

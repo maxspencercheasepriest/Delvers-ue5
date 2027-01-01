@@ -20,6 +20,7 @@ import wading as WD
 import districts
 import factions
 import finds
+import kitbag
 import gallery
 import guns
 import impacts
@@ -2069,7 +2070,7 @@ def bag(spawn):
             c.set_editor_property("cast_shadow", False)
             c.set_material(0, EAL.load_asset(f"{KIT}/{'Materials' if material == 'MI_Puff' else 'Hud'}/{material}"))
             c.set_editor_property("translucency_sort_priority", order)
-    for q in [("Hand", "Hand_Pistol"), ("Knife", "Knife"), ("Dynamite", "Dynamite"), ("Left", "Hand_L"), ("Sabre", "Sabre"), ("Sledge", "Sledge"), ("Axe", "Axe"), ("Spear", "Spear"), ("Cane", "Cane"), ("Rapier", "Rapier"), ("Machete", "Machete"), ("Katana", "Katana"), ("Sheath", "Cane_Sheath"), ("Trap", "Trap_Shut"), ("Glare", "Hud_Card", "MI_Flash", 3)] + [("Thrown%d" % i, "Spear") for i in range(2)] + [(n + str(i), "Trap_" + n) for n in ("Open", "Shut") for i in range(belt.OUT)] + [("Stick%d" % i, "Dynamite") for i in range(3)] + [("Puff%d" % i, "Hud_Card", "MI_Puff", 1) for i in range(6)]:
+    for q in [("Hand", "Hand_Pistol"), ("Knife", "Knife"), ("Dynamite", "Dynamite"), ("Left", "Hand_L"), ("Sabre", "Sabre"), ("Sledge", "Sledge"), ("Axe", "Axe"), ("Spear", "Spear"), ("Cane", "Cane"), ("Rapier", "Rapier"), ("Machete", "Machete"), ("Katana", "Katana"), ("Sheath", "Cane_Sheath"), ("Trap", "Trap_Shut"), ("Glare", "Hud_Card", "MI_Flash", 3)] + [("Thrown%d" % i, "Spear") for i in range(kitbag.SPEARS + kitbag.GHOSTS)] + [(n + str(i), "Trap_" + n) for n in ("Open", "Shut") for i in range(belt.LAID)] + [("Stick%d" % i, "Dynamite") for i in range(kitbag.THROWN + kitbag.GHOSTS)] + [("Puff%d" % i, "Hud_Card", "MI_Puff", 1) for i in range(6)]:
         attempt("The " + q[0].lower(), model, *q)
     for name, candela, reach, shadows in (("Spark", 3., 500., False), ("BlastLight", 9000., 4500., True)):
         c = tag(spawn(unreal.PointLight, away, None, "Bag_" + name, "Bag"), name).point_light_component

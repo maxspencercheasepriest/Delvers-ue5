@@ -42,6 +42,7 @@ class Dark:
         if tap:
             l.held.touch(l.hunt.map.lamps[k][0])
             self.put(k, not lit)
+            self.tell(k)
             if lit:
                 l.did(lambda t: t.lamps.add(k))
             l.play("Search_1", .4, 1.4 if lit else 1.1)
@@ -50,6 +51,11 @@ class Dark:
         if not l.said:
             l.say("E   Put out the lamp" if lit else "E   Light the lamp", .05)
         return False
+
+    def tell(self, k):
+        """The others see it go out, too."""
+        if self.loop.things:
+            self.loop.things.lamp(k)
 
     def put(self, k, on):
         """Puts a lamp out or lights it: the light, the glow of the glass, and what the Hollowed see by."""
@@ -93,6 +99,7 @@ class Dark:
             if k not in self.broken and math.dist(p, at) < BREAKS:
                 self.put(k, False)
                 self.broken.add(k)
+                self.tell(k)
                 l.play_at("Hit_Glass", p, .9)
                 l.hunt.noise(p, 14.)
 

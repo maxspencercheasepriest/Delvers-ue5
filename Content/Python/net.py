@@ -30,28 +30,28 @@ MARK = b"DLV1"
 HELLO, WELCOME, REFUSED, DATA, BYE, HERD = range(1, 7)
 HEAD = struct.Struct("<4sBI")                                          # ours, which kind, whose (the number the host gave you when you came in)
 ACK = struct.Struct("<IB")                                             # the last word read in order, how many states follow
-STATE = struct.Struct("<BBHBffffhhhhB")
+STATE = struct.Struct("<BBHBffffhhhhBB")
 WORD = struct.Struct("<IH")
 #   down: underground, otherwise in the square; away: swimming, or in the menu: the gun isn't up; hurt: badly; coat: harder to see; proof: carrying what the big one's price is paid for; ready: has the whole map, so could run the Hollowed; safe: on the way out, where nothing reaches them
 DOWN, CROUCH, LIT, DEAD, FALLING, AWAY, AIM, RUN, SWIM, HURT, COAT, PROOF, READY, SAFE = (1 << i for i in range(14))
 
-#   where somebody is: who, which of the three they look like, flags, which gun (a number in guns.ORDER), feet (m), which way they look (degrees), how fast they go (m/s), how high their eyes are (cm), when (s, their clock)
-State = collections.namedtuple("State", "who look flags gun at yaw pitch v eye when")
+#   where somebody is: who, which of the three they look like, flags, which gun (a number in guns.ORDER), feet (m), which way they look (degrees), how fast they go (m/s), how high their eyes are (cm), when (s, their clock), health (0 to 100)
+State = collections.namedtuple("State", "who look flags gun at yaw pitch v eye when health", defaults=(100.,))
 
 
 def pack(s):
     c = lambda v, k: max(-32767, min(32767, int(round(v * k))))
     return STATE.pack(s.who, s.look, s.flags, s.gun, *s.at, s.when, c((s.yaw + 180.) % 360. - 180., 180.), c(s.pitch, 180.), c(math.hypot(*s.v[:2]) * 1., 100.),
-                      c(math.degrees(math.atan2(s.v[1], s.v[0])), 180.), max(0, min(255, int(s.eye))))
+                      c(math.degrees(math.atan2(s.v[1], s.v[0])), 180.), max(0, min(255, int(s.eye))), max(0, min(100, math.ceil(s.health))))
 
 
 def unpack(d, at=0):
     """A State, or None if it makes no sense."""
-    who, look, flags, gun, x, y, z, when, yaw, pitch, fast, way, eye = STATE.unpack_from(d, at)
+    who, look, flags, gun, x, y, z, when, yaw, pitch, fast, way, eye, health = STATE.unpack_from(d, at)
     if not all(map(math.isfinite, (x, y, z, when))) or max(abs(x), abs(y), abs(z)) > 20000.:
         return None
     a = math.radians(way / 180.)
-    return State(who, look, flags, gun, (x, y, z), yaw / 180., pitch / 180., (fast / 100. * math.cos(a), fast / 100. * math.sin(a), 0.), eye, when)
+    return State(who, look, flags, gun, (x, y, z), yaw / 180., pitch / 180., (fast / 100. * math.cos(a), fast / 100. * math.sin(a), 0.), eye, when, float(health))
 
 
 def sockets():

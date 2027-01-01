@@ -16,6 +16,7 @@ import water
 import words as said
 
 S, V, R, ML = unreal.GameplayStatics, unreal.Vector, unreal.Rotator, unreal.MathLibrary
+GHOSTS = 2                                                             # of what somebody else has thrown, how many of each you can see in the air
 SMOKE, THROWN, LASTS = 6, 3, 2.6                                       # puffs in a blast, how many sticks can be in the air, seconds the smoke hangs
 SPEARS, TIP = 2, 1.32                                                  # how many you have thrown can be about at once; m from where you grip one to its point (Art/weapons_found.py)
 
@@ -27,6 +28,7 @@ class Bag:
         self.blade = B.KNIFE
         self.shown, self.doing, self.t, self.wait, self.did, self.sticks, self.boom, self.ink = {}, None, 0., 0., False, [], None, {}
         self.spears, self.next, self.snares, self.were, self.told = [], 0, [], {}, False   # spears: [which, belt.Flung]; snares: [which, belt.Snare]; were: where each of the Hollowed was last frame; told: whether you know the spear can be thrown
+        self.ghosts, self.theirs = [], {}                              # ghosts: [model, what flies] that another player threw, which does nothing here; theirs: {name: [belt.Snare, which model]}, the others' traps
         cam, snap, keep = self.held.cam, unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.KEEP_WORLD
         for n, a in self.parts.items():
             a.set_actor_enable_collision(False)
@@ -133,6 +135,7 @@ class Bag:
             self.held.tool = {}
         self.fly(dt)
         self.soar(dt)
+        self.haunt(dt)
         self.watch()
         self.smoke(dt)
 
@@ -161,9 +164,17 @@ class Bag:
             self.did = True
             if name == self.blade.name:
                 if l.hunt:
+                    rival = B.stab([m for m in self.held.targets if getattr(m, "open", False)], l.feet(), math.radians(yaw), self.blade)
                     got = B.stab(l.hunt.all, l.feet(), math.radians(yaw), self.blade, factions.KNIFE if "knife" in self.trip.perks else 1.)
-                    l.hunt.noise(l.feet(), self.blade.loud if got else min(3., self.blade.loud))
-                    if got:
+                    l.hunt.noise(l.feet(), self.blade.loud if got or rival else min(3., self.blade.loud))
+                    if rival and (not got or math.dist(rival[0].at, l.feet()) < math.dist(got[0].at, l.feet())):
+                        me, (x, y, z) = l.feet(), rival[0].at          # another player, and the host works out what it did
+                        far = max(.01, math.hypot(x - me[0], y - me[1]))
+                        way = ((x - me[0]) / far, (y - me[1]) / far, 0.)
+                        self.held.impacts.wound((x - way[0] * .2, y - way[1] * .2, z + 1.2), (-way[0], -way[1], 0.), way)
+                        rival[0].stabbed(name, way)
+                        l.play("Hit_Soft", .9, .5 + .5 * self.blade.pitch)
+                    elif got:
                         got[0].blow = limp.blow([p - q for p, q in zip(got[0].at, l.feet())], **limp.STAB)
                         dead = l.hunt.hurt(*got)
                         self.held.struck(dead)
@@ -197,6 +208,8 @@ class Bag:
         i = next(i for i in range(THROWN) if i not in used)
         self.sticks.append((i, B.Stick((at.x / 100., at.y / 100., at.z / 100.), (f.x, f.y, f.z))))
         self.show("Stick%d" % i, True)
+        if self.loop.things:
+            self.loop.things.fling("Stick", *self.sticks[-1][1].way_out)
 
     # ---- the spear
     def hurl(self):
@@ -212,6 +225,8 @@ class Bag:
             l.finds.gone(f_)
         q = B.Flung((at.x / 100., at.y / 100., at.z / 100.), (d.x / k, d.y / k, d.z / k))
         self.spears.append([i, q])
+        if l.things:
+            l.things.fling("Spear", q.at, (d.x / k, d.y / k, d.z / k))
         self.stand(i, q.at, q.way)
         self.seen(i, True)
         l.play("Hurl", .7)
@@ -265,6 +280,11 @@ class Bag:
     def spear(self, q, at, way, face, h):
         """It has gone into one of them."""
         l = self.loop
+        if hasattr(h, "stabbed"):                                      # another player
+            self.held.impacts.wound(at, face, way)
+            h.stabbed("Hurl", way, at)
+            l.play_at("Hit_Soft", at, 1., .8)
+            return
         much = B.speared(h.boss, hollowed.part(h.shape, at[2] - h.at[2]))
         h.blow = limp.shot(way, 1., much > 999.)
         self.held.impacts.wound(at, face, way)
@@ -297,6 +317,8 @@ class Bag:
         f.actor, f.mine = self.parts.get("Thrown%d" % i), True
         if f.actor:
             l.finds.all.append(f)
+            if l.things:
+                l.things.laid(f)
 
     def fetch(self):
         """Walk up to one you threw to have it back, unless you have picked up something else to swing."""
@@ -306,7 +328,7 @@ class Bag:
         me = l.feet()
         f = next((f for f in l.finds.all if getattr(f, "mine", False) and math.hypot(f.at[0] - me[0], f.at[1] - me[1]) < 1.1 and -.6 < f.at[2] - me[2] < finds.HIGHER), None)
         if f:
-            l.finds.take(f)
+            l.finds.get(f)
 
     # ---- bear traps
     def spot(self, yaw):
@@ -329,6 +351,8 @@ class Bag:
         self.snares.append((i, q))
         self.loop.play_at("Clunk", at, .5)
         self.jaws(i, q)
+        if self.loop.things:
+            self.loop.things.trap(q)
 
     def jaws(self, i, q, gone=False):
         for n, on in (("Open%d" % i, not q.shut), ("Shut%d" % i, q.shut)):
@@ -342,7 +366,9 @@ class Bag:
         self.fetch()
         if not l.hunt:
             return
-        for i, q in self.snares:
+        m = l.match
+        left = [(i, q) for q, i in self.theirs.values() if l.herd and not m.down(q.whose)]   # whoever put it there is gone, and it still bites
+        for i, q in self.snares + left:
             if q.who:
                 if q.who.caught > 0. and q.who.alive:                  # by the leg, so that is where it stands
                     x, y, z = q.who.at
@@ -354,9 +380,7 @@ class Bag:
             h = next((h for h in l.hunt.all if h.alive and h.caught <= 0. and q.treads(self.were.get(h.i, h.at), h.at)), None)
             if not h or h.act in ("under", "rise", "dive", "leap"):
                 continue
-            q.shut = True
-            self.jaws(i, q)
-            l.play_at("Trap_Snap", q.at, 1.3)
+            self.snap(i, q)
             held = l.hunt.catch_leg(h, B.HOLDS)
             q.who = h if held and not h.boss else None
             h.blow = limp.blow((math.cos(h.yaw), math.sin(h.yaw), 0.), **limp.SLUMP)
@@ -368,6 +392,84 @@ class Bag:
             if dead:
                 l.felled(h)
         self.were = {h.i: h.at for h in l.hunt.all}
+        me, was, self.stood = l.feet(), self.stood or l.feet(), l.feet()
+        for q, i in self.theirs.values():                              # and you, if it isn't one of your own team's
+            if not m.friend(q.whose) and l.trip.health > 0. and not l.swimming and math.dist(was, me) < 2. and q.treads(was, me):
+                self.snap(i, q)
+                l.trip.health = max(0., l.trip.health - B.PLAYER["Trap"])
+                l.hurt, l.binding, l.stuck, l.blame = 1., 0., (q.at[:2], B.STUCK), (q.whose, "Trap")
+                l.blow = limp.blow((0., 0., 1.), **limp.SLUMP)
+                l.hunt.noise(q.at, B.SNAP)
+
+    stood = None                                                       # where your feet were last frame
+
+    def snap(self, i, q):
+        q.shut = True
+        self.jaws(i, q)
+        self.loop.play_at("Trap_Snap", q.at, 1.3)
+        if self.loop.things:
+            self.loop.things.trap(q)
+
+    # ---- what the other players do (things.py)
+    def theirs_now(self, k, v, live):
+        """A trap of theirs is there now, or has shut, or is gone. Or one of yours has shut on somebody."""
+        mine = next(((i, q) for i, q in self.snares if getattr(q, "key", None) == k), None)
+        if mine:
+            i, q = mine
+        elif k in self.theirs:
+            q, i = self.theirs[k]
+        elif v is None:
+            return
+        else:
+            i = next((i for i in range(B.OUT, B.LAID) if i not in {i for _, i in self.theirs.values()}), None)
+            if i is None:
+                return                                                 # more of them than there are models: better none than one you can't see
+            q = B.Snare(tuple(v[0]), v[1])
+            q.key, q.whose = k, v[3]
+            self.theirs[k] = [q, i]
+        if v is None:
+            self.jaws(i, q, True)
+            self.theirs.pop(k, None)
+            return
+        if v[2] and not q.shut:
+            q.shut = True
+            if live:
+                self.loop.play_at("Trap_Snap", q.at, 1.3)
+                if mine:
+                    self.held.struck(False)
+        self.jaws(i, q)
+
+    def ghost(self, what, at, way):
+        """Something has left another player's hand."""
+        first, most = (THROWN, GHOSTS) if what == "Stick" else (SPEARS, GHOSTS)
+        name = "Stick%d" if what == "Stick" else "Thrown%d"
+        n = next((name % i for i in range(first, first + most) if all(g[0] != name % i for g in self.ghosts)), None)
+        if n in self.parts:
+            self.ghosts.append([n, (B.Stick if what == "Stick" else B.Flung)(tuple(at), tuple(way))])
+            self.show(n, True)
+
+    def haunt(self, dt):
+        l, left = self.loop, []
+        def hit(a, b):
+            h = l.line_to(a, b)
+            return h and ((h[5].x / 100., h[5].y / 100., h[5].z / 100.), (h[7].x, h[7].y, h[7].z))
+        for n, q in self.ghosts:
+            if n.startswith("Stick"):
+                said = q.tick(dt, hit, lambda a, b: water.struck(self.held.level, a, b) is not None)
+                if said == "knock":
+                    l.play_at("Search_1", q.at, .7, 1.3)
+                elif said == "out":
+                    self.held.splash_at(q.at, (0., 0., 1.))
+                over = said in ("bang", "out")                         # (the one who threw it says when it goes off, and where)
+                self.parts[n].set_actor_location_and_rotation(V(*[c * 100. for c in q.at]), R(roll=0., pitch=float(q.turn % 360.), yaw=40.), False, True)
+            else:
+                over = q.tick(dt, self.held.trace) is not None         # (if it sticks somewhere it is one more thing to find, and they say so)
+                self.parts[n].set_actor_location_and_rotation(V(*[(p - w * TIP) * 100. for p, w in zip(q.at, q.way)]), ML.make_rot_from_x(V(*q.way)), False, True)
+            if over:
+                self.show(n, False)
+            else:
+                left.append([n, q])
+        self.ghosts = left
 
     def lift(self, tap):
         """Taking one up again, set off or not, when you are looking at it and nothing is in it. Returns True if there is one in front of you."""
@@ -398,6 +500,8 @@ class Bag:
         l.held.touch(q.at)
         self.jaws(i, q, True)
         self.snares.remove((i, q))
+        if l.things:
+            l.things.taken_up(q)
         l.play("Trap_Set", .4, 1.15)
         l.hunt and l.hunt.noise(me, 5.)
         return True
@@ -428,19 +532,24 @@ class Bag:
             if n in self.parts:
                 self.parts[n].set_actor_location_and_rotation(V(*[c * 100. for c in q.at]), R(roll=0., pitch=float(q.turn % 360.), yaw=float(40 * i)), False, True)
         self.sticks = left
-        self.show("Spark", bool(left))
-        if left and "Spark" in self.parts:                             # the fuse lights up what is round it
-            x, y, z = left[0][1].at
+        lit = [q for _, q in left] + [q for n, q in self.ghosts if n.startswith("Stick")]
+        self.show("Spark", bool(lit))
+        if lit and "Spark" in self.parts:                              # the fuse lights up what is round it
+            x, y, z = lit[0].at
             self.parts["Spark"].set_actor_location(V(x * 100., y * 100., z * 100. + 14.), False, True)
 
-    def bang(self, at, up=None, harm=B.HARM, reach=B.BLAST, loud=B.LOUD):
-        """up: a place just clear of whatever it is lying on, or clinging to."""
+    def bang(self, at, up=None, harm=B.HARM, reach=B.BLAST, loud=B.LOUD, what="Dynamite", by=None):
+        """up: a place just clear of whatever it is lying on, or clinging to. by: the other player whose it was. Each game works out what it does to its own player, and whoever threw it what it does to the Hollowed."""
         l, up = self.loop, up or (at[0], at[1], at[2] + .35)
+        if l.things and by is None:
+            l.things.bang(at, up, what)
         me = l.feet()
         l.carried("Blast", at, 1.4, 1., "Blast_Far")
         middle = lambda p: (p[0], p[1], p[2] + 1.)
-        if l.hunt:
+        if l.hunt and by is None:
             l.hunt.noise(at, loud)
+            if any(B.blast(at, middle(m.at), l.sees(up, middle(m.at)), harm, reach) for m in self.held.targets if getattr(m, "open", False)):
+                self.held.struck(False)
             for h in l.hunt.all:
                 much = B.blast(at, middle(h.at), l.sees(up, middle(h.at)), harm, reach) if h.alive else 0.
                 if much:
@@ -450,12 +559,15 @@ class Bag:
                     if dead:
                         l.felled(h)
         yours = B.YOURS * B.blast(at, middle(me), l.sees(up, middle(me)), harm, reach)
-        if yours > 1.:
+        if yours > 1. and (by is None or not l.match.friend(by)) and not any(getattr(w, "riding", False) for w in l.ways):
+            l.blame = None if by is None else (by, what)
             l.trip.health = max(0., l.trip.health - yours)
             l.hurt, l.binding = 1., 0.
             l.blow = limp.blow((me[0] - at[0], me[1] - at[1], 0.), **limp.BLAST)
         self.held.push += max(0., 9. - math.dist(at, me) * .4)
+        self.held.panes.quiet = "new"                                  # (the others break the same windows when they hear of the blast)
         self.held.panes.blast(up, 6. * reach / B.BLAST)
+        self.held.panes.quiet = None
         self.held.impacts.scorch(at)
         self.boom = [at, 0.]
         for n in ["Puff%d" % i for i in range(SMOKE)] + ["Glare", "BlastLight"]:

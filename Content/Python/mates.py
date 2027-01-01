@@ -14,6 +14,7 @@ import limp
 import net
 import stride as ST
 import tuning as settings
+import belt as B
 import boss as BO
 import versus
 import words
@@ -127,7 +128,7 @@ def beside(pawn, at, yaw, mine, team):
 
 class Mate:
     """One of the others, as held.py wants anything that can be shot."""
-    alive, boss, sound = True, False, "Hit_Soft"
+    alive, boss, sound, sees, health = True, False, "Hit_Soft", 0., versus.HEALTH
 
     def __init__(self, all_, who, slot):
         """slot: (look, its actor, its bones, how each was made, their sizes)"""
@@ -137,10 +138,22 @@ class Mate:
         self.hand = next(i for i in range(OTHERS + 1) if i not in {m.hand for m in all_.all.values()})   # which of the parked guns is in theirs
         self.gun, self.dead, self.way, self.cart, self.casts = None, False, None, (None, 0), True   # gun: which its model is now; way: which way the last shot that hit them was going; cart: the last cartridge of yours that did
 
-    def met(self, a, b):
-        """Nobody is hit in the square, and shots go past your own team."""
+    @property
+    def open(self):
+        """Can you hurt them? Nobody is hurt in the square, nor by their own team."""
         m = self.all.match
-        if self.dead or not self.all.under or not m or m.friend(self.who) or not self.doll.bones:
+        return not self.dead and self.all.under and bool(m) and not m.friend(self.who) and bool(self.doll.bones)
+
+    def stabbed(self, what, way, at=None):
+        """kitbag.py says you have got them with one of belt.PLAYER. at: where, if it was thrown."""
+        self.way = way
+        self.all.match.stab(self.who, what, way, at is not None and math.dist(at, self.doll.crown) < doll.HEAD + .06)
+        self.all.held.struck(False)
+        self.all.sound("delver_hit", self.at)
+
+    def met(self, a, b):
+        """Shots go past your own team."""
+        if not self.open:
             return None
         h = self.doll.met(a, b)
         return h and (h[0], h[1], "MI_Flesh", self)
@@ -287,20 +300,22 @@ class Mates:
                  | net.FALLING * (wet or bool(pawn.get_editor_property("character_movement").is_falling())) | net.AWAY * away | net.AIM * bool(held and held.aim > .5) | net.RUN * bool(held and held.run > .5)
                  | net.SWIM * wet | self.ways(loop))
         self.match.here(look=(held.who or 0) % LOOKS if held else 0, flags=flags, gun=versus.GUNS.index(held.name) if held else 0, at=feet, yaw=look.yaw, pitch=(look.pitch + 180.) % 360. - 180.,
-                        v=(v.x / 100., v.y / 100., 0.), eye=half + 74. if half > 60. else half + 32.)
+                        v=(v.x / 100., v.y / 100., 0.), eye=half + 74. if half > 60. else half + 32., health=loop.trip.health if loop and self.under else 100.)
         if held:
             if held.bangs is not self.bangs:                           # (loop.py empties it once the Hollowed have heard)
                 self.bangs, self.told = held.bangs, 0
             for gun in held.bangs[self.told:]:
                 self.match.shot(gun, (feet[0], feet[1], feet[2] + 1.5))
             self.told = len(held.bangs)
+        if loop and loop.blame:
+            self.last, loop.blame = (*loop.blame, self.clock), None
         dying = self.under and bool(loop) and loop.dying > 0.
         if dying and not self.dying:
             by, gun, when = self.last or (None, "", -9.)
             by = by if self.clock - when < JUST else None
             self.match.died(by, gun if by is not None else "")
             if by is not None:
-                self.say("%s killed you with the %s" % (self.match.called(by), words.ARMS[gun]))
+                self.say("%s killed you with %s" % (self.match.called(by), words.WITH[gun]))
         self.dying = dying
 
     def ways(self, loop):
@@ -475,9 +490,11 @@ class Mates:
         lp, h = self.loop, self.held
         if not lp or not self.under or lp.dying > 0. or lp.trip.result or lp.trip.health <= 0.:
             return
+        if any(getattr(q, "riding", False) for q in lp.ways):
+            return
         lp.trip.health = max(0., lp.trip.health - w["harm"])
         lp.hurt, lp.binding = 1., 0.
-        lp.blow = limp.shot(w["way"], G.share(G.GUNS[w["gun"]]), w["head"])
+        lp.blow = limp.shot(w["way"], G.share(G.GUNS[w["gun"]]) if w["gun"] in G.GUNS else .8, w["head"])
         if h:
             h.push -= 5.
         self.last = w["by"], w["gun"], self.clock
