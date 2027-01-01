@@ -6,12 +6,15 @@ import random
 
 import unreal
 
+import bounty
 import doll
+import flock
 import guns as G
 import limp
 import net
 import stride as ST
 import tuning as settings
+import boss as BO
 import versus
 import words
 
@@ -195,6 +198,7 @@ class Mates:
         self.parts = {str(a.get_editor_property("tags")[1]): a for a in S.get_all_actors_with_tag(world, "Mate")}
         self.shown, self.all, self.slots, self.limp, self.flash, self.rng = {}, {}, {}, [], [0.] * FLASHES, random.Random()
         self.mine, self.base, self.bangs, self.told, self.carts, self.last, self.dying, self.frame = None, (), None, 0, 0, None, False, 0
+        self.proof = set()                                             # who has the proof on them
         self.fell = {}                                                 # {who: when they died, until they are up again}
         for n, a in self.parts.items():
             a.set_actor_enable_collision(False)
@@ -280,7 +284,8 @@ class Mates:
         dead = bool(loop) and loop.dying > 0. or bool(river) and river.swim.dead > 0.
         away = bool(walker.menu) or wet or not held or held.up < .5
         flags = (net.DOWN * self.under | net.CROUCH * bool(walker.crouching) | net.LIT * bool(held and held.lit and not walker.menu) | net.DEAD * dead
-                 | net.FALLING * (wet or bool(pawn.get_editor_property("character_movement").is_falling())) | net.AWAY * away | net.AIM * bool(held and held.aim > .5) | net.RUN * bool(held and held.run > .5))
+                 | net.FALLING * (wet or bool(pawn.get_editor_property("character_movement").is_falling())) | net.AWAY * away | net.AIM * bool(held and held.aim > .5) | net.RUN * bool(held and held.run > .5)
+                 | net.SWIM * wet | self.ways(loop))
         self.match.here(look=(held.who or 0) % LOOKS if held else 0, flags=flags, gun=versus.GUNS.index(held.name) if held else 0, at=feet, yaw=look.yaw, pitch=(look.pitch + 180.) % 360. - 180.,
                         v=(v.x / 100., v.y / 100., 0.), eye=half + 74. if half > 60. else half + 32.)
         if held:
@@ -298,9 +303,23 @@ class Mates:
                 self.say("%s killed you with the %s" % (self.match.called(by), words.ARMS[gun]))
         self.dying = dying
 
+    def ways(self, loop):
+        """What the Hollowed and the host want to know about you."""
+        if not loop or not loop.under:
+            return 0
+        t, h = loop.trip, loop.hunt
+        return (net.HURT * (t.health < 40.) | net.COAT * (loop.prey.shade < 1.) | net.PROOF * bool(bounty.proofs(t.pack.items)) | net.READY * (isinstance(h, flock.Shared) and not h.over)
+                | net.SAFE * any(getattr(w, "riding", False) for w in loop.ways))
+
     def others(self, dt, pawn):
         p, there = pawn.get_actor_location(), self.match.others()
         here = p.x / 100., p.y / 100., p.z / 100.
+        for who in self.match.roster:                                  # who has what the match is about
+            s = self.match.end.states.get(who)
+            has = bool(s and s.flags & net.PROOF)
+            if has and who not in self.proof:
+                self.say("%s has the %s" % (self.match.called(who), bounty.ALL[self.match.delve.boss][0]), 8.)
+            (self.proof.add if has else self.proof.discard)(who)
         for who in [w for w in self.all if w not in there]:
             self.drop(who)
         for who, s in there.items():
@@ -398,6 +417,12 @@ class Mates:
             self.say("%s %s" % (w["name"], "joined the %s team" % versus.NAMES[w["team"] % versus.TEAMS] if what == "came" else "has left"))
         elif what == "over":
             self.say("You are on your own again: " + w["why"][:1].lower() + w["why"][1:], 10.)
+        elif what == "fell" and m:
+            big = next((b for b in BO.ALL if b.body == w["i"]), None)
+            if big:
+                self.say("%s killed %s%s" % ("You" if w["by"] == m.me else m.called(w["by"]), big.name[:1].lower() + big.name[1:], "" if w["by"] == m.me else ", of the %s team" % versus.NAMES[m.roster[w["by"]][0]] if w["by"] in m.roster else ""), 8.)
+        elif what == "paid" and m:
+            self.say("%s got out with the %s. The bounty is %s" % ("You" if w["who"] == m.me else m.called(w["who"]), bounty.ALL[m.delve.boss][0], "yours" if w["who"] == m.me else "theirs"), 10.)
         elif what == "shot":
             self.fired(w)
         elif what == "hurt":
@@ -426,7 +451,7 @@ class Mates:
         if not s or bool(s.flags & net.DOWN) != self.under:
             return
         self.sound("shot_heard", gun, tuple(w["at"]))
-        if self.loop and self.loop.hunt:                               # yours come to see what it was, too
+        if self.loop and self.loop.hunt and not isinstance(self.loop.hunt, flock.Shared):   # yours come to see what it was, too
             import loop
             self.loop.hunt.noise(tuple(w["at"]), loop.LOUD.get(gun, 75.))
         if not m or m.off > SEEN:

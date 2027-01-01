@@ -1,9 +1,10 @@
 """The line between the computers of a match. Plain Python and sockets, no Unreal, checked by Scripts/test_net.py. What is said over it is in versus.py.
 
 One computer is the host and the others join it by its address, so only the host has to be reachable (which is what Tailscale gives you). Everything goes
-through the host: it passes on what each of the others says. Two kinds of thing are sent, over UDP:
+through the host: it passes on what each of the others says. Three kinds of thing are sent, over UDP:
   states   where everybody is, 20 times a second. One that is lost doesn't matter, the next is already on its way
   words    what happened: a shot, a hit, a death. Each is numbered, sent again until it is acknowledged, and read in order
+  herds    where the Hollowed are (flock.py), ten times a second from whoever runs them. Like states, one that is lost doesn't matter
 Nothing that comes in is trusted: whatever isn't one of ours, or makes no sense, is dropped."""
 import collections
 import json
@@ -22,16 +23,17 @@ ASK = .5                                                               # between
 LOST = 90.                                                             # without a word for this long, somebody is gone. Long, because a game that is loading a map says nothing
 FULL = 1100                                                            # bytes in one packet: Tailscale carries 1280
 LONGEST = 900                                                          # bytes in one word
-WAITING = 400                                                          # words waiting to be acknowledged before somebody is given up on
+WAITING = 1200                                                         # words waiting to be acknowledged before somebody is given up on
 FLOOD = 400                                                            # packets read in one go
 
 MARK = b"DLV1"
-HELLO, WELCOME, REFUSED, DATA, BYE = range(1, 6)
+HELLO, WELCOME, REFUSED, DATA, BYE, HERD = range(1, 7)
 HEAD = struct.Struct("<4sBI")                                          # ours, which kind, whose (the number the host gave you when you came in)
 ACK = struct.Struct("<IB")                                             # the last word read in order, how many states follow
-STATE = struct.Struct("<BBBBffffhhhhB")
+STATE = struct.Struct("<BBHBffffhhhhB")
 WORD = struct.Struct("<IH")
-DOWN, CROUCH, LIT, DEAD, FALLING, AWAY, AIM, RUN = (1 << i for i in range(8))   # down: underground, otherwise in the square; away: swimming, or in the menu: the gun isn't up
+#   down: underground, otherwise in the square; away: swimming, or in the menu: the gun isn't up; hurt: badly; coat: harder to see; proof: carrying what the big one's price is paid for; ready: has the whole map, so could run the Hollowed; safe: on the way out, where nothing reaches them
+DOWN, CROUCH, LIT, DEAD, FALLING, AWAY, AIM, RUN, SWIM, HURT, COAT, PROOF, READY, SAFE = (1 << i for i in range(14))
 
 #   where somebody is: who, which of the three they look like, flags, which gun (a number in guns.ORDER), feet (m), which way they look (degrees), how fast they go (m/s), how high their eyes are (cm), when (s, their clock)
 State = collections.namedtuple("State", "who look flags gun at yaw pitch v eye when")
@@ -151,6 +153,8 @@ class End:
     """What the host and those who join have in common. tick() it every frame; got is then what has come in: [(from whom, word)], in order."""
     def __init__(self, clock=time.monotonic):
         self.clock, self.got, self.states, self.sent, self.mine = clock, [], {}, -1., None   # states: {who: the newest State}; mine: my own
+        self.last = {}                                                 # {who: where they were when they left}
+        self.herds = []                                                # [(from whom, bytes)], as they came
         self.socket, self.wrong = None, None                           # wrong: why it has ended, in words
 
     def open(self, port):
@@ -240,11 +244,17 @@ class Host(End):
             if (to is None or n == to) and n != but:
                 g.line.say(word)
 
+    def cast(self, d, to=0):
+        """A herd, to one of them."""
+        g = self.guests.get(to)
+        if g:
+            self.post(g.at, HERD, g.token, d)
+
     def put_out(self, n, why=None):
         g = self.guests.pop(n, None)
         if g:
             self.by.pop(g.token, None)
-            self.states.pop(n, None)
+            self.last[n] = self.states.pop(n, None)
             self.post(g.at, BYE, g.token, (why or "").encode())
             self.got.append((n, {"is": "gone"}))
 
@@ -280,6 +290,8 @@ class Host(End):
                 self.knock(at, d, now)
             elif g and kind == BYE:
                 self.put_out(g.me)
+            elif g and kind == HERD:
+                self.herds.append((g.me, d))
             elif g and kind == DATA:
                 q = self.open_up(g.line, d)
                 if q:
@@ -296,6 +308,15 @@ class Host(End):
                 self.states[0] = self.mine
             for n, g in self.guests.items():
                 self.post(g.at, DATA, g.token, self.data(g.line, [s for k, s in self.states.items() if k != n], now))
+
+    silent = 0.
+
+    def hurry(self):
+        for _ in range(3):
+            for n, g in self.guests.items():
+                for q in g.line.out.values():
+                    q[1] = -1.
+                self.post(g.at, DATA, g.token, self.data(g.line, [s for k, s in self.states.items() if k != n], self.clock()))
 
     def leave(self):
         for n in list(self.guests):
@@ -316,6 +337,17 @@ class Join(End):
 
     def tell(self, word, to=None, but=None):
         self.line.say(word)
+
+    def cast(self, d, to=0):
+        if self.ready:
+            self.post(self.to, HERD, self.token, d)
+
+    def hurry(self):
+        """Says everything now, a few times over: a map is about to be loaded, and nothing can be sent again until it is."""
+        for _ in range(3 if self.ready else 0):
+            for q in self.line.out.values():
+                q[1] = -1.
+            self.post(self.to, DATA, self.token, self.data(self.line, [self.mine] if self.mine else [], self.clock()))
 
     def end(self, why):
         self.wrong = self.wrong or why
@@ -338,6 +370,9 @@ class Join(End):
                 except (ValueError, KeyError, TypeError, RecursionError):
                     pass
             elif token == self.token and self.me is not None:
+                if kind == HERD:
+                    self.herds.append((0, d))
+                    continue
                 if kind == BYE:
                     return self.end(d.decode("utf-8", "replace")[:120] or "The host has stopped")
                 q = self.open_up(self.line, d) if kind == DATA else None

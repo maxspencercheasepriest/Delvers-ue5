@@ -30,9 +30,10 @@ def choose(r, last=None, all_=None):
 
 
 def spread(bodies, usual, parts, at, me, r, least=None):
-    """{which body: where}. bodies: which there are to place. usual: {part of the map: how many are there on an ordinary trip}. parts: {part: [places]}, at: where each place is.
+    """me: where you are, or a list of places to keep clear of. {which body: where}. bodies: which there are to place. usual: {part of the map: how many are there on an ordinary trip}. parts: {part: [places]}, at: where each place is.
     least: {part: how many are there on every trip}.
     A generator, so that the level doesn't stop while it works."""
+    clear = [me] if isinstance(me[0], (int, float)) else list(me)
     share = {k: n * r.uniform(FEWEST, MOST) for k, n in usual.items() if parts.get(k)}
     most = {k: 2 * usual[k] + 1 for k in share}
     out, count, last = {}, dict.fromkeys(share, 0), None
@@ -51,11 +52,11 @@ def spread(bodies, usual, parts, at, me, r, least=None):
                 break
             part = sure[0] if sure else last[0] if together and count[last[0]] < most[last[0]] else r.choices(open_, [share[k] for k in open_])[0]
             p = at[r.choice(parts[part])]
-            if math.dist(p, me) < CLEAR:
+            if any(math.dist(p, q) < CLEAR for q in clear):
                 continue
             if together:
                 if not 1.5 < math.dist(p, out[last[1]]) < 12.:
-                    near = [at[n] for n in parts[part] if 1.5 < math.dist(at[n], out[last[1]]) < 7. and math.dist(at[n], me) >= CLEAR]
+                    near = [at[n] for n in parts[part] if 1.5 < math.dist(at[n], out[last[1]]) < 7. and all(math.dist(at[n], q) >= CLEAR for q in clear)]
                     if not near:
                         continue
                     p = r.choice(near)

@@ -1,7 +1,7 @@
 """Playing with others in the real game code, against the stand-in in test_play.py: the menu, hosting, seeing somebody walk, shooting them, being shot, dying, and carrying on alone if it breaks.
 It can't say how any of it looks (Art/mates_preview.py does).  python3 Scripts/test_mates.py        "two" plays two copies of the game against each other, as two programs."""
 from test_yourself import *   # noqa
-import time
+import hashlib, time
 import doll as DO, mates as MA, net as NE, stride_bones as TB, together as TO, versus as VS
 class Mate(StaticMeshActor):
     def __init__(s, name): super().__init__(["KitBuilt", name, "Mate"]); s.bones = PoseableMeshComponent() if name.startswith("Body") else None
@@ -79,7 +79,7 @@ if __name__ == "__main__":
     TO.Together.begin.__code__; port = 7000 + os.getpid() % 900; role = sys.argv[2] if len(sys.argv) > 2 else None
     if not role:
         import subprocess; go = lambda *a: subprocess.Popen([sys.executable, os.path.abspath(__file__), "two", *a], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); two = [go("host", str(port)), go("join", str(port))]; said = [p.communicate(timeout=170)[0] for p in two]
-        [print("--", r, "\n" + s) for r, s in zip(("the host", "the one who joins"), said)]; sys.exit(any(p.returncode for p in two))
+        [print("--", r, "\n" + s) for r, s in zip(("the host", "the one who joins"), said)]; same = [[l for l in q_.splitlines() if l.startswith("SAME")] for q_ in said]; print("\nboth have the same Delve" if same[0] == same[1] else "FAIL  their Delves differ: %s" % [q_ for q_ in zip(*same) if q_[0] != q_[1]]); sys.exit(any(p.returncode for p in two) or same[0] != same[1])
     port = int(sys.argv[3]); NE.PORT = port; NE.Host.__init__.__defaults__ = (None, port, time.monotonic); mine = role == "host"; os.environ.update(DELVERS_NET="host" if mine else "join:127.0.0.1", DELVERS_NEAR="1")
     def live(seconds, *keys, until=None):
         end, k = time.monotonic() + seconds, time.monotonic()
@@ -88,10 +88,18 @@ if __name__ == "__main__":
     S_ = {p[0]: p[1] for p in LOOP.arrivals.places()} if hasattr(LOOP, "arrivals") else {p[0]: p[1] for p in I.arrivals.places()}; z_ = S_[W.together.match.start()[0]][2]; flat = lambda x, y, z: z_; began = []
     had_ = MA.beside; MA.beside = lambda *a: (setattr(g, "ground", flat), had_(*a))[1]      # the stand-in has no floor until the trip has begun
     W.sent = True; q = down(); live(60., until=lambda: len(bodies()) == 1); live(.5); b = bodies(); ok("they go down together", len(b) == 1 and not broke(), errors()); a = b[0].at if b else V(); far = math.hypot(a.x - g.pawn.at.x, a.y - g.pawn.at.y) / 100.; ok("side by side, as the .bat file asks", 3. < far < 12., far); live(6.); clear(q)
-    put(20. if mine else 26., 0., 0.); live(3.); e = W.held; c = W.mates.all[1 if mine else 0]; ok("each sees the other where they are", abs(c.at[0] - (26. if mine else 20.)) < .05, c.at)
+    look = lambda: hashlib.md5(repr([(s.key, s.kind, [round(v, 1) for v in s.at], s.inside, s.locked) for s in q.spots]).encode()).hexdigest()[:8]; print("SAME spots", len(q.spots), look()); print("SAME Hollowed", len(q.hunt.all), sorted(h.i for h in q.hunt.all)); print("SAME boss", q.boss and q.boss.kind, W.trip.kept["wanted"]); ok("one of the two runs the Hollowed", isinstance(q.hunt, LOOP.flock.Shared) and q.hunt.keeping == (q.match.delve.keeper == q.match.me) and q.hunt.runs == q.hunt.keeping and len(q.hunt.all) > 50, (q.hunt.keeping, len(q.hunt.all)))
+    crate = next(s for s in q.spots if len(s.inside) > 1 and not s.locked and s.at[2] < 1.); had_i = list(crate.inside)
+    if not mine: put(crate.at[0] - 1., crate.at[1], crate.at[2]); q.feet = lambda: (crate.at[0] - 1., crate.at[1], crate.at[2]); g.look = Rot(0., 0., 0.); live(12., "E", until=lambda: q.haul); ok("you can search a crate", bool(q.haul) and q.match.delve.held.get(crate.key) == q.match.me, (q.line, q.bar)); live(.2); live(.1, "One"); live(.2); live(.1, "Tab"); live(.3); del q.feet; ok("and take something", len(crate.inside) == len(had_i) - 1 and not q.haul and not q.match.delve.held, (crate.inside, had_i, q.match.delve.held))
+    else: live(20., until=lambda: crate.inside != had_i); live(1.5); ok("what somebody took is gone for you", len(crate.inside) == len(had_i) - 1 and not q.match.delve.held, (crate.inside, had_i, q.match.delve.held))
+    print("SAME spots after", look()); proof = LOOP.BT.proof(q.match.delve.boss)
+    if not mine: q.trip.pack.items.append(proof)
+    clear(q); put(20. if mine else 26., 0., 0.); live(4.); e = W.held;
+    if mine: ok("you are told who has the proof, and the compass shows where", any("Player 2 has the " in t for t in g.prints) and q.mark() and math.dist(q.mark(), (26., 0., 0.)) < .5, (q.mark(), g.prints[-3:]))
+    c = W.mates.all[1 if mine else 0]; ok("each sees the other where they are", abs(c.at[0] - (26. if mine else 20.)) < .05, c.at)
     if mine:
         e.want = e.name = "Revolver"; e.up, e.loaded = 1., 6; shots = 0
         while shots < 6 and W.mates.all.get(1) and not c.dead: live(.5, "RightMouseButton"); eye = g.pawn.at.z / 100. + .74; g.look = Rot(0., math.degrees(math.atan2(1.25 - eye, 6.)) + e.droop(), 0.); live(.1, "RightMouseButton"); live(.07, "RightMouseButton", "LeftMouseButton"); live(.9, "RightMouseButton"); shots += 1
-        ok("three in the body from the constable's revolver kill", shots == 3 and any("You killed" in t for t in g.prints), (shots, g.prints[-3:])); live(8.)
+        ok("three in the body from the constable's revolver kill", shots == 3 and any("You killed" in t for t in g.prints), (shots, g.prints[-3:])); live(1.); ok("what they carried is on their body, the proof with it", any(proof in s.inside and math.dist(s.at, (26., 0., 0.)) < 1. for s in q.spots), [s.at for s in q.spots if proof in s.inside]); live(7.); ok("whoever is left runs the Hollowed", q.hunt.keeping)
     else: live(30., until=lambda: q.dying > 0.); live(.3); ok("and is killed", q.dying > 0. and any("The host killed you with the constable's revolver" in t for t in g.prints), (q.trip.health, q.dying, g.level, g.prints)); live(7.); ok("and is back in the square", g.level == "Surface")
     ok("nothing broke", not broke(), errors()); W.together.leave(); print("\n%d checks, %d failed" % tuple(n)); shutil.rmtree(HOME); sys.exit(n[1] > 0)

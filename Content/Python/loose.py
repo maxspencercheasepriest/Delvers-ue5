@@ -1,6 +1,7 @@
 """Things that are somewhere else on every trip: safes, medicine cabinets, pumps and bodies to search, and what gives you
 away: broken glass, hanging chains, floors that creak and crows. build_lantern_row.py parks the models out of sight; this puts them about. Metres and seconds."""
 import math
+import random
 
 import belt
 import boss
@@ -74,12 +75,12 @@ class Loose:
         a.set_actor_hidden_in_game(False)
         return True
 
-    def place(self, m):
-        """A generator, so the level doesn't freeze."""
-        l, r = self.loop, self.loop.r
+    def place(self, m, seed=None):
+        """A generator, so the level doesn't freeze. seed: everybody in a match gets the same out of the same one."""
+        l, r = self.loop, self.loop.r if seed is None else random.Random(seed)
         homes = yield from loot.parts(m)
         yield
-        taken = [w.at for w in l.ways] + list(l.goods.values()) + [b.lair for b in boss.ALL] + [l.feet()]
+        taken = [w.at for w in l.ways] + [b.lair for b in boss.ALL] + (list(l.goods.values()) + [l.feet()] if seed is None else [])
         room = lambda p, far: all(math.dist(p, q) > far for q in taken)
         def look(where, tries, far=3.):
             """Flat bits of floor with nothing else near, one after another."""
@@ -90,6 +91,8 @@ class Loose:
                     yield n
         for name, many, kind, seconds, loud, where, back, holds, things in SEARCHED:
             for i in range(many):
+                if seed is not None:                                   # (so that if one comes out differently on somebody's computer, the rest don't)
+                    r.seed("%d %s %d" % (seed, name, i))
                 for k, n in enumerate(look(where, 60)):
                     yield
                     spot = self.wall(m.at[n], back) if back else (m.at[n], r.uniform(0., 360.))
