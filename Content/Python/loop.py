@@ -38,7 +38,7 @@ S, V, R, ML = unreal.GameplayStatics, unreal.Vector, unreal.Rotator, unreal.Math
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 MENU = os.path.join(ROOT, "Saved", "Menu.json")
 UNDER = "LanternRow"
-LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "Crank": 75., "Shotgun": 85., "Turret": 90., "Rifle": 95., "Volley": 120., "Musket": 110., "Derringer": 55., "Flintlock": 70., "Triple": 65., "Krag": 92.}   # how far each gun is heard, m
+LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "Crank": 75., "Shotgun": 85., "Turret": 90., "Rifle": 95., "Volley": 120., "Musket": 110., "Derringer": 55., "Flintlock": 70., "Triple": 65., "Krag": 92., "Clockwork": 88.}   # how far each gun is heard, m
 SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun": (3.4, -12.2, .14)}}   # the counters at the apothecary and the outfitter
 SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Water", "Wade_In", "Trap_Set", "Trap_Snap", "Hurl", "Draw", "Clunk", "Ratchet", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows",
           "Train_Lever", "Train_Whistle", "Train_Rumble", "Train_Chuff_0", "Train_Chuff_1", "Train_Brakes", "Train_Steam")

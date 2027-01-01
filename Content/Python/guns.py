@@ -451,6 +451,53 @@ GUNS["Krag"] = gun("Krag", label="Krag-Petersson", calibre=".44, TUBE", holds=8,
         "load": _krag_load()})
 
 
+# ================================================================ clockwork shotgun: five shells in a tube, a wooden slide to pump, and the gears it drives on show (Art/clockwork_gun.py, made to fit a sheet of pictures Flick sent)
+#        where the model and its moves have to agree: the barrel's line, the tube's, how far the slide goes, where it is, the bead, and the gears (forward, up, size, teeth), each turning the next
+CLOCK = dict(bore=6.2, tube=2.5, stroke=8., pump=(29., 43.), bead=9.2, notch=10.05, gears=((17., 2.0, 1.7, 17), (13.25, 1.4, 2.1, 21), (9.95, 1.4, 1.2, 12)))
+_CL = palm(36., 0., 2.3)                                                # your left hand on the slide
+_CE, _CF = .74, .40                                                     # seconds for one shell, and when the first one starts
+
+
+def _slid(keys):
+    """Pumping: how far back the slide is at each time (0 to 1), and everything that goes with it."""
+    a, b, c = CLOCK["gears"]
+    d = math.degrees(CLOCK["stroke"] / a[2])
+    out = {"Clockwork_Pump": [(t, (-CLOCK["stroke"] * k, 0.)) for t, k in keys], "Clockwork_Bolt": [(t, (-6.6 * k, 0.)) for t, k in keys]}
+    for n, turn in (("A", d), ("B", -d * a[2] / b[2]), ("C", d * a[2] / c[2])):
+        out["Clockwork_Gear" + n] = [(t, turn * k) for t, k in keys]
+    return out, [(t, (_CL[0] - CLOCK["stroke"] * k,) + _CL[1:]) for t, k in keys]
+
+
+def _clockwork_fire():
+    parts, hand = _slid([(0., 0.), (.24, 0.), (.46, 1.), (.54, 1.), (.78, 0.)])
+    parts.update({"Hand_L": hand, "Case_12_2": [(.42, (13., -.5, 6.6, -90., 0., 0.)), (.58, (9., 16., 15., -230., 40., 0.)), (.95, (-6., 34., -30., -560., 80., 0.))]})
+    return {"time": .98, "gun": [(0., Z6), (.22, Z6), (.46, (-1.6, .2, -.8, 3.5, -1., -4.)), (.56, (-1.4, .2, -.6, 3., -1., -4.)), (.78, (.6, 0., -.4, -.6, 0., 0.)), (.98, Z6)], "parts": parts, "show": {"Case_12_2": (.42, .95)}, "cues": [(.28, "Pump"), (.56, "Ratchet"), (.74, "Bolt"), (.92, "Case_Drop")]}
+
+
+def _clockwork_load():
+    """Turned over, and one shell after another in from underneath. You can stop whenever you have enough. Then one stroke of the slide."""
+    tip = (-1., -6., 4., 22., 10., 42.)
+    gun, shell, hand, cues = [(0., Z6), (.34, tip)], [], [(0., _CL), (.14, _CL)], []
+    for i in range(5):
+        t = _CF + _CE * i
+        shell += [(t, (2., 12., -26., -60., 0., 0.)), (t + .30, (8.4, 0., -3.6, -84., 0., 0.)), (t + .42, (9.6, 0., .2, -90., 0., 0.)), (t + .56, (15., 0., 2.3, -90., 0., 0.)), (t + .70, (15., 0., 2.3, -90., 0., 0.))]
+        hand += [(t, palm(4., 12., -28., 10.)), (t + .30, palm(10., 0., -5.2)), (t + .42, palm(10.6, 0., -1.8)), (t + .56, palm(14., 0., -1.2))]
+        gun += [(t + .40, tip), (t + .54, tip[:2] + (tip[2] + .5, tip[3] + .8) + tip[4:])]
+        cues += [(t + .46, "Shells"), (t + .56, "one")]
+    e = _CF + _CE * 5
+    parts, pumped = _slid([(0., 0.), (e + .38, 0.), (e + .58, 1.), (e + .64, 1.), (e + .84, 0.)])
+    parts.update({"Round_12_2": shell, "Hand_L": hand + pumped[1:]})
+    return {"time": e + 1.2, "each": (_CF, _CE, e), "gun": gun + [(e + .08, tip), (e + .38, (0., -2., .4, 6., -4., -6.)), (e + .58, (-1.4, -2., -.4, 9., -4., -10.)), (e + .84, (.4, -1., -.2, 2., -2., -4.)), (e + 1.2, Z6)], "parts": parts,
+            "show": {"Round_12_2": (_CF, e - .04)}, "cues": cues + [(e + .42, "Pump"), (e + .62, "Ratchet"), (e + .80, "Bolt")]}
+
+
+GUNS["Clockwork"] = gun("Clockwork", label="Clockwork shotgun", calibre="12 BORE, TUBE", holds=5, carry=20, shot="Shot_Shotgun", stance=LONG, sight=aimed(22., 10.4, (78.3, CLOCK["bead"])), fov=62., muzzle=(80., CLOCK["bore"]), damage=14, pellets=9, reach=24.,
+    ballistics=dict(speed=370., drag=.0120, zero=20., keep=70.), spread=dict(aim=1.5, hip=2.3, walk=.7, air=2.2), kick=(8., 1.2, 11.), climb=2.9, smoke=1.1,
+    parts={"Clockwork_Body": Part(), "Clockwork_Pump": Part("slide"), "Clockwork_Bolt": Part("slide"), "Clockwork_Trigger": Part("turn", (5.3, .9)), **{"Clockwork_Gear" + n: Part("turn", q[:2]) for n, q in zip("ABC", CLOCK["gears"])},
+           "Round_12_2": Part("free", mesh="Round_12", hidden=True), "Case_12_2": Part("free", mesh="Case_12", hidden=True), "Hand_L": Part("free", rest=_CL), "Hand_R": Part("free")}, trigger=("Clockwork_Trigger", -10.),
+    clips={"fire": _clockwork_fire(), "load": _clockwork_load()})
+
+
 def slowed(clip, k):
     """The same animation, k times as long."""
     late = lambda keys: [(t * k,) + tuple(rest) for t, *rest in keys]
@@ -462,8 +509,8 @@ for _g in GUNS.values():
     if _g["clips"]["load"].get("slow"):
         _g["clips"]["load"] = slowed(_g["clips"]["load"], _g["clips"]["load"]["slow"])
 
-ORDER = ["Rifle", "Turret", "Shotgun", "Volley", "Harpoon", "Revolver", "Broomhandle", "Harmonica", "Crank", "Steam", "Derringer", "Musket", "Flintlock", "Triple", "Krag"]
-FOUND = ("Derringer", "Musket", "Triple")                              # never sold: you come across them (finds.py)
+ORDER = ["Rifle", "Turret", "Shotgun", "Volley", "Harpoon", "Revolver", "Broomhandle", "Harmonica", "Crank", "Steam", "Derringer", "Musket", "Flintlock", "Triple", "Krag", "Clockwork"]
+FOUND = ("Derringer", "Musket", "Triple", "Clockwork")                              # never sold: you come across them (finds.py)
 DRAW, STOW = .42, .24                                                   # seconds to bring a gun up and to put it away
 LOOK = {"time": 3.4, "gun": [(0., Z6), (.45, (2., -7., 4., 14., -34., -30.)), (1.35, (2., -7., 5., 16., -38., -38.)), (1.80, (4., -8., 5., 10., 30., 34.)), (2.85, (4., -8., 6., 12., 34., 42.)), (3.4, Z6)], "parts": {}, "cues": []}  # turning it over in your hands
 
@@ -572,7 +619,7 @@ def turning(clip, t):
 
 # What one full shot to the body does to another player, in hundredths of their health. Any shot to the head kills. The slower a gun is, the more it does.
 # For multiplayer, which has its own copy of these. Against the Hollowed every gun is the same (hollowed.py), and "damage" above is only for the Verger.
-PLAYER = {"Volley": 90, "Musket": 88, "Harpoon": 85, "Rifle": 80, "Flintlock": 77, "Shotgun": 72, "Steam": 65, "Krag": 61, "Turret": 58, "Triple": 54, "Crank": 50, "Broomhandle": 43, "Derringer": 41, "Revolver": 39, "Harmonica": 35}
+PLAYER = {"Volley": 90, "Musket": 88, "Harpoon": 85, "Rifle": 80, "Flintlock": 77, "Shotgun": 72, "Clockwork": 68, "Steam": 65, "Krag": 61, "Turret": 58, "Triple": 54, "Crank": 50, "Broomhandle": 43, "Derringer": 41, "Revolver": 39, "Harmonica": 35}
 for _n, _g in GUNS.items():
     _g["player"] = PLAYER[_n]
 MOST = .5                                                              # a gun that fires several at once has done its full harm when this share of them land
@@ -589,4 +636,4 @@ BLURBS = {"Rifle": "One round at a time. True at any range.", "Turret": "Nine ro
           "Volley": "All seven at once, then load all seven.", "Harpoon": "Nearly silent, and it stops things dead.", "Revolver": "Six weak shots, quick to load.",
           "Broomhandle": "Ten quick ones, off a stripper clip.", "Harmonica": "Nine slow, light bullets. Quickest to load.", "Crank": "A new cylinder every time. Steady.", "Steam": "Quiet, and you can see for miles.",
           "Derringer": "Two shots from your pocket, close up.", "Musket": "One great ball, then a very long wait.",
-          "Flintlock": "One heavy ball, then out with the rod.", "Triple": "Three barrels, turned by hand.", "Krag": "Eight rounds. Top it up when you like."}
+          "Flintlock": "One heavy ball, then out with the rod.", "Triple": "Three barrels, turned by hand.", "Krag": "Eight rounds. Top it up when you like.", "Clockwork": "Five shells. Pump it and the gears turn."}
