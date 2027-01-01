@@ -8,7 +8,7 @@ import math
 import guns as G
 
 #       kilos. Heavier is slower to follow, and slower to settle
-WEIGHS = {"Rifle": 3.9, "Turret": 4.6, "Shotgun": 3.4, "Volley": 5.4, "Harpoon": 4.8, "Revolver": 1.1, "Broomhandle": 1.2, "Harmonica": 1.0, "Crank": 1.6, "Steam": 5.8, "Derringer": .4, "Musket": 4.5, "Flintlock": 1.3, "Triple": 1.5, "Krag": 4.4}
+WEIGHS = {"Rifle": 3.9, "Turret": 4.6, "Shotgun": 3.4, "Volley": 5.4, "Harpoon": 4.8, "Revolver": 1.1, "Broomhandle": 1.2, "Harmonica": 1.0, "Crank": 1.6, "Steam": 5.8, "Derringer": .4, "Musket": 4.5, "Flintlock": 1.3, "Triple": 1.5, "Krag": 4.4, "Clockwork": 4.2}
 LIGHT, HEAVY = 1., 5.5
 QUICK, SLOW = 3.6, 2.                                                  # how many times a second it would swing if you let it
 DAMP = .58                                                             # 1 would come to rest without swinging past

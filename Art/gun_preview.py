@@ -6,7 +6,7 @@ import kit, bpy, steam_rifle, weapons_found, weapons as G, weapons_more as M_, w
 from kit import V
 cache = {}
 def mesh(n):
-    if n not in cache: cache[n] = (H.PARTS.get(n) or (lambda: steam_rifle.load(n) if n.startswith(("Steam_", "Flintlock_", "Triple_", "Krag_")) else M_.build(n) if n in M_.PARTS else G.build(n)))()
+    if n not in cache: cache[n] = (H.PARTS.get(n) or (lambda: steam_rifle.load(n) if n.startswith(("Steam_", "Flintlock_", "Triple_", "Krag_", "Clockwork_")) else M_.build(n) if n in M_.PARTS else G.build(n)))()
     return cache[n]
 def frames(g):
     c = kit.opt("--clip", "load"); n = kit.opt("--n", 6); clip = GU.LOOK if c == "look" else g["clips"][c]; still = dict(aim=0., run=0., wall=0.); out = [("hip", still, None, 0., g["holds"], 0.), ("aim", dict(still, aim=1.), None, 0., g["holds"], 0.)]
