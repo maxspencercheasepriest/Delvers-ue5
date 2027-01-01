@@ -79,7 +79,8 @@ DOORS = [("OldTown", "Line1", (29., -36., -8.), 60., 60.), ("Line1", "Lowgate", 
          ("Cleft", "Bloodmere", (478.7, 172.2, -5.2), 45.0, 130.0), ("Cleft", "Bloodmere", (515.0, 238.9, -7.3), 45.0, 130.0),
          ("Dead Line", "Bloodmere", (575.6, 184.0, -7.9), 80.0, 140.0), ("Dead Line", "Bloodmere", (589.8, 212.7, -7.9), 80.0, 140.0),
          ("Line4", "Bloodmere", (438.0, 169.3, -8.0), 70.0, 150.0), ("Line4", "Bloodmere", (449.5, 190.3, -8.0), 70.0, 150.0),
-         ("Line3", "Bloodmere", (438.0, 169.3, -8.), 70., 60.), ("Line5", "Bloodmere", (449.5, 190.3, -8.), 70., 60.), ("Terraces", "Bloodmere", (468.6, 157.9, -5.), 60., 40.), ("Gardens", "Bloodmere", (522.6, 254.7, -8.), 90., 45.), ("Infirmary", "Bloodmere", (377.6, 207.9, -8.), 90., 45.)]
+         ("Line3", "Bloodmere", (438.0, 169.3, -8.), 110., 150.), ("Line5", "Bloodmere", (449.5, 190.3, -8.), 125., 60.), ("Line2", "Bloodmere", (438.0, 169.3, -8.), 130., 45.), ("Terraces", "Bloodmere", (468.6, 157.9, -5.), 110., 40.), ("The Main", "Bloodmere", (468.6, 157.9, -5.), 90., 25.), ("Gardens", "Bloodmere", (522.6, 254.7, -8.), 90., 45.), ("Infirmary", "Bloodmere", (377.6, 207.9, -8.), 90., 45.),
+         ("Line3", "Cleft", (438.0, 169.3, -8.), 70., 115.), ("Line4", "Cleft", (438.0, 169.3, -8.), 60., 70.), ("Line4", "Cleft", (449.5, 190.3, -8.), 40., 90.), ("Line4", "Dead Line", (438.0, 169.3, -8.), 40., 30.), ("Cleft", "Dead Line", (575.6, 184.0, -7.9), 115., 45.), ("Line4", "Dead Line", (589.8, 212.7, -7.9), 30., 40.), ("Gardens", "Cleft", (478.7, 172.2, -5.2), 30., 20.), ("Post Tube", "Robbers Cut", (327., 209., -8.), 55., 45.)]
 SPREAD = 150                                                           # how many things are switched in one frame, so that it never stutters
 
 
