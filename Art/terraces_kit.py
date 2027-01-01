@@ -294,6 +294,7 @@ def add(k):
             for i in range(nx):
                 for j in range(ny):
                     a, b, c, d = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx, y0 + (y1 - y0) * j / ny, y0 + (y1 - y0) * (j + 1) / ny; w = where @ V(((a + b) / 2, (c + d) / 2 - O, z))
+                    if k.blood_kit.washed(w.x, w.y): continue  # the Bloodmere, outside the cave
                     if z > 14 and w.x > 511 and k.ways_kit.within("Dead", w, 1.3): continue  # the Dead Line's stair goes down through it, outside the cave
                     s = sh * (.75 + .5 * abs(N(V((a / 5, c / 5, z))))); p.face([(a, c - O, z), (b, c - O, z), (b, d - O, z), (a, d - O, z)], mat, s, both=False)
         def upright(a, b, z0a, z0b, z1, sh=.8):

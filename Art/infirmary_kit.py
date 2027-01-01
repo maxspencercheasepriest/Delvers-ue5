@@ -417,7 +417,8 @@ def add(k):
     @piece
     def In_Ground(p):
         """The forecourt and the yards. Same origin as the building."""
-        holes = [(-1.3, 1.3, -20, -16.3), STAIR, AREA]; flat(p, -34, 34, -16.7, -8, 0, "Cobble", .75, holes=holes[:1]); flat(p, -44, 44, -8, 0, 0, "Cobble", .75); flat(p, -54, 54, 0, 32.4, 0, "Cobble", .6, holes=holes[1:]); flat(p, -54, 54, 32.4, 72, 0, "Earth", .55, holes=holes[2:])
+        face, where = p.face, k.ways_kit.stands("infirmary", "In_Ground"); p.face = lambda q, *a, **o: None if (lambda c: k.blood_kit.washed(c.x, c.y))(where @ (sum(map(V, q), V((0, 0, 0))) / len(q))) else face(q, *a, **o)  # it stops short of the Bloodmere
+        holes = [(-1.3, 1.3, -20, -16.3), STAIR, AREA]; flat(p, -34, 34, -16.7, -8, 0, "Cobble", .75, holes=holes[:1]); flat(p, -44, 44, -8, 0, 0, "Cobble", .75); flat(p, -54, 54, 0, 32.4, 0, "Cobble", .6, holes=holes[1:]); flat(p, -54, 54, 32.4, 72, 0, "Earth", .55, holes=holes[2:]); p.face = face
     @piece
     def In_Cave(p):
         """The living cave round it all. Same origin as the building."""

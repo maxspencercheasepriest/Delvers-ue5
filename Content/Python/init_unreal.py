@@ -29,7 +29,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 124  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 126  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -183,7 +183,7 @@ class Trail:
 
 class River:
     """Water you can drown in. water.py works out what happens; this carries it out. If it fails you walk on the bottom."""
-    SAY = {"tiring": "Your coat is dragging you down. Get to the steps.", "sinking": "You can't keep your head up.", "drowned": "YOU DROWNED"}
+    SAY = {"tiring": "Your coat is dragging you down. Get out.", "sinking": "You can't keep your head up.", "drowned": "YOU DROWNED"}
 
     def __init__(self, world, pawn, name):
         import water
@@ -239,7 +239,7 @@ class River:
         shade = self.shade + max(-dt * 2.5, min(dt * 5., shade - self.shade))
         if shade != self.shade:
             self.shade = shade
-            unreal.GameplayStatics.get_player_camera_manager(self.world, 0).set_manual_camera_fade(shade, unreal.LinearColor(.004, .010, .012, 1.), False)
+            unreal.GameplayStatics.get_player_camera_manager(self.world, 0).set_manual_camera_fade(shade, unreal.LinearColor(*((.045, .001, .001) if s.river and s.river.get("slow") else (.004, .010, .012)), 1.), False)
         if "back" in said:
             pawn.set_actor_location(start, False, True)
         if go:
@@ -677,7 +677,8 @@ class Walker:
         if crouch != self.crouching:
             pawn.crouch() if crouch else pawn.un_crouch()
             self.crouching = crouch
-        pawn.get_editor_property("character_movement").set_editor_property("max_walk_speed", SPRINT * (self.loop.fast if self.loop else 1.) if sprint else WALK * (.55 if aiming else 1.))
+        mire = self.river.swim.mire(p.x, p.y, p.z - pawn.capsule_component.get_scaled_capsule_half_height()) if self.river else 1.   # the Bloodmere drags at your legs
+        pawn.get_editor_property("character_movement").set_editor_property("max_walk_speed", (SPRINT * (self.loop.fast if self.loop else 1.) if sprint else WALK * (.55 if aiming else 1.)) * mire)
         jump = down("SpaceBar")
         if jump != self.jumping:
             if not jump:

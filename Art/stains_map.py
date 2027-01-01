@@ -29,7 +29,7 @@ def places(m):
         """Puts one down if there is wall all the way behind it, and nothing of the kind near."""
         if len(got[kind]) >= MANY[kind] or any(np.linalg.norm(q - o[1]) < apart for o in got[kind]): return False
         if sum(np.linalg.norm(q - o[1]) < 1.1 for k in got for o in got[k]) >= 2: return False
-        right = np.cross(up, n); hits = [M.hit(q + right * a * wide * .3 + up * b * high * .42 + n * .3, -n, .3 + slack) for a in (-1, 0, 1) for b in (-1, 0, 1)]
+        up = up - n * np.dot(up, n); up = up / np.linalg.norm(up); right = np.cross(up, n); hits = [M.hit(q + right * a * wide * .3 + up * b * high * .42 + n * .3, -n, .3 + slack) for a in (-1, 0, 1) for b in (-1, 0, 1)]
         if sum(bool(h and h[1] in of and not h[3].name.startswith("Fit_") and abs(h[0] - .3) < slack) for h in hits) < 9 * share: return False
         got[kind].append((look, q, n, up, wide, high)); return True
     def height(q, n, top):

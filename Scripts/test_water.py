@@ -55,4 +55,24 @@ def shot(slope):
     while b.alive and b.time < 1: met += b.fly(1 / 60., lambda a, c: (lambda d: d is not None and (d, (0., 0., 1.), "MI_Water", "river") or None)(W.struck("LanternRow", a, c)))
     return [(q[0], q[1]) for q in met]
 ok("a steep shot stops in it", shot(-.5) == [("hit", "water")]); ok("a shallow one skips", shot(-.07)[:1] == [("glance", "water")])
+# the Bloodmere: the railway's ford, the open lake off the great island, and the run under the Post Tube
+LAKE = next(r for r in W.BLOOD if W.covers(r, 51000., 21500.)); deep = (50900., 21800.); ford = (44380., 17920.)
+s = W.Swimmer("LanternRow"); ok("off the fords the blood is over your head", s.tick(.016, *deep, -1250., (0, 0, 0))[1] == ["splash"] and s.river.get("slow"))
+s = W.Swimmer("LanternRow"); ok("at a ford you wade, and it is slow going", s.tick(.016, *ford, -975., (0, 0, 0)) == (None, []) and .5 < s.mire(*ford, -975.) < .65, str(s.mire(*ford, -975.)))
+ok("only in the blood, and less where it is shallow", W.mire(*ford, -800.) == 1. == W.mire(6000., 0., -200.) and W.mire(*ford, -975.) < W.mire(*ford, -930.) < 1. and W.Swimmer("Surface").mire(*ford, -975.) == 1.)
+def drift(at):
+    s = W.Swimmer("LanternRow"); x, y = at
+    for _ in range(300): (vx, vy, _), _ = s.tick(1 / 60., x, y, -1047., (0., 0., 0.)); x += vx / 60.; y += vy / 60.
+    return x - at[0]
+ok("it runs east: hard in the west, hardly at all in the open lake", drift((33100., 20700.)) > 250 > 90 > drift(deep) > 20, f"{drift((33100., 20700.)):.0f} and {drift(deep):.0f} cm in 5 s")
+def cross():
+    """Straight across the open lake in a coat, 45 m from the north shore to the south one."""
+    s = W.Swimmer("LanternRow"); x, y = 54800., 18900.; t = 0.
+    while t < 90 and y < 22900.:
+        go, said = s.tick(1 / 30., x, y, min(-900. - W.FLOAT, -1047.) if s.tired < W.TIRES else -1150., (0., 0., 0.), None, None, (0., 1.)); t += 1 / 30.
+        if "drowned" in said: return t, False
+        x += go[0] / 30. if go else 0.; y += go[1] / 30. if go else 5.
+    return t, True
+ok("straight across the widest part is farther than you can swim in a coat", cross()[0] > W.TIRES, str(cross()))
+ok("each length meets the next", all(W.covers(a, b["at"][0] + W.math.cos(W.math.radians(b["turn"])) * (b["x"][0] + 300), b["at"][1] + W.math.sin(W.math.radians(b["turn"])) * (b["x"][0] + 300)) for a, b in zip(W.BLOOD, W.BLOOD[1:])))
 print(n[0], "checks,", n[1], "failed"); sys.exit(bool(n[1]))

@@ -69,7 +69,7 @@ ok("there is a height picture for each", all(any(os.path.exists(f"{ROOT}/Art/Tex
 outs = lambda n: sum("SingleLayerWater" in b.kind for b in g("MI_" + n).into["boxes"])
 many = {n: len(m.into["boxes"]) for n, m in Mel.made.items() if "boxes" in m.into}; g = go()
 ok("drawn again, nothing is left over from before", many == {n: len(m.into["boxes"]) for n, m in Mel.made.items() if "boxes" in m.into} and not B.WRONG)
-ok("all three waters are clear, with one way out each", len(B.WATERS) == 3 and all(outs(n) == 1 for n in B.WATERS))
+ok("all four waters are clear, with one way out each", len(B.WATERS) == 4 and all(outs(n) == 1 for n in B.WATERS))
 Mel.no_water = True; g = go(); Mel.no_water = False; ok("if clear water is refused there is plain water instead", all(outs(n) == 0 and "MP_BASE_COLOR" in g("MI_" + n).into and "MP_OPACITY" not in g("MI_" + n).into for n in B.WATERS) and not B.WRONG); g = go()
 for what in ("refuse", "no_pins"):
     setattr(Mel, what, True); g = go(); setattr(Mel, what, False)

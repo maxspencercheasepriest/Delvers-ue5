@@ -2,6 +2,7 @@
 core's side of the line. Laid out in the building's own axes: x along its front, y in through the front door, z up from the yard. lantern_row.py adds it to the map."""
 import math, random
 import terraces as TE
+from blood_kit import LINE as GONE
 from infirmary_kit import F, DEEP, FRONT, EYE, AREA
 WARM, RED, COLD, GAS = (1, .47, .17), (1, .09, .05), (.42, .58, .72), (.95, .74, .42)
 P, L = [], []; R = random.Random(31); BED = TE.BED
@@ -12,8 +13,12 @@ TRACK, at, head = [], [*TE.at], math.degrees(math.atan2(TE.at[1] - TE.TRACK[-1][
 for i in range(N):
     t = math.radians(head - TURN * (i + .5)); TRACK.append((at[0] + 4 * math.cos(t), at[1] + 4 * math.sin(t), math.degrees(t))); at = [at[0] + 8 * math.cos(t), at[1] + 8 * math.sin(t)]
 def on_line(k, v=0., du=0.): x, y, h = TRACK[k]; t = math.radians(h); return x + du * math.cos(t) - v * math.sin(t), y + du * math.sin(t) + v * math.cos(t), h
-def tput(n, k, v=0., du=0., z=BED, yaw=0., s=1): x, y, h = on_line(k, v, du); P.append((n, x, y, z, h + yaw, s))
-def tlight(k, v, du, z, c, w, r=.1, kind="Lamp"): x, y, _ = on_line(k, v, du); L.append((x, y, BED + z, c, w, r, kind))
+def tput(n, k, v=0., du=0., z=BED, yaw=0., s=1):
+    if k in GONE: return  # the Bloodmere washed it away: blood_kit.py
+    x, y, h = on_line(k, v, du); P.append((n, x, y, z, h + yaw, s))
+def tlight(k, v, du, z, c, w, r=.1, kind="Lamp"):
+    if k in GONE: return
+    x, y, _ = on_line(k, v, du); L.append((x, y, BED + z, c, w, r, kind))
 for k in range(N): tput("St_TunnelDoor" if k == DOOR else "St_Tunnel", k)
 tput("Rubble", N - 1, 3.0, 1.6, s=1.3, yaw=30); tput("Growth_Root", N - 1, 3.6, 3.0, yaw=0, s=1.1); tlight(N - 1, 2.6, 1.4, 1.7, RED, 70, .5, "Growth")  # (the line goes on from here to the Gardens: gardens.py)
 for k, on in ((0, 1), (2, 0), (4, 1), (6, 1), (8, 0)): tput("IchorLamp_Wall" if on else "IchorLamp_WallDead", k, 3.72, 2., BED + 2.3); (tlight(k, 2.95, 2., 2.4, WARM, 240) if on else None)

@@ -6,6 +6,19 @@ import math
 #                       x and y are measured from "at", along axes turned by "turn" degrees
 RIVERS = {"LanternRow": [dict(at=(0., 0.), turn=0., x=(5600., 6400.), y=(-3200., 2800.), top=-115., flow=(0., 110.), loud=1.),
                          dict(at=(42978.6, 38691.1), turn=-78.337, x=(-3200., 3200.), y=(-1800., 1800.), top=-915., flow=(0., 0.), loud=.35)]}   # the dock basin, which only laps
+#        the Bloodmere, one length after another from where it pours in to where it drains away (SPINE and CURRENT in Art/blood_kit.py): the middle, turn, from and to along it, half its width, which way it runs
+#        slow: how fast you walk in it when it is up to your waist, as a share of how fast you would
+BLOOD = [dict(at=at, turn=turn, x=(a, b), y=(-w, w), top=-900., flow=flow, loud=.45 if abs(flow[0]) > 50. else .2, slow=.58) for at, turn, a, b, w, flow in (
+    ((29300.0, 22900.0), -28.07, -2600, 2250, 1250, (84, -45)), ((31950.0, 21400.0), -31.33, -1896, 1896, 1250, (81, -49)),
+    ((34150.0, 19975.0), -34.62, -1826, 1826, 1300, (78, -54)), ((36250.0, 18275.0), -42.88, -1983, 1983, 1300, (70, -65)),
+    ((38550.0, 16900.0), -17.74, -1862, 1862, 1000, (90, -29)), ((41050.0, 16800.0), 13.50, -1835, 1835, 1050, (92, 22)),
+    ((43300.0, 17475.0), 20.56, -1618, 1618, 1150, (89, 33)), ((45450.0, 18075.0), 11.07, -1722, 1722, 1550, (69, 13)),
+    ((47750.0, 18950.0), 29.48, -1871, 1871, 2350, (35, 20)), ((50300.0, 20200.0), 23.20, -2073, 2073, 3350, (17, 7)),
+    ((53250.0, 20800.0), 0.00, -2100, 2100, 3350, (14, 0)), ((56300.0, 20400.0), -14.93, -2102, 2102, 3050, (21, -6)),
+    ((59000.0, 19800.0), -9.46, -1767, 1767, 1850, (44, -7)), ((60900.0, 19450.0), -12.09, -1266, 1616, 1250, (59, -13)))]
+RIVERS["LanternRow"] += BLOOD
+THICK = .8                                                             # how fast you swim in it, as a share of how fast you swim in water: the open lake is a little wider than you can manage
+WAIST = 75.                                                            # how deep that is, cm
 SHALLOW = {}                                                           # the same for water you can wade in, filled in by wading.py
 EYES = 162.                                                            # how high your eyes are above your feet
 IN, OUT = 115., 95.                                                    # depth at which you start to swim, and at which you can stand again
@@ -27,6 +40,15 @@ def within(r, x, y):
 def covers(r, x, y):
     u, v = within(r, x, y)
     return r["x"][0] < u < r["x"][1] and r["y"][0] < v < r["y"][1]
+
+
+def mire(x, y, feet):
+    """How fast you can walk with your feet here, as a share of how fast you would: blood is thick. It is the same for the Hollowed."""
+    if feet < BLOOD[0]["top"] - 5.:
+        for r in BLOOD:
+            if feet > r["top"] - 400. and covers(r, x, y):
+                return 1. - (1. - r["slow"]) * min(1., (r["top"] - feet) / WAIST)
+    return 1.
 
 
 def struck(name, a, b):
@@ -56,6 +78,9 @@ class Swimmer:
                 self.river = r
                 return True
         return False
+
+    def mire(self, x, y, feet):
+        return mire(x, y, feet) if BLOOD[0] in self.all else 1.
 
     def loud(self, x, y, z=None):
         """How loud the nearest water is from here, 0 to 1. z: how high you are, because it isn't heard floors above or down in the mine either."""
@@ -115,7 +140,7 @@ class Swimmer:
             deep = max(deep, ground + 2.)
         if step is not None and feet - 60. < step < feet + 50. and (want[0] or want[1]):
             deep = max(deep, step + 4.)                                 # the steps lift you out, even when you are spent
-        slow = .7 if spent else 1.
+        slow = (.7 if spent else 1.) * (THICK if self.river.get("slow") else 1.)
         rise = max(-60. if spent and not dive else -150., min(150., (deep - feet) * 3.))
         k = min(1., dt * 3.)
         fx, fy = self.river["flow"]

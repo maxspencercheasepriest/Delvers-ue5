@@ -11,9 +11,11 @@ JOINS = {"Line1": (ROW, "Lowgate"), "Line2": ("Lowgate", "Exchange"), "Line3": (
          "Line6": ("Gardens", "Docks"), "Line7": ("Docks", "Gaol"), "Line8": ("Gaol", "Theatre"),
          "Dead Road": ("Infirmary", "Docks"), "Gullet": ("Gaol", "Gardens"), "Mourners Way": (MINSTER, "Lowgate"), "Robbers Cut": ("Exchange", "Infirmary"), "Cleft": ("Terraces", "Gardens"),
          "Scenery Canal": ("Theatre", "Docks"), "The Main": ("Lowgate", "Terraces"), "Smoke Gallery": ("Exchange", "Terraces"), "Navvies Crossing": ("Infirmary", "Gardens"),
-         "Convicts Walk": ("Docks", "Gaol"), "Post Tube": ("Exchange", "Theatre"), "Dead Line": ("Terraces", "Gaol")}
+         "Convicts Walk": ("Docks", "Gaol"), "Post Tube": ("Exchange", "Theatre"), "Dead Line": ("Terraces", "Gaol"),
+         "Bloodmere": ("Terraces", "Infirmary")}
 LONG = ("Post Tube", "Dead Line")                                      # so long that what they join are not next to each other
-TOUCH = [(WORKS, ROW), (ROW, MINSTER), (BELOW, WORKS), (BELOW, ROW), (BELOW, MINSTER), (BELOW, "Line1")]   # no passage between, only a street or a floor
+TOUCH = [(WORKS, ROW), (ROW, MINSTER), (BELOW, WORKS), (BELOW, ROW), (BELOW, MINSTER), (BELOW, "Line1"),
+         ("Bloodmere", "Exchange"), ("Bloodmere", "Gardens"), *(("Bloodmere", n) for n in ("Line3", "Line4", "Line5", "Robbers Cut", "Cleft", "Post Tube", "Dead Line"))]   # no passage between, only a street or a floor
 CLEAR = 1., .55, 160.                                                  # in the same place: how loud beside you, and how loud this many metres off and from there on
 QUIET = .24, 280.                                                      # next door: how loud at most, and from how many metres off it is nothing
 NEAR = 25., 70.                                                        # closer than the first a wall makes no difference, whatever district it is in; past the second it makes all of it

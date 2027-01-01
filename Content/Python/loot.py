@@ -42,7 +42,8 @@ RING = {"Terraces": ("The Terraces", 4, .30, tuple(l[0] for l in LOOT if l[4] & 
         "Navvies Crossing": ("The Navvies' Crossing", 1, .50, ("Tin of beef", "Bottle of brandy", "Coil of good rope", "Lantern glass", "Surveyor's map", "Pocket watch", "Dead delver's tag"), ()),
         "Convicts Walk": ("The Convicts' Walk", 1, .50, ("Bundle of letters", "Family photograph", "Wedding ring", "Clean bandage", "Tin of beef", "Dead delver's tag"), ()),
         "Post Tube": ("The Post Tube", 3, .50, ("Bundle of letters", "Family photograph", "Pocket watch", "Wedding ring", "Gold sovereign", "Tin of tea", "Lantern glass", "Flask of ichor"), ("keys",)),   # the two long ones, which miss districts out
-        "Dead Line": ("The Dead Line", 4, .50, ICHOR + ("Coil of good rope", "Lantern glass", "Surveyor's map", "Pressure gauge", "Box of cartridges", "Tin of beef", "Dead delver's tag"), ("keys",))}
+        "Dead Line": ("The Dead Line", 4, .50, ICHOR + ("Coil of good rope", "Lantern glass", "Surveyor's map", "Pressure gauge", "Box of cartridges", "Tin of beef", "Dead delver's tag"), ("keys",)),
+        "Bloodmere": ("The Bloodmere", 4, .55, ICHOR + ("Gold sovereign", "Wedding ring", "Pocket watch", "Coil of good rope", "Lantern glass", "Surveyor's map", "Bottle of brandy", "Dead delver's tag"), ("keys",))}   # the lake of blood across the middle of it all: blood.py
 PART = {name: 1 << (12 + i) for i, name in enumerate(RING)}            # the ones before the ring are above
 CHANCE = {PART[n]: q[2] for n, q in RING.items()}
 LOOT = [l[:4] + (l[4] | sum(PART[n] for n, q in RING.items() if l[0] in q[3]),) for l in LOOT]
