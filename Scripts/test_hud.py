@@ -1,0 +1,20 @@
+"""The display while playing, in the real game code against the stand-in in test_play.py: what closes up, what steps aside, and who is listed beside you.
+It can't say how it looks (Art/hud_preview.py does).  python3 Scripts/test_hud.py"""
+from test_play import *   # noqa
+import net, loop_layout as LL
+if __name__ == "__main__":
+    q = down(); e = W.held; clear(q); put(20, 0, 0); e.carry(["Shotgun", "Revolver"]); run(1.); part = lambda n: next(a for a in g.actors if "Hud_" + n in a.tags); on = lambda n: not part(n).hidden; across = lambda n: HL.on_screen(next(c for c in HL.CARDS if c[0] == n), None, q.card(n)[3])[0]
+    ok("the gun in your hands and the other one", all(on(n) for n in ("Plate", "GunName", "Gun", "Other", "OtherGun", "OtherKey")) and not on("AlsoGun") and e.drawn["Gunpic"] == "Shotgun" and e.drawn["OtherGunpic"] == "Revolver" and e.drawn["OtherKeycell"][1] == 1 / 9., errors())
+    run(.1, "Q"); run(1.5); ok("they change places", e.drawn["Gunpic"] == "Revolver" and e.drawn["OtherGunpic"] == "Shotgun" and e.drawn["OtherKeycell"][1] == 0.)
+    e.carry(["Revolver"]); run(1.); ok("with one gun there is no second plate", on("Plate") and not any(on(n) for n in ("Other", "OtherKey", "OtherN0", "OtherN1", "OtherGun")))
+    q.trip.belt[:] = [0] * len(q.trip.belt); q.trip.belt[B.TONIC] = q.trip.belt[B.KEY] = 1; run(.1); step = across("Tonic"); ok("what you have closes up, next to the bandages", on("Tonic") and on("Key") and not on("Dynamite") and abs(q.card("Tonic")[3][0] - (LL.BOX_X(1) - LL.BOX_X(3))) < 1e-9 and abs(across("Key") - step - .080 * HL.SMALL) < 1e-6)
+    ok("with its key under it", abs(across("Cap4") - across("Tonic")) < 1e-6 and q.card("Cap4")[0] and not q.card("Cap2")[0])
+    e.carry(["Revolver", "Flintlock"]); run(1.); one = across("Knife"); run(.1, "B"); run(1.); ok("the blade steps aside for a second pistol, and comes back", on("AlsoAmmo") and on("AlsoGun") and not on("Other") and abs(one - across("Knife") - LL.SECOND * HL.SMALL) < 1e-6 and abs(across("Cap7") - across("Knife")) < 1e-6); run(.1, "B"); run(1.); ok("once it is away", abs(across("Knife") - one) < 1e-6 and on("Other"))
+    q.trip.kept["quests"][:7] = [Q.ASKED] * 7; run(.5); ok("what you were asked for is down the right, the bounty first, and not more than fits", len(q.jobs_now) == LL.JOBS and q.jobs_now[0] >= LL.BOUNTIES and on("Job4") and on("Cap8")); run(.1, "J"); run(.1); ok("but not behind the journal", q.page == "journal" and not on("Job0") and not on("Cap8")); run(.1, "J"); run(.1)
+    S = types.SimpleNamespace; way = lambda look, flags, **k: S(look=look, flags=flags, **k); there = {2: way(1, net.DOWN), 4: way(2, net.DOWN | net.PROOF, health=40.), 7: way(0, net.DOWN | net.DEAD, health=0.), 5: way(0, net.DOWN)}
+    m = S(ended=False, ready=True, me=0, roster={0: (0, "The host"), 2: (0, "Player 3"), 4: (0, "Somebody's name"), 7: (0, "Player 8"), 5: (1, "Player 6")}, others=lambda: there); m.friend = lambda n: n in m.roster and m.roster[n][0] == 0; m.called = lambda n: m.roster[n][1]
+    def company(what): q.company = what; q.noted = 0.; q.count(); e.screen(PC)
+    company(m); ok("your own team is listed, and nobody else", [t[0] for t in q.team] == [2, 4, 7] and on("MateFace2") and on("MateName0"), str(q.team)); ok("each as they are", [t[3] for t in q.team] == [1, 2, 3]); ok("health only where it is known, and not for the dead", not on("MateLife0") and on("MateLife1") and not on("MateLife2"))
+    ok("a name nobody drew is shown by number", LL.called("Somebody's name", 4, 1) == LL.called("Player 5", 4, 1) and LL.called("The host", 0, 0)[1] == LL.INKS / (len(LL.CALLED) * LL.INKS)); there.clear(); company(m); ok("no news of them does no harm", len(q.team) == 3 and not broke()); company(None); ok("alone, there is no list", not q.team and not on("MateFace0"))
+    level("Surface"); W.menu, W.asked = None, True; run(1.); ok("the square has it too", not broke() and on("Plate") and on("Purse") and on("Job0"), errors())
+    print("\n%d checks, %d failed" % tuple(n)); shutil.rmtree(HOME); sys.exit(n[1] > 0)

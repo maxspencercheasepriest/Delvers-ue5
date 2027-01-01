@@ -1,4 +1,4 @@
-"""Draws the HUD pictures from the painted UI sheet (Art/UI) in the style of the concept screen.  python3 Art/hud_art.py
+"""Draws the HUD pictures from the painted UI sheet (Art/UI) in the style of Flick's picture of Hunger: flat dark plates with a pale edge, white keys, thin lines. All drawn here; nothing is copied from that game.  python3 Art/hud_art.py
 overlay() lays them over a preview using the same layout as the game."""
 import os, sys, math
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops, ImageEnhance
@@ -6,9 +6,13 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 import hud_layout as HL
 S = 1440; OUT = HERE + "/Hud/"; SS = 3
 FONT = "/usr/share/fonts/truetype/google-fonts/ofl/crimsontext/CrimsonText-"
-BONE, DIM, GOLD, RED = (226, 214, 190), (150, 138, 116), (214, 162, 74), (150, 26, 22)
+BONE, DIM, GOLD, RED = (238, 232, 218), (160, 153, 140), (226, 178, 86), (196, 20, 30)
+PLATE, EDGE, INK = (17, 17, 18), (205, 199, 186), (28, 24, 22)         # the plates things lie on, their edges, and what is written on a key
 F = lambda s, w="Regular": ImageFont.truetype(f"{FONT}{w}.ttf", int(s * SS))
 if "--fonts" in sys.argv: FONT = sys.argv[sys.argv.index("--fonts") + 1] + "/CrimsonText-"
+def condensed(s):
+    """The narrow figures."""
+    f = os.path.join(os.path.dirname(FONT), "BebasNeue-Regular.ttf"); return ImageFont.truetype(f if os.path.exists(f) else "/usr/share/fonts/truetype/google-fonts/ofl/bebasneue/BebasNeue-Regular.ttf", int(s * SS))
 SIZE = {c[1]: c[4] for c in HL.CARDS}
 
 class Sheet:
@@ -22,45 +26,57 @@ class Sheet:
         if not track: s.d.text((x * SS, y * SS), t, c, f, anchor); return
         W = sum(f.getlength(k) for k in t) + track * SS * (len(t) - 1); x = x * SS - (W if anchor[0] == "r" else W / 2 if anchor[0] == "m" else 0)
         for k in t: s.d.text((x, y * SS), k, c, f, "l" + anchor[1]); x += f.getlength(k) + track * SS
-    def art(s, name, box, tint=None, bright=1.):
+    def art(s, name, box, tint=None, bright=1., pale=0.):
+        """pale: how much of its colour it has lost, from 0 to 1."""
         i = Image.open(f"{HERE}/UI/{name}.png").convert("RGBA"); x0, y0, x1, y1 = [int(v * SS) for v in box]; k = min((x1 - x0) / i.width, (y1 - y0) / i.height); i = i.resize((int(i.width * k), int(i.height * k)), Image.LANCZOS)
+        if pale: a = i.getchannel("A"); i = ImageEnhance.Color(i.convert("RGB")).enhance(1. - pale); i.putalpha(a)
         if bright != 1: a = i.getchannel("A"); i = ImageEnhance.Brightness(i.convert("RGB")).enhance(bright); i.putalpha(a)
         s.im.alpha_composite(i, (x0 + (x1 - x0 - i.width) // 2, y0 + (y1 - y0 - i.height) // 2))
-    def save(s, name, shadow=True):
+    def done(s, shadow=True):
+        """The finished picture, at its own size."""
         if shadow:
             a = s.im.getchannel("A").filter(ImageFilter.GaussianBlur(3 * SS)).point(lambda v: int(v * .75)); b = Image.new("RGBA", s.im.size, (0, 0, 0, 0)); b.putalpha(a); b.alpha_composite(s.im); s.im = b
-        i = s.im.resize((s.w, s.h), Image.LANCZOS); clear = Image.new("RGBA", i.size, (0, 0, 0, 0)); i.save(f"{OUT}T_Hud_{name}.png")
+        return s.im.resize((s.w, s.h), Image.LANCZOS)
+    def save(s, name, shadow=True): s.done(shadow).save(f"{OUT}T_Hud_{name}.png")
 def sheet(name): w, h = SIZE[name]; return Sheet(round(w * S), round(h * S))
-def notched(x0, y0, x1, y1, n): return [(x0 + n, y0), (x1 - n, y0), (x1, y0 + n), (x1, y1 - n), (x1 - n, y1), (x0 + n, y1), (x0, y1 - n), (x0, y0 + n)]
-def dagger(x0, x1, y, h, t): return [(x0, y - h), (x1 - t, y - h), (x1, y), (x1 - t, y + h), (x0, y + h)]
+def block(x0, y0, x1, y1): return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+def plate(s, x0, y0, x1, y1, dark=150, edge=90, sides=False):
+    """A flat dark plate with a pale line along its top and bottom, or all the way round."""
+    s.poly(block(x0, y0, x1, y1), PLATE + (dark,)); t = Image.new("RGBA", s.im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(t); k = 1.8 * SS; x0, y0, x1, y1 = (v * SS for v in (x0, y0, x1, y1))
+    for q in [(x0, y0, x1, y0 + k), (x0, y1 - k, x1, y1)] + ([(x0, y0, x0 + k, y1), (x1 - k, y0, x1, y1)] if sides else []): d.rectangle(q, EDGE + (edge,))
+    s.im.alpha_composite(t)
+def key(s, x, y, label, high, anchor="m"):
+    """A key: a pale square with its letter in dark ink, wider for a longer word. x is its middle, or with anchor "r" its right side."""
+    f = F(high * (.90 if len(label) < 3 else .68), "SemiBoldItalic" if len(label) < 3 else "SemiBold"); w = max(high, f.getlength(label) / SS + high * .44); x0 = x - w if anchor == "r" else x - w / 2
+    s.poly(block(x0, y - high / 2, x0 + w, y + high / 2), (232, 227, 215, 240)); b = f.getbbox("X", anchor="ls"); s.text(x0 + w / 2, y - (b[1] + b[3]) / 2 / SS, label, f, INK, "ms")
+def cartridge(s, x, y, k=1.):
+    """A small cartridge lying on its side, its middle at x, y."""
+    s.poly([(x + a * k, y + b * k) for a, b in ((-13, -5), (-10.5, -5), (-10.5, -4), (3, -4), (3, 4), (-10.5, 4), (-10.5, 5), (-13, 5))], EDGE + (255,)); s.poly([(x + a * k, y + b * k) for a, b in ((4.5, -4), (8, -3.7), (12, -1.8), (13, 0), (12, 1.8), (8, 3.7), (4.5, 4))], EDGE + (255,))
 
 def places():
-    w, h = SIZE["Places"]; w, h = round(w * S), round(h * S); s = Sheet(w, h * len(HL.PLACES)); [(s.text(w - 10, h * i + h / 2, p.upper(), F(30, "SemiBold"), BONE, "rm", 3)) for i, p in enumerate(HL.PLACES)]; s.save("Places")
+    w, h = SIZE["Places"]; w, h = round(w * S), round(h * S); s = Sheet(w, h * len(HL.PLACES)); [(s.text(w - 10, h * i + h / 2, p.upper(), F(28, "SemiBold"), BONE, "rm", 3)) for i, p in enumerate(HL.PLACES)]; s.save("Places")
 def draw():
     os.makedirs(OUT, exist_ok=True)
     vitals()
-    s = sheet("Blood"); n = 40; pts = dagger(0, s.w, s.h / 2, s.h / 2, 14)
-    for i in range(s.h): t = i / s.h; k = 1.25 - .75 * abs(t - .32) * 1.5; s.d.rectangle((0, i * SS, s.w * SS, (i + 1) * SS), tuple(int(min(255, v * k)) for v in RED) + (255,))
-    m = Image.new("L", s.im.size, 0); ImageDraw.Draw(m).polygon([(x * SS, y * SS) for x, y in pts], 255); s.im.putalpha(m); s.save("Blood", False)
-    s = sheet("AmmoPanel"); w, h = s.w, s.h; q = notched(8, 8, w - 8, h - 8, 14); s.poly(q, (9, 8, 8, 200), DIM, 2.4); s.line([(24, h - 47), (w - 24, h - 47)], (92, 80, 60), 1.2)
-    for x, y, a, b in ((8, 8, 1, 1), (w - 8, 8, -1, 1), (8, h - 8, 1, -1), (w - 8, h - 8, -1, -1)): s.line([(x + a * 34, y + b * 5), (x + a * 5, y + b * 34)], GOLD, 1.4)
-    s.art("Ammo", (22, 26, 96, h - 58), bright=1.25); lx = (-.200 + .182 + .155) * S + 22; s.line([(lx + 2, h * .66 - 8), (lx + 14, h * .66 - 44)], DIM, 2.4); s.save("AmmoPanel")
+    s = sheet("Blood"); w, h = s.w, s.h                                # flat red, a little lighter along the top, with a fine line at every tenth
+    for i in range(h): k = 1.16 if i < h * .30 else .98 - .22 * (i / h); s.d.rectangle((0, i * SS, w * SS, (i + 1) * SS), tuple(int(min(255, v * k)) for v in RED) + (255,))
+    for i in range(1, 10): s.d.rectangle((w * i / 10 * SS - SS, 0, w * i / 10 * SS + SS, h * SS), (226, 84, 86, 255))
+    s.d.rectangle((0, 0, w * SS, 1.4 * SS), (255, 130, 124, 255)); s.save("Blood", False)
+    s = sheet("AmmoPanel"); w, h = s.w, s.h; plate(s, 2, 2, w - 2, h - 2, 165, 70); cartridge(s, 30, h / 2, 1.1); x = (.130 - .110 + .080) * S + 4; s.line([(x, 16), (x, h - 16)], DIM + (110,), 1.6); s.save("AmmoPanel")
+    s = sheet("PlateHeld"); plate(s, 2, 2, s.w - 2, s.h - 2, 215, 150); s.save("PlateHeld")
+    s = sheet("PlateOther"); plate(s, 2, 2, s.w - 2, s.h - 2, 140, 70); cartridge(s, (.195 - .264 + .145) * S, s.h / 2, 1.); s.save("PlateOther")
+    w, h = (round(v * S) for v in SIZE["Numbers"]); s = Sheet(w, h * 9); [key(s, w / 2, h * i + h / 2, str(i + 1), h - 6) for i in range(9)]; s.save("Numbers", False)
     gun_names(); scope(); struck()
-    f = F(74, "SemiBold"); cw, ch = 48, 78; s = Sheet(cw * 10, ch); [s.text(cw * i + cw / 2, ch * .74, str(i), f, BONE, "ms") for i in range(10)]; s.save("Digits")
-    W = round(SIZE["Compass"][0] * S * 360 / HL.SPAN); h = round(SIZE["Compass"][1] * S); s = Sheet(W, h); s.line([(0, h - 10), (W, h - 10)], DIM, 1.6)
-    names = {0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW"}
-    for a in range(0, 375, 5):
-        x = a / 360 * W; big = a % 45 == 0; s.line([(x, h - 10), (x, h - (22 if big else 17 if a % 15 == 0 else 14))], BONE if big else DIM, 2 if big else 1.3)
-        if a % 15 == 0: s.text(x, h - 40, names.get(a % 360, str(a % 360)), F(30 if big and len(names[a % 360]) == 1 else 25 if big else 21, "SemiBold" if big else "Regular"), BONE if big else DIM, "mm")
-    s.save("Compass")
-    s = sheet("Diamond"); c = s.w / 2; r = c - 4; s.poly([(c, c - r), (c + r, c), (c, c + r), (c - r, c)], (10, 8, 6, 170), GOLD, 3); s.poly([(c, c - 5), (c + 5, c), (c, c + 5), (c - 5, c)], GOLD); s.save("Diamond")
+    f = condensed(80); cw, ch = 48, 78; s = Sheet(cw * 10, ch); [s.text(cw * i + cw / 2, ch * .86, str(i), f, BONE, "ms") for i in range(10)]; s.save("Digits")
+    W = round(SIZE["Compass"][0] * S * 360 / HL.SPAN); h = round(SIZE["Compass"][1] * S); s = Sheet(W, h); s.line([(0, h - 9), (W, h - 9)], EDGE + (190,), 2)
+    for a, n in ((0, "N"), (45, "NE"), (90, "E"), (135, "SE"), (180, "S"), (225, "SW"), (270, "W"), (315, "NW"), (360, "N")): s.text(a / 360 * W, h * .44, n, F(40 if len(n) == 1 else 33, "SemiBold"), BONE if len(n) == 1 else BONE + (205,), "mm")
+    s.save("Compass"); s = sheet("Needle"); s.line([(s.w / 2 - 8, s.h - 4), (s.w / 2, 4), (s.w / 2 + 8, s.h - 4)], BONE, 2); s.save("Needle")
+    s = sheet("Diamond"); c = s.w / 2; r = c - 6; s.poly([(c, c - r), (c + r * .78, c), (c, c + r), (c - r * .78, c)], GOLD, (28, 20, 8), 2); s.save("Diamond")
     places()
     s = sheet("Dot"); c = s.w / 2; s.poly([(c + 3.2 * math.cos(t * math.pi / 10), c + 3.2 * math.sin(t * math.pi / 10)) for t in range(20)], BONE + (235,)); s.save("Dot")
-    s = sheet("Slots"); w, h = s.w, s.h; g = w / 2
-    for i, (n, label) in enumerate((("Rifle", "1"), ("Lantern", "F"))):
-        x = i * g; s.poly(notched(x + 5, 5, x + g - 5, h - 5, 8), (9, 8, 8, 195), GOLD if i == 0 else DIM, 3 if i == 0 else 2); i and s.art(n, (x + 14, 14, x + g - 14, h - 14), bright=.55); i or s.text(x + 14, 21, label, F(23, "SemiBold"), BONE)
-    s.save("Slots")
-    s = sheet("LampLit"); w, h = s.w, s.h; glow = Image.new("RGBA", s.im.size, (255, 140, 50, 0)); m = Image.new("L", s.im.size, 0); ImageDraw.Draw(m).ellipse((w * .22 * SS, h * .25 * SS, w * .78 * SS, h * .9 * SS), fill=120); glow.putalpha(m.filter(ImageFilter.GaussianBlur(14 * SS))); s.im.alpha_composite(glow); s.art("Lantern", (12, 12, w - 12, h - 12), bright=1.35); s.save("LampLit", False)
+    s = sheet("Slots"); w, h = s.w, s.h; eight = lambda r: [(w / 2 + r * math.cos(math.pi / 8 + i * math.pi / 4), h / 2 + r * math.sin(math.pi / 8 + i * math.pi / 4)) for i in range(8)]   # the lantern, in an eight-sided frame
+    s.poly(eight(w / 2 - 6), PLATE + (190,), EDGE + (190,), 2.2); s.art("Lantern", (w * .2, h * .17, w * .8, h * .83), bright=.55, pale=.5); s.save("Slots")
+    s = sheet("LampLit"); glow = Image.new("RGBA", s.im.size, (255, 120, 40, 0)); m = Image.new("L", s.im.size, 0); ImageDraw.Draw(m).polygon([(x * SS, y * SS) for x, y in eight(w / 2 - 8)], fill=48); glow.putalpha(m.filter(ImageFilter.GaussianBlur(3 * SS))); s.im.alpha_composite(glow); s.poly(eight(w / 2 - 6), None, (255, 150, 84), 2.6); s.art("Lantern", (w * .2, h * .17, w * .8, h * .83), bright=1.35); s.save("LampLit", False)
     s = sheet("Hint"); s.text(s.w / 2, s.h / 2, "Load a round", F(31, "SemiBold"), BONE, "mm", 1); s.save("Hint")
     fade = Image.new("L", (256, 4)); [fade.paste(int(255 * max(0, min(1, min(x, 255 - x) / 44))), (x, 0, x + 1, 4)) for x in range(256)]; Image.merge("RGB", [fade] * 3).save(OUT + "T_Hud_Fade.png"); Image.new("RGB", (8, 8), (255,) * 3).save(OUT + "T_Hud_White.png")
     import random; r = random.Random(4); n = 256                                                                                  # gun smoke, muzzle flash
@@ -72,10 +88,8 @@ def draw():
     a = a.filter(ImageFilter.GaussianBlur(6)); core = Image.new("L", (n, n), 0); ImageDraw.Draw(core).ellipse((88, 88, 168, 168), fill=255); core = core.filter(ImageFilter.GaussianBlur(14)); hot = Image.new("RGBA", (n, n), (255, 226, 160, 255)); im.paste(hot, (0, 0), core); im.putalpha(ImageChops.lighter(a, core)); im.save(OUT + "T_Fx_Flash.png")
 
 def vitals():
-    """A long thin frame for your health, with a small heart in a ring at its left end. The red goes in the middle of the picture."""
-    s = sheet("Vitals"); w, h = s.w, s.h; bw, bh = HL.loop_layout.HEALTH; x0, x1, y = w / 2 - bw * S / 2, w / 2 + bw * S / 2, h / 2; tip = 14 * bw / .312
-    s.poly(dagger(x0 - 7, x1 + 14, y, bh * S / 2 + 6, tip + 6), (10, 8, 8, 215), DIM, 2.4); cx, r = x0 - 36, 34; ring = lambda r: [(cx + r * math.cos(t * math.pi / 40), y + r * math.sin(t * math.pi / 40)) for t in range(81)]
-    s.poly(ring(r), (8, 7, 7, 255), DIM, 2.6); s.art("Heart", (cx - 25, y - 27, cx + 25, y + 27), bright=1.2); s.save("Vitals")
+    """The dark the red lies on, with a thin pale edge."""
+    s = sheet("Vitals"); plate(s, 6, 6, s.w - 6, s.h - 6, 170, 120, True); s.save("Vitals")
 def struck():
     """Four strokes round the place you aim, bone for a hit; for a kill, red, longer and barbed."""
     w = round(SIZE["Struck"][0] * S * 1.6); s = Sheet(w, w * 2); c = w / 2
@@ -95,26 +109,32 @@ def scope():
 def gun_names():
     import guns as GU
     w, h = SIZE["GunNames"]; w, h = round(w * S), round(h * S); s = Sheet(w, h * len(GU.ORDER))
-    for i, n in enumerate(GU.ORDER): g = GU.GUNS[n]; s.text(6, h * i + h / 2, g["label"].upper(), F(23, "SemiBold"), BONE, "lm", 2); s.text(w - 6, h * i + h / 2, g["calibre"], F(19, "SemiBold"), DIM, "rm", 1)
+    for i, n in enumerate(GU.ORDER):                                   # in one line if it fits, or two
+        says = GU.GUNS[n]["label"].upper(); wide = lambda t, f, k: f.getlength(t) / SS + k * (len(t) - 1); f = F(29, "SemiBold"); y = h * i + h / 2
+        if wide(says, f, 3) <= w - 10: s.text(5, y, says, f, BONE, "lm", 3); continue
+        q = says.split(); f = F(25 if len(q) > 1 else 29 * (w - 10) / wide(says, f, 3) - .5, "SemiBold")
+        if len(q) < 2: s.text(5, y, says, f, BONE, "lm", 2.5); continue
+        a, b = min(((" ".join(q[:k]), " ".join(q[k:])) for k in range(1, len(q))), key=lambda p: max(len(t) for t in p)); f = F(25 * min(1., (w - 14) / max(wide(t, f, 2) for t in (a, b))), "SemiBold"); s.text(5, y - 15, a, f, BONE, "lm", 2); s.text(5, y + 15, b, f, BONE, "lm", 2)
     s.save("GunNames")
 def overlay(path, st, save=None):
     im = Image.open(path).convert("RGBA"); W, H = im.size; all_ = st
-    for card in HL.BASE:
+    import guns as GU
+    for card in sorted(HL.BASE, key=lambda c: c[5]):
         n, pic = card[0], card[1]; cell, size, shift, fade = (0, 0, 1, 1), None, (0, 0), False
+        also, two = n.startswith("Also"), all_.get("also")             # the pistol in your other hand: also=dict(gun, loaded, spare); the gun you aren't holding: other=dict(gun, key, rounds)
+        if also and not two or n.startswith("Other") and (two or not all_.get("other")): continue
+        if two and n in HL.PLATES: shift = (0, HL.LOWER)
+        st = dict(all_, **two) if also else all_; n = n[4:] if also else n; g, o = st.get("gun", "Rifle"), all_.get("other") or {}
         if n == "Blood": k = st["health"] / 100; cell = (0, 0, k, 1); size = (card[4][0] * k, card[4][1]); shift = (-card[4][0] * (1 - k) / 2, 0)
-        if n.startswith("Also"):                                      # the pistol in your other hand: also=dict(gun, loaded, spare)
-            if not all_.get("also"): continue
-            n = n[4:]
-        st = dict(all_, **all_["also"]) if card[0].startswith("Also") else all_
-        g = st.get("gun", "Rifle"); import guns as GU
-        if n in ("Gun", "SlotGun"): pic = "Gun_" + g
+        if n == "Gun": pic = "Gun_" + g
         if n == "GunName": cell = (0, GU.ORDER.index(g) / len(GU.ORDER), 1, 1 / len(GU.ORDER))
-        if n == "Loaded1":
-            if st["loaded"] < 10: continue
-            cell = HL.digit(st["loaded"] // 10)
-        if n == "Loaded": cell = HL.digit(st["loaded"])
-        if n == "Spare1": cell = HL.digit(st["spare"] // 10)
-        if n == "Spare0": cell = HL.digit(st["spare"])
+        if n == "OtherGun": pic = "Gun_" + o["gun"]
+        if n == "OtherKey": cell = (0, (o["key"] - 1) / 9, 1, 1 / 9)
+        tens = {"Loaded1": st["loaded"], "Spare1": st["spare"], "OtherN1": o.get("rounds", 0)}; ones = {"Loaded": st["loaded"], "Spare0": st["spare"], "OtherN0": o.get("rounds", 0)}
+        if n in tens:
+            if tens[n] < 10: continue
+            cell = HL.digit(tens[n] // 10)
+        if n in ones: cell = HL.digit(ones[n])
         if n == "Compass": cell = HL.compass(st["yaw"]); fade = True
         if n == "Exit": shift = (HL.exit_mark(0, math.cos(math.radians(st["exit"] - st["yaw"])), math.sin(math.radians(st["exit"] - st["yaw"]))), 0)
         if n == "Place": cell = (0, st["place"] / len(HL.PLACES), 1, 1 / len(HL.PLACES))

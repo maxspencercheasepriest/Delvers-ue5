@@ -69,24 +69,32 @@ SHELVES = ROWS + 1                                                     # lines i
 _y = lambda i: .205 - i * .043
 ware_y = lambda i: .208 - i * .051                                     # in the shops, where the pictures are larger
 
-#       what is always in view while you play: the item bar in the middle at the bottom, your health under it, and stamina and breath under that.
+#       what is always in view while you play, after Flick's picture of Hunger (2027-01-01): what you can use at the bottom left with the people you came with above it, health in the
+#       middle at the bottom with stamina over it, guns at the bottom right, what you were asked for down the right, and a thin compass at the top.
 #       These are measured before hud_layout.on_screen draws everything at the edges of the screen SMALL times this size.
-bar = lambda x, y=0.: (x - 1.016, y + .146)                             # a place on the item bar, from the left end of the display and the middle of the bar, so that all of it sits in the middle
-HEALTH = (.560, .024)                                                  # how long and how high the red bar is
-HEALTH_Y, WIND_Y, AIR_Y = .072, .043, .025                             # up from the bottom of the screen
-WIND = (.560, .008)
+HEALTH = (.507, .019)                                                  # how long and how high the red bar is
+HEALTH_Y, AIR_Y, WIND_Y = .068, .091, .112                             # up from the bottom of the screen
+WIND, AIR = (HEALTH[0], .0045), (HEALTH[0], .007)
+LAMP = (-.312, .094)                                                   # the lantern, to the left of your health. How easily you can be seen is as far to the right
+BOX, BOX_Y, CAP_Y = .066, .107, .062                                   # the boxes for what you can use, and their keys under them
+BOX_X = lambda i: .050 + BOX / 2 + .080 * i                            # from the left side of the screen
+SECOND = .172                                                          # a pistol in each hand: how far the blade moves to make room for the second one's cartridges
+MATE_Y = lambda i: .232 + .096 * i                                     # the others in your team, from the bottom up
+MATES, JOBS = 3, 5
+JOB = (.520, .066)
+JOB_Y = lambda i: -.182 - .072 * i
 #        name            picture     anchor    offset          size          draw order: as hud_layout.CARDS
 CARDS = [("Hurt",        "Hurt",     (0, 0),   (0., 0.),       (2.42, 1.02), -5),
-         ("WindBack",    "BarBack",  (0, -1),  (0., WIND_Y),   (WIND[0] + .006, WIND[1] + .006), 1),   # stamina, under your health
+         ("WindBack",    "WindBack", (0, -1),  (0., WIND_Y),   (WIND[0] + .008, .016), 1),   # stamina, a thin line over your health
          ("Wind",        "Gold",     (0, -1),  (0., WIND_Y),   WIND, 2),
          ("Prompt",      "Prompts",  (0, 0),   (0., -.245),    (.700, .038), 14),
          ("BarBack",     "BarBack",  (0, 0),   (0., -.278),    (.246, .014), 3),
          ("Bar",         "Gold",     (0, 0),   (0., -.278),    (.240, .008), 4),
-         ("Exit2",       "Diamond",  (0, 1),   (0., -.084),    (.024, .024), 1),
-         ("Bandages",    "Bandages", (0, -1),  bar(.750),   (.084, .092), 0),
-         ("BandagesN",   "Digits",   (0, -1),  bar(.774, -.022),   (.021, .034), 2),
-         ("Purse",       "Purse",    (1, 1),   (-.112, -.112), (.180, .052), 0)] \
-    + [("Purse%d" % i,   "Digits",   (1, 1),   (-.062 - i * .019, -.112), (.021, .034), 2) for i in range(4)] \
+         ("Exit2",       "Diamond",  (0, 1),   (0., -.062),    (.024, .024), 1),
+         ("Bandages",    "Bandages", (-1, -1), (BOX_X(0), BOX_Y), (BOX, BOX), 0),
+         ("BandagesN",   "Digits",   (-1, -1), (BOX_X(0) + .020, BOX_Y - .017), (.0172, .028), 2),
+         ("Purse",       "Purse",    (1, 1),   (-.140, -.112), (.180, .052), 0)] \
+    + [("Purse%d" % i,   "Digits",   (1, 1),   (-.088 - i * .018, -.112), (.0209, .034), 2) for i in range(4)] \
     + [("Found%d" % i,   "Items",    (1, 0),   (-.225, -.060 - i * .050), (.400, .048), 3) for i in range(FOUND)] \
     + [("Panel",         "Panel",    (0, 0),   (0., .020),     (.900, .760), 10),
        ("Title",         "Titles",   (0, 0),   (0., .335),     (.700, .062), 12),
@@ -100,22 +108,23 @@ CARDS = [("Hurt",        "Hurt",     (0, 0),   (0., 0.),       (2.42, 1.02), -5)
     + [("Row%d" % i,     "Items",    (0, 0),   (-.190, _y(i)), (.350, .042), 12) for i in range(ROWS)] \
     + [("Count%d" % i,   "Digits",   (0, 0),   (.030, _y(i)),  (.018, .029), 13) for i in range(ROWS)] \
     + [("Want%d" % i,    "Wants",    (0, 0),   (.240, .150 - i * .062), (.360, .036), 12) for i in range(4)]
-CARDS += [("Exit%d" % i,   "Diamond",  (0, 1),   (0., -.084),    (.024, .024), 1) for i in (3,)]
-CARDS += [("Mark",       "Mark",     (0, 1),   (0., -.084),    (.026, .026), 2),    # the nearest thing you were asked for, or somebody with something to say
+CARDS += [("Exit%d" % i,   "Diamond",  (0, 1),   (0., -.062),    (.024, .024), 1) for i in (3,)]
+CARDS += [("Mark",       "Mark",     (0, 1),   (0., -.062),    (.026, .026), 2),    # the nearest thing you were asked for, or somebody with something to say
           ("Plain",      "Plain",    (0, 0),   (0., .020),     (.900, .760), 10),   # somebody talking, or a shop
           ("Talk",       "Talk_0",   (0, 0),   (0., .020),     (.780, .420), 12)] \
     + [("Ware%d" % i,    "Wares",    (0, 0),   (.020, ware_y(i)),  (.780, .048), 12) for i in range(SHELVES)] \
     + [("Key%d" % ROWS,  "Digits",   (0, 0),   (-.405, _y(ROWS)), (.017, .0275), 13)]
-CARDS += [("Eye",        "Eye",      (0, -1),  bar(.440),  (.110, .048), 1),    # how easily you can be seen
-          ("Colours",    "Colours",  (0, -1),  bar(.362),  (.040, .048), 1),    # whose you are wearing
+CARDS += [("Eye",        "Eye",      (0, -1),  (-LAMP[0], LAMP[1]),  (.080, .0349), 1),    # how easily you can be seen
+          ("Colours",    "Colours",  (0, -1),  (.388, LAMP[1]),  (.034, .0408), 1),    # whose you are wearing
           ("BossName",   "Titles",   (0, 1),   (0., -.128),    (.520, .046), 2),    # while the big one is after you
           ("BossBack",   "BarBack",  (0, 1),   (0., -.160),    (.486, .014), 1),
           ("BossBar",    "Blood",    (0, 1),   (0., -.160),    (.480, .009), 2)]
-SHELF = ["Knife", "Journal"]                                          # always yours
-BELT = ["Dynamite", "Medkit", "Tonic", "Key", "Trap", "Parasite"]
-WORN = [belt.DYNAMITE, belt.MEDKIT, belt.TONIC, belt.KEY, belt.TRAP, belt.PARASITE]   # which of belt.THINGS each of those counts
-CARDS += [(n, n, (0, -1), bar(.842 + .092 * i), (.084, .092), 0) for i, n in enumerate(BELT + SHELF)] \
-    + [("BeltN%d" % i, "Digits", (0, -1), bar(.866 + .092 * i, -.022), (.021, .034), 2) for i in range(len(BELT))] \
+SHELF = ["Knife"]                                          # always yours
+BELT = ["Dynamite", "Medkit", "Tonic", "Trap", "Parasite", "Key"]
+WORN = [belt.DYNAMITE, belt.MEDKIT, belt.TONIC, belt.TRAP, belt.PARASITE, belt.KEY]   # which of belt.THINGS each of those counts
+BLADE = -.254                                                          # your knife, or what you carry instead, is with your guns
+CARDS += [(n, n, (-1, -1), (BOX_X(i + 1), BOX_Y), (BOX, BOX), 0) for i, n in enumerate(BELT)] + [("Knife", "Knife", (1, -1), (BLADE, BOX_Y), (BOX, BOX), 0)] \
+    + [("BeltN%d" % i, "Digits", (-1, -1), (BOX_X(i + 1) + .020, BOX_Y - .017), (.0172, .028), 2) for i in range(len(BELT))] \
     + [("Note%d" % i, "Notes", (0, 0), (.0, _y(i)), (.820, .036), 12) for i in range(ROWS)]
 #       the shelves up top, after the gunsmith's in the same picture: (name, what it does, price or None)
 GOODS = [("Bandage", "Stops the worst of it", 8), ("Medkit", "Good as new, if you can sit still for it", belt.PRICE[belt.MEDKIT]), ("Tonic", "Run for half a minute and never tire", belt.PRICE[belt.TONIC]),
@@ -131,8 +140,9 @@ NOTES = [n for q in quests.QUESTS for n in ((q.thing, q.place), (q.thing, "In yo
     + [("Nothing yet", "People in the square have work for you")]
 BOUNTIES = len(NOTES) - 1 - 3 * len(bounty.ALL)                        # where the lines about the price on the big one start: alive, dead, got the proof
 #       the keys, drawn apart because Settings can move them: on the lantern, the bandages and the belt, and in front of a line of words
-CAPS = [("F", .6445), ("H", .750), ("Throw", .842), ("Mend", .934), ("Drink", 1.026), ("Trap", 1.210), ("Parasite", 1.302), ("V", 1.394), ("J", 1.486)]
-CARDS += [("Cap%d" % i, "Caps", (0, -1), bar(x - .042 + .035 + .006, .0314), (.070, .024), 3) for i, (_, x) in enumerate(CAPS)] \
+CAP = (.084, .029)
+CAPS = [("F", (0, -1), LAMP[0], .045), ("H", (-1, -1), BOX_X(0), CAP_Y)] + [(k, (-1, -1), BOX_X(i + 1), CAP_Y) for i, k in enumerate(("Throw", "Mend", "Drink", "Trap", "Parasite"))] + [("V", (1, -1), BLADE, CAP_Y), ("J", (1, 1), -.050 - CAP[0] / 2, 0.)]
+CARDS += [("Cap%d" % i, "Caps", at, (x, y), CAP, 3) for i, (_, at, x, y) in enumerate(CAPS)] \
     + [("PromptKey", "KeyNames", (0, 0), (0., -.245), (.120, .038), 14), ("FootKey", "KeyNames", (0, 0), (0., -.315), (.120, .036), 12), ("HintKey", "KeyNames", (0, 0), (-.142, -.33), (.120, .034), 1)]
 try:
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Data", "words.json")) as f:
@@ -192,7 +202,25 @@ CARDS += [("Haul", "Haul", (0, 0), (0., .020), (1.300, .760), 15)] \
     + [("HaulAsk%d" % i, "Wants", (0, 0), (HAUL_X[2] - .020, -.202 - i * .034), (.360, .036), 17) for i in range(4)] \
     + [("HaulWorth", "Subs", (0, 0), (-.030, -.238), (.640, .036), 17)] + [("HaulSum%d" % i, "Digits", (0, 0), (.084 - .015 * i, -.238), (.016, .026), 18) for i in range(4)] \
     + [("HaulDrag", "Icons", (0, 0), (0., 0.), (.090, .090), 20), ("HaulPointer", "Pointer", (0, 0), (.013, -.017), (.034, .034), 21)]
+#       what you have been asked for, down the right: the lines of NOTES, each with a heading. J opens the journal, which has all of them
+CARDS += [("Job%d" % i, "Jobs", (1, 1), (-.050 - JOB[0] / 2, JOB_Y(i)), JOB, 1) for i in range(JOBS)]
+#       the people you came with: their face, what they are called, how they are, and how they're doing
+FACES = ["Baker", "Marine", "Explorer"]                                # in the order of bodies.DELVERS
+CALLED = ["Somebody", "The host"] + ["Player %d" % i for i in range(2, 17)]
+INKS = MATES + 1                                                       # a colour for each, and grey for the dead
+HOW = ["above", "below", "proof", "dead"]
+CARDS += [("MateFace%d" % i, "Faces", (-1, -1), (.050 + .036, MATE_Y(i)), (.072, .072), 0) for i in range(MATES)] \
+    + [("MateHow%d" % i, "MateHow", (-1, -1), (.050 + .036, MATE_Y(i) - .036), (.030, .030), 2) for i in range(MATES)] \
+    + [("MateName%d" % i, "MateNames", (-1, -1), (.134 + .140, MATE_Y(i) + .008), (.280, .036), 1) for i in range(MATES)] \
+    + [("MateBack%d" % i, "BarBack", (-1, -1), (.138 + .060, MATE_Y(i) - .020), (.124, .010), 1) for i in range(MATES)] \
+    + [("MateLife%d" % i, "Blood", (-1, -1), (.138 + .060, MATE_Y(i) - .020), (.120, .006), 2) for i in range(MATES)]
 NAMES = {c[0] for c in CARDS}
+
+
+def called(name, who, ink):
+    """Which line of the picture of names this one is. One that somebody typed isn't in it, so they go by their number."""
+    i = CALLED.index(name) if name in CALLED else min(who + 1, len(CALLED) - 1) if who else 1
+    return row(i * INKS + ink, len(CALLED) * INKS)
 
 
 def digits(name, number, most=4):

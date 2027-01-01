@@ -34,7 +34,7 @@ MADE = os.path.join(ROOT, "Content", "Data", "made.txt")  # which version the pi
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
 MORE = os.path.join(ROOT, "Saved", "More.txt")  # there while the models are only partly in, and Unreal has to be started again
-VERSION = 129  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 130  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -700,6 +700,7 @@ class Walker:
                 self.loop.swimming = bool(self.river) and self.river.swim.swimming
                 self.loop.tired = self.river.swim.tired / 25. if self.river else 0.
                 self.loop.mouse = (dx, dy)
+                self.loop.company = self.together.match if self.together and self.together.on else None
                 if self.river:
                     self.river.swim.strong = 2. if self.loop.trip.can("swim") else 1.
                 out = self.loop.tick(dt, down, look.yaw, down("LeftShift") and ahead > 0 and not crouch, crouch)

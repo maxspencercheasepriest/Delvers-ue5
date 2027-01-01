@@ -107,29 +107,38 @@ GLYPHS = "0123456789"
 SPAN = 130.                                                            # degrees of the compass you see at once
 PLACES = ["The Delve, above ground", "Lantern Row", "The Works", "The Minster", "The Tunnels", "Lowgate Station", "The Exchange", "The Bank"] + [q[0] for q in loop_layout.loot.RING.values()]
 #        name            picture     anchor       offset          size          draw order
+STRIP = .720                                                           # how wide the compass is
+MARKS_Y = -.062                                                        # the marks on it are in the line of the letters
 CARDS = [("Scope",       "Scope",    (0, 0),   (0., -DROP),  (2.800, 1.400), -5),  # what you see round the edge of a telescope: its middle is where you aim, and it hangs over every side of the screen
-         ("Vitals",      "Vitals",   (0, -1),  (0., loop_layout.HEALTH_Y), (.700, .070), 0),   # your health, in the middle under the item bar
+         ("Vitals",      "Vitals",   (0, -1),  (0., loop_layout.HEALTH_Y), (loop_layout.HEALTH[0] + .016, loop_layout.HEALTH[1] + .016), 0),   # your health, in the middle at the bottom
          ("Blood",       "Blood",    (0, -1),  (0., loop_layout.HEALTH_Y), loop_layout.HEALTH, 1),
-         ("Air",         "White",    (0, -1),  (0., loop_layout.AIR_Y), (.560, .008), 1),   # breath, only when it is running out
-         ("Ammo",        "AmmoPanel", (1, -1), (-.182, .098), (.310, .124), 0),
-         ("Gun",         "Gun_Rifle", (1, -1), (-.150, .122), (.200, .062), 1),
-         ("GunName",     "GunNames", (1, -1),  (-.182, .054), (.286, .026), 1),
-         ("Loaded1",     "Digits",   (1, -1),  (-.226, .088), (.030, .048), 2),
-         ("Loaded",      "Digits",   (1, -1),  (-.200, .088), (.030, .048), 2),
-         ("Spare1",      "Digits",   (1, -1),  (-.134, .079), (.021, .034), 2),
-         ("Spare0",      "Digits",   (1, -1),  (-.114, .079), (.021, .034), 2),
-         ("Compass",     "Compass",  (0, 1),   (0., -.052),  (.600, .044), 0),
-         ("Exit",        "Diamond",  (0, 1),   (0., -.084),  (.024, .024), 1),
-         ("Place",       "Places",   (1, 1),   (-.212, -.052), (.360, .045), 0),
+         ("Air",         "Bone",     (0, -1),  (0., loop_layout.AIR_Y), loop_layout.AIR, 1),   # breath, only when it is running out
+         ("Ammo",        "AmmoPanel", (1, -1), (-.130, .077), (.160, .054), 0),   # what is in the gun you are holding, and what you have left for it
+         ("Loaded1",     "Digits",   (1, -1),  (-.154, .077), (.0246, .040), 2),
+         ("Loaded",      "Digits",   (1, -1),  (-.133, .077), (.0246, .040), 2),
+         ("Spare1",      "Digits",   (1, -1),  (-.088, .077), (.0185, .030), 2),
+         ("Spare0",      "Digits",   (1, -1),  (-.072, .077), (.0185, .030), 2),
+         ("Plate",       "PlateHeld", (1, -1), (-.195, .254), (.290, .062), 0),   # its name and its picture
+         ("GunName",     "GunNames", (1, -1),  (-.255, .254), (.150, .050), 1),
+         ("Gun",         "Gun_Rifle", (1, -1), (-.116, .254), (.118, .0369), 1),
+         ("Other",       "PlateOther", (1, -1), (-.195, .180), (.290, .062), 0),   # the gun you aren't holding: its key, its cartridges, its picture
+         ("OtherKey",    "Numbers",  (1, -1),  (-.312, .180), (.034, .034), 1),
+         ("OtherN1",     "Digits",   (1, -1),  (-.235, .180), (.0185, .030), 2),
+         ("OtherN0",     "Digits",   (1, -1),  (-.219, .180), (.0185, .030), 2),
+         ("OtherGun",    "Gun_Rifle", (1, -1), (-.116, .180), (.118, .0369), 1),
+         ("Compass",     "Compass",  (0, 1),   (0., -.070),  (STRIP, .050), 0),
+         ("Needle",      "Needle",   (0, 1),   (0., -.100),  (.018, .012), 1),    # straight ahead
+         ("Exit",        "Diamond",  (0, 1),   (0., MARKS_Y), (.024, .024), 1),
+         ("Place",       "Places",   (1, 1),   (-.230, -.056), (.360, .045), 0),
          ("Dot",         "Dot",      (0, 0),   (0., -DROP),  (.022, .022), 0),
          ("Struck",      "Struck",   (0, 0),   (0., -DROP),  (.060, .060), 3),   # you hurt something: the top half of its picture, or killed it: the bottom
-         ("Slots",       "Slots",    (0, -1),  loop_layout.bar(.602),  (.196, .092), 0),
-         ("SlotGun",     "Gun_Rifle", (0, -1), loop_layout.bar(.555, -.004), (.080, .025), 1),
-         ("LampLit",     "LampLit",  (0, -1),  loop_layout.bar(.652), (.096, .092), 1),
+         ("Slots",       "Slots",    (0, -1),  loop_layout.LAMP,  (.084, .084), 0),   # your lantern, beside your health
+         ("LampLit",     "LampLit",  (0, -1),  loop_layout.LAMP, (.084, .084), 1),
          ("Hint",        "Hint",     (0, 0),   (0., -.33),   (.300, .034), 0)]
-PANEL = ("Ammo", "Gun", "GunName", "Loaded1", "Loaded", "Spare1", "Spare0")
-OVER = .130                                                            # how far above the first
-CARDS += [("Also" + n, pic, at, (x, y + OVER), size, order) for n, pic, at, (x, y), size, order in CARDS if n in PANEL]   # with a pistol in each hand: the second one's
+PANEL = ("Ammo", "Loaded1", "Loaded", "Spare1", "Spare0", "Plate", "GunName", "Gun")
+PLATES, LOWER = ("Plate", "GunName", "Gun"), -.074                     # with a pistol in each hand: the second one's name goes where the other gun's was, and its cartridges stay at the right
+BESIDE = -loop_layout.SECOND                                           # how far to the left the first one's cartridges are
+CARDS += [("Also" + n, pic, at, (x + (0. if n in PLATES else BESIDE), y), size, order) for n, pic, at, (x, y), size, order in CARDS if n in PANEL]
 BASE = CARDS
 CARDS = BASE + loop_layout.CARDS                                       # the pack, prompts and what you found
 
@@ -160,7 +169,7 @@ def compass(yaw):
 def exit_mark(yaw, dx, dy):
     """How far left or right of centre the way out is on the compass, in screen heights; stops at the ends of the strip."""
     off = (math.degrees(math.atan2(dy, dx)) - yaw + 180.) % 360. - 180.
-    return max(-.29, min(.29, off / SPAN * .600))
+    return max(-.48 * STRIP, min(.48 * STRIP, off / SPAN * STRIP))
 
 
 def place(level, x, y=0., z=0.):

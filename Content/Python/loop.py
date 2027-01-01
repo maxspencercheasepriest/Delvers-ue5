@@ -1628,6 +1628,45 @@ class Loop:
         self.rows = r["rows"] if r else []
         self.total = (r["paid"] if r["how"] == "out" else sum(L.WORTH[i] * n for i, n in r["rows"])) if r else t.pack.worth
         self.figures = {**LL.digits("Sum", self.total), **LL.digits("Purse", t.kept["money"])}
+        if self.clock >= self.noted or self.page is not None:          # a few times a second is often enough for these
+            self.noted = self.clock + .3
+            self.jobs_now = [i for i in self.jotted() if i != len(LL.NOTES) - 1][:LL.JOBS]
+            self.team = self.mates_now()
+
+    noted, jobs_now, team, company = 0., [], [], None                # jobs_now: what is written down the right of the screen; team: who is listed at the left; company: the match you are in, above ground too (init_unreal.py says)
+
+    def mates_now(self):
+        """The others in your team, in order: (their number, name, which face, how they are: a line of LL.HOW, health from 0 to 1 or None)."""
+        m, out = self.company, []
+        if not m or m.ended or not m.ready:
+            return out
+        there = m.others()
+        for who in sorted(n for n in m.roster if n != m.me and m.friend(n)):
+            s = there.get(who)
+            if s is None:                                              # no news of them yet
+                out.append((who, m.called(who), 0, 0, None))
+                continue
+            how = 3 if s.flags & net.DEAD else 0 if not s.flags & net.DOWN else 2 if s.flags & net.PROOF else 1
+            health = getattr(s, "health", None)
+            out.append((who, m.called(who), s.look % len(LL.FACES), how, None if health is None or how in (0, 3) else max(0., min(1., health / 100.))))
+        return out[:LL.MATES]
+
+    def room_for_two(self):
+        """The blade moves over for the cartridges of a second pistol."""
+        return (-LL.SECOND if self.held and self.held.left.name else 0.), 0.
+
+    def boxes(self):
+        """Which of the things on your belt are shown, in the order of LL.BELT: they close up, so there are no gaps."""
+        have = self.trip.belt if self.under else self.trip.kept["belt"]
+        return [i for i, k in enumerate(LL.WORN) if have[k] > 0]
+
+    def closed(self, i):
+        """How far along the i-th thing on your belt moves, to close up."""
+        return LL.BOX_X(sum(k < i for k in self.boxes())) - LL.BOX_X(i), 0.
+
+    def bare(self):
+        """Is there nothing open over the view?"""
+        return not self.open and not self.haul and self.page is None
 
     def card(self, n):
         """What one of loop_layout's cards shows, with the keys where you have put them."""
@@ -1685,6 +1724,12 @@ class Loop:
             have = t.belt if self.under else t.kept["belt"]
             uses = {"Throw": B.DYNAMITE, "Mend": B.MEDKIT, "Drink": B.TONIC, "Trap": B.TRAP, "Parasite": B.PARASITE}
             on = name not in uses or have[uses[name]] > 0
+            if name in uses:
+                shift = self.closed(LL.WORN.index(uses[name]))
+            elif name == "V":
+                shift = self.room_for_two()
+            elif name == "J":                                          # under the last of the things you were asked for
+                on, shift = self.bare(), (0., LL.JOB_Y(len(self.jobs_now)) + LL.JOB[1] / 2 - LL.CAP[1] / 2)
             cell = LL.row(settings.ORDER.index(settings.key(name)), len(settings.ORDER))
         elif n == "HintKey":
             on, cell = self.held.dry, LL.row(settings.ORDER.index(settings.key("R")), len(settings.ORDER))
@@ -1736,13 +1781,32 @@ class Loop:
             have = t.belt if self.under else t.kept["belt"]
             have = have[LL.WORN[i if n.startswith("BeltN") else LL.BELT.index(n)]]
             on, cell = have > 0, HL.digit(have) if n.startswith("BeltN") else cell
+            shift = self.closed(i if n.startswith("BeltN") else LL.BELT.index(n))
         elif n in LL.SHELF:
-            on = True
+            on, shift = True, self.room_for_two()
             if n == "Knife" and n in self.held.ink:                    # or whatever you have to swing instead of it
                 b = B.blade(t.belt if self.under else t.kept["belt"]).name
                 if self.drawn.get(n) != b:
                     self.drawn[n] = b
                     self.held.ink[n].set_texture_parameter_value("Picture", unreal.load_asset("/Game/Kit/Hud/T_Hud_" + ("Knife" if b == "Knife" else "Blade_" + b)))
+        elif n.startswith("Job"):
+            on = i < len(self.jobs_now) and self.bare()
+            cell = LL.row(self.jobs_now[i], len(LL.NOTES)) if on else cell
+        elif n.startswith("Mate"):
+            on = i < len(self.team) and self.bare()
+            if on:
+                who, name, face, how, life = self.team[i]
+                if n.startswith("MateFace"):
+                    cell = LL.row(face + len(LL.FACES) * (how == 3), 2 * len(LL.FACES))
+                elif n.startswith("MateHow"):
+                    cell = LL.row(how, len(LL.HOW))
+                elif n.startswith("MateName"):
+                    cell = LL.called(name, who, LL.MATES if how == 3 else i)
+                else:
+                    on = life is not None
+                    if on and n.startswith("MateLife"):
+                        k = max(.001, life)
+                        cell, size, shift = (0., 0., k, 1.), (.120 * k, .006), (-.060 * (1. - k), 0.)
         elif n in ("Bandages", "BandagesN"):
             on, cell = True, HL.digit(t.bandages if self.under else t.kept["bandages"]) if n[-1] == "N" else cell
         elif n in self.figures:

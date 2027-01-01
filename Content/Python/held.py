@@ -905,6 +905,7 @@ class Held:
         at, look = self.pawn.get_actor_location(), pc.get_control_rotation()
         aspect, tall, _ = self.view
         panels = sorted((n for n in (self.name, self.left.name) if n), key=lambda n: self.order.index(n) if n in self.order else 9)   # always the same one on top, whichever hand it is in
+        spare = next((n for n in [self.last] + self.order if n in self.order and n not in (self.name, self.left.name)), None)   # the gun that isn't in your hands
         high = 2. * SCREEN * tall * math.tan(math.radians(self.fov / 2.))  # how tall the screen is, in cm, where the display is drawn
         for card in HL.CARDS:
             n = card[0]
@@ -919,11 +920,27 @@ class Held:
             elif n == "Air":
                 k, on = max(.001, self.lungs), self.lungs < .995
                 size, shift = (card[4][0] * k, card[4][1]), (-card[4][0] * (1 - k) / 2, 0.)
-            elif n == "SlotGun" or n in HL.PANEL or n.startswith("Also"):
+            elif n.startswith("Other"):
+                on = spare is not None and len(panels) < 2
+                if on:
+                    k = min(99, self.guns[spare]["loaded"] + self.guns[spare]["spare"])
+                    i = self.order.index(spare)
+                    if n == "OtherKey":
+                        on, cell = i < len(NUMBERS), (0., i / 9., 1., 1 / 9.)
+                    elif n == "OtherN1":
+                        on, cell = k > 9, HL.digit(k // 10)
+                    elif n == "OtherN0":
+                        cell = HL.digit(k)
+                    elif n == "OtherGun" and self.drawn.get(n + "pic") != spare:
+                        self.drawn[n + "pic"] = spare
+                        self.ink[n].set_texture_parameter_value("Picture", self.picture(spare))
+            elif n in HL.PANEL or n.startswith("Also"):
                 also = n.startswith("Also")
-                gun, what = self.name if n == "SlotGun" else panels[0] if also else panels[-1], n[4:] if also else n
+                gun, what = panels[0] if also else panels[-1], n[4:] if also else n
                 on, own = not also or len(panels) > 1, self.guns[gun]
-                if what in ("Gun", "SlotGun"):
+                if what in HL.PLATES and not also and len(panels) > 1:
+                    shift = (0., HL.LOWER)
+                if what == "Gun":
                     if on and self.drawn.get(n + "pic") != gun:
                         self.drawn[n + "pic"] = gun
                         self.ink[n].set_texture_parameter_value("Picture", self.picture(gun))
@@ -934,7 +951,7 @@ class Held:
                 elif what == "Loaded":
                     cell = HL.digit(own["loaded"])
                 elif what == "Spare1":
-                    cell = HL.digit(own["spare"] // 10)
+                    on, cell = on and own["spare"] > 9, HL.digit(own["spare"] // 10)
                 elif what == "Spare0":
                     cell = HL.digit(own["spare"])
             elif n == "Compass":
