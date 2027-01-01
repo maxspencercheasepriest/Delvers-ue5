@@ -85,7 +85,7 @@ class Playing:
     def __init__(s): s.dead = False; Playing.all.append(s)
     def touch(s):
         if s.dead: raise Exception("AudioComponent: Internal Error - ObjectInstance is null!")
-    def set_volume_multiplier(s, v): s.touch(); assert math.isfinite(v)
+    def set_volume_multiplier(s, v): s.touch(); assert math.isfinite(v); s.v = v
     def fade_out(s, over, to): s.touch()
     @staticmethod
     def end(): [setattr(s, "dead", True) for s in Playing.all]; Playing.all.clear()
@@ -384,5 +384,11 @@ if __name__ == "__main__":
     esc(); press("go:leave_game"); ok("it asks first", W.menu.screen == "leave_game" and not quits); press("go:main"); ok("you can stay", W.menu.screen == "pause"); press("go:leave_game"); press("exit"); ok("or go", quits == [1] and not broke(), errors())
     esc(); press("go:leave_trip"); went = press("home"); run(1.); ok("leaving a trip puts you back in the square, at the menu", went == "Surface" and W.menu and W.menu.screen == "main" and not W.menu.paused and not broke(), str(went) + errors()); ok("as if you had never gone", (open(W.trip.path).read() if os.path.exists(W.trip.path) else "") == saved and not W.trip.down)
     look.clear(); esc(); ok("Esc shuts the whole menu too", not W.menu); esc(); ok("up here it can fetch the whole menu", acts() == {"close", "go:settings", "go:graphics", "menu", "exit"}); press("menu"); ok("and does", W.menu and W.menu.screen == "main" and not W.menu.paused and not broke(), errors()); W.menu.do("go:stash"); esc(); ok("Esc goes back a page there", W.menu and W.menu.screen == "main"); esc(); SystemLibrary.quit_game, PC.set_view_target_with_blend = keep2, keep_
+    q = down(); run(.5); q.trip.health = 1e6; put(0., 0., 0., 0.); run(.3); far_ = W.river.hum.v; TU.now.nudge("scale", 1); run(1.5); ok("changing a setting doesn't bring the river to where you are", far_ <= .001 and W.river.hum.v <= .001, str((far_, W.river.hum.v))); TU.now.nudge("scale", -1)
+    put(55., 0., 0., 0.); run(.3); ok("but beside it you hear it", W.river.hum.v > .3, str(W.river.hum.v)); put(0., 0., 0., 0.); run(.3)
+    names = lambda: [str(x).split("/")[-1] for x in g.sounds]; o = next(h for h in q.hunt.all if not h.boss); o.at = (8., 0., 0.); g.sounds.clear(); q.hunt.hurt(o, 1e6); run(.1); ok("a Hollowed gargles", "Hollow_Die" in names() and "Delver_Die" not in names(), str(names()))
+    q.trip.health = 100.; run(.1); g.sounds.clear(); q.trip.health = 60.; run(.1); ok("you cry out when you are hit", sum(x.startswith("Delver_Hurt") for x in names()) == 1, str(names()))
+    g.sounds.clear(); me_ = q.feet(); q.shot_heard("Rifle", (me_[0] + 20., me_[1], me_[2])); q.delver_dies((me_[0] + 20., me_[1], me_[2])); near_ = names(); g.sounds.clear(); q.shot_heard("Rifle", (-60., 0., 1.)); q.delver_dies((-60., 0., 1.)); next_ = names(); g.sounds.clear(); q.shot_heard("Rifle", (458., 458., -5.)); q.delver_dies((458., 458., -5.)); ok("somebody else's shot and death: clear here, dull next door, nothing beyond", near_[0].startswith("Shot") and near_[0] != "Shot_Far" and near_[1] == "Delver_Die" and next_ == ["Shot_Far", "Delver_Die_Far"] and not names(), str((near_, next_, names())))
+    g.sounds.clear(); q.trip.health = 0.; run(.1); ok("and you scream when you die", "Delver_Die" in names() and q.dying > 0. and not broke(), str(names()) + errors()); run(6)
     q = down(); run(.5); Playing.end(); W.river.heard = W.air.told = None; run(.5); ok("losing the river's sound doesn't stop the river", not broke() and W.river.hum is None and W.air and W.air.hum is None, errors())
     q = down(); run(120, "W", until=lambda: broke() or g.opened); ok("two minutes of being hunted", not broke(), errors()); print(n[0], "checks,", n[1], "failed"); shutil.rmtree(HOME, ignore_errors=True); sys.exit(bool(n[1]))

@@ -437,8 +437,7 @@ class Bag:
         """up: a place just clear of whatever it is lying on, or clinging to."""
         l, up = self.loop, up or (at[0], at[1], at[2] + .35)
         me = l.feet()
-        l.play_at("Blast", at, 1.6)
-        l.play("Blast", max(.15, 1. - math.dist(at, me) / 60.))
+        l.carried("Blast", at, 1.4, 1., "Blast_Far")
         middle = lambda p: (p[0], p[1], p[2] + 1.)
         if l.hunt:
             l.hunt.noise(at, loud)
