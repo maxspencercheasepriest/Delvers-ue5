@@ -11,6 +11,7 @@ EYES = 162.                                                            # how hig
 IN, OUT = 115., 95.                                                    # depth at which you start to swim, and at which you can stand again
 FLOAT = 147.                                                           # how deep your feet hang when you keep your head up
 SWIM = 170.
+HEARD = 2200.                                                          # how far from its edge you hear water running
 TIRES = 25.                                                            # seconds in a heavy coat before you can't keep your head up
 AIR = 14.                                                              # seconds you can hold your breath
 CHOKE = 12.                                                            # health lost each second after that
@@ -56,13 +57,15 @@ class Swimmer:
                 return True
         return False
 
-    def loud(self, x, y):
-        """How loud the nearest water is from here, 0 to 1."""
+    def loud(self, x, y, z=None):
+        """How loud the nearest water is from here, 0 to 1. z: how high you are, because it isn't heard floors above or down in the mine either."""
         most = 0.
         for r in self.all:
             u, v = within(r, x, y)
             away = math.hypot(max(r["x"][0] - u, 0., u - r["x"][1]), max(r["y"][0] - v, 0., v - r["y"][1]))
-            most = max(most, r["loud"] * max(0., 1. - away / 2200.) ** 2)
+            if z is not None:
+                away = math.hypot(away, max(0., abs(z - r["top"]) - 400.))
+            most = max(most, r["loud"] * max(0., 1. - away / HEARD) ** 2)
         return most
 
     def tick(self, dt, x, y, feet, speed, ground=None, step=None, want=(0., 0.), dive=False):

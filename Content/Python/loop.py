@@ -12,6 +12,7 @@ import arrivals
 import belt as B
 import boss as BO
 import bounty as BT
+import carry
 import contracts
 import crowd
 import dark
@@ -41,10 +42,12 @@ MENU = kept.file(ROOT, "Menu.json")
 UNDER = "LanternRow"
 LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "Crank": 75., "Shotgun": 85., "Turret": 90., "Rifle": 95., "Volley": 120., "Musket": 110., "Derringer": 55., "Flintlock": 70., "Triple": 65., "Krag": 92., "Clockwork": 88.}   # how far each gun is heard, m
 SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun": (3.4, -12.2, .14)}}   # the counters at the apothecary and the outfitter
-SOUNDS = ("Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Water", "Wade_In", "Trap_Set", "Trap_Snap", "Hurl", "Draw", "Clunk", "Ratchet", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows",
+SOUNDS = ("Delver_Hurt", "Delver_Hurt_b", "Delver_Hurt_c", "Delver_Die", "Delver_Die_Far", "Shot_Far", "Blast_Far", "Hollow_Breath", "Hollow_Call", "Hollow_Hurt", "Hollow_Die", "Hollow_Strike", "Hollow_Wind", "Hollow_Roar", "Hollow_Crash", "Pad_0", "Pad_1", "Pad_2", "Thud_0", "Thud_1", "Hit_Glass", "Search_0", "Search_1", "Take", "Coins", "Bandage", "Heart", "Bell", "Winch", "Pant", "Stab", "Fuse", "Blast", "Drink", "Unlock", "Hit_Soft", "Hit_Stone", "Hit_Wood", "Hit_Metal", "Hit_Water", "Wade_In", "Trap_Set", "Trap_Snap", "Hurl", "Draw", "Clunk", "Ratchet", "Glass_0", "Glass_1", "Creak_0", "Creak_1", "Chain", "Crows",
           "Train_Lever", "Train_Whistle", "Train_Rumble", "Train_Chuff_0", "Train_Chuff_1", "Train_Brakes", "Train_Steam")
 VOICES = ("Breath", "Roar", "Hurt", "Strike", "Wind", "Die", "Crash", "Keys", "Surface", "Swim", "Swell", "Burst")   # what each of the big ones can have of its own: Art/Sounds/Turnkey_Keys.wav and so on
 COMING = {"room": ("Bell", "Winch", "Train_Steam"), "hoist": ("Bell", "Winch", "Chain"), "trap": ("Bell", "Winch", "Creak_0")}   # what is heard while each way out is on its way
+GARGLE = .6, 20.                                                     # a Hollowed dies quietly: how loud, and from how many metres off it is nothing
+FELT = 2.                                                              # losing this much health at once makes you cry out
 DYING = 3.
 FALLING = 5.                                                           # the same when you see yourself fall
 #         how many of them there are in each part on an ordinary trip, not counting the big ones (boss.py). OLD is everything round Lantern Row above the tunnels. arrivals.py puts them somewhere different every time
@@ -168,6 +171,7 @@ class Loop:
         self.line, self.said, self.bar, self.found = None, 0., None, []    # what the prompt says, for how much longer; how full the bar is; things just found
         self.spot, self.search, self.binding, self.was, self.open, self.shut = None, 0., 0., {}, False, .7
         self.haul, self.hush, self.mouse, self.drawn = None, set(), (0., 0.), {}   # haul: what you have opened (haul_screen.py); drawn: which gun each of its pictures shows
+        self.sound_was = trip.health                                   # your health when you last might have cried out
         self.hurt, self.beat, self.clock, self.dying, self.rung = 0., 0., 0., 0., 0.
         self.wind, self.pant = T.Wind(), 0.
         self.fast = 1.                                                 # how fast you run, against the usual
@@ -362,6 +366,40 @@ class Loop:
         if self.sounds.get(name):
             S.play_sound_at_location(self.world, self.sounds[name], V(at[0] * 100., at[1] * 100., at[2] * 100. + 140.), R(), volume * settings.now.loud, pitch, 0., self.near)
 
+    def carried(self, name, at, volume=1., pitch=1., far=None, own=None):
+        """Something loud enough to be heard all over a district (carry.py). far: what it sounds like from the next one, if that is another recording. own: the recording itself, if it isn't one of self.sounds."""
+        me = self.feet()
+        loud, dull = carry.heard(at, me, self.under)
+        s = self.sounds.get(far) if dull and far else None
+        s = s or own or self.sounds.get(name)
+        if s and loud * volume > .004:
+            k = min(1., 2. / max(.1, math.dist(at, me)))               # from the right side of you, but near enough that distance isn't counted twice
+            p = [m + (a - m) * k for m, a in zip(me, at)]
+            S.play_sound_at_location(self.world, s, V(p[0] * 100., p[1] * 100., p[2] * 100. + 140.), R(), loud * volume * settings.now.loud, pitch, 0., self.near)
+
+    def shot_heard(self, gun, at):
+        """Somebody else has fired, there. (Your own gun is held.py's.)"""
+        if LOUD.get(gun, 75.) < 20.:                                   # the harpoon only thumps
+            self.play_at("Clunk", at, .8)
+        else:
+            self.carried("Shot_Far", at, 1., self.r.uniform(.97, 1.03), "Shot_Far", self.r.choice(self.held.sounds.get(G.GUNS[gun]["shot"]) or [None]))
+
+    def delver_hit(self, at=None):
+        """A Delver has been hit: you, or somebody else there. Only heard close by."""
+        name, pitch = self.r.choice(("Delver_Hurt", "Delver_Hurt_b", "Delver_Hurt_c")), self.r.uniform(.96, 1.04)
+        self.play(name, .8, pitch) if at is None else self.play_at(name, at, 1., pitch)
+
+    def delver_dies(self, at=None):
+        """A Delver has died: you, or somebody else there. It carries as far as a gun does, so that everyone knows."""
+        self.play("Delver_Die", 1.) if at is None else self.carried("Delver_Die", at, 1., 1., "Delver_Die_Far")
+
+    def cry(self):
+        """Once a frame: cries out if something has just hurt you. Drowning takes too little at a time to count."""
+        now, was = self.trip.health, self.sound_was
+        self.sound_was = now
+        if 0. < now < was - FELT:
+            self.delver_hit()
+
     def pressed(self, name, down):
         hit = down and not self.was.get(name, True)                    # (a key already down when the level opens doesn't count)
         self.was[name] = down
@@ -463,9 +501,10 @@ class Loop:
             t.spared, t.health, self.hurt = True, P.LEFT, 1.
             self.say("Not yet", 3.)
             self.play("Heart", 1.)
+        self.cry()
         if t.health <= 0.:
             self.dying = DYING
-            self.play("Hollow_Strike", .9, .7)
+            self.delver_dies()
             self.topple(yaw)
             return "still"
         return None
@@ -616,6 +655,9 @@ class Loop:
                     for k in range(4):
                         a = math.tau * k / 4. + self.r.random()
                         self.held.puff_at((at[0] + .5 * math.cos(a), at[1] + .5 * math.sin(a), at[2] + .8 + .25 * k), (math.cos(a), math.sin(a), .4), SPRAY)
+                if what == "die":
+                    self.fell(who, at)
+                    continue
                 name = self.voice(who, {"tell": "wind", "splash": "surface"}.get(what, what).capitalize())
                 self.play_at(name, at, {"breath": .7, "wind": .9, "roar": 1.6, "crash": 1.4, "surface": 1.3, "swim": .6, "splash": 1.1, "burst": 1.4}.get(what, 1.), self.r.uniform(.9, 1.08) * (.62 if who.boss and name[:7] == "Hollow_" and what not in ("roar", "crash") else 1.))
         if self.scent.tick(dt, self.trip.pack.items):                  # they can smell what you took off it
@@ -635,10 +677,19 @@ class Loop:
         for h in self.hunt.all:
             self.stand(h, dt)
 
+    def fell(self, who, at):
+        """One of them has died. The big ones are heard as far as a Delver is; the others only gargle."""
+        pitch = self.r.uniform(.9, 1.08)
+        if who.boss:
+            name = self.voice(who, "Die")
+            self.carried(name, at, 1., pitch * (.62 if name == "Delver_Die" else 1.))
+        else:
+            self.play_at("Hollow_Die", at, GARGLE[0] * max(0., 1. - math.dist(at, self.feet()) / GARGLE[1]), pitch)
+
     def voice(self, who, what):
         """Which sound it makes: its own if it has one, or what they all share."""
         own = "%s_%s" % (who.kind, what) if who.boss else ""
-        return own if self.sounds.get(own) else {"Hollow_Surface": "Wade_In", "Hollow_Swim": "Hit_Water", "Hollow_Swell": "Hollow_Wind", "Hollow_Burst": "Hollow_Crash"}.get("Hollow_" + what, "Hollow_" + what)
+        return own if self.sounds.get(own) else {"Hollow_Die": "Delver_Die", "Hollow_Surface": "Wade_In", "Hollow_Swim": "Hit_Water", "Hollow_Swell": "Hollow_Wind", "Hollow_Burst": "Hollow_Crash"}.get("Hollow_" + what, "Hollow_" + what)
 
     def shove(self, dt):
         """You can't stand inside one of them. A push, not a wall, so nobody gets stuck in a corner."""

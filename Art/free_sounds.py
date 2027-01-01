@@ -16,6 +16,7 @@ FS = {"22417": ('22/22417_120830-hq.mp3', 'Lunardrive', 'Single Heartbeat HQ_Bea
       "278203": ('278/278203_1499685-hq.mp3', 'ThePriest909', 'Bear Trap'),
       "581594": ('581/581594_5487341-hq.mp3', 'SamsterBirdies', 'Sword draw unsheathe'),
       "644245": ('644/644245_13422217-hq.mp3', 'fractionalist', 'Steel Spring Bear Trap'),
+      "171336": ('171/171336_2507856-hq.mp3', 'brlproductions', 'Gargle Then Spit.wav'),
       "377786": ('377/377786_4817223-hq.mp3', 'johanwestling', 'gun_.22mm_7.5mm_9mm_close_single_shots_m10.wav'),
       "379977": ('379/379977_5937039-hq.mp3', 'morganpurkis', 'Inserting Magazine.wav'),
       "385811": ('385/385811_5937039-hq.mp3', 'morganpurkis', 'Single Pistol Gunshot 3.wav'),
@@ -91,7 +92,13 @@ put("Hurl", .45, L("oap/interaction_whoosh_medium_01", rate=1.1)); put("Draw", .
 put("Hollow_Breath", .50, L("oap/voice_male_breathing_01", 0., 2.2, rate=.72, lo=3500), L(BEAST + "Growl.wav", g=.35, b=2.6), sec=3.)
 put("Hollow_Call", .80, L("oap/creepy_groan_male_01", .5, 3.6, rate=.88, hall=.5), sec=3.8)
 put("Hollow_Hurt", .80, L("oap/voice_troll_hurt_02", rate=.72, hall=.2), L(C2 + "monster_12.ogg", g=.5))
-put("Hollow_Die", .80, L("oap/voice_troll_deathscream_01", rate=.72, hall=.35), L("oap/creepy_bones_breaking_01", g=.25, t=1.6), sec=3.4)
+put("Hollow_Die", .45, L("fs/171336", .30, 1.30, rate=.74, lo=1900), L("fs/171336", 2.0, 2.75, rate=.68, lo=1500, g=.55, t=1.24), L("fs/171336", 3.6, 4.05, rate=.62, lo=1100, g=.28, t=2.24), L("oap/creepy_blood_squish_slimy_01", b=.5, g=.15, t=.05), sec=2.95)   # a throat full of it, three times, each weaker
+
+# ---- a Delver, hit and dying. The death is what the Hollowed's used to be; the _Far ones are for the next district (Content/Python/carry.py)
+for k, (v, p) in enumerate((("voice_male_01_hurt_01", "1"), ("voice_male_02_hurt_01", "2"), ("voice_male_01_hurt_03", "3"))): put("Delver_Hurt" + ("", "_b", "_c")[k], .75, L("oap/" + v), L("oap/impact_punch_regular_0" + p, b=.35, g=.45))
+DIES = L("oap/voice_troll_deathscream_01", rate=.72, hall=.35), L("oap/creepy_bones_breaking_01", g=.25, t=1.6)
+put("Delver_Die", .80, *DIES, sec=3.4); put("Delver_Die_Far", .80, L("oap/voice_troll_deathscream_01", rate=.72, lo=1100, hall=.9), sec=4.2)
+put("Shot_Far", .80, L("fs/683175", .05, lo=650, hall=.8), L("fs/632821", g=.4, lo=400), sec=3.); put("Blast_Far", .85, L("cc0/25-CC0-bang-sfx/cannon_02.ogg", rate=.5, lo=350, hall=.9), sec=4.4)
 put("Hollow_Strike", .90, L("oap/interaction_whoosh_medium_03", g=.5), L("oap/impact_punch_harder_01", b=.6, t=.1), L("oap/creepy_blood_squish_slimy_01", b=.4, g=.3, t=.13)); put("Hollow_Wind", .75, L("oap/creepy_creature_02", .1, .7, rate=1.1))
 put("Hollow_Roar", .95, L(C2 + "roar_05.ogg", rate=.42, hall=.6), L(BEAST + "Voice 3.wav", g=.7, rate=.85), L("oap/creepy_creature_reverb_02", g=.6, rate=.7), sec=4.6)
 put("Hollow_Crash", .90, L("oap/creepy_impacts_reverb_01"), L("oap/action_large_wood_drop", g=.6), sec=3.4)

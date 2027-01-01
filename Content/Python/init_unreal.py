@@ -32,7 +32,7 @@ LIFTS = {"Surface": ((3220., 400., -560.), "/Game/Maps/LanternRow"), "LanternRow
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
-VERSION = 123  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 125  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -195,7 +195,7 @@ class River:
         load = lambda n: unreal.load_asset("/Game/Kit/Sounds/" + n) if os.path.exists(os.path.join(ROOT, "Art", "Sounds", n + ".wav")) else None
         self.sounds = {"splash": load("Splash"), "out": load("Splash"), "gasp": load("Gasp")}
         river = load("River") if self.swim.river else None
-        self.hum = unreal.GameplayStatics.spawn_sound2d(world, river, max(.001, settings.now.loud)) if river else None
+        self.hum = unreal.GameplayStatics.spawn_sound2d(world, river, .001) if river else None
         self.heard = None
 
     def floor(self, pawn, x, y, high, low):
@@ -212,10 +212,10 @@ class River:
         dt, at = min(dt, .1), pawn.get_actor_location()
         half = pawn.capsule_component.get_scaled_capsule_half_height()
         feet = at.z - half
-        loud = s.loud(at.x, at.y)
-        if self.hum and (self.heard is None or abs(loud - self.heard) > .01):
+        loud = .8 * s.loud(at.x, at.y, at.z) * settings.now.loud       # (nobody else may set it, or you hear the river wherever you are)
+        if self.hum and loud != self.heard and (self.heard is None or not loud or abs(loud - self.heard) > .008):
             self.heard = loud
-            if not ambience.turn(self.hum, max(.001, .8 * loud)):
+            if not ambience.turn(self.hum, max(.001, loud)):
                 self.hum = None
         want, ground, step = (0., 0.), None, None
         if s.over(at.x, at.y):
@@ -347,8 +347,6 @@ class Walker:
                 if SENT.get(name, FOUND[name]) != to:
                     SENT[name] = to
                     unreal.SystemLibrary.execute_console_command(world, "%s %g" % (name, to), pc)
-            if self.river and self.river.hum:
-                ambience.turn(self.river.hum, max(.001, settings.now.loud))
         except Exception:
             if first:
                 report("A setting could not be changed.", traceback.format_exc())
@@ -689,6 +687,8 @@ class Walker:
                     self.river.swim.health = self.loop.trip.health
                 wet = self.river.tick(dt, pawn, self.held, look, ahead, side, crouch, self.start)
             except Exception:
+                if self.river and self.river.hum:
+                    ambience.turn(self.river.hum, .001)
                 self.river = False
                 pawn.get_editor_property("character_movement").set_movement_mode(unreal.MovementMode.MOVE_FALLING)
                 on_screen(world, "the river broke, but you can still walk. Send Claude Saved/LanternRow-error.txt (" + report("The river stopped working.", traceback.format_exc()).strip().split("\n")[-1][:140] + ")")

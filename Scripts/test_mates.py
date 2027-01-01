@@ -85,11 +85,13 @@ if __name__ == "__main__":
         end, k = time.monotonic() + seconds, time.monotonic()
         while time.monotonic() < end and not (until and until()): run(.033, *keys); k += .033; time.sleep(max(0., k - time.monotonic()))
     level("Surface"); W.asked = True; put(-2. if mine else 2., 0., 0.); live(40., until=lambda: W.together and W.together.on and len(W.together.match.roster) == 2); ok("they find each other", W.together.on and not broke(), errors()); live(2.); ok("and see each other in the square", len(bodies()) == 1, len(bodies()))
-    W.sent = True; q = down(); live(60., until=lambda: len(bodies()) == 1); live(1.); clear(q); b = bodies(); ok("they go down together", len(b) == 1 and not broke(), errors()); a = b[0].at if b else V(); far = math.hypot(a.x - g.pawn.at.x, a.y - g.pawn.at.y) / 100.; ok("side by side, as the .bat file asks", 3. < far < 12., far)
+    S_ = {p[0]: p[1] for p in LOOP.arrivals.places()} if hasattr(LOOP, "arrivals") else {p[0]: p[1] for p in I.arrivals.places()}; z_ = S_[W.together.match.start()[0]][2]; flat = lambda x, y, z: z_; began = []
+    had_ = MA.beside; MA.beside = lambda *a: (setattr(g, "ground", flat), had_(*a))[1]      # the stand-in has no floor until the trip has begun
+    W.sent = True; q = down(); live(60., until=lambda: len(bodies()) == 1); live(.5); b = bodies(); ok("they go down together", len(b) == 1 and not broke(), errors()); a = b[0].at if b else V(); far = math.hypot(a.x - g.pawn.at.x, a.y - g.pawn.at.y) / 100.; ok("side by side, as the .bat file asks", 3. < far < 12., far); live(6.); clear(q)
     put(20. if mine else 26., 0., 0.); live(3.); e = W.held; c = W.mates.all[1 if mine else 0]; ok("each sees the other where they are", abs(c.at[0] - (26. if mine else 20.)) < .05, c.at)
     if mine:
         e.want = e.name = "Revolver"; e.up, e.loaded = 1., 6; shots = 0
         while shots < 6 and W.mates.all.get(1) and not c.dead: live(.5, "RightMouseButton"); eye = g.pawn.at.z / 100. + .74; g.look = Rot(0., math.degrees(math.atan2(1.25 - eye, 6.)) + e.droop(), 0.); live(.1, "RightMouseButton"); live(.07, "RightMouseButton", "LeftMouseButton"); live(.9, "RightMouseButton"); shots += 1
         ok("three in the body from the constable's revolver kill", shots == 3 and any("You killed" in t for t in g.prints), (shots, g.prints[-3:])); live(8.)
-    else: live(30., until=lambda: q.dying > 0.); ok("and is killed", q.dying > 0. and any("The host killed you with the constable's revolver" in t for t in g.prints), (q.trip.health, g.prints[-3:])); live(7.); ok("and is back in the square", g.level == "Surface")
+    else: live(30., until=lambda: q.dying > 0.); live(.3); ok("and is killed", q.dying > 0. and any("The host killed you with the constable's revolver" in t for t in g.prints), (q.trip.health, q.dying, g.level, g.prints)); live(7.); ok("and is back in the square", g.level == "Surface")
     ok("nothing broke", not broke(), errors()); W.together.leave(); print("\n%d checks, %d failed" % tuple(n)); shutil.rmtree(HOME); sys.exit(n[1] > 0)
