@@ -22,6 +22,7 @@ import guns as G
 import haul_screen
 import hollowed as H
 import hud_layout as HL
+import kept
 import lifts
 import limp
 import loop_layout as LL
@@ -37,7 +38,7 @@ import words as WO
 
 S, V, R, ML = unreal.GameplayStatics, unreal.Vector, unreal.Rotator, unreal.MathLibrary
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
-MENU = os.path.join(ROOT, "Saved", "Menu.json")
+MENU = kept.file(ROOT, "Menu.json")
 UNDER = "LanternRow"
 LOUD = {"Harpoon": 9., "Broomhandle": 65., "Harmonica": 65., "Revolver": 70., "Crank": 75., "Shotgun": 85., "Turret": 90., "Rifle": 95., "Volley": 120., "Musket": 110., "Derringer": 55., "Flintlock": 70., "Triple": 65., "Krag": 92., "Clockwork": 88.}   # how far each gun is heard, m
 SHOPS = {"Surface": {"bandage": (.4, 16.3, .14), "pack": (25., -26.4, .14), "gun": (3.4, -12.2, .14)}}   # the counters at the apothecary and the outfitter
@@ -825,6 +826,9 @@ class Loop:
 
     def bullet(self, b, h, at, metres):
         """held.py says a bullet went into one of them."""
+        if hasattr(h, "shot_by"):                                      # another player (mates.py)
+            h.shot_by(b, at, metres)
+            return
         if self.gallery and h in self.gallery.all:
             self.gallery.hit(b, h, at, metres)
             return

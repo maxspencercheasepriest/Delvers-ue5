@@ -19,6 +19,9 @@ import ease
 import speed
 import guns as G
 import hud_layout as HL
+import kept
+import mates
+import together
 import tuning as settings
 
 MAP = "/Game/Maps/Surface"  # opened first; the lift at the foot of The Delve goes down to LanternRow
@@ -31,7 +34,7 @@ MADE = os.path.join(ROOT, "Content", "Data", "made.txt")  # which version the pi
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
 MORE = os.path.join(ROOT, "Saved", "More.txt")  # there while the models are only partly in, and Unreal has to be started again
-VERSION = 124  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 125  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -43,8 +46,8 @@ def key(name):
 
 FITTED = []  # whether the upscalers have been looked for
 FOUND, SENT = {}, {}  # how Unreal had each graphics setting before you changed it here, and what it was last told
-settings.now = settings.Settings(os.path.join(ROOT, "Saved", "Settings.json"))
-KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "Escape", "P", "U", "Enter", "Q", "X", "E", "H", "V", "J", "F7", "Tab", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Zero", "B", "G", "I", "K", "L", "N", "O", "P", "Y", "Z", "LeftAlt", "CapsLock", "MiddleMouseButton", "ThumbMouseButton", "ThumbMouseButton2")}
+settings.now = settings.Settings(kept.file(ROOT, "Settings.json"))
+KEYS = {n: key(n) for n in ("W", "A", "S", "D", "Up", "Down", "Left", "Right", "LeftShift", "LeftControl", "C", "SpaceBar", "R", "F", "T", "LeftMouseButton", "RightMouseButton", "M", "Escape", "P", "U", "Enter", "Q", "X", "E", "H", "V", "J", "F7", "Tab", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Zero", "B", "G", "I", "K", "L", "N", "O", "P", "Y", "Z", "LeftAlt", "CapsLock", "MiddleMouseButton", "ThumbMouseButton", "ThumbMouseButton2", together.RUB, *together.TYPED)}
 
 
 def fingerprint():
@@ -312,6 +315,7 @@ class Walker:
         self.loop, self.trip = None, None  # the hunt, the loot and the ways out; and what you have to your name, which lasts from map to map
         self.adjusted = None                        # what the Settings screen has been obeyed on
         self.esc = True                                                # it was down a moment ago
+        self.together, self.mates = None, None                         # the match you are in, if any (together.py); the others' bodies in this map (mates.py)
         self.menu, self.asked = None, False  # asked: the menu has had its turn since you pressed Play
 
     def tidy(self, world, pawn):
@@ -347,14 +351,14 @@ class Walker:
             self.wait = True
         elif self.sent and name == "LanternRow":                       # Deploy puts you at one of several places
             try:
-                self.begun, (x, y, z), yaw = arrivals.choose(random, self.begun)
+                self.begun, (x, y, z), yaw = self.with_others(pawn) or arrivals.choose(random, self.begun)
                 pawn.set_actor_location(unreal.Vector(x * 100., y * 100., z * 100. + 96.), False, True)
                 pc.set_control_rotation(unreal.Rotator(roll=0., pitch=0., yaw=yaw))
                 self.start = pawn.get_actor_location()
             except Exception:
                 report("You started in the usual place, because the others couldn't be read.", traceback.format_exc())
         self.rode = self.sent = False
-        self.held = self.loop = None
+        self.held = self.loop = self.mates = None
         self.menu_key = self.esc = True
         for tag in ("Held", "Menu"):  # your gun, the display and the menu's people are never solid
             for a in unreal.GameplayStatics.get_all_actors_with_tag(pawn, tag):
@@ -398,8 +402,8 @@ class Walker:
         try:
             import menu
             import trip
-            self.trip = self.trip or trip.Trip(os.path.join(ROOT, "Saved", "Delver.json"))
-            m = menu.Menu(world, pc, pawn, name, self.trip, paused)
+            self.trip = self.trip or trip.Trip(kept.file(ROOT, "Delver.json"))
+            m = menu.Menu(world, pc, pawn, name, self.trip, paused, self.together)
             self.menu = m if m.ok else None
             if not m.ok:
                 on_screen(world, "no menu in this map, because the build didn't finish. Send Claude Saved/LanternRow-error.txt")
@@ -449,7 +453,7 @@ class Walker:
         try:
             import loop
             import trip
-            self.trip = self.trip or trip.Trip(os.path.join(ROOT, "Saved", "Delver.json"))
+            self.trip = self.trip or trip.Trip(kept.file(ROOT, "Delver.json"))
             self.loop = loop.Loop(world, pc, pawn, self.held, name, self.trip)
             if name in LIFTS:
                 gone = loop.missing(self.loop)
@@ -468,6 +472,39 @@ class Walker:
         if self.held:
             self.held.extra, self.held.hits, self.held.targets, self.held.sorting, self.held.looting, self.held.health = None, None, (), False, False, 100
         on_screen(world, "the hunt broke, but you can still walk, and the lift takes you straight up. Send Claude Saved/LanternRow-error.txt (" + why.strip().split("\n")[-1][:140] + ")")
+
+    def with_others(self, pawn):
+        """Where your team starts, and your own place among them, as arrivals.choose gives it. None if you are by yourself."""
+        where = self.together.match.start() if self.together and self.together.on else None
+        place = next((p for p in arrivals.places() if where and p[0] == where[0]), None)
+        return place and (place[0], *mates.beside(pawn, place[1], place[2], *where[1:]))
+
+    def others(self, world, pc, pawn, name, dt):
+        """Everybody else in the match: what they did, where they are, and telling them where you are. If it fails you play on alone."""
+        if self.together is False:
+            return
+        try:
+            if self.together is None:
+                self.together = together.Together(kept.file(ROOT, "Together.json"), VERSION, lambda text: report(text))
+                self.together.begin(os.environ)
+            news = self.together.tick(dt)
+            if self.mates is None and self.together.match:
+                self.mates = mates.Mates(world, name)
+            if self.mates:
+                if self.mates.tick(dt, self, pawn, pc, news) == "dead" and self.menu:   # somebody got you while you had the menu up
+                    self.menu.close()
+                    self.menu, self.menu_key, self.esc = None, True, True
+                    if self.held:
+                        self.held.draw()
+        except Exception:
+            why = report("Playing together stopped working.", traceback.format_exc())
+            on_screen(world, "playing together broke, so you are on your own now. Send Claude Saved/LanternRow-error.txt (" + why.strip().split("\n")[-1][:140] + ")")
+            for end in (self.mates and self.mates.close, self.together and self.together.leave):
+                try:
+                    end and end()
+                except Exception:
+                    pass
+            self.together, self.mates = False, None
 
     def go_up(self, world, how):
         """Back to the surface, however the trip ended."""
@@ -580,6 +617,7 @@ class Walker:
         except Exception:
             self.ease = None
             report("Upscaling stopped looking after itself.", traceback.format_exc())
+        self.others(world, pc, pawn, name, dt)
         m = down("M")
         if (not self.asked and name in MENU_FIRST) or (m and not self.menu_key and not self.menu and not (self.loop and self.loop.end)):
             self.menu_key = True
@@ -598,6 +636,8 @@ class Walker:
                     if self.held:
                         self.held.draw()
                     if out == "exit":
+                        if self.together:
+                            self.together.leave()                      # so that they needn't wait for you
                         unreal.SystemLibrary.quit_game(world, pc, unreal.QuitPreference.QUIT, False)
                     elif out == "menu":
                         self.open_menu(world, pc, pawn, name)
@@ -769,6 +809,9 @@ def tick(dt):
         state["away"] = state.get("away", 0) + 1
         if state["away"] > 20:  # really stopped, not just between two maps
             walker.asked = False
+            if walker.together:
+                walker.together.leave()
+            walker.together = walker.mates = None
             state["broken"] = state["told"] = False  # pressing Play again is a fresh try
             walker.trip = None  # stopping in the middle of a trip costs you nothing
         return

@@ -8,11 +8,12 @@ import loot
 import perks as P
 import tuning as settings
 import trip
+import versus
 
 SEE, FAR, TALL = 51., 395., 2 * 395. * math.tan(math.radians(51. / 2)) * 9 / 16   # field of view, how far off people stand, how much height you see there
 #              camera x, y, z          pitch, yaw
 VIEW = {"Surface": ((-750., -60., 104.), (3.5, 3.5)), "LanternRow": ((-340., 40., 104.), (3.5, 1.5))}
-STAND = {"main": [-.178], "delvers": [-.067], "choose": [-.52, 0., .52], "requests": [], "loadout": [], "stash": [], "traders": [], "settings": [], "graphics": [], "perks": [], "factions": [], "pause": [], "leave_trip": [], "leave_game": []}   # across the screen, in screen heights from the middle
+STAND = {"main": [-.178], "delvers": [-.067], "choose": [-.52, 0., .52], "requests": [], "loadout": [], "stash": [], "traders": [], "settings": [], "graphics": [], "perks": [], "factions": [], "together": [], "pause": [], "leave_trip": [], "leave_game": []}   # across the screen, in screen heights from the middle
 WHO = ("baker", "marine", "explorer")
 CARDS = 84                                                             # pictures the menu can have up at once
 KEY, RIM = 3.6, 9.                                                     # candela
@@ -70,7 +71,7 @@ def figure(screens, number, x, y, right=False):
 def yours(screens, screen, shown, order, kept, who=""):
     """Adds what depends on you: your money, your reputation, how often somebody has been down, and the guns you have picked."""
     cards = list(shown["cards"])
-    if screen in ("main", "delvers", "perks", "requests", "loadout", "stash", "traders", "settings", "graphics", "factions"):
+    if screen in ("main", "delvers", "perks", "requests", "loadout", "stash", "traders", "settings", "graphics", "factions", "together"):
         cards += figure(screens, min(99999, kept["money"]), 1510., 24.)
     if screen == "main":
         cards += figure(screens, kept["renown"], 350., 777., True)
@@ -279,3 +280,36 @@ def graphics(screens, s, paused=False, rate=0):
         cards.append(more(screens, len(STUFF) + len(settings.ORDER) + CHOICES.index(can[s.picks[n]]), 42. + x + 282., 124. + y + 8.))
     cards += figure(screens, min(999, rate), 1106., 152.) if rate else []
     return {"cards": cards, "spots": base["spots"]}
+
+
+# ---- playing with others. What is typed, who is there and what went wrong are pictures of their own (together/bits), moved to where they are wanted
+TEAM_COLOURS = ("#a8392c", "#4f7ea8", "#6d8f4a", "#d6a24a")
+NOTES = {"tail": "This is your Tailscale address. Nothing else has to be set up.", "home": "Tailscale isn't running on this computer, so only computers in the same house can join.", "none": "This computer isn't on any network.",
+         "typing": "", "asking": "Asking the host to let you in.", "slow": "No answer yet. Check that the host has pressed Host a match, that the address is right, and that Tailscale is on.",
+         "wrong": "That isn't a whole address. One looks like 100.101.102.103", "full": "That match is full.", "version": "You and the host have different versions of the game. You both need the same one.",
+         "stopped": "The host has stopped.", "lost": "The host can't be reached any more.", "taken": "Another copy of the game on this computer is already hosting.", "broken": "This computer wouldn't open a connection. Send Claude Saved/LanternRow-error.txt", "in": "The host is at this address."}
+TOGETHER = [("digit", c) for c in "0123456789."] + [("digit", "|")] + [("note", t) for t in NOTES.values()] + [(k, "The host" if not i else "Player %d" % (i + 1)) for k in ("name", "you") for i in range(versus.TEAMS * versus.SIZE)] \
+    + [("where", "In the square"), ("where", "In the Delve"), ("where", "Killed"), ("where", "You")]
+_digits, _notes = 12, 12 + len(NOTES)
+
+
+def together(screens, q):
+    """q: what together.Session.shown() says."""
+    base, bits, most = screens["together/" + q["mode"]], screens["together/bits"]["cards"], versus.TEAMS * versus.SIZE
+    cards, spots = list(base["cards"]), [s for s in base["spots"] if s[0]]
+    def bit(i, x, y):
+        c = bits[i]
+        cards.append([c[0], c[1] - 100. + x, c[2] - 100. + y, c[3], c[4]])
+    x = 40. + 30. + 16.
+    for c in q["address"] + ("|" if q["mode"] == "off" else ""):
+        bit("0123456789.|".index(c), x - (7. if c == "." else 0.), 190. + 2. + (252. if q["mode"] == "off" else 112.) + 6.)
+        x += 12. if c == "." else 24.
+    if NOTES.get(q["note"]):
+        bit(_digits + list(NOTES).index(q["note"]), 72., 192. + (416. if q["mode"] == "off" else 192.))
+    row = [0] * versus.TEAMS
+    for who, team in sorted(q["who"].items()):
+        x, y = 690. + 2. + 30. + 205. * team + 14., 122. + 2. + 104. + 60. + 90. * row[team]
+        row[team] += 1
+        bit(_notes + who + (most if who == q["me"] else 0), x, y)
+        bit(_notes + 2 * most + q["where"].get(who, 0), x, y + 28.)
+    return {"cards": cards, "spots": spots}
