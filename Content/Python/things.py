@@ -12,6 +12,7 @@ No Unreal. loop.py, dark.py, finds.py, panes.py and kitbag.py say what you did; 
 None for a window or a blast: there is new glass in it."""
 import collections
 import math
+import random
 import re
 
 import belt as B
@@ -92,6 +93,7 @@ class Things:
     def __init__(self, loop, match):
         self.loop, self.match, self.n, self.many, self.ready = loop, match, match.delve.n, collections.Counter(), False
         self.places, self.holes = {}, {}                               # places: {name: (what, where, yaw)} of the weapons there were at the start; holes: {name: (where, how far round)} of what has been broken
+        self.base = random.randrange(10 ** 6)                          # (as share.py's: another number each time you come down)
         self.todo = collections.deque()                                # what there is to do about what the others did: (name, value, who, has it only just happened)
 
     on = property(lambda self: self.ready and not self.match.ended and self.match.delve.n == self.n)
@@ -110,7 +112,7 @@ class Things:
         """For something new of yours."""
         k = self.many[kind]
         self.many[kind] += 1
-        return "%s%d.%d" % (kind, self.match.me or 0, k % most if most else k)
+        return "%s%d.%d" % (kind, self.match.me or 0, self.base + (k % most if most else k))
 
     def say(self, k, v):
         if self.on:
