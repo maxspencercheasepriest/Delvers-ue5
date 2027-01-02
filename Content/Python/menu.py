@@ -288,6 +288,10 @@ class Menu:
         elif what == "reset":
             settings.now.back()
             return "stay"
+        elif what == "deploy" and self.above and self.together and self.together.on:   # with others you go down when the host says so
+            self.do("go:together")
+            self.together.press("wait")
+            return "stay"
         elif what in ("deploy", "exit", "close", "menu", "home"):
             return what
         if k["own"]:

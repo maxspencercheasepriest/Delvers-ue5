@@ -87,6 +87,24 @@ for k in range(3000):
 run(1., h, *all_[1:], each=everybody); ok("rubbish does no harm", len(h.roster) >= 15 and all(len(m.others()) >= 14 for m in all_[1:]), len(h.roster))
 h.leave(); [m.leave() for m in all_]
 
+# ---- going down in groups
+h = host(); q = [join(h, "G%d" % i) for i in range(6)]; down_ = {}; places = {k: p_ for k, p_, _ in arrivals.places()}
+def each():
+    for i, m in enumerate([h] + q):
+        if m.go: m.go = False; down_[i] = m.start(); m.at = places[m.start()[0]]
+        put(m, *(m.at[:2] if i in down_ else (0., 0.)), down=i in down_)
+run(1., h, *q, each=each); who = [h] + q; h.line_up(); q[0].line_up(); run(1., h, *q, each=each); ok("two who wait don't go yet, and all see who waits", not down_ and all(m.queue == [0, 1] and m.need == 4 and 58. < m.left < 60. for m in who) and q[0].waiting and not q[1].waiting, [(m.queue, m.need, m.left) for m in who])
+new_ = join(h, "New"); run(1., h, *q, new_, each=each); ok("also somebody who has just joined", new_.queue == [0, 1] and new_.need == 4); new_.leave(); q[0].line_up(False); run(.5, h, *q, each=each); ok("you can step out again", h.queue == [0] and not q[0].waiting)
+q[0].line_up(); q[1].line_up(); run(1., h, *q, each=each); ok("three still wait", not down_); q[2].line_up(); got = run(1., h, *q, each=each)[0]; ok("the fourth sets them off", sorted(down_) == [0, 1, 2, 3] and not any(m.queue for m in who) and {"is": "down", "all": [0, 1, 2, 3]} in got, (down_, got))
+apart_ = [math.dist(places[down_[a_][0]], places[down_[b_][0]]) for a_ in range(4) for b_ in range(a_) if h.roster[a_][0] != h.roster[b_][0]]; ok("each team in a place of its own, far from the others", min(apart_) > VS.CLOSE, apart_)
+q[3].line_up(); run(50., h, *q, each=each); ok("one more waits for company", 4 not in down_); run(12., h, *q, each=each); t = h.roster[4][0]; mates_ = [i for i in range(4) if h.roster[i][0] == t]; ok("but not longer than a minute, and comes down where the team did", 4 in down_ and mates_ and down_[4][0] == down_[mates_[0]][0] and down_[4][1] != down_[mates_[0]][1], (down_, h.roster))
+foe = next(i for i in range(4) if h.roster[i][0] != t); who[foe].at = places[down_[4][0]]; q[4].line_up(); q[4].choose(t); run(1., h, *q, each=each); run(62., h, *q, each=each); ok("unless somebody else is standing there", h.roster[5][0] == t and 5 in down_ and min(math.dist(places[down_[5][0]], who[i].at) for i in range(5) if h.roster[i][0] != t) > VS.CLOSE, (down_, h.roster))
+q[4].line_up(); run(.5, h, *q, each=each); ok("nobody waits who is already down", not h.queue); h.grouped(False); run(.5, h, *q, each=each); q[5].line_up(); run(.5, h, *q, each=each); ok("turned off, you go at once", 6 in down_ and q[5].need == 1)
+for m in who: m.at = (0., 0., 0.)
+down_.clear(); [m.went_up("out") for m in who]; h.grouped(True); run(5., h, *q, each=each); q[0].line_up(); q[1].line_up(); run(.5, h, *q, each=each); q[1].leave(); run(.5, h, q[0], *q[2:], each=lambda: [put(m, down=False) for m in who if m is not q[1]]); ok("who leaves no longer waits", h.queue == [1] and q[0].queue == [1], h.queue)
+for w_ in ({"is": "wait"}, {"is": "wait", "on": "x"}, {"is": "go", "to": ["x", 0, 0]}): q[2].end.tell(w_); run(.3, h, q[2], each=lambda: put(h, down=False))
+ok("nonsense doesn't make anybody wait", h.queue == [1] and not h.go); ok("a .bat file can say how many and how long", VS.groups({}) == (4, 60.) and VS.groups({"DELVERS_GROUP": "2", "DELVERS_WAIT": "20"}) == (2, 20.) and VS.groups({"DELVERS_GROUP": "0"})[0] == 1 and VS.groups({"DELVERS_GROUP": "many"}) == (4, 60.)); h.leave()
+
 # ---- two programs
 CHILD = "import sys; sys.path.insert(0, %r); import net as N, versus as VS, time\nm = VS.Match(N.Join(('127.0.0.1', int(sys.argv[1])), 7, {'name': 'Child'})); end = time.time() + 20; got = []\nwhile time.time() < end and not m.ended:\n    m.tick(.02); m.here(look=0, flags=1, gun=3, at=(7., 8., 9.), yaw=0., pitch=0., v=(0., 0., 0.), eye=160.); got += [1] * bool(m.others()); time.sleep(.02)\nprint(m.ended, len(got) > 5)" % os.path.join(ROOT, "Content", "Python")
 import time; h = VS.Match(N.Host(7, port=0), "Here"); c = subprocess.Popen([sys.executable, "-c", CHILD, str(h.end.port)], stdout=subprocess.PIPE, text=True); end = time.time() + 15; seen = 0

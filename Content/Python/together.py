@@ -1,6 +1,7 @@
 """Hosting, joining and leaving a match, from the menu's "Play together" or from a .bat file. No Unreal. The line is net.py, the rules are versus.py, the others' bodies are mates.py.
 A .bat file says what to do as the game starts: DELVERS_NET=host, or DELVERS_NET=join:100.101.102.103. DELVERS_NEAR=1: all teams start side by side."""
 import json
+import math
 import os
 import time
 
@@ -12,7 +13,7 @@ RETRY = 2.                                                             # started
 TYPED = {**{n: str(i) for i, n in enumerate(("Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"))}, **{"NumPad" + n: str(i) for i, n in enumerate(("Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"))},
          "Period": ".", "Decimal": "."}                                # the keys an address is typed with, by Unreal's names
 RUB, LONG = "BackSpace", 15
-SQUARE, DELVE, KILLED = range(3)                                       # where somebody is, as menu_layout.TOGETHER has it
+SQUARE, DELVE, KILLED, _, WAITING = range(5)                                       # where somebody is, as menu_layout.TOGETHER has it
 WHY = (("version", "version"), ("full", "full"), ("stopped", "stopped"))   # what the reasons net.py gives are called in menu_layout.NOTES
 
 
@@ -43,7 +44,7 @@ class Together:
     def host(self, near=False):
         self.leave()
         try:
-            self.match = versus.Match(net.Host(self.version, clock=self.clock), near=near)
+            self.match = versus.Match(net.Host(self.version, clock=self.clock), near=near, group=versus.groups(os.environ))
         except OSError as why:
             self.say("Hosting a match did not work: %r" % why)
             self.note = "taken" if getattr(why, "errno", 0) in (98, 10048, 10013) else "broken"
@@ -88,6 +89,10 @@ class Together:
             getattr(self, act)()
         elif self.on and act in ("near", "far"):
             self.match.together(act == "near")
+        elif self.on and act in ("groups", "any"):
+            self.match.grouped(act == "groups")
+        elif self.on and act in ("wait", "unwait"):
+            self.match.line_up(act == "wait")
         elif self.on and act[:4] == "team":
             self.match.choose(int(act[4:]))
 
@@ -110,8 +115,11 @@ class Together:
             for n in m.roster:
                 s = m.end.mine if n == m.me else m.end.states.get(n)
                 where[n] = SQUARE if not s or not s.flags & net.DOWN else KILLED if s.flags & net.DEAD else DELVE
-        return {"mode": "host:near" if q == "host" and m.near else q, "address": (self.own or "") if q == "host" else self.typed, "note": "in" if q == "joined" else self.note,
-                "who": {n: t for n, (t, _) in m.roster.items()} if self.on else {}, "me": m.me if self.on else None, "where": where}
+                if n in m.queue and where[n] == SQUARE and m.need > 1:
+                    where[n] = WAITING
+        return {"mode": q + (":near" * m.near + ":any" * (m.need < 2) if q == "host" else ""), "address": (self.own or "") if q == "host" else self.typed, "note": "in" if q == "joined" else self.note,
+                "who": {n: t for n, (t, _) in m.roster.items()} if self.on else {}, "me": m.me if self.on else None, "where": where,
+                "queue": (len(m.queue), m.need, math.ceil(m.left), m.waiting) if self.on and m.queue and m.need > 1 else None}
 
     def tick(self, dt):
         """Every frame, whatever else is going on. Gives back versus.Match's words."""

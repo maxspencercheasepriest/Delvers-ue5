@@ -81,9 +81,9 @@ def pack(to):
 
 
 class Server:
-    def __init__(self, number, port=net.PORT, clock=time.monotonic, path=WORLD, near=False, say=say):
+    def __init__(self, number, port=net.PORT, clock=time.monotonic, path=WORLD, near=False, say=say, group=None):
         self.number, self.path, self.say = number, path, say
-        self.match = versus.Match(net.Host(number, port=port, clock=clock), near=near, server=True)
+        self.match = versus.Match(net.Host(number, port=port, clock=clock), near=near, server=True, group=group or versus.groups({}))
         self.saved, self.dirty = clock(), False
         try:
             old = world.read(path)
@@ -113,6 +113,8 @@ class Server:
                 self.say("%s was killed%s" % (name, " by " + m.called(w["by"]) if w["by"] is not None else ""))
             elif w["is"] == "paid":
                 self.say("%s got out with the bounty" % name)
+            elif w["is"] == "down":
+                self.say("Going down: " + ", ".join(m.called(n) for n in w["all"]))
             elif w["is"] == "boss":
                 self.say("A new boss: the %s" % w["boss"])
         for q in (m.tidings, m.marks, m.changed, m.herds):             # (nobody plays here who would look at them)
@@ -134,7 +136,7 @@ def run():
     number = version()
     say("Delvers server, version %d" % number)
     try:
-        s = Server(number, int(os.environ.get("DELVERS_PORT") or net.PORT), near=os.environ.get("DELVERS_NEAR") == "1")
+        s = Server(number, int(os.environ.get("DELVERS_PORT") or net.PORT), near=os.environ.get("DELVERS_NEAR") == "1", group=versus.groups(os.environ))
     except OSError as why:
         if getattr(why, "errno", 0) in (98, 10048, 10013):
             say("A server or a hosting game is already running here. Close that first.")
@@ -149,6 +151,8 @@ def run():
         say("This computer won't go to sleep by itself while the server runs.", True)
     print("\n      Join with this address:  %s\n" % (at or "this computer isn't on any network"), flush=True)
     say("That is its Tailscale address." if at and net.tailscale(at) else "Tailscale isn't running, so only the same house can join.")
+    m = s.match
+    say("Players go down in groups of %d, or after %d seconds." % (m.need, m.wait) if m.need > 1 else "Players go down whenever they like.")
     say("Press Ctrl+C to stop the server. That saves the world.")
     was = time.monotonic()
     try:
