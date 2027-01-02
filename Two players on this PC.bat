@@ -14,12 +14,13 @@ if errorlevel 1 exit /b 1
 
 echo Starting Delvers twice, in two small windows. The first one hosts and the second joins it, on the other team.
 echo Two at once is heavy for one PC, and it can take several minutes before both show the square.
-echo Alt+Tab goes from one window to the other. In each, pick a Delver if it asks, then Deploy. You start about 9 metres apart.
+echo Alt+Tab goes from one window to the other. In each, pick a Delver if it asks, then Deploy. Once both have, you go down together and start about 9 metres apart.
 echo If Windows asks about the network, choose Allow.
 echo If something is wrong, send Claude the file Saved\LanternRow-error.txt from this folder.
 set "GO="%ENGINE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0Delvers.uproject" /Game/Maps/Surface -game -windowed -ResX=960 -ResY=540"
 set "DELVERS_NET=host"
 set "DELVERS_NEAR=1"
+set "DELVERS_GROUP=2"
 start "" %GO% -WinX=0 -WinY=40 -log=Player1.log
 timeout /t 20
 set "DELVERS_NEAR="

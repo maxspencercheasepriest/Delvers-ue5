@@ -28,6 +28,9 @@ OLD = 8.                                                               # seconds
 JUMP = 6.                                                              # m between two states that is not walking: they were put somewhere else
 GUNS = G.ORDER
 HEALTH = 100.
+GROUP, WAIT = 4, 60.                                                   # players go down together once this many want to, or when the first of them has waited this many seconds. The host can turn it off
+CLOSE = 90.                                                            # m from the other teams at which somebody may still follow their own team to where it started
+COMING = 90.                                                           # seconds a place is kept clear for somebody whose map is still loading
 LAPSE = 2.5                                                            # seconds without news of the keeper until somebody else who is down there runs the Hollowed
 TO_KEEPER = ("noise", "bite", "daze", "summon")                        # what the others tell the keeper
 FROM_KEEPER = ("struck", "heard", "fell")
@@ -57,6 +60,26 @@ def starts(r, was=(), keep=None, near=False, all_=None):
         last = was[t] if t < len(was) else None
         out[t] = r.choice([n for n in far if n != last] or far)
     return [out[t] for t in range(TEAMS)]
+
+
+def groups(environ):
+    """(how many go down together, how long the first waits at most), as a .bat file may say: DELVERS_GROUP, where 1 or less lets everybody go when they like, and DELVERS_WAIT."""
+    def one(name, usual, low, high):
+        try:
+            return max(low, min(high, int(environ.get(name) or usual)))
+        except ValueError:
+            return usual
+    return one("DELVERS_GROUP", GROUP, 1, TEAMS * SIZE), float(one("DELVERS_WAIT", int(WAIT), 1, 600))
+
+
+def seat(r, team, was, foes, mates, used):
+    """Which place a team starts at now. was: the one it was to have. foes: where the other teams are. mates: is any of its own down there already? used: {the places others start at}"""
+    at = {n: p for n, p, _ in arrivals.places()}
+    gap = {n: min([math.dist(p, q) for q in foes] or [1e9]) for n, p in at.items() if n not in used}
+    if gap.get(was, -1.) >= (CLOSE if mates else APART):
+        return was
+    far = [n for n in gap if gap[n] >= APART] or sorted(gap, key=lambda n: -gap[n])[:2]
+    return r.choice([n for n in far if n != was] or far)
 
 
 class Track:
@@ -142,8 +165,8 @@ class Delve:
 class Match:
     """end: a net.Host or a net.Join. tick() gives back what there is to do about it, a list of words:
       came, left {who, name, team}; shot {by, gun, at}; hurt {by, harm, head, gun, way}: you have been; mark {to, head, way}: somebody else was hurt; died {who, by, gun}; over {why}"""
-    def __init__(self, end, name="", near=False, r=None, server=False):
-        """server: nobody plays here, it only keeps the world for the others (Scripts/server.py)."""
+    def __init__(self, end, name="", near=False, r=None, server=False, group=(GROUP, WAIT)):
+        """server: nobody plays here, it only keeps the world for the others (Scripts/server.py). group: as groups() has it."""
         self.end, self.name, self.r = end, clean(name), r or random.Random()
         self.hosting = isinstance(end, net.Host)
         self.roster, self.starts, self.near = {}, [], near             # roster: {who: (team, name)}
@@ -152,7 +175,11 @@ class Match:
         self.herd = None                                               # the last bytes that told where all of the Hollowed are
         self.herds = collections.deque(maxlen=8)
         self.tracks, self.felt, self.idle, self.todo, self.ended = {}, {}, {}, [], False   # felt: {(who shot, whom): (cartridge, what it has done)}; idle: how long each team that has been down has been up
+        self.queue, self.until, self.need, self.go, self.given = [], None, 1, False, None   # queue: who waits to go down; until: when they go at the latest; need: how many it takes; go: you are to go now; given: where that puts you, as start() has it
         if self.hosting:
+            self.size, self.wait = group
+            self.need = self.usual = self.size
+            self.since, self.coming = {}, {}                           # {who waits: since when}; {who is on the way down: (team, where to, since when)}
             if not server:
                 self.roster[0] = (0, self.name or "The host")
             self.starts = starts(self.r, near=near)
@@ -180,6 +207,8 @@ class Match:
 
     def start(self):
         """(where your team starts, which of its places is yours: counted through all teams when they start together), or None."""
+        if self.given:
+            return self.given
         if not self.ready or not self.starts:
             return None
         mates = sorted(n for n, (t, _) in self.roster.items() if t == self.team)
@@ -218,6 +247,19 @@ class Match:
             self.starts = starts(self.r, self.starts, near=near)
             self.spread()
 
+    def line_up(self, on=True):
+        """You want to go down, or not after all. go says when."""
+        self.say({"is": "wait", "on": bool(on)})
+
+    def grouped(self, on):
+        """The host: do players go down in groups, or whenever they like?"""
+        if self.hosting:
+            self.need = max(2, self.usual if self.usual > 1 else GROUP) if on else 1
+            self.line()
+
+    waiting = property(lambda self: self.me in self.queue)
+    left = property(lambda self: 0. if self.until is None else max(0., self.until - self.now))
+
     def shot(self, gun, at):
         self.say({"is": "shot", "gun": GUNS.index(gun), "at": [round(v, 1) for v in at]})
 
@@ -249,6 +291,7 @@ class Match:
         """You are about to leave the Delve. Said at once, because nothing can be said while the next map loads. how: out, dead, drowned or home."""
         if not self.ready or self.ended:
             return
+        self.given = None
         mine = self.end.mine
         proof = bool(mine and mine.flags & net.PROOF)
         if mine:
@@ -307,6 +350,44 @@ class Match:
             self.end.cast(d)
 
     # ---- the host's part
+    def line(self, to=None):
+        """Who waits to go down, for everybody."""
+        self.queue = list(self.since)
+        self.until = min(self.since.values()) + self.wait if self.since else None
+        self.end.tell({"is": "queue", "who": self.queue, "need": self.need, "left": round(self.left, 1)}, to=to)
+
+    def send(self):
+        """Lets those who wait go down, once there are enough of them or the first has waited long enough. Each team gets a place of its own, away from the others."""
+        now = self.now
+        self.coming = {n: q for n, q in self.coming.items() if n in self.roster and now - q[2] < COMING and not self.below(n)}
+        gone = [n for n in self.since if n not in self.roster or self.below(n)]
+        for n in gone:
+            del self.since[n]
+        if gone:
+            self.line()
+        if not self.since or len(self.since) < self.need and now < self.until:
+            return []
+        who = sorted(self.since)
+        there = [(self.roster[n][0], tuple(self.state(n).at)) for n in self.roster if self.below(n)] + [q[:2] for q in self.coming.values()]
+        at, used = {n: p for n, p, _ in arrivals.places()}, {}
+        for t in sorted({self.roster[n][0] for n in who}):
+            if not self.near:
+                self.starts[t] = seat(self.r, t, self.starts[t], [p for q, p in there if q != t] + [at[n] for n in used.values()], any(q == t for q, _ in there), used.values())
+            used[t] = self.starts[t]
+            self.idle.pop(t, None)
+        self.spread()
+        for n in who:
+            t = self.roster[n][0]
+            mine = [self.starts[t], sorted(k for k, (q, _) in self.roster.items() if q == t).index(n), t if self.near else 0]
+            self.coming[n] = t, at[self.starts[t]], now
+            if n == self.me:
+                self.given, self.go = tuple(mine), True
+            else:
+                self.end.tell({"is": "go", "to": mine}, to=n)
+        self.since.clear()
+        self.line()
+        return [{"is": "down", "all": who}]
+
     def post(self, to, w):
         """A word for one of them, or for the host's own game."""
         if to == 0:
@@ -469,6 +550,8 @@ class Match:
             had = self.roster.pop(by, None)
             self.tracks.pop(by, None)
             self.spread()
+            if self.since.pop(by, None) is not None:
+                self.line()
             return [{"is": "left", "who": by, "team": had[0], "name": had[1]}] if had else []
         if what == "came":
             team = self.room()
@@ -476,11 +559,18 @@ class Match:
             self.roster[by] = (0 if team is None else team, clean(hello.get("name")) or "Player %d" % (by + 1))
             self.spread()
             self.explain(by)
+            self.line(by)
             return [{"is": "came", "who": by, "team": self.roster[by][0], "name": self.roster[by][1]}]
         if by not in self.roster:
             return []
         if what == "team":
             self.move(by, whole(w["to"]))
+        elif what == "wait":
+            if w["on"] is not True:
+                self.since.pop(by, None)
+            elif not self.below(by):
+                self.since.setdefault(by, self.now)
+            self.line()
         elif what == "shot":
             new = {"is": "shot", "by": by, "gun": whole(w["gun"]), "at": place(w["at"])}
             GUNS[new["gun"]]
@@ -573,6 +663,7 @@ class Match:
             self.reseat(dt)
             self.keep()
             self.renew(dt)
+            out += self.send()
         elif self.end.wrong:
             self.ended = True
             out.append({"is": "over", "why": self.end.wrong})
@@ -588,6 +679,13 @@ class Match:
                 del self.tracks[n]
                 self.end.states.pop(n, None)
             return [{"is": k, "who": n, "team": q[n][0], "name": q[n][1]} for k, q, p in (("came", new, was), ("left", was, new)) for n in q if n not in p and n != self.me and was]
+        if what == "queue":
+            self.queue, self.need, self.until = [whole(n) for n in w["who"]], whole(w["need"]), self.now + number(w["left"]) if w["who"] else None
+            return []
+        if what == "go":
+            name, mine, team = w["to"]
+            self.given, self.go = (str(name), whole(mine), whole(team)), True
+            return []
         if what == "shot":
             GUNS[whole(w["gun"])], place(w["at"])
             return [w] if w["by"] != self.me else []

@@ -34,7 +34,7 @@ MADE = os.path.join(ROOT, "Content", "Data", "made.txt")  # which version the pi
 STAMP = os.path.join(ROOT, "Saved", "LanternRow.built")
 ERRORS = os.path.join(ROOT, "Saved", "LanternRow-error.txt")
 MORE = os.path.join(ROOT, "Saved", "More.txt")  # there while the models are only partly in, and Unreal has to be started again
-VERSION = 133  # goes up with every download, and is shown when you press Play, so we both know which one you have
+VERSION = 134  # goes up with every download, and is shown when you press Play, so we both know which one you have
 WALK, SPRINT, CROUCH = 340., 600., 170.  # cm per second
 
 
@@ -316,6 +316,7 @@ class Walker:
         self.adjusted = None                        # what the Settings screen has been obeyed on
         self.esc = True                                                # it was down a moment ago
         self.together, self.mates = None, None                         # the match you are in, if any (together.py); the others' bodies in this map (mates.py)
+        self.lined, self.caged = None, False                           # what you were last told about those who wait to go down; you wait because you stand in the lift
         self.menu, self.asked = None, False  # asked: the menu has had its turn since you pressed Play
 
     def tidy(self, world, pawn):
@@ -479,6 +480,25 @@ class Walker:
         place = next((p for p in arrivals.places() if where and p[0] == where[0]), None)
         return place and (place[0], *mates.beside(pawn, place[1], place[2], *where[1:]))
 
+    def line(self, world):
+        """Those who wait in the square to go down together. Returns True if it's your turn, and you are on your way."""
+        m = self.together.match
+        if m.go:
+            m.go, self.sent, self.caged, self.lined = False, True, False, None
+            if self.menu:
+                self.menu.close()
+                self.menu, self.menu_key, self.esc = None, True, True
+            unreal.GameplayStatics.open_level(world, LIFTS["Surface"][1])
+            return True
+        now = (len(m.queue), m.waiting, m.left <= 10.) if m.queue and m.need > 1 else None
+        if self.menu and self.menu.screen == "together":               # which shows it itself
+            self.lined = None
+        elif now != self.lined:
+            self.lined = now
+            if now:
+                unreal.SystemLibrary.print_string(world, "%s waiting to go down: %d of %d. %s %d seconds." % ("You are" if now[1] else "Others are", now[0], m.need, "You all go within" if now[1] else "Press M and Deploy to go with them. They go within", math.ceil(m.left)), True, False, unreal.LinearColor(1, .8, .5, 1), 6.)
+        return False
+
     def others(self, world, pc, pawn, name, dt):
         """Everybody else in the match: what they did, where they are, and telling them where you are. If it fails you play on alone. Returns True if you are on your way to another level."""
         if self.together is False:
@@ -498,6 +518,8 @@ class Walker:
                         self.held.draw()
             if self.together.on and self.trip and self.together.match.delve.boss:
                 self.trip.kept["wanted"] = self.together.match.delve.boss   # everybody is after the same one
+            if name == "Surface" and self.together.on and self.line(world):
+                return True
             if self.menu and self.loop and self.loop.under:
                 out = self.loop.behind(dt, pc.get_control_rotation().yaw)
                 if out:                                                # the lift you were standing in has gone up with you
@@ -681,7 +703,12 @@ class Walker:
             self.riding = self.riding + dt if inside and not self.wait else 0.
             if inside and not self.wait and self.riding == dt:
                 unreal.SystemLibrary.print_string(world, "The lift is going " + ("down" if name == "Surface" else "up") + ". Step out to stay.", True, False, unreal.LinearColor(1, .8, .5, 1), 2.)
-            if self.riding > 1.6:  # stand in the cage for a moment and it takes you
+            queue = self.together.match if name == "Surface" and self.together and self.together.on and self.together.match.need > 1 else None
+            if queue and (self.riding > 1.6) != self.caged:            # with others the lift goes when enough of you want to
+                self.caged = not self.caged
+                if self.caged != queue.waiting:
+                    queue.line_up(self.caged)
+            if self.riding > 1.6 and not queue:  # stand in the cage for a moment and it takes you
                 self.rode, self.riding = True, 0.
                 unreal.GameplayStatics.open_level(world, there)
                 return

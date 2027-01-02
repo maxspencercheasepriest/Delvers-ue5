@@ -289,7 +289,7 @@ NOTES = {"tail": "This is your Tailscale address. Nothing else has to be set up.
          "wrong": "That isn't a whole address. One looks like 100.101.102.103", "full": "That match is full.", "version": "You and the host have different versions of the game. You both need the same one.",
          "stopped": "The host has stopped.", "lost": "The host can't be reached any more.", "taken": "Another copy of the game on this computer is already hosting.", "broken": "This computer wouldn't open a connection. Send Claude Saved/LanternRow-error.txt", "in": "The host is at this address."}
 TOGETHER = [("digit", c) for c in "0123456789."] + [("digit", "|")] + [("note", t) for t in NOTES.values()] + [(k, "The host" if not i else "Player %d" % (i + 1)) for k in ("name", "you") for i in range(versus.TEAMS * versus.SIZE)] \
-    + [("where", "In the square"), ("where", "In the Delve"), ("where", "Killed"), ("where", "You")]
+    + [("where", "In the square"), ("where", "In the Delve"), ("where", "Killed"), ("where", "You"), ("where", "Waiting to go down")]
 _digits, _notes = 12, 12 + len(NOTES)
 
 
@@ -301,7 +301,7 @@ def together(screens, q):
         c = bits[i]
         cards.append([c[0], c[1] - 100. + x, c[2] - 100. + y, c[3], c[4]])
     x = 40. + 30. + 16.
-    for c in q["address"] + ("|" if q["mode"] == "off" else ""):
+    for c in q["address"].partition(":")[0] + ("|" if q["mode"] == "off" else ""):
         bit("0123456789.|".index(c), x - (7. if c == "." else 0.), 190. + 2. + (252. if q["mode"] == "off" else 112.) + 6.)
         x += 12. if c == "." else 24.
     if NOTES.get(q["note"]):
@@ -312,4 +312,9 @@ def together(screens, q):
         row[team] += 1
         bit(_notes + who + (most if who == q["me"] else 0), x, y)
         bit(_notes + 2 * most + q["where"].get(who, 0), x, y + 28.)
+    if q.get("queue"):                                                 # some wait to go down together
+        many, need, left, me = q["queue"]
+        line = screens["together/line"]
+        cards += line["cards"][:2 if me else 1] + figure(screens, many, 690. + 274., 789., True) + figure(screens, need, 690. + 306., 789.) + figure(screens, left, 690. + 274., 819., True)
+        spots = [s for s in spots if s[0] != "deploy"] + line["spots"] if me else spots
     return {"cards": cards, "spots": spots}
