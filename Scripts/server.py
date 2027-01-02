@@ -137,7 +137,7 @@ def run():
         s = Server(number, int(os.environ.get("DELVERS_PORT") or net.PORT), near=os.environ.get("DELVERS_NEAR") == "1")
     except OSError as why:
         if getattr(why, "errno", 0) in (98, 10048, 10013):
-            say("The server, or a game that is hosting, is already running on this computer. Close that first.")
+            say("A server or a hosting game is already running here. Close that first.")
             return TAKEN
         raise
     at, on = net.mine(), [True]
@@ -148,7 +148,8 @@ def run():
     if stay_awake():
         say("This computer won't go to sleep by itself while the server runs.", True)
     print("\n      Join with this address:  %s\n" % (at or "this computer isn't on any network"), flush=True)
-    say("%s Press Ctrl+C here to stop." % ("That is its Tailscale address." if at and net.tailscale(at) else "Tailscale isn't running here, so only computers in the same house can join."))
+    say("That is its Tailscale address." if at and net.tailscale(at) else "Tailscale isn't running, so only the same house can join.")
+    say("Press Ctrl+C to stop the server. That saves the world.")
     was = time.monotonic()
     try:
         while on:
