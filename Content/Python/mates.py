@@ -436,6 +436,9 @@ class Mates:
             big = next((b for b in BO.ALL if b.body == w["i"]), None)
             if big:
                 self.say("%s killed %s%s" % ("You" if w["by"] == m.me else m.called(w["by"]), big.name[:1].lower() + big.name[1:], "" if w["by"] == m.me else ", of the %s team" % versus.NAMES[m.roster[w["by"]][0]] if w["by"] in m.roster else ""), 8.)
+        elif what == "boss" and m:
+            name = next(b for b in BO.ALL if b.kind == w["boss"]).name
+            self.say("There is a new bounty: %s, %s" % (name[:1].lower() + name[1:], bounty.ALL[w["boss"]][2]), 10.)
         elif what == "paid" and m:
             self.say("%s got out with the %s. The bounty is %s" % ("You" if w["who"] == m.me else m.called(w["who"]), bounty.ALL[m.delve.boss][0], "yours" if w["who"] == m.me else "theirs"), 10.)
         elif what == "shot":

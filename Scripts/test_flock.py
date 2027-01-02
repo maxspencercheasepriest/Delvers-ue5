@@ -23,7 +23,7 @@ class Game:
         s.news += s.m.tick(dt)
         if s.hunt:
             p = s.prey; p.at, p.gait, p.light = s.at, SM.STILL, 0.
-            if s.hunt.bare: s.hunt.release(START); s.hunt.match.delve.boss and BO.wake_up(s.hunt, BO.KINDS["Verger"])
+            if s.hunt.bare: s.hunt.release(START); 6 not in s.m.delve.dead and BO.wake_up(s.hunt, BO.KINDS["Verger"])
             s.events += s.hunt.tick(dt, p)
         s.m.here(look=0, flags=s.flags, gun=0, at=s.at, yaw=0., pitch=0., v=(0., 0., 0.), eye=162.)
 START = {0: (126, 5, 5.06), 1: (118, -15, 5.06), 2: (100, 5, 5.06), 3: (20., 0., 0.), 4: (40., 0., 0.)}
@@ -74,6 +74,12 @@ s = L.Spot("body", (30., 1., 0.), 1, 1.8, 4., [BT.proof("Verger")]); a.spots.app
 c = Game(host, "Late"); gs = *gs, c; run(1.5, *gs); c.down((20., 0., 0.)); spots(c); go(1.); ok("somebody who joins later finds all of that as it is", c.spots[1].inside == [1] and len(c.spots) == 5 and set(c.m.delve.dead) == {3, 4, 6}, (c.spots[1].inside, len(c.spots), c.m.delve.dead))
 a.flags |= N.PROOF; go(.5); a.m.leave(); gs = host, b, c; go(1.); ok("the proof stays when somebody with it leaves the match", any(k.startswith("gone") and BT.proofs(q[2]) for k, q in c.m.delve.spots.items()), list(c.m.delve.spots))
 c.flags |= N.PROOF; go(.3); [g.news.clear() for g in gs]; c.up("out"); go(.5); ok("everybody hears who got out with it", [w["who"] for g in gs for w in g.news if w["is"] == "paid"] == [c.m.me] * 3, [g.news for g in gs])
-b.up(); host.up(); old = host.m.delve.n, host.m.delve.seed; run(VS.AFTER + 2., *gs); ok("when all are up it is made anew for next time", host.m.delve.n == old[0] + 1 and c.m.delve.n == b.m.delve.n == host.m.delve.n and not c.m.delve.dead and not c.m.delve.spots and c.m.delve.boss == host.m.delve.boss)
-c.down((30., 0., 0.)); run(1.5, *gs); ok("with all of them in it", len(c.hunt.all) == 6 and c.hunt.keeping); host.m.leave(); run(2., b, c); ok("if the host leaves for good you go on by yourself", c.hunt.over and c.hunt.runs and all(h.alive for h in c.hunt.all)); x = find(c, 4); ok("and can still kill them", c.hunt.hurt(x, 999.) and not x.alive)
+b.up(); host.up(); old = host.m.delve.seed, dict(host.m.delve.dead); run(VS.AFTER + 2., *gs); ok("when all are up the world stays as it was", host.m.delve.seed == old[0] and c.m.delve.seed == b.m.delve.seed == old[0] and c.m.delve.dead.keys() == old[1].keys() and "s1" in c.m.delve.spots, c.m.delve.dead); ok("but the Hollowed wander off", not host.m.herd and not b.m.herd)
+# what comes back, when the one who runs them is somebody who joined
+c.down((30., 0., 0.)); spots(c); run(1.5, *gs); b.down((34., 0., 0.)); spots(b); go(1.5); ok("the dead are still dead, the rest are there", c.hunt.keeping and sorted(h.i for h in c.hunt.all) == [0, 1, 2] and sorted(h.i for h in b.hunt.all if h.alive) == [0, 1, 2], [h.i for h in c.hunt.all])
+old = BO.KINDS[host.m.delve.boss]; c.m.rise(3); c.hunt.risen(3); c.hunt.release({3: (60., 0., 0.)}); go(1.5); ok("one comes back, for everybody", 3 not in host.m.delve.dead and find(b, 3) and find(b, 3).alive and find(c, 3).alive, (host.m.delve.dead, [h.i for h in b.hunt.all]))
+c.m.refill("s1", "crate", [7, 8], False); go(.5); ok("a crate is filled, for everybody", all(g.spots[1].inside == [7, 8] for g in (b, c)) and host.m.delve.spots["s1"][2] == [7, 8] and host.m.delve.when["s1"] is None, [g.spots[1].inside for g in gs]); k = next(k for k in c.m.delve.spots if k[0] == "p"); c.m.forget(k); go(.5); ok("and a body is gone", all(k not in g.m.delve.spots and all(s.key != k for s in g.spots) for g in (b, c)) and k not in host.m.delve.spots)
+[g.news.clear() for g in gs]; c.m.another("Turnkey"); c.hunt.risen(6); go(.5); ok("everybody hears of another big one", [w["boss"] for g in gs for w in g.news if w["is"] == "boss"] == ["Turnkey"] * 3 and {g.m.delve.boss for g in gs} == {"Turnkey"} and host.m.delve.first != "", [g.news for g in gs]); b.m.rise(1); go(.3); ok("only the one who runs them can say so", host.m.end.ready and True)
+d_ = Game(host, "Later"); gs = *gs, d_; run(1.5, *gs); ok("and whoever comes later knows all of it", d_.m.delve.boss == "Turnkey" and d_.m.delve.first == host.m.delve.first and d_.m.delve.spots["s1"][2] == [7, 8] and d_.m.delve.when["s1"] is None and 4 in d_.m.delve.dead and abs((d_.m.now - d_.m.delve.fell[4]) - (host.m.now - host.m.delve.fell[4])) < .3, (vars(d_.m.delve)))
+b.up(); host.m.leave(); run(2., c); ok("if the host leaves for good you go on by yourself", c.hunt.over and c.hunt.runs and all(h.alive for h in c.hunt.all)); x = find(c, 2); ok("and can still kill them", c.hunt.hurt(x, 999.) and not x.alive)
 print("\n%d checks, %d failed" % tuple(n)); sys.exit(n[1] > 0)

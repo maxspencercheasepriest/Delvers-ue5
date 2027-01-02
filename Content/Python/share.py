@@ -14,7 +14,7 @@ class Share:
 
     def number(self, spots):
         for n, s in enumerate(spots):
-            s.key = "s%d" % n
+            s.key, s.shut = "s%d" % n, s.locked                       # shut: is it one of those that are locked?
         self.match.changed = set(self.match.delve.spots)               # whatever has happened before you came
 
     def tick(self):
@@ -31,6 +31,10 @@ class Share:
             return
         spots = {s.key: s for s in self.loop.spots if getattr(s, "key", None)}
         for k in self.match.changed:
+            if k not in self.match.delve.spots:                        # somebody's body, long after
+                if k in spots and k[0] != "s":
+                    self.loop.spots.remove(spots[k])
+                continue
             kind, at, inside, locked = self.match.delve.spots[k]
             s = spots.get(k)
             if s is None:
@@ -41,6 +45,8 @@ class Share:
                 self.loop.spots.append(s)
             s.inside[:] = inside
             s.locked, s.done = locked, not inside
+            if self.match.delve.when.get(k, 0.) is None:               # filled again (refill.py), so nobody knows what is in it
+                s.seen = False
             self.said[k] = list(inside), locked
         self.match.changed.clear()
 

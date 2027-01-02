@@ -27,6 +27,7 @@ def plain(name):
 class Panes:
     def __init__(self, held):
         self.held, self.broken, self.next, self.falling = held, {}, 0, []
+        self.on = {}                                                   # which thing each of broken is
         self.tell, self.quiet = None, None                             # tell: whom a new hole is told to (things.py); quiet: one that isn't yours, "new" or "old"
 
     # ---- holes
@@ -79,12 +80,15 @@ class Panes:
             if not inks:
                 return False
             self.broken[key] = (inks, [], bars)
+            self.on[key] = thing
         inks, holes, _ = self.broken[key]
         p, n = self.inside(thing, at), thing.get_world_transform().inverse_transform_direction(unreal.Vector(*face))
         n = (n.x, n.y, n.z)
         r = wide * math.dist(p, self.inside(thing, (at[0], at[1], at[2] + .01)))   # (a centimetre, at whatever size the piece is)
-        k = len(holes)
-        if k < HOLES:
+        k = next((i for i, q in enumerate(holes) if not q[1]), len(holes))   # one that has been mended, if there is any
+        if k < len(holes):
+            holes[k] = (p, r, n)
+        elif k < HOLES:
             holes.append((p, r, n))
         else:
             k = max(range(HOLES), key=lambda i: math.dist(holes[i][0], p))
@@ -97,6 +101,18 @@ class Panes:
         if self.tell and not self.quiet:
             self.tell(at, face, way, wide)
         return True
+
+    def heal(self, at, reach=.15):
+        """There is new glass in every hole that near."""
+        for key, (inks, holes, _) in self.broken.items():
+            thing = self.on[key]
+            p = self.inside(thing, at)
+            far = reach * 100. * math.dist(p, self.inside(thing, (at[0], at[1], at[2] + .01)))
+            for k, (q, r, n) in enumerate(holes):
+                if r and math.dist(p, q) < far:
+                    holes[k] = (q, 0., n)
+                    for ink in inks:
+                        ink.set_vector_parameter_value("Break%d" % k, unreal.LinearColor(q[0], q[1], q[2], 0.))
 
     def copy(self, at, face, way, wide, live):
         """A hole that another player has made. live: just now."""

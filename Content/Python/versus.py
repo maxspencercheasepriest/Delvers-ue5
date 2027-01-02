@@ -11,6 +11,7 @@ import random
 
 import arrivals
 import belt as B
+import boss as BO
 import bounty
 import flock
 import guns as G
@@ -30,6 +31,7 @@ HEALTH = 100.
 LAPSE = 2.5                                                            # seconds without news of the keeper until somebody else who is down there runs the Hollowed
 TO_KEEPER = ("noise", "bite", "daze", "summon")                        # what the others tell the keeper
 FROM_KEEPER = ("struck", "heard", "fell")
+BACK = ("refill", "forget", "rise", "boss")                           # what the keeper has brought back or cleared away
 MANY = 2000                                                            # things there can be that have changed (things.py)
 BOSS = "boss"                                                          # what the big one's body is called among the things to search
 
@@ -96,11 +98,45 @@ class Track:
 
 
 class Delve:
-    """What everybody has to agree on about the one that is being searched. It goes on for as long as anybody is down there."""
-    def __init__(self, n=0, seed=0, boss=""):
+    """What everybody has to agree on about the one that is being searched. It goes on for as long as somebody hosts it, and fills itself again bit by bit (refill.py)."""
+    def __init__(self, n=0, seed=0, boss="", first=""):
         self.n, self.seed, self.boss, self.keeper = n, seed, boss, None   # boss: one of bounty.KINDS
+        self.first = first or boss                                     # the one it began with, which the seed puts things round
+        self.when, self.fell = {}, {}                                  # {one of spots: when it was last touched, or None if it has been filled since}; {one of dead: when it died}
         self.things = {}                                               # {name: (value, when it was last changed, by whom)}, as things.py has them
         self.dead, self.spots, self.held = {}, {}, {}                  # dead: {which of the Hollowed: where}; spots: {which: (what it is, where if it wasn't there from the start, what is in it, locked)}; held: {which: who has it open}
+
+
+    def put(self, k, v, when, by):
+        """One of things. What somebody made and is gone again needn't be remembered."""
+        if k[:4] == "lamp" and v in (0, 1) and self.things.get(k, (0,))[0] == 2:
+            return                                                     # a broken one stays broken until it is mended
+        if v is None and "." in k:
+            self.things.pop(k, None)
+        else:
+            self.things[k] = v, when, by
+
+    def risen(self, i):
+        self.dead.pop(i, None)
+        self.fell.pop(i, None)
+
+    def told(self, w, now):
+        """What the keeper has brought back. Gives back whether it makes sense."""
+        what = w["is"]
+        if what == "refill":
+            k, spot = a_spot(w)
+            self.spots[k], self.when[k] = spot, None
+        elif what == "forget":
+            self.spots.pop(w["k"], None)
+            self.when.pop(w["k"], None)
+        elif what == "rise":
+            self.risen(whole(w["i"]))
+        elif what == "boss":
+            for kind in {self.boss, w["boss"]}:
+                self.risen(BO.KINDS[kind].body)
+            self.boss = w["boss"]
+            self.spots.pop(BOSS, None)
+            self.when.pop(BOSS, None)
 
 
 class Match:
@@ -231,12 +267,33 @@ class Match:
         """What is in something now. at: where, if it wasn't there when the Delve was made."""
         at = at and [round(v, 2) for v in at]
         self.delve.spots[k] = kind, at, list(inside), bool(locked)
+        self.delve.when[k] = self.now
         self.say({"is": "spot", "k": k, "kind": kind, "at": at, "in": list(inside), "locked": bool(locked)})
 
     def thing(self, k, v):
         """Something of what things.py has is now like this."""
-        self.delve.things[k] = v, self.now, self.me
+        self.delve.put(k, v, self.now, self.me)
         self.say({"is": "thing", "k": k, "v": v})
+
+    # the keeper: what has come back (refill.py)
+    def back(self, **w):
+        self.delve.told(w, self.now)
+        self.changed |= {w["k"]} if "k" in w else {BOSS} if w["is"] == "boss" else set()
+        self.say(w)
+
+    def refill(self, k, kind, inside, locked):
+        self.back(**{"is": "refill", "k": k, "kind": kind, "at": None, "in": list(inside), "locked": bool(locked)})
+
+    def forget(self, k):
+        self.back(**{"is": "forget", "k": k})
+
+    def rise(self, i):
+        self.back(**{"is": "rise", "i": i})
+
+    def another(self, kind):
+        self.back(**{"is": "boss", "boss": kind})
+        if not self.hosting:
+            self.todo.append({"is": "boss", "boss": kind})
 
     def drive(self, d, whole):
         """The keeper: where the Hollowed are, as bytes."""
@@ -285,34 +342,32 @@ class Match:
 
     def tell_delve(self, to=None):
         d = self.delve
-        self.end.tell({"is": "delve", "n": d.n, "seed": d.seed, "boss": d.boss, "keeper": d.keeper}, to=to)
+        self.end.tell({"is": "delve", "n": d.n, "seed": d.seed, "boss": d.boss, "first": d.first, "keeper": d.keeper}, to=to)
 
     def explain(self, to):
         """Everything that has happened to this Delve, for somebody new."""
         d = self.delve
         self.tell_delve(to)
-        dead = [[i, *at] for i, at in d.dead.items()]
+        dead = [[i, *at, round(self.now - d.fell.get(i, self.now), 1)] for i, at in d.dead.items()]
         for k in range(0, len(dead), 20):
             self.end.tell({"is": "dead", "all": dead[k:k + 20]}, to=to)
         for k, (kind, at, inside, locked) in d.spots.items():
-            self.end.tell({"is": "spot", "k": k, "kind": kind, "at": at, "in": inside, "locked": locked}, to=to)
+            self.end.tell({"is": "spot", "k": k, "kind": kind, "at": at, "in": inside, "locked": locked, "ago": None if d.when.get(k) is None else round(self.now - d.when[k], 1)}, to=to)
         for k, who in d.held.items():
             self.end.tell({"is": "held", "k": k, "by": who}, to=to)
         now, all_ = self.now, list(d.things.items())
         for k in range(0, len(all_), 5):
-            self.end.tell({"is": "things", "all": [[n, things.later(n, v, now - when), by] for n, (v, when, by) in all_[k:k + 5]]}, to=to)
+            self.end.tell({"is": "things", "all": [[n, things.later(n, v, now - when), by, 0. if n[:3] == "way" else round(now - when, 1)] for n, (v, when, by) in all_[k:k + 5]]}, to=to)
 
     def renew(self, dt):
-        """When everybody has been up for a while, the next to go down find it all as it was, and another of the big ones."""
+        """When everybody has been up for a while the Hollowed wander off, so that nobody is met by those who got the last of you. Everything else stays as it is."""
         if any(self.below(n) for n in self.roster):
             self.empty = 0.
         elif self.empty >= 0.:
             self.empty += dt
             if self.empty > AFTER:
                 self.empty, self.herd = -1., None
-                self.marks.clear()
-                self.delve = Delve(self.delve.n + 1, self.r.randrange(1 << 30), bounty.after(self.r))
-                self.tell_delve()
+                self.end.tell({"is": "calm"})
         for k, who in list(self.delve.held.items()):
             if not self.below(who):
                 self.hold(k, None)
@@ -338,7 +393,7 @@ class Match:
                 self.post(w["to"], w)
                 return []
             if what == "fell":
-                d.dead[w["i"]] = w["at"]
+                d.dead[w["i"]], d.fell[w["i"]] = w["at"], self.now
             self.end.tell(w, but=by)
             if by:
                 self.tidings.append(w)
@@ -354,10 +409,20 @@ class Match:
         elif what == "spot":
             k, spot = a_spot(w)
             if d.held.get(k, by) == by:
-                d.spots[k] = spot
-                self.end.tell(w, but=by)
+                d.spots[k], d.when[k] = spot, self.now
+                self.end.tell(dict(w, ago=0.), but=by)
                 if by:
                     self.changed.add(k)
+        elif what in BACK:
+            if by != d.keeper:
+                return []
+            if by:
+                d.told(w, self.now)
+                self.changed |= {w["k"]} if "k" in w else {BOSS} if w["is"] == "boss" else set()
+                if what in ("rise", "boss"):
+                    self.tidings.append(w)
+            self.end.tell(w, but=by)
+            return [w] if what == "boss" else []
         elif what in ("thing", "fling"):
             k, v = a_thing(w)
             if k not in d.things and len(d.things) >= MANY:
@@ -365,7 +430,7 @@ class Match:
             w = dict(w, by=by)
             self.end.tell(w, but=by)
             if what == "thing":
-                d.things[k] = v, self.now, by
+                d.put(k, v, self.now, by)
             if by:
                 self.marks.append((k, v, by))
         elif what == "up":
@@ -396,9 +461,9 @@ class Match:
             s = self.end.last.pop(by, None)
             if s and s.flags & net.PROOF and s.flags & net.DOWN:       # what the whole match is about doesn't go with them
                 k, spot = "gone%d.%d" % (by, len(self.delve.spots)), ("body", list(s.at), [bounty.proof(self.delve.boss)], False)
-                self.delve.spots[k] = spot
+                self.delve.spots[k], self.delve.when[k] = spot, self.now
                 self.changed.add(k)
-                self.end.tell({"is": "spot", "k": k, "kind": spot[0], "at": spot[1], "in": spot[2], "locked": False})
+                self.end.tell({"is": "spot", "k": k, "kind": spot[0], "at": spot[1], "in": spot[2], "locked": False, "ago": 0.})
             had = self.roster.pop(by, None)
             self.tracks.pop(by, None)
             self.spread()
@@ -535,20 +600,31 @@ class Match:
                 self.changed.clear()
                 self.marks.clear()
             self.delve.keeper = w["keeper"]
+            if w["first"] in bounty.KINDS:
+                self.delve.first = w["first"]
         elif what == "dead":
-            d.dead.update({whole(i): place(at) for i, *at in w["all"]})
+            for i, x, y, z, ago in w["all"]:
+                d.dead[whole(i)], d.fell[i] = place((x, y, z)), self.now - number(ago)
         elif what == "spot":
             k, spot = a_spot(w)
-            d.spots[k] = spot
+            d.spots[k], d.when[k] = spot, None if w["ago"] is None else self.now - number(w["ago"])
             self.changed.add(k)
+        elif what == "calm":
+            self.herd = None
+        elif what in BACK:
+            d.told(w, self.now)
+            self.changed |= {w["k"]} if "k" in w else {BOSS} if w["is"] == "boss" else set()
+            if what in ("rise", "boss"):
+                self.tidings.append(w)
+            return [w] if what == "boss" else []
         elif what in ("thing", "fling"):
             k, v = a_thing(w)
             if what == "thing":
-                d.things[k] = v, self.now, whole(w["by"])
+                d.put(k, v, self.now, whole(w["by"]))
             self.marks.append((k, v, whole(w["by"])))
         elif what == "things":
-            for k, v, by in w["all"]:
-                d.things[k] = things.checked(k, v), self.now, whole(by)
+            for k, v, by, ago in w["all"]:
+                d.things[k] = things.checked(k, v), self.now - number(ago), whole(by)
         elif what == "held":
             if w["by"] is None:
                 d.held.pop(w["k"], None)
@@ -558,7 +634,7 @@ class Match:
             w = checked(w)
             self.tidings.append(w)
             if what == "fell":
-                d.dead[w["i"]] = w["at"]
+                d.dead[w["i"]], d.fell[w["i"]] = w["at"], self.now
                 return [w]
         return [w] if what in ("died", "paid") else []
 

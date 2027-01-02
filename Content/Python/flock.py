@@ -206,12 +206,32 @@ class Shared(H.Hunt):
             w = {"is": "fell", "i": h.i, "at": [round(v, 2) for v in h.at], "by": by}
             self.match.say(w)
             if not self.match.hosting:                                 # (the host doesn't tell you what you have just said)
-                self.match.delve.dead[h.i] = w["at"]
+                self.match.delve.dead[h.i], self.match.delve.fell[h.i] = w["at"], self.match.now
                 self.match.todo.append(w)
+
+    def risen(self, i):
+        """There is another of them in place of one that died (refill.py), so its body is wanted."""
+        for h in [h for h in self.all if h.i == i and not h.alive]:
+            self.all.remove(h)
+        self.by.pop(i, None)
+        self.goal_.pop(i, None)
+        self.late.discard(i)
+        wake = getattr(self.world, "wake", None)
+        if wake and all(h.i != i for h in self.all):
+            wake(i)
 
     # ---- what the others say
     def told(self, w):
         what = w["is"]
+        if what == "rise":
+            self.risen(w["i"])
+            return
+        if what == "boss":
+            for b in BO.ALL:
+                if all(h.i != b.body or not h.alive for h in self.all):
+                    self.risen(b.body)
+            getattr(self.world, "another", lambda b: None)(BO.KINDS[w["boss"]])
+            return
         h = next((h for h in self.all if h.i == w.get("i")), None)
         if what in ("noise", "summon") and self.keeping:
             (H.Hunt.noise if what == "noise" else lambda s, at, far_: H.Hunt.summon(s, at, far_, None))(self, tuple(w["at"]), w["carry" if what == "noise" else "reach"])
