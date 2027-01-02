@@ -142,7 +142,8 @@ class Delve:
 class Match:
     """end: a net.Host or a net.Join. tick() gives back what there is to do about it, a list of words:
       came, left {who, name, team}; shot {by, gun, at}; hurt {by, harm, head, gun, way}: you have been; mark {to, head, way}: somebody else was hurt; died {who, by, gun}; over {why}"""
-    def __init__(self, end, name="", near=False, r=None):
+    def __init__(self, end, name="", near=False, r=None, server=False):
+        """server: nobody plays here, it only keeps the world for the others (Scripts/server.py)."""
         self.end, self.name, self.r = end, clean(name), r or random.Random()
         self.hosting = isinstance(end, net.Host)
         self.roster, self.starts, self.near = {}, [], near             # roster: {who: (team, name)}
@@ -152,7 +153,8 @@ class Match:
         self.herds = collections.deque(maxlen=8)
         self.tracks, self.felt, self.idle, self.todo, self.ended = {}, {}, {}, [], False   # felt: {(who shot, whom): (cartridge, what it has done)}; idle: how long each team that has been down has been up
         if self.hosting:
-            self.roster[0] = (0, self.name or "The host")
+            if not server:
+                self.roster[0] = (0, self.name or "The host")
             self.starts = starts(self.r, near=near)
             self.delve = Delve(1, self.r.randrange(1 << 30), bounty.after(self.r))
             end.accept = lambda n, q: None if self.room() is not None else "The match is full"
@@ -460,7 +462,7 @@ class Match:
         if what == "gone":
             s = self.end.last.pop(by, None)
             if s and s.flags & net.PROOF and s.flags & net.DOWN:       # what the whole match is about doesn't go with them
-                k, spot = "gone%d.%d" % (by, len(self.delve.spots)), ("body", list(s.at), [bounty.proof(self.delve.boss)], False)
+                k, spot = "gone%d.%d" % (by, self.r.randrange(10 ** 6)), ("body", list(s.at), [bounty.proof(self.delve.boss)], False)
                 self.delve.spots[k], self.delve.when[k] = spot, self.now
                 self.changed.add(k)
                 self.end.tell({"is": "spot", "k": k, "kind": spot[0], "at": spot[1], "in": spot[2], "locked": False, "ago": 0.})

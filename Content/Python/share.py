@@ -1,25 +1,28 @@
 """What is left in everything that can be searched, when several of you are down there (versus.Delve). One of you at a time can have a thing open, so nothing is taken twice.
 Every game makes the same Delve from the same seed, so a place to search is known by its number; what somebody put down, or had on them when they died, is known by whose it is.
 No Unreal. loop.py asks before it opens something and says what it left there."""
+import random
+
 import loot
 
 
 class Share:
     def __init__(self, loop, match):
-        self.loop, self.match, self.n, self.many = loop, match, match.delve.n, 0
+        self.loop, self.match, self.n, self.many = loop, match, match.delve.n, random.randrange(10 ** 6)   # many: where the numbers of your own begin. Not from nothing each time you come down, or they would be taken for what you left last time
         self.freed = set()                                             # given back, but the host hasn't said so yet
         self.said = {}                                                 # {which: what the others were last told is in it}
 
     on = property(lambda self: not self.match.ended and self.match.delve.n == self.n)
 
     def number(self, spots):
+        self.numbered = True
         for n, s in enumerate(spots):
             s.key, s.shut = "s%d" % n, s.locked                       # shut: is it one of those that are locked?
         self.match.changed = set(self.match.delve.spots)               # whatever has happened before you came
 
     def tick(self):
         """What the others have done to things."""
-        if not self.on:
+        if not self.on or not self.numbered:                           # (while your map is still being read there is nothing to change yet; number() catches up)
             return
         held = {k for k, who in self.match.delve.held.items() if who == self.match.me}
         h = self.loop.haul
@@ -66,7 +69,7 @@ class Share:
             self.match.ask(k)
         return who == self.match.me and k not in self.freed
 
-    asked = None
+    asked, numbered = None, False
 
     def free(self, s=None):
         """You have done with it, or with everything."""
