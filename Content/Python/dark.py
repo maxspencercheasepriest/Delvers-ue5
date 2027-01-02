@@ -52,6 +52,11 @@ class Dark:
             l.say("E   Put out the lamp" if lit else "E   Light the lamp", .05)
         return False
 
+    def mend(self, k):
+        """Whole and lit again, whatever became of it."""
+        self.broken.discard(k)
+        self.put(k, True)
+
     def tell(self, k):
         """The others see it go out, too."""
         if self.loop.things:

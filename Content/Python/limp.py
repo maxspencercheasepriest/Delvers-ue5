@@ -120,6 +120,12 @@ class Limp:
             self.c.put_rigid_body_to_sleep(n)
         self.c.set_editor_property("visibility_based_anim_tick_option", getattr(unreal.VisibilityBasedAnimTickOption, USUAL))
 
+    def wake(self):
+        """Somebody else needs the body, upright."""
+        if not self.failed:
+            self.stop()
+        self.c.set_editor_property("visibility_based_anim_tick_option", getattr(unreal.VisibilityBasedAnimTickOption, USUAL))
+
     def stop(self):
         """There is no physics in it, or it has got out of the world: an ordinary body again."""
         self.failed = True

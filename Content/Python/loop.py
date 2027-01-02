@@ -32,6 +32,7 @@ import net
 import loose
 import perks as P
 import quests as Q
+import refill
 import share
 import things
 import tuning as settings
@@ -175,6 +176,7 @@ class Loop:
         self.match = match if match and match.ready and self.under else None   # the Delve is theirs too
         self.share = share.Share(self, self.match) if self.match else None
         self.things = things.Things(self, self.match) if self.match else None   # lamps, glass, found weapons, the ways out (things.py)
+        self.refill = refill.Refill(self, self.match) if self.match else None   # brings back what has been taken, broken and killed
         self.blame, self.stuck = None, None                            # blame: whose dynamite or trap has just hurt you, and which; stuck: where a trap has you by the leg, and for how long yet
         self.dry, self.left_it = None, False                           # dry: where you last stood out of the water; left_it: is what you had on you lying there already
         self.hunt, self.spots, self.ways, self.reading, self.steps = None, [], [], None, 0.
@@ -317,8 +319,8 @@ class Loop:
             self.trip.kept["wanted"] = delve.boss
         L.fill(self.spots, [True] * 4 if both else self.trip.taken, r)
         B.scatter(self.spots, r)
-        which = BO.choose(r, self.bodies, self.trip.kept["wanted"])
-        if which:
+        which = BO.choose(r, self.bodies, delve.first if both else self.trip.kept["wanted"])
+        if which and (not both or delve.first == delve.boss):
             self.trip.kept["wanted"] = which.kind                      # (so the journal agrees, if this map hasn't got the other)
         hoard = BO.hoard(self.spots, r, which) if which else None
         yield
@@ -332,6 +334,7 @@ class Loop:
             self.share.number(self.spots)
             hunt = flock.Shared(m, self, self.r.randrange(1 << 30), self.match, self.born)
             hunt.keen = lambda p: OPEN if L.place(*p) == L.OPEN_AIR else 1.
+            which = BO.KINDS[delve.boss] if which and BO.KINDS[delve.boss].body in self.bodies else which   # (by now it may be another)
             self.which, self.hunt = which, hunt
             self.held.targets, self.held.landed, self.held.broke = self.hunt.all, self.dark.shot, lambda at: self.hunt.noise(at, 14.)
             at = delve.dead.get(which.body) if which else None
@@ -363,6 +366,24 @@ class Loop:
             self.boss = h
             if h.alive and self.match.delve.boss == h.kind and h.i not in self.match.delve.dead and self.open_to_say():
                 self.say(h.word, 6.)
+
+    usual, not_old = USUAL, NOT_OLD                                    # (for refill.py)
+
+    def wake(self, i):
+        """The body of one that died is wanted for another."""
+        body = self.limp.pop(i, None)
+        if body:
+            body.wake()
+        for q in (self.doing, self.busy):
+            q.pop(i, None)
+        self.gone.discard(i)
+        if i in self.bodies:
+            self.bodies[i][0].set_actor_hidden_in_game(True)
+
+    def another(self, which):
+        """There is a new big one somewhere, and a price on it."""
+        self.which, self.warned, self.left = which, False, None
+        self.trip.kept["wanted"] = which.kind
 
     def people_it(self):
         """Puts the Hollowed down there, for everybody: you are the one who runs them (flock.py)."""
@@ -710,6 +731,8 @@ class Loop:
         """Tells them where you are and what you sounded like, then does whatever they did."""
         if self.match and self.hunt.bare and not self.reading:
             self.reading = self.people_it()
+        if self.refill:
+            self.refill.tick(dt)
         p, v = self.prey, self.pawn.get_velocity()
         speed = math.hypot(v.x, v.y)
         p.at, p.yaw, p.moving = self.feet(), math.radians(yaw), speed > 20.
