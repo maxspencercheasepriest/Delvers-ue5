@@ -9,24 +9,27 @@ from mathutils.noise import noise as N
 
 TOP, FORD, LIP, BED = -9., -9.75, -10.4, -13.5     # the blood; the floor of a ford; where a ford's edge ends and drops away; the bottom
 #        the middle of it, from where it comes out of the beast to where it goes back in: x, y, half as wide, how high the roof is over the blood
-SPINE = [(278., -237., 6., 5.5), (308., -221., 9., 6.6), (331., -207., 7., 5.4), (352., -192.5, 9.5, 6.4), (373., -173., 6.5, 5.4), (398., -165., 6.5, 5.8), (423., -171., 7., 6.4), (443., -178.5, 8., 8.6), (466., -183., 12., 11.),
-         (489., -196., 20., 15.), (517., -208., 30., 18.), (548., -208., 27., 17.), (578., -200., 15., 12.), (602., -196., 9., 7.), (616., -193., 5., 4.)]
+SPINE = [(278., -237., 6., 5.5), (308., -221., 9., 6.6), (331., -207., 7., 5.4), (352., -192.5, 9.5, 6.4), (374., -172., 11., 5.8), (395., -159., 17.5, 6.6), (423., -171., 7.5, 6.4), (443., -178.5, 8., 8.6), (466., -183., 12., 11.),
+         (489., -197., 22., 16.), (518., -198., 41., 20.), (556., -200.5, 37., 20.), (598., -190., 35., 19.), (632., -180., 22., 12.), (648., -176., 8., 5.)]
 #        what was washed away: from and to, in metres along each way (ways_kit.WAYS), and along the railway's fourth tunnel in whole lengths of it (infirmary.py)
-GAPS = {"Post": (52.5, 73.), "Cut": (18.5, 41.5), "Cleft": (17.5, 93.5), "Dead": (98.5, 130.5)}
+GAPS = {"Post": (52.5, 73.), "Cut": (18.5, 41.5), "Cleft": (17.5, 95.), "Dead": (67., 147.5)}
 LINE = range(1, 4)
 #        what stands out of the bottom, each a path: x, y, half as wide, height. Its edges slope off to LIP and then drop
-SHOALS = {"north shore": [(446., -171.4, 2.2, -8.5), (457., -172.6, 2., -8.9), (468., -172.8, 2., -8.6), (479., -174.5, 2.4, -8.2)],
-          "north-east shore": [(488., -178.4, 2.2, -8.6), (500., -181.6, 2., -8.9), (514., -181.2, 2., -8.5), (531., -183.5, 2.2, -9.3), (546., -184., 2., -8.6), (559., -187.8, 2.2, -8.7), (570., -188.6, 2.4, -8.3)],
-          "south shore": [(452.5, -186., 2.2, -8.5), (463., -190.4, 2., -8.8), (473.5, -204.5, 2., -8.7), (484., -216.5, 2.2, -9.2), (496., -228.8, 2.2, -8.6), (507., -235., 2.6, -8.)],
-          "south-east shore": [(520., -236., 2.4, -8.3), (535., -234.2, 2., -8.8), (549., -232.5, 2., -8.6), (563., -223.5, 2.2, -9.2), (577., -214.2, 2.4, -8.5), (586., -210.6, 2.4, -8.3)],
-          "first ford": [(481., -177., 2.6, -8.6), (488., -183.5, 2.4, FORD), (496., -190.5, 2.4, FORD), (503., -195., 2.6, -8.9)],
-          "first island": [(504.5, -196., 4.2, -8.25), (507.5, -197., 3.6, -8.35)],
-          "second ford": [(508., -198., 2.6, -8.9), (513., -201.5, 2.4, FORD), (519., -205.5, 2.6, -9.)],
-          "great island": [(523., -207.5, 6., -7.9), (530., -209.5, 5., -8.)],
-          "long ford": [(531., -210., 2.6, -8.6), (539.5, -213.5, 2.2, FORD), (543., -220.5, 2.2, FORD), (539.5, -227.5, 2.2, FORD), (535., -232.5, 2.4, -8.9)],
-          "last island": [(516., -225., 3.6, -8.5)], "last ford": [(515., -226., 2.4, -8.9), (512., -231., 2.2, FORD), (509., -234.5, 2.4, -8.6)],
-          "ledge": [(330., -201.8, 1.6, -9.5), (334., -200., 1.6, -9.5)], "second ledge": [(384., -172.6, 1.6, -9.5), (388., -171.4, 1.6, -9.5)], "third ledge": [(408., -162.4, 1.6, -9.5), (412., -163.4, 1.6, -9.5)]}
-CURRENT = {0: 95., 1: 95., 2: 95., 3: 95., 4: 95., 5: 95., 6: 95., 7: 70., 8: 40., 9: 18., 10: 14., 11: 22., 12: 45., 13: 60.}   # how fast it runs along each length of SPINE, cm a second
+SHOALS = {"north shore": [(446., -171.4, 2.2, -8.5), (457., -172.6, 2., -8.9), (468., -173.6, 2., -8.6), (479., -177., 2.6, -8.2)],
+          "north-east shore": [(486., -174.4, 2.2, -8.6), (495.7, -167.2, 2., -8.9), (507.8, -161.8, 2., -8.5), (520., -160.6, 2.2, -9.3), (532., -161.5, 2., -8.6), (545., -162.9, 2.4, -8.5), (556., -163.5, 2.4, -8.3)],
+          "south shore": [(452.5, -186., 2.2, -8.5), (463., -190.8, 2., -8.8), (471.5, -204.4, 2., -8.7), (480.2, -213.9, 2.2, -9.2), (490.2, -224., 2.2, -8.6), (499., -230.6, 2., -8.9), (508., -235., 2.6, -8.)],
+          "south-east shore": [(521., -236., 2.4, -8.3), (534., -235.7, 2., -8.8), (548., -235.3, 2.2, -8.6), (561., -235.1, 2.2, -9.2), (575., -231.4, 2.4, -8.5), (590., -226., 2.4, -8.3)],
+          "first ford": [(480., -178., 2.6, -8.6), (488., -184., 2.4, FORD), (496., -189.5, 2.4, FORD), (502.5, -193.5, 2.6, -8.9)],
+          "first island": [(505., -195., 5., -8.2), (509.5, -196.6, 4.2, -8.35)],
+          "second ford": [(513., -198., 2.6, -8.9), (518., -200.6, 2.4, FORD), (524., -203., 2.6, -9.)],
+          "great island": [(530., -204.5, 7.5, -7.9), (540., -207., 6.5, -8.)],
+          "long ford": [(543., -210., 2.6, -8.8), (550., -215.5, 2.4, FORD), (552.5, -223., 2.4, FORD), (549.5, -230.5, 2.4, FORD), (546.5, -234.5, 2.4, -8.8)],
+          "north ford": [(534., -199., 2.6, -8.9), (537.5, -191., 2.4, FORD), (538.5, -184.5, 2.6, -8.9)], "north island": [(539., -181., 4.2, -8.3), (542., -177.5, 3.4, -8.4)], "north-east ford": [(543., -175., 2.4, -8.9), (546.5, -169., 2.4, FORD), (547., -164., 2.4, -8.7)],
+          "last island": [(517., -221., 4.6, -8.4)], "last ford": [(515.5, -225., 2.4, -8.9), (512., -230.5, 2.4, FORD), (509., -234.5, 2.4, -8.6)],
+          "half way": [(576.5, -192., 5.4, -8.2), (580.5, -198., 4.6, -8.3)], "east ford": [(585., -193.5, 2.6, -8.9), (592., -190., 2.4, FORD), (600., -187., 2.4, FORD), (606., -185., 2.6, -8.9)], "east island": [(609., -184.5, 3.8, -8.4)],
+          "far ford": [(612., -183.8, 2.4, -8.9), (618., -182., 2.4, FORD), (625., -180.6, 2.6, -8.9)], "far island": [(631., -180., 6.4, -8.), (637., -178.4, 5., -8.1)],
+          "ledge": [(330., -201.8, 1.6, -9.5), (334., -200., 1.6, -9.5)], "second ledge": [(384., -180., 1.8, -9.5), (392., -175.6, 1.8, -9.5), (401., -174.4, 1.8, -9.5)], "third ledge": [(379., -151., 1.8, -9.5), (388., -144.6, 1.8, -9.5), (400., -145., 1.8, -9.5)]}
+CURRENT = {0: 95., 1: 95., 2: 95., 3: 95., 4: 80., 5: 70., 6: 95., 7: 70., 8: 40., 9: 18., 10: 12., 11: 14., 12: 24., 13: 40.}   # how fast it runs along each length of SPINE, cm a second
 sm = lambda t: (lambda q: q * q * (3 - 2 * q))(min(1., max(0., t)))
 
 
@@ -63,10 +66,10 @@ def paths():
         for n in ("Post", "Cut", "Dead", "Line"):
             (_, a, u, w, _), (_, b, v, _, _) = M[n + " north"], M[n + " south"]; w = min(w, 2.6) + .5; A, B = a + u * (3.5 if n != "Cut" else 2.), b + v * (3.5 if n != "Cut" else 2.); C, D = A + (B - A) * .22, B + (A - B) * .22
             _paths.append([(a.x - u.x * 2, a.y - u.y * 2, w, a.z - .07), (A.x, A.y, w, a.z - .12), (C.x, C.y, w, FORD), (D.x, D.y, w, FORD), (B.x, B.y, w, b.z - .12), (b.x - v.x * 2, b.y - v.y * 2, w, b.z - .07)])
-        for n, to in (("Cleft north", (481., -177.)), ("Cleft south", (507., -235.))):
+        for n, to in (("Cleft north", (480., -177.)), ("Cleft south", (508., -235.))):
             _, a, u, w, _ = M[n]; A = a + u * 2.5; z = SHOALS["first ford" if "north" in n else "south shore"][0 if "north" in n else -1][3]; _paths.append([(a.x - u.x * 2, a.y - u.y * 2, w + .5, a.z - .07), (A.x, A.y, w + .5, a.z - .12), (*to, 2.6, z)])
         for n, to in (("Line north", SHOALS["north shore"][0]), ("Line south", SHOALS["south shore"][0]), ("Dead north", SHOALS["north-east shore"][-1]), ("Dead south", SHOALS["south-east shore"][-1])): _, a, u, w, _ = M[n]; A = a + u * 2.5; _paths.append([(A.x, A.y, 2.4, a.z - .12), to])
-        _paths.append([(481., -177., 2.4, -8.5), SHOALS["north-east shore"][0]]); _paths.append([SHOALS["south shore"][-1], SHOALS["south-east shore"][0]])
+        _paths.append([(480., -177., 2.4, -8.5), SHOALS["north-east shore"][0]]); _paths.append([SHOALS["south shore"][-1], SHOALS["south-east shore"][0]])
     return _paths
 def ground(x, y):
     """How high the bottom is."""
@@ -91,7 +94,7 @@ def hollow():
     """Its walls and roof: (places, squares of them, the length of SPINE each square is in, and how much of each place is flesh). Worked out as how far into the open air every
     point of a grid is, so that the mouths of the ways run into the walls without a join."""
     import numpy as np
-    X, Y, Z = (np.arange(a, b + .01, FINE) for a, b in ((268., 626.), (-246., -152.), (-15., 17.))); air = np.full((len(X), len(Y), len(Z)), -9., np.float32); u = (Z - TOP - .6)
+    X, Y, Z = (np.arange(a, b + .01, FINE) for a, b in ((268., 664.), (-246., -132.), (-15., 23.))); air = np.full((len(X), len(Y), len(Z)), -9., np.float32); u = (Z - TOP - .6)
     for i, x in enumerate(X):
         for j, y in enumerate(Y):
             d, high, wide = inside(x, y)
@@ -198,21 +201,21 @@ def add(k):
     def Bl_Ribs(p):
         """What holds the lake's roof up: ribs of the beast, out of the blood on both sides and up over the middle. Origin as Bl_Mouths."""
         o = origin(9); r = p.rnd
-        for i, (x, y, turn) in enumerate(((486, -195, 62), (500, -201, 70), (514.5, -210, 80), (531.5, -207, 92), (548, -207, 100), (563, -203, 112))):
+        for i, (x, y, turn) in enumerate(((484, -193, 62), (499, -197, 74), (516, -198, 84), (535, -198.7, 90), (554, -199.4, 88), (575, -195.4, 78), (596, -190.5, 76), (616, -185, 72))):
             t = math.radians(turn); d = V((cos(t), sin(t), 0)); c = V((x, y, 0))
             for q in (-1, 1):
-                hits = [cast(c + V((0, 0, TOP + 1.3)), d * q * cos(a) + V((0, 0, sin(a))))[0] for a in (pi / 2 * (j / 16) for j in range(17 if (i, q) not in ((2, 1), (4, -1)) else 10))]
+                hits = [cast(c + V((0, 0, TOP + 1.3)), d * q * cos(a) + V((0, 0, sin(a))))[0] for a in (pi / 2 * (j / 16) for j in range(17 if (i, q) not in ((2, 1), (4, -1), (6, 1)) else 10))]
                 if None in hits[:9]: continue
                 mid = c + V((0, 0, TOP + 1.3)); hits = [h for h in hits if h]
                 pts = [hits[0] + V((0, 0, -4.5)) - d * q * .1, hits[0] + V((0, 0, -2.)) - d * q * .5] + [h + (mid - h).normalized() * (.34 + .16 * N(V((j * .5, i, q)))) for j, h in enumerate(hits)]   # it lies along the wall the whole way, half grown over
                 pts = [(pts[max(0, j - 1)] + pts[j] * 2 + pts[min(len(pts) - 1, j + 1)]) / 4 - o for j in range(len(pts))]; line = k.curve(pts, .6); m = len(line) - 1
-                p.tube(line, [(.92 - .5 * (j / m)) * (1 + .22 * N(V((j * .35, i, q * 3)))) * (1. if len(hits) > 10 or j < m - 2 else .35 + .3 * (m - j)) for j in range(m + 1)], "CaveBone", 14, .6)
+                p.tube(line, [(.8 if i in (0, 7) else 1.25) * (.92 - .5 * (j / m)) * (1 + .22 * N(V((j * .35, i, q * 3)))) * (1. if len(hits) > 10 or j < m - 2 else .35 + .3 * (m - j)) for j in range(m + 1)], "CaveBone", 14, .6)
     @piece
     def Bl_Veins(p):
         """Cords as thick as a man over its walls and roof, going the way the blood goes. Origin as Bl_Mouths."""
         o = origin(9); r = p.rnd
-        for i in range(46):
-            s = r.uniform(0, len(SPINE) - 1.5) if i < 30 else r.uniform(8, 12); n = int(s); f = s - n; c = V((between(SPINE, n, f, 0), between(SPINE, n, f, 1), TOP + 1.5)); a = r.uniform(.12, pi - .12); q = []; w = r.uniform(.09, .34)
+        for i in range(64):
+            s = r.uniform(0, len(SPINE) - 1.5) if i < 30 else r.uniform(8, 13); n = int(s); f = s - n; c = V((between(SPINE, n, f, 0), between(SPINE, n, f, 1), TOP + 1.5)); a = r.uniform(.12, pi - .12); q = []; w = r.uniform(.09, .34)
             for _ in range(r.randint(9, 22)):
                 n = min(len(SPINE) - 2, int(s)); f = s - n; c = V((between(SPINE, n, f, 0), between(SPINE, n, f, 1), TOP + 1.5)); d = V((SPINE[n + 1][0] - SPINE[n][0], SPINE[n + 1][1] - SPINE[n][1], 0)); L = d.length; d.normalize(); e = V((-d.y, d.x, 0))
                 h, nm = cast(c, e * cos(a) + V((0, 0, sin(a))))

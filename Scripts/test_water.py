@@ -66,9 +66,9 @@ def drift(at):
     return x - at[0]
 ok("it runs east: hard in the west, hardly at all in the open lake", drift((33100., 20700.)) > 250 > 90 > drift(deep) > 20, f"{drift((33100., 20700.)):.0f} and {drift(deep):.0f} cm in 5 s")
 def cross():
-    """Straight across the open lake in a coat, 45 m from the north shore to the south one."""
-    s = W.Swimmer("LanternRow"); x, y = 54800., 18900.; t = 0.
-    while t < 90 and y < 22900.:
+    """Straight across the open lake in a coat, 71 m from the north shore to the south one."""
+    s = W.Swimmer("LanternRow"); x, y = 56800., 16400.; t = 0.
+    while t < 90 and y < 23500.:
         go, said = s.tick(1 / 30., x, y, min(-900. - W.FLOAT, -1047.) if s.tired < W.TIRES else -1150., (0., 0., 0.), None, None, (0., 1.)); t += 1 / 30.
         if "drowned" in said: return t, False
         x += go[0] / 30. if go else 0.; y += go[1] / 30. if go else 5.
